@@ -204,6 +204,8 @@ describe('responsivePruner', () => {
     `;
     const parcelMdxJs = `
       var _jsx = require("react/jsx-runtime");
+      var _layout = require("./Layout.tsx");
+      const MDXLayout = 0, _layout["default"];
       const content = 0, _jsx.jsx(Stack, { direction: { initial: "column", md: "row" } });
     `;
 

@@ -310,7 +310,7 @@ export function createResponsiveUsageTracker(
  * Wrapping those sequences restores valid JS syntax for `oxc-parser` when a parse fails.
  */
 const PARCEL_UNPAREN_INDIRECT_RE =
-  /([=:?]\s*|=>\s*|&&\s*|\|\|\s*|\?\?\s*|\breturn\s+)0,\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+)/g;
+  /([=:?]\s*|=>\s*|&&\s*|\|\|\s*|\?\?\s*|\breturn\s+)0,\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\["(?:\\.|[^"\\])*"\]|\['(?:\\.|[^'\\])*'\]|\[\d+\])+)/g;
 
 function parseJsAst(filePath: string, code: string): ReturnType<typeof parseSync> | null {
   try {
