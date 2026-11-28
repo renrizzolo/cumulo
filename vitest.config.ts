@@ -55,6 +55,15 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'docs',
+          include: ['apps/docs/**/*.test.{ts,tsx}'],
+          environment: 'jsdom',
+          globals: true,
+          benchmark: { include: [] },
+        },
+      },
+      {
+        test: {
           name: 'scripts',
           include: ['scripts/**/*.test.{ts,tsx}'],
           environment: 'node',
@@ -76,9 +85,15 @@ export default defineConfig({
     ],
   },
   resolve: {
-    alias: {
-      '@cumulo/css': path.resolve(__dirname, './packages/css/src/index.ts'),
-      '@cumulo/core': path.resolve(__dirname, './packages/core/src/index.ts'),
-    },
+    alias: [
+      {
+        find: /^@cumulo\/css$/,
+        replacement: path.resolve(__dirname, './packages/css/src/index.ts'),
+      },
+      {
+        find: /^@cumulo\/core$/,
+        replacement: path.resolve(__dirname, './packages/core/src/index.ts'),
+      },
+    ],
   },
 });
