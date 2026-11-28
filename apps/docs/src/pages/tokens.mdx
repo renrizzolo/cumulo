@@ -7,11 +7,12 @@ Cumulo powers its design tokens with native CSS custom properties.
 
 ### Prebuilt theme stylesheet
 
-`@cumulo/core` ships with a prebuilt stylesheet at `@cumulo/core/theme.css`. It declares `@layer reset, base, components, utilities;` and provides three layers:
+`@cumulo/core` ships with a prebuilt stylesheet at `@cumulo/core/theme.css`. It declares `@layer reset, base, components, responsive, utilities;` and provides:
 
 - **Reset styles (`@layer reset`)**: Box-sizing, margin resets, baseline body styling, and form element font inheritance.
-- **Theme variables (`@layer base`)**: CSS custom properties for colors, spacing, sizes, container widths, radii, typography, shadows, transitions, controls, and fields.
+- **Theme variables (`@layer base`)**: CSS custom properties for colors, spacing, sizes, container widths, breakpoints, radii, typography, shadows, transitions, controls, and fields.
 - **Surface & component styles (`@layer components`)**: Contextual surface levels (`.surface-0`, `.surface-1`, `.surface-2`) and `@cumulo/core` component styles, so unlayered `className` overrides deterministically win.
+- **Responsive variants (`@layer responsive`)**: Ordered `@layer responsive.bp-*` sublayers for responsive recipe overrides above `@layer components` and below unlayered styles.
 
 ### Load theme styles
 
@@ -53,7 +54,7 @@ Use the [theme builder](/theme-builder) to test and generate theme overrides int
 
 ##### Sync `vars` with your stylesheet (optional)
 
-The typed `vars` contract (and its hover doc comments showing each token's value) is generated from `@cumulo/core/theme.css`. When you override tokens in a custom stylesheet, generate a standalone contract file in your project so editor tooltips match your values — the bundler plugins automatically inline `vars.*` accesses from it with zero client bundle overhead:
+The typed `vars` contract (and its hover doc comments showing each token's value) is generated from `@cumulo/core/theme.css`. When you override tokens in a custom stylesheet (including `--theme-breakpoint-*`), generate a standalone contract file in your project so editor tooltips and responsive breakpoint types match your values — the bundler plugins automatically inline `vars.*` accesses from it with zero client bundle overhead:
 
 ```bash
 npx @cumulo/core generate-theme --css ./src/styles.css --out ./src/vars.ts
@@ -123,6 +124,12 @@ Common component heights and square icon dimensions.
 Maximum widths used by `<Container>`.
 
 <TokenTable category="container" />
+
+### Breakpoints
+
+Responsive breakpoints matching container widths. Unlike other tokens, `vars.breakpoint.*` resolves directly to raw pixel or query strings (such as `'768px'`) so they can be passed directly to `recipe({ breakpoints })`, bundler configs, or `window.matchMedia()`. See [Responsive Variants](/responsive) for usage and custom container queries.
+
+<TokenTable category="breakpoint" />
 
 ### Border radius
 

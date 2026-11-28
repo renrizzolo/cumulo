@@ -303,6 +303,20 @@ const DOC_SECTIONS: NavSection[] = [
         keywords: ['style', 'recipe', 'cx', 'keyframes', 'createTheme', 'css'],
       },
       {
+        label: 'Responsive Variants',
+        path: '/responsive',
+        htmlPath: '/responsive.html',
+        keywords: [
+          'responsive',
+          'breakpoints',
+          'media query',
+          'container query',
+          'responsiveVariants',
+          'prune',
+          'vars.breakpoint',
+        ],
+      },
+      {
         label: 'Working with AI',
         path: '/ai',
         htmlPath: '/ai.html',

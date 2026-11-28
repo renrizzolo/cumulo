@@ -29,6 +29,18 @@ import { Stack, HStack, VStack } from '@cumulo/core/components/Stack';
   </VStack>
 </ComponentPreview>
 
+### Responsive props
+
+`direction`, `gap`, `align`, `justify`, and `wrap` accept responsive breakpoint objects (`{ initial, sm, md, lg, xl, '2xl' }`). `HStack` and `VStack` preserve their implicit `'row'` / `'column'` base direction when `initial` is omitted. See [Responsive Variants](/responsive) for full usage.
+
+<ComponentPreview title="Responsive Direction & Gap">
+  <Stack direction={{ initial: 'column', md: 'row' }} gap={{ initial: 'sm', md: 'lg' }}>
+    <Button variant="primary">Primary Action</Button>
+    <Button variant="secondary">Secondary Action</Button>
+    <Button variant="outline">Tertiary Action</Button>
+  </Stack>
+</ComponentPreview>
+
 ### Component API
 
 <PropsTable data={stackDoc} />

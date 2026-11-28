@@ -158,6 +158,39 @@ export type ButtonVariants = RecipeVariants<typeof button>;
 const className = button({ variant: 'secondary', size: 'sm' });
 ```
 
+#### Responsive variants
+
+Opt specific variant dimensions into responsive breakpoint objects with `responsiveVariants` (array or per-variant breakpoint subset), and optionally bind custom `@media` or `@container` queries via `breakpoints` or `createRecipe()`:
+
+```tsx
+import { recipe } from '@cumulo/css';
+import { vars } from '@cumulo/core/contract';
+
+export const stack = recipe({
+  layer: 'components',
+  responsiveVariants: ['direction', 'gap'],
+  base: { display: 'flex' },
+  variants: {
+    direction: {
+      column: { flexDirection: 'column' },
+      row: { flexDirection: 'row' },
+    },
+    gap: {
+      sm: { gap: vars.spacing.sm },
+      lg: { gap: vars.spacing.lg },
+    },
+  },
+  defaultVariants: { direction: 'column', gap: 'sm' },
+});
+
+const className = stack({
+  direction: { initial: 'column', md: 'row' },
+  gap: { md: 'lg' },
+});
+```
+
+Unused responsive rules are automatically pruned in production builds by `@cumulo/unplugin` and `@cumulo/parcel-plugin`. See the dedicated [Responsive Variants guide](/responsive) for theme breakpoints, container queries, and pruning options.
+
 ### Theme contracts
 
 Use `createThemeContract()` to create type-safe CSS custom properties without values.

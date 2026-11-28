@@ -139,6 +139,22 @@ import { cumulo, unplugin } from '@cumulo/unplugin';
 cumulo({
   include: ['./src/**/*.{ts,tsx}'],
   exclude: ['**/*.stories.{ts,tsx}'],
+  theme: {
+    css: './src/styles.css',
+    out: './src/vars.ts',
+    includeCustomVars: true,
+  },
+  breakpoints: {
+    sm: '640px',
+    md: '768px',
+    lg: '1024px',
+    cardWide: '@container card (min-width: 520px)',
+  },
+  pruneResponsive: true,
+  responsiveSafelist: {
+    breakpoints: [],
+    variants: [],
+  },
 });
 ```
 
@@ -146,6 +162,10 @@ cumulo({
 - `exclude`: `(string | RegExp)[]` — File patterns to exclude.
 - `virtualModuleId`: `string` — Custom virtual CSS module identifier (default: `'.cumulo.css'`).
 - `injectStyles`: `boolean` — Whether to inject styles automatically in development (default: `true`).
+- `theme`: `{ css: string; out: string; includeCustomVars?: boolean; baseCss?: string }` — Auto-regenerates a standalone `vars.ts` contract on build/watch and derives `--theme-breakpoint-*` queries when `breakpoints` is omitted.
+- `breakpoints`: `BreakpointMap` — Ordered global breakpoint map (`'768px'`, `@media ...`, or `@container ...`) registered before evaluating recipes.
+- `pruneResponsive`: `boolean` — Prunes provably unused responsive `.rv-*` CSS rules and empty at-rule blocks in production builds (default: `true`, skipped in dev/HMR).
+- `responsiveSafelist`: `{ breakpoints?: string[]; variants?: string[] }` — Preserves responsive rules for dynamically constructed responsive props.
 
 ## Exports
 

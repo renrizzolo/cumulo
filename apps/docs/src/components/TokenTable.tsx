@@ -8,7 +8,7 @@ import { style } from '@cumulo/css';
 import React, { useEffect, useState } from 'react';
 
 export type TokenName = VarPath;
-export type TokenVariable = VarValue;
+export type TokenVariable = VarValue | `--theme-breakpoint-${string}`;
 
 export type TokenPreview =
   | 'spacing'
@@ -36,6 +36,7 @@ export type TokenCategory =
   | 'space'
   | 'size'
   | 'container'
+  | 'breakpoint'
   | 'radius'
   | 'radii'
   | 'typography'
@@ -185,6 +186,38 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
       name: 'vars.container["2xl"]',
       variable: 'var(--theme-container-2xl)',
       value: '1440px',
+    },
+  ],
+  breakpoint: [
+    {
+      name: 'vars.breakpoint.sm',
+      variable: '--theme-breakpoint-sm',
+      value: "'640px'",
+      description: '@media (min-width: 640px)',
+    },
+    {
+      name: 'vars.breakpoint.md',
+      variable: '--theme-breakpoint-md',
+      value: "'768px'",
+      description: '@media (min-width: 768px)',
+    },
+    {
+      name: 'vars.breakpoint.lg',
+      variable: '--theme-breakpoint-lg',
+      value: "'1024px'",
+      description: '@media (min-width: 1024px)',
+    },
+    {
+      name: 'vars.breakpoint.xl',
+      variable: '--theme-breakpoint-xl',
+      value: "'1280px'",
+      description: '@media (min-width: 1280px)',
+    },
+    {
+      name: 'vars.breakpoint["2xl"]',
+      variable: '--theme-breakpoint-2xl',
+      value: "'1440px'",
+      description: '@media (min-width: 1440px)',
     },
   ],
   radius: [

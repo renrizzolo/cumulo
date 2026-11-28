@@ -81,6 +81,27 @@ Use `columns="auto-fit"` with `minColumnWidth` to create responsive card grids w
   </Grid.Root>
 </ComponentPreview>
 
+## Responsive breakpoint columns
+
+`columns`, `gap`, `padding`, `align`, and `justify` on `<Grid.Root>`, plus `colSpan` and `rowSpan` on `<Grid.Item>`, also accept responsive breakpoint objects. See [Responsive Variants](/responsive) for details.
+
+<ComponentPreview title="Responsive Breakpoint Grid">
+  <Grid.Root columns={{ initial: 1, sm: 2, lg: 3 }} gap={{ initial: 'sm', md: 'md' }}>
+    <Grid.Item colSpan={{ initial: 1, lg: 2 }}>
+      <Surface level={2} padding="md" radius="lg">
+        <Text type="label" size="sm">
+          Spans 2 columns at lg
+        </Text>
+      </Surface>
+    </Grid.Item>
+    <Surface level={1} padding="md" radius="lg">
+      <Text type="label" size="sm">
+        Item 2
+      </Text>
+    </Surface>
+  </Grid.Root>
+</ComponentPreview>
+
 ### Component API
 
 <PropsTable data={gridDoc} />
