@@ -18,7 +18,7 @@ yarn add -D @cumulo/parcel-plugin
 
 ## Configuration
 
-Register `@cumulo/parcel-plugin` in your `.parcelrc` for both your JS/TS/JSX/TSX sources and the `cumulo-css:*` named pipeline:
+Register `@cumulo/parcel-plugin` in your `.parcelrc` for JS/TS/JSX/TSX sources, the `cumulo-css:*` named pipeline, and (recommended for production builds) the `*.css` optimizer to prune unused responsive recipe rules:
 
 ```json
 {
@@ -26,29 +26,43 @@ Register `@cumulo/parcel-plugin` in your `.parcelrc` for both your JS/TS/JSX/TSX
   "transformers": {
     "*.{js,mjs,jsx,ts,tsx}": ["@cumulo/parcel-plugin", "...", "@cumulo/parcel-plugin"],
     "cumulo-css:*": ["@cumulo/parcel-plugin"]
+  },
+  "optimizers": {
+    "*.css": ["@cumulo/parcel-plugin", "..."]
   }
 }
 ```
 
-### Optional Filtering
+### Optional Configuration
 
-You can optionally configure `include` or `exclude` substring patterns in `package.json`:
+You can configure `include`, `exclude`, `breakpoints`, `pruneResponsive`, or `responsiveSafelist` in `package.json`:
 
 ```json
 {
   "@cumulo/parcel-plugin": {
-    "exclude": [".stories.tsx"]
+    "exclude": [".stories.tsx"],
+    "breakpoints": {
+      "sm": "640px",
+      "md": "768px",
+      "lg": "1024px"
+    },
+    "pruneResponsive": true,
+    "responsiveSafelist": {
+      "breakpoints": [],
+      "variants": []
+    }
   }
 }
 ```
 
 ## How It Works
 
-Parcel v3 transformers mutate assets in place rather than returning multiple assets. `@cumulo/parcel-plugin` uses a native Rust `parcel-plugin` (`cdylib`) with a named pipeline (`cumulo-css:*`):
+Parcel v3 transformers mutate assets in place rather than returning multiple assets. `@cumulo/parcel-plugin` uses a native Rust `parcel-plugin` (`cdylib`) with a named pipeline (`cumulo-css:*`) and a CSS optimizer:
 
 1. **Pass 1a (before `"..."`)**: Fast-filters files in Rust for `@cumulo/css` and `@cumulo/core` style usage. Evaluates style/recipe/theme definitions in a persistent Node/Jiti worker and rewrites top-level `style()`, `create()`, `keyframes()`, `recipe()`, and `createTheme()` calls into lightweight `@cumulo/css/runtime` lookups and inlining static `vars.a.b` accesses to their `var(--…)` strings—stripping style definitions, build-time `vars` imports, and the CSS compiler from client bundles. Use static `vars` paths; dynamic indexing such as `vars[intent][step]` cannot be inlined and keeps `vars` in the client bundle while preserving top-of-file directives such as `"use client"`.
 2. **Pass 1b (after `"..."`)**: Reuses the cached extraction result to append the `cumulo-css:./<filename>` stylesheet dependency _after_ Parcel's JS transformer has registered all imported modules, ensuring base component stylesheets always precede dependent stylesheets.
 3. **Pass 2 (`cumulo-css:*` asset)**: Reuses the cached extraction result, registers imported local dependencies with Parcel for cache invalidation, and converts the asset in place to `css` so Parcel's built-in CSS pipeline bundles and optimizes it.
+4. **CSS Optimizer (`*.css`, production builds)**: Inspects the final Parcel `BundleGraph` to map emitted responsive `.rv-*` classes against responsive variant usage across the project (including Server Components, Client Components, and compiled MDX), stripping unused responsive rules and empty `@media`/`@container`/`@layer` wrappers before Parcel's CSS minifier runs.
 
 Works cleanly across standard browser builds and Parcel v3 React Server Components (RSC) builds (both Server Components and `"use client"` components).
 

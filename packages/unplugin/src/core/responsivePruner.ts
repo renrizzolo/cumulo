@@ -202,6 +202,13 @@ export function createResponsiveUsageTracker(
       return;
     }
 
+    if (node.type === 'CallExpression') {
+      const calleeName = getCallTargetName(node.callee);
+      if (calleeName === '__cumuloRecipe' || calleeName === 'runtimeRecipe') {
+        return;
+      }
+    }
+
     if (node.type === 'ObjectExpression' && Array.isArray(node.properties)) {
       const props = node.properties;
       let hasResponsiveShape = false;
@@ -265,13 +272,8 @@ export function createResponsiveUsageTracker(
       if (wildcardAll || !code.includes('{')) {
         return;
       }
-      let parsed: ReturnType<typeof parseSync>;
-      try {
-        parsed = parseSync(filePath, code);
-      } catch {
-        return;
-      }
-      if (parsed.errors.length > 0) {
+      const parsed = parseJsAst(filePath, code);
+      if (!parsed) {
         return;
       }
       walk(parsed.program);
@@ -300,6 +302,190 @@ export function createResponsiveUsageTracker(
       return entry.usages.some((u) => values.has(u.optionName));
     },
   };
+}
+
+/**
+ * Parcel v3's intermediate CJS asset printer can emit unparenthesized comma-sequence
+ * indirect calls such as `const x = 0, _mod.fn(...)`, `k: 0, _mod.fn(...)`, or `()=>0, _mod.x`.
+ * Wrapping those sequences restores valid JS syntax for `oxc-parser` when a parse fails.
+ */
+const PARCEL_UNPAREN_INDIRECT_RE =
+  /([=:?]\s*|=>\s*|&&\s*|\|\|\s*|\?\?\s*|\breturn\s+)0,\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+)/g;
+
+function parseJsAst(filePath: string, code: string): ReturnType<typeof parseSync> | null {
+  try {
+    const parsed = parseSync(filePath, code);
+    if (parsed.errors.length === 0) {
+      return parsed;
+    }
+    if (code.includes('0,')) {
+      const recovered = code.replace(PARCEL_UNPAREN_INDIRECT_RE, '$1(0, $2)');
+      if (recovered !== code) {
+        const reparsed = parseSync(filePath, recovered);
+        if (reparsed.errors.length === 0) {
+          return reparsed;
+        }
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function getCallTargetName(calleeNode: unknown): string | undefined {
+  let callee = unwrapExpr(calleeNode);
+  if (callee?.type === 'SequenceExpression' && Array.isArray(callee.expressions)) {
+    callee = unwrapExpr(callee.expressions[callee.expressions.length - 1]);
+  }
+  if (!callee) {
+    return undefined;
+  }
+  if (callee.type === 'Identifier' && typeof callee.name === 'string') {
+    return callee.name;
+  }
+  if (
+    callee.type === 'MemberExpression' &&
+    callee.computed !== true &&
+    isAstNode(callee.property) &&
+    callee.property.type === 'Identifier' &&
+    typeof callee.property.name === 'string'
+  ) {
+    return callee.property.name;
+  }
+  return undefined;
+}
+
+function getObjectProperties(node: unknown): AstNode[] | null {
+  const expr = unwrapExpr(node);
+  if (!expr || expr.type !== 'ObjectExpression' || !Array.isArray(expr.properties)) {
+    return null;
+  }
+  return expr.properties.filter(isAstNode);
+}
+
+function getStringLiteral(node: unknown): string | undefined {
+  const expr = unwrapExpr(node);
+  if (expr && expr.type === 'Literal' && typeof expr.value === 'string') {
+    return expr.value;
+  }
+  return undefined;
+}
+
+/**
+ * Extracts responsive class metadata (`className -> { conditionKey, usages }`) from
+ * compiled/rewritten JS modules containing `__cumuloRecipe(...)` / `runtimeRecipe(...)` calls.
+ * Used by post-bundle optimizers (such as Parcel v3's `optimize` stage) that operate on the
+ * final bundle graph independently of the transformer pass.
+ */
+export function extractRecipeResponsiveMetaFromJs(
+  code: string,
+  filePath: string,
+): ResponsiveRuleEntry[] {
+  if (!code.includes('rv-') || !code.includes('responsive')) {
+    return [];
+  }
+
+  const parsed = parseJsAst(filePath, code);
+  if (!parsed) {
+    return [];
+  }
+
+  const byClass = new Map<
+    string,
+    { conditionKey: string; usages: Array<{ variantName: string; optionName: string }> }
+  >();
+
+  const recordClass = (
+    className: string,
+    conditionKey: string,
+    variantName: string,
+    optionName: string,
+  ): void => {
+    if (!className.startsWith('rv-')) {
+      return;
+    }
+    let entry = byClass.get(className);
+    if (!entry) {
+      entry = { conditionKey, usages: [] };
+      byClass.set(className, entry);
+    }
+    if (!entry.usages.some((u) => u.variantName === variantName && u.optionName === optionName)) {
+      entry.usages.push({ variantName, optionName });
+    }
+  };
+
+  const inspectConfigObject = (configNode: unknown): void => {
+    const props = getObjectProperties(configNode);
+    if (!props) return;
+
+    for (const prop of props) {
+      if (prop.type !== 'Property' && prop.type !== 'ObjectProperty') continue;
+      if (getPropertyKeyName(prop) !== 'responsive') continue;
+
+      const variantProps = getObjectProperties(prop.value);
+      if (!variantProps) continue;
+
+      for (const variantProp of variantProps) {
+        if (variantProp.type !== 'Property' && variantProp.type !== 'ObjectProperty') continue;
+        const variantName = getPropertyKeyName(variantProp);
+        if (!variantName) continue;
+
+        const bpProps = getObjectProperties(variantProp.value);
+        if (!bpProps) continue;
+
+        for (const bpProp of bpProps) {
+          if (bpProp.type !== 'Property' && bpProp.type !== 'ObjectProperty') continue;
+          const conditionKey = getPropertyKeyName(bpProp);
+          if (!conditionKey) continue;
+
+          const optionProps = getObjectProperties(bpProp.value);
+          if (!optionProps) continue;
+
+          for (const optionProp of optionProps) {
+            if (optionProp.type !== 'Property' && optionProp.type !== 'ObjectProperty') continue;
+            const optionName = getPropertyKeyName(optionProp);
+            const className = getStringLiteral(optionProp.value);
+            if (optionName && className) {
+              recordClass(className, conditionKey, variantName, optionName);
+            }
+          }
+        }
+      }
+    }
+  };
+
+  const walk = (node: unknown): void => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      for (const item of node) walk(item);
+      return;
+    }
+    if (!isAstNode(node)) return;
+
+    if (
+      node.type === 'CallExpression' &&
+      Array.isArray(node.arguments) &&
+      node.arguments.length > 0
+    ) {
+      inspectConfigObject(node.arguments[0]);
+    }
+
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'type' || key === 'start' || key === 'end') continue;
+      walk(value);
+    }
+  };
+
+  walk(parsed.program);
+
+  return Array.from(byClass.entries(), ([className, info]): ResponsiveRuleEntry => ({
+    className,
+    conditionKey: info.conditionKey,
+    atRule: '',
+    innerRules: [],
+    usages: info.usages,
+  }));
 }
 
 function isCssIdentChar(ch: string | undefined): boolean {

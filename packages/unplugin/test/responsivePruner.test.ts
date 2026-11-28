@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   createResponsiveUsageTracker,
+  extractRecipeResponsiveMetaFromJs,
   pruneDeadResponsiveClasses,
 } from '../src/core/responsivePruner.js';
 
@@ -152,5 +153,73 @@ describe('responsivePruner', () => {
     expect(pruned).not.toContain('@container card (min-width: 600px)');
     expect(pruned).not.toContain('@layer responsive.bp-sm{');
     expect(pruned).not.toContain('@layer responsive.bp-lg{');
+  });
+
+  it('extracts responsive metadata from rewritten __cumuloRecipe() calls and ignores them during usage scan', () => {
+    const compiledJs = `
+      import { runtimeRecipe as __cumuloRecipe } from '@cumulo/css/runtime';
+      export const stack = __cumuloRecipe({
+        base: "stack-base-1",
+        variants: { direction: { column: "stack-dir-col", row: "stack-dir-row" } },
+        responsive: {
+          direction: {
+            sm: { column: "rv-sm-col", row: "rv-sm-row" },
+            md: { column: "rv-md-col", row: "rv-md-row" }
+          }
+        }
+      });
+    `;
+
+    const entries = extractRecipeResponsiveMetaFromJs(compiledJs, 'Stack.mjs');
+    expect(entries).toHaveLength(4);
+    expect(entries.find((e) => e.className === 'rv-md-row')).toMatchObject({
+      conditionKey: 'md',
+      usages: [{ variantName: 'direction', optionName: 'row' }],
+    });
+
+    const tracker = createResponsiveUsageTracker(['sm', 'md']);
+    tracker.scanSource(compiledJs, 'Stack.mjs');
+    tracker.scanSource(`export const cls = stack({ direction: { md: 'row' } });`, 'App.tsx');
+
+    const mdRow = entries.find((e) => e.className === 'rv-md-row');
+    const smRow = entries.find((e) => e.className === 'rv-sm-row');
+    if (!mdRow || !smRow) throw new Error('Expected entries');
+
+    expect(tracker.isRuleUsed(mdRow)).toBe(true);
+    expect(tracker.isRuleUsed(smRow)).toBe(false);
+  });
+
+  it('recovers Parcel v3 unparenthesized CJS indirect calls in metadata extraction and usage scanning', () => {
+    const parcelRecipeJs = `
+      var _runtime = require("@cumulo/css/runtime");
+      const stack = 0, _runtime.runtimeRecipe({
+        variants: { direction: { column: "c", row: "r" } },
+        responsive: {
+          direction: {
+            sm: { column: "rv-sm-col", row: "rv-sm-row" },
+            md: { column: "rv-md-col", row: "rv-md-row" }
+          }
+        }
+      });
+    `;
+    const parcelMdxJs = `
+      var _jsx = require("react/jsx-runtime");
+      const content = 0, _jsx.jsx(Stack, { direction: { initial: "column", md: "row" } });
+    `;
+
+    const entries = extractRecipeResponsiveMetaFromJs(parcelRecipeJs, 'Stack.ts.js');
+    expect(entries).toHaveLength(4);
+
+    const tracker = createResponsiveUsageTracker(['sm', 'md']);
+    tracker.scanSource(parcelRecipeJs, 'Stack.ts.js');
+    tracker.scanSource(parcelMdxJs, 'page.mdx.js');
+
+    const mdRow = entries.find((e) => e.className === 'rv-md-row');
+    const smRow = entries.find((e) => e.className === 'rv-sm-row');
+    if (!mdRow || !smRow) throw new Error('Expected entries');
+
+    expect(tracker.wildcardAll).toBe(false);
+    expect(tracker.isRuleUsed(mdRow)).toBe(true);
+    expect(tracker.isRuleUsed(smRow)).toBe(false);
   });
 });

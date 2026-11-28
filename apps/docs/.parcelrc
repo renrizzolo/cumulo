@@ -5,5 +5,8 @@
     "*.{js,mjs,jsx,ts,tsx}": ["@cumulo/parcel-plugin", "...", "@cumulo/parcel-plugin"],
     "cumulo-css:*": ["@cumulo/parcel-plugin"]
   },
+  "optimizers": {
+    "*.css": ["@cumulo/parcel-plugin", "..."]
+  },
   "reporters": ["...", "@renr/parcel-plugin-rsc-router", "@renr/parcel-reporter-docgen"]
 }

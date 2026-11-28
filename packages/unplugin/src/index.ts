@@ -33,9 +33,16 @@ const JS_SOURCE_EXT_RE = /\.(tsx?|jsx?|mjs|cjs)$/;
 const normalizeId = (id: string): string =>
   id.replace(/^\0/, '').replace(/\\/g, '/').split('?')[0] || '';
 
+const CUMULO_INTERNAL_LIB_RE = /(?:^|\/)packages\/(?:core|css)\/(?:src|dist)\//;
+
 function isScannableUserSource(id: string): boolean {
   const clean = normalizeId(id);
-  if (!clean || clean.includes('node_modules') || clean.endsWith('.cumulo.css')) {
+  if (
+    !clean ||
+    clean.includes('node_modules') ||
+    clean.endsWith('.cumulo.css') ||
+    CUMULO_INTERNAL_LIB_RE.test(clean)
+  ) {
     return false;
   }
   return JS_SOURCE_EXT_RE.test(clean);

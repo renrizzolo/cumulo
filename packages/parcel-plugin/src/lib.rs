@@ -9,8 +9,9 @@ use std::sync::Mutex;
 use std::time::SystemTime;
 
 use parcel_plugin::{
-  Asset, AssetFlags, BuildMode, Config, DependencyFlags, DependencyOptions, Diagnostic, ImportType,
-  LogLevel, Options, Plugin, SpecifierType, register_plugin,
+  Asset, AssetFlags, BuildMode, Bundle, BundleGraph, Config, ContentBuffer, DependencyFlags,
+  DependencyOptions, Diagnostic, ImportType, LogLevel, OptimizeResult, Options, Plugin,
+  SpecifierType, register_plugin,
 };
 use serde::de::{self, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
@@ -113,7 +114,17 @@ struct ThemeConfig {
   base_css: Option<String>,
 }
 
+#[derive(Debug, Default, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+struct ResponsiveSafelistConfig {
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  breakpoints: Vec<String>,
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  variants: Vec<String>,
+}
+
 #[derive(Debug, Default, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct PluginConfig {
   #[serde(default)]
   include: Vec<String>,
@@ -123,6 +134,10 @@ struct PluginConfig {
   theme: Option<ThemeConfig>,
   #[serde(default, deserialize_with = "deserialize_ordered_breakpoints")]
   breakpoints: Option<Vec<(String, String)>>,
+  #[serde(default)]
+  prune_responsive: Option<bool>,
+  #[serde(default)]
+  responsive_safelist: Option<ResponsiveSafelistConfig>,
 }
 
 #[derive(Debug, Default, Clone, Deserialize)]
@@ -154,6 +169,35 @@ struct SyncThemeRequest<'a> {
   project_root: &'a str,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct JsSourcePayload {
+  file_path: String,
+  code: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ComputeDeadResponsiveRequest<'a> {
+  #[serde(rename = "type")]
+  request_type: &'static str,
+  recipe_sources: &'a [JsSourcePayload],
+  user_sources: &'a [JsSourcePayload],
+  #[serde(skip_serializing_if = "Option::is_none")]
+  breakpoint_keys: Option<Vec<&'a str>>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  safelist: Option<&'a ResponsiveSafelistConfig>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PruneCssRequest<'a> {
+  #[serde(rename = "type")]
+  request_type: &'static str,
+  css: &'a str,
+  dead_classes: &'a [String],
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ExtractResponse {
@@ -161,6 +205,8 @@ struct ExtractResponse {
   code: Option<String>,
   #[serde(default)]
   dependencies: Vec<String>,
+  #[serde(default)]
+  dead_classes: Vec<String>,
   warning: Option<String>,
 }
 
@@ -288,6 +334,38 @@ impl ExtractorWorker {
       .map_err(|err| format!("Failed to serialize theme sync request: {err}"))?;
     self.send_and_read(&payload)
   }
+
+  fn compute_dead_responsive(
+    &mut self,
+    recipe_sources: &[JsSourcePayload],
+    user_sources: &[JsSourcePayload],
+    breakpoint_keys: Option<Vec<&str>>,
+    safelist: Option<&ResponsiveSafelistConfig>,
+  ) -> Result<ExtractResponse, String> {
+    let request = ComputeDeadResponsiveRequest {
+      request_type: "computeDeadResponsive",
+      recipe_sources,
+      user_sources,
+      breakpoint_keys,
+      safelist,
+    };
+
+    let payload = serde_json::to_string(&request)
+      .map_err(|err| format!("Failed to serialize computeDeadResponsive request: {err}"))?;
+    self.send_and_read(&payload)
+  }
+
+  fn prune_css(&mut self, css: &str, dead_classes: &[String]) -> Result<ExtractResponse, String> {
+    let request = PruneCssRequest {
+      request_type: "pruneCss",
+      css,
+      dead_classes,
+    };
+
+    let payload = serde_json::to_string(&request)
+      .map_err(|err| format!("Failed to serialize pruneCss request: {err}"))?;
+    self.send_and_read(&payload)
+  }
 }
 
 impl Drop for ExtractorWorker {
@@ -304,6 +382,7 @@ pub struct CumuloPlugin {
   worker: Mutex<Option<ExtractorWorker>>,
   cache: Mutex<HashMap<PathBuf, (u64, CachedExtraction)>>,
   theme_stamp: Mutex<Option<ThemeStamp>>,
+  dead_responsive_cache: Mutex<Option<(u64, Vec<String>)>>,
 }
 
 impl CumuloPlugin {
@@ -343,6 +422,8 @@ impl CumuloPlugin {
       },
       theme: inline.theme.or(pkg_config.theme),
       breakpoints: inline.breakpoints.or(pkg_config.breakpoints),
+      prune_responsive: inline.prune_responsive.or(pkg_config.prune_responsive),
+      responsive_safelist: inline.responsive_safelist.or(pkg_config.responsive_safelist),
     };
 
     Ok(Self {
@@ -352,6 +433,7 @@ impl CumuloPlugin {
       worker: Mutex::new(None),
       cache: Mutex::new(HashMap::new()),
       theme_stamp: Mutex::new(None),
+      dead_responsive_cache: Mutex::new(None),
     })
   }
 
@@ -648,6 +730,261 @@ impl Plugin for CumuloPlugin {
 
     add_css_dependency(asset, file_name)?;
     Ok(())
+  }
+
+  fn optimize(
+    &self,
+    bundle_graph: &BundleGraph,
+    bundle: &Bundle,
+    contents: &[u8],
+    source_map: Option<&[u8]>,
+    options: &Options,
+  ) -> Result<OptimizeResult, Diagnostic> {
+    let passthrough = || {
+      let mut res = OptimizeResult::new(ContentBuffer::Bytes(contents.to_vec()));
+      if let Some(sm) = source_map {
+        res = res.with_source_map(sm.to_vec());
+      }
+      res
+    };
+
+    if self.config.prune_responsive == Some(false)
+      || options.mode() == BuildMode::Development
+      || options.hmr()
+      || bundle.asset_type() != "css"
+      || !contents.windows(4).any(|w| w == b".rv-")
+    {
+      return Ok(passthrough());
+    }
+
+    let css_str = match std::str::from_utf8(contents) {
+      Ok(s) => s,
+      Err(_) => return Ok(passthrough()),
+    };
+
+    let dead_classes = self.compute_or_get_dead_responsive_classes(bundle_graph, options)?;
+    if dead_classes.is_empty() {
+      return Ok(passthrough());
+    }
+
+    let pruned = self.run_prune_css(css_str, &dead_classes, options)?;
+    if pruned == css_str {
+      return Ok(passthrough());
+    }
+
+    Ok(OptimizeResult::new(ContentBuffer::Bytes(pruned.into_bytes())))
+  }
+}
+
+impl CumuloPlugin {
+  fn compute_or_get_dead_responsive_classes(
+    &self,
+    bundle_graph: &BundleGraph,
+    options: &Options,
+  ) -> Result<Vec<String>, Diagnostic> {
+    let mut recipe_sources: Vec<JsSourcePayload> = Vec::new();
+    let mut user_sources: Vec<JsSourcePayload> = Vec::new();
+    let mut seen_recipe_paths: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut seen_user_paths: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut hasher = DefaultHasher::new();
+
+    for asset in bundle_graph.assets() {
+      if asset.asset_type() != "js" {
+        continue;
+      }
+      let file_path = asset.file_path();
+      let path_str = file_path.to_string_lossy().replace('\\', "/");
+      let is_user_source = is_scannable_user_js_path(&path_str);
+
+      let Ok(compiled_code) = asset.content() else {
+        continue;
+      };
+
+      let has_recipe_meta = compiled_code.contains("rv-") && compiled_code.contains("responsive");
+      if has_recipe_meta && seen_recipe_paths.insert(path_str.clone()) {
+        path_str.hash(&mut hasher);
+        compiled_code.len().hash(&mut hasher);
+        hash_str(&compiled_code).hash(&mut hasher);
+        recipe_sources.push(JsSourcePayload {
+          file_path: to_compiled_js_virtual_path(&path_str),
+          code: compiled_code.clone(),
+        });
+      }
+
+      if is_user_source && seen_user_paths.insert(path_str.clone()) {
+        let (scan_path, scan_code) = if is_js_ts_source_path(&file_path) {
+          match options.read_to_string(&file_path) {
+            Ok(disk_code) => (path_str.clone(), disk_code),
+            Err(_) => (to_compiled_js_virtual_path(&path_str), compiled_code),
+          }
+        } else {
+          (to_compiled_js_virtual_path(&path_str), compiled_code)
+        };
+
+        if scan_code.contains('{') {
+          scan_path.hash(&mut hasher);
+          scan_code.len().hash(&mut hasher);
+          hash_str(&scan_code).hash(&mut hasher);
+          user_sources.push(JsSourcePayload {
+            file_path: scan_path,
+            code: scan_code,
+          });
+        }
+      }
+    }
+
+    if recipe_sources.is_empty() {
+      return Ok(Vec::new());
+    }
+
+    let graph_fingerprint = hasher.finish();
+    if let Ok(guard) = self.dead_responsive_cache.lock()
+      && let Some((cached_fp, cached_dead)) = guard.as_ref()
+      && *cached_fp == graph_fingerprint
+    {
+      return Ok(cached_dead.clone());
+    }
+
+    let worker_path = find_worker_script(
+      &self.project_root,
+      self.config_dir.as_deref(),
+      &self.project_root,
+      options,
+    )
+    .ok_or_else(|| {
+      Diagnostic::new(format!(
+        "Could not locate {PACKAGE_NAME} extractor worker (dist/worker.mjs) from \"{}\".",
+        self.project_root.display()
+      ))
+    })?;
+
+    let breakpoint_keys: Option<Vec<&str>> = self
+      .config
+      .breakpoints
+      .as_ref()
+      .map(|bps| bps.iter().map(|(k, _)| k.as_str()).collect());
+
+    let mut guard = self
+      .worker
+      .lock()
+      .map_err(|_| Diagnostic::new(format!("Failed to acquire {PACKAGE_NAME} worker lock")))?;
+
+    for attempt in 0..2 {
+      if guard.is_none() {
+        let spawned = ExtractorWorker::spawn(&worker_path, &self.project_root)
+          .map_err(Diagnostic::new)?;
+        *guard = Some(spawned);
+      }
+
+      if let Some(worker) = guard.as_mut() {
+        match worker.compute_dead_responsive(
+          &recipe_sources,
+          &user_sources,
+          breakpoint_keys.clone(),
+          self.config.responsive_safelist.as_ref(),
+        ) {
+          Ok(response) => {
+            maybe_log_warning(response.warning.as_deref(), options);
+            if let Ok(mut cache_guard) = self.dead_responsive_cache.lock() {
+              *cache_guard = Some((graph_fingerprint, response.dead_classes.clone()));
+            }
+            return Ok(response.dead_classes);
+          }
+          Err(err) => {
+            *guard = None;
+            if attempt == 1 {
+              return Err(Diagnostic::new(err));
+            }
+          }
+        }
+      }
+    }
+
+    Err(Diagnostic::new(format!(
+      "{PACKAGE_NAME} responsive optimizer failed after restarting worker"
+    )))
+  }
+
+  fn run_prune_css(
+    &self,
+    css: &str,
+    dead_classes: &[String],
+    options: &Options,
+  ) -> Result<String, Diagnostic> {
+    let worker_path = find_worker_script(
+      &self.project_root,
+      self.config_dir.as_deref(),
+      &self.project_root,
+      options,
+    )
+    .ok_or_else(|| {
+      Diagnostic::new(format!(
+        "Could not locate {PACKAGE_NAME} extractor worker (dist/worker.mjs) from \"{}\".",
+        self.project_root.display()
+      ))
+    })?;
+
+    let mut guard = self
+      .worker
+      .lock()
+      .map_err(|_| Diagnostic::new(format!("Failed to acquire {PACKAGE_NAME} worker lock")))?;
+
+    for attempt in 0..2 {
+      if guard.is_none() {
+        let spawned = ExtractorWorker::spawn(&worker_path, &self.project_root)
+          .map_err(Diagnostic::new)?;
+        *guard = Some(spawned);
+      }
+
+      if let Some(worker) = guard.as_mut() {
+        match worker.prune_css(css, dead_classes) {
+          Ok(response) => {
+            maybe_log_warning(response.warning.as_deref(), options);
+            return Ok(response.css);
+          }
+          Err(err) => {
+            *guard = None;
+            if attempt == 1 {
+              return Err(Diagnostic::new(err));
+            }
+          }
+        }
+      }
+    }
+
+    Err(Diagnostic::new(format!(
+      "{PACKAGE_NAME} CSS pruner failed after restarting worker"
+    )))
+  }
+}
+
+fn is_scannable_user_js_path(normalized_path: &str) -> bool {
+  if normalized_path.contains("/node_modules/")
+    || normalized_path.contains("/packages/core/src/")
+    || normalized_path.contains("/packages/core/dist/")
+    || normalized_path.contains("/packages/css/src/")
+    || normalized_path.contains("/packages/css/dist/")
+  {
+    return false;
+  }
+  true
+}
+
+fn is_js_ts_source_path(path: &Path) -> bool {
+  matches!(
+    path.extension().and_then(|e| e.to_str()),
+    Some("js" | "jsx" | "mjs" | "cjs" | "ts" | "tsx" | "mts" | "cts")
+  )
+}
+
+fn to_compiled_js_virtual_path(normalized_path: &str) -> String {
+  if normalized_path.ends_with(".js")
+    || normalized_path.ends_with(".mjs")
+    || normalized_path.ends_with(".cjs")
+  {
+    normalized_path.to_owned()
+  } else {
+    format!("{normalized_path}.js")
   }
 }
 
@@ -1089,6 +1426,8 @@ mod tests {
       exclude: vec!["ignored.tsx".to_owned()],
       theme: None,
       breakpoints: None,
+      prune_responsive: None,
+      responsive_safelist: None,
     };
 
     assert!(!should_process_file(

@@ -1048,4 +1048,109 @@ document.body.className = layoutRecipe({
     expect(allJs).toContain('cardWide');
     expect(allJs).not.toContain('compileStyleRule');
   }, 60000);
+
+  it('prunes unused responsive CSS rules in Parcel v3 when configured as a CSS optimizer', () => {
+    const dir = path.join(TEMP_ROOT, 'responsive-optimizer-app');
+    const srcDir = path.join(dir, 'src');
+    const distDir = path.join(dir, 'dist');
+    cleanDir(dir);
+    fs.mkdirSync(srcDir, { recursive: true });
+    setupFixtureNodeModules(dir);
+
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify(
+        {
+          name: 'parcel-v3-optimizer-fixture',
+          private: true,
+          type: 'module',
+        },
+        null,
+        2,
+      ),
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(dir, '.parcelrc'),
+      JSON.stringify(
+        {
+          extends: '@parcel/config-default',
+          transformers: {
+            '*.{js,mjs,jsx,ts,tsx}': ['@cumulo/parcel-plugin', '...', '@cumulo/parcel-plugin'],
+            'cumulo-css:*': ['@cumulo/parcel-plugin'],
+          },
+          optimizers: {
+            '*.css': ['@cumulo/parcel-plugin', '...'],
+          },
+        },
+        null,
+        2,
+      ),
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(srcDir, 'Layout.ts'),
+      `import { recipe } from '@cumulo/css';
+
+export const layoutRecipe = recipe(
+  {
+    layer: 'components',
+    responsiveVariants: ['direction', 'gap'],
+    variants: {
+      direction: {
+        column: { flexDirection: 'column' },
+        row: { flexDirection: 'row' },
+      },
+      gap: {
+        xs: { gap: '4px' },
+        lg: { gap: '24px' },
+      },
+    },
+    defaultVariants: {
+      direction: 'column',
+      gap: 'lg',
+    },
+  },
+  'p3-opt',
+);
+`,
+      'utf-8',
+    );
+
+    // Only uses md: 'row' (never sm, lg, xl, 2xl, or responsive gap)
+    fs.writeFileSync(
+      path.join(srcDir, 'entry.ts'),
+      `import { layoutRecipe } from './Layout';
+
+document.body.className = layoutRecipe({
+  direction: { initial: 'column', md: 'row' },
+});
+`,
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(srcDir, 'index.html'),
+      `<!DOCTYPE html><html><head></head><body><script type="module" src="./entry.ts"></script></body></html>`,
+      'utf-8',
+    );
+
+    runParcelBuild(['src/index.html', '--dist-dir', distDir], dir);
+
+    const allCss = collectFilesByExt(distDir, '.css')
+      .map((f) => fs.readFileSync(f, 'utf-8'))
+      .join('\n');
+
+    // Used md: 'row' responsive rule is kept
+    expect(allCss).toContain('768px');
+    expect(allCss).toContain('flex-direction:row');
+
+    // Unused breakpoints (sm 640px, lg 1024px, xl 1280px, 2xl 1440px) are pruned
+    expect(allCss).not.toContain('640px');
+    expect(allCss).not.toContain('1024px');
+    expect(allCss).not.toContain('1280px');
+    expect(allCss).not.toContain('1440px');
+  }, 60000);
 });
