@@ -35,11 +35,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
-        }
+        "name": "Ref<HTMLElement> | undefined"
       },
       "shortPropTypeName": null
     },

@@ -174,11 +174,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLButtonElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLButtonElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLButtonElement | null>\n| null"
-        }
+        "name": "Ref<HTMLButtonElement> | undefined"
       },
       "shortPropTypeName": null
     },

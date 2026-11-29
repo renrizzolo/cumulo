@@ -69,11 +69,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLTextAreaElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLTextAreaElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTextAreaElement | null>\n| null"
-        }
+        "name": "Ref<HTMLTextAreaElement> | undefined"
       },
       "shortPropTypeName": null
     },

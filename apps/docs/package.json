@@ -22,7 +22,7 @@
   "devDependencies": {
     "@cumulo/parcel-plugin": "workspace:*",
     "@renr/parcel-plugin-rsc-router": "github:renrizzolo/parcel-rsc-react#parcel-v3&path:packages/parcel-plugin-rsc-router",
-    "@renr/parcel-reporter-docgen": "^0.1.0-beta.12",
+    "@renr/parcel-reporter-docgen": "^0.1.0-beta.13",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "parcel": "^3.0.0-alpha.3",

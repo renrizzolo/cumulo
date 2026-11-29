@@ -257,11 +257,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLButtonElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLButtonElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLButtonElement | null>\n| null"
-            }
+            "name": "Ref<HTMLButtonElement> | undefined"
           },
           "shortPropTypeName": null
         },
@@ -520,11 +516,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLDialogElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLDialogElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDialogElement | null>\n| null"
-            }
+            "name": "Ref<HTMLDialogElement> | undefined"
           },
           "shortPropTypeName": null
         },
@@ -668,11 +660,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLDivElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
-            }
+            "name": "Ref<HTMLDivElement> | undefined"
           },
           "shortPropTypeName": null
         },
@@ -735,11 +723,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLDivElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
-            }
+            "name": "Ref<HTMLDivElement> | undefined"
           },
           "shortPropTypeName": null
         }
@@ -780,11 +764,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLDivElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
-            }
+            "name": "Ref<HTMLDivElement> | undefined"
           },
           "shortPropTypeName": null
         }
@@ -817,8 +797,8 @@
               "alias": "ResponsiveValue",
               "values": ["\"baseline\"", "\"center\"", "\"end\"", "\"start\"", "\"stretch\""],
               "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
-              "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
-              "formatted": "type Value = \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
             }
           },
           "shortPropTypeName": "ResponsiveValue"
@@ -927,8 +907,8 @@
               "alias": "ResponsiveValue",
               "values": ["\"column\"", "\"column-reverse\"", "\"row\"", "\"row-reverse\""],
               "valueType": "\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\"",
-              "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
-              "formatted": "type Value = \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  sm?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  md?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  lg?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  xl?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  \"2xl\"?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n}"
             }
           },
           "shortPropTypeName": "ResponsiveValue"
@@ -1005,8 +985,8 @@
                 "\"xs\""
               ],
               "valueType": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
-              "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
-              "formatted": "type Value = \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
             }
           },
           "shortPropTypeName": "ResponsiveValue"
@@ -1062,8 +1042,8 @@
                 "\"start\""
               ],
               "valueType": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\"",
-              "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
-              "formatted": "type Value = \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  sm?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  md?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  lg?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  xl?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  \"2xl\"?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n}"
             }
           },
           "shortPropTypeName": "ResponsiveValue"
@@ -1080,11 +1060,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
-            }
+            "name": "Ref<HTMLElement> | undefined"
           },
           "shortPropTypeName": null
         },
@@ -1139,8 +1115,8 @@
               "alias": "ResponsiveValue",
               "values": ["\"nowrap\"", "\"wrap\"", "\"wrap-reverse\""],
               "valueType": "\"nowrap\" | \"wrap\" | \"wrap-reverse\"",
-              "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
-              "formatted": "type Value = \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  sm?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  md?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  lg?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  xl?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  \"2xl\"?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n}"
             }
           },
           "shortPropTypeName": "ResponsiveValue"
@@ -1322,11 +1298,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
-            }
+            "name": "Ref<HTMLElement> | undefined"
           },
           "shortPropTypeName": null
         },
@@ -1737,11 +1709,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
-            }
+            "name": "Ref<HTMLElement> | undefined"
           },
           "shortPropTypeName": null
         },
@@ -2148,11 +2116,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLButtonElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLButtonElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLButtonElement | null>\n| null"
-            }
+            "name": "Ref<HTMLButtonElement> | undefined"
           },
           "shortPropTypeName": null
         },

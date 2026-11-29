@@ -132,11 +132,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLSelectElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLSelectElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLSelectElement | null>\n| null"
-        }
+        "name": "Ref<HTMLSelectElement> | undefined"
       },
       "shortPropTypeName": null
     },
@@ -286,11 +282,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLOptionElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLOptionElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLOptionElement | null>\n| null"
-            }
+            "name": "Ref<HTMLOptionElement> | undefined"
           },
           "shortPropTypeName": null
         },
@@ -351,11 +343,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLOptionElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLOptionElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLOptionElement | null>\n| null"
-            }
+            "name": "Ref<HTMLOptionElement> | undefined"
           },
           "shortPropTypeName": null
         },
@@ -416,11 +404,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLOptGroupElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLOptGroupElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLOptGroupElement | null>\n| null"
-            }
+            "name": "Ref<HTMLOptGroupElement> | undefined"
           },
           "shortPropTypeName": null
         }
@@ -461,11 +445,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLOptGroupElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLOptGroupElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLOptGroupElement | null>\n| null"
-            }
+            "name": "Ref<HTMLOptGroupElement> | undefined"
           },
           "shortPropTypeName": null
         }

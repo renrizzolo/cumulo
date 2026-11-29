@@ -270,11 +270,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLDListElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLDListElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDListElement | null>\n| null"
-        }
+        "name": "Ref<HTMLDListElement> | undefined"
       },
       "shortPropTypeName": null
     },
@@ -390,11 +386,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLDivElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
-            }
+            "name": "Ref<HTMLDivElement> | undefined"
           },
           "shortPropTypeName": null
         }
@@ -626,11 +618,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
-            }
+            "name": "Ref<HTMLElement> | undefined"
           },
           "shortPropTypeName": null
         },
@@ -1028,11 +1016,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
-            }
+            "name": "Ref<HTMLElement> | undefined"
           },
           "shortPropTypeName": null
         },
@@ -1304,11 +1288,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLSpanElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLSpanElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLSpanElement | null>\n| null"
-            }
+            "name": "Ref<HTMLSpanElement> | undefined"
           },
           "shortPropTypeName": null
         },

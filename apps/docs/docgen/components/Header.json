@@ -47,8 +47,8 @@
           "alias": "ResponsiveValue",
           "values": ["\"baseline\"", "\"center\"", "\"end\"", "\"start\"", "\"stretch\""],
           "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
-          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
-          "formatted": "type Value = \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
         }
       },
       "shortPropTypeName": "ResponsiveValue"
@@ -127,8 +127,8 @@
             "\"xs\""
           ],
           "valueType": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
-          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
-          "formatted": "type Value = \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
         }
       },
       "shortPropTypeName": "ResponsiveValue"
@@ -197,11 +197,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLDivElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
-        }
+        "name": "Ref<HTMLDivElement> | undefined"
       },
       "shortPropTypeName": null
     },

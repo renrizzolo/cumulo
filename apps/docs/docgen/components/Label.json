@@ -55,11 +55,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLLabelElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLLabelElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLLabelElement | null>\n| null"
-        }
+        "name": "Ref<HTMLLabelElement> | undefined"
       },
       "shortPropTypeName": null
     }

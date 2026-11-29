@@ -69,11 +69,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLHRElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLHRElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLHRElement | null>\n| null"
-        }
+        "name": "Ref<HTMLHRElement> | undefined"
       },
       "shortPropTypeName": null
     },

@@ -81,11 +81,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
-        }
+        "name": "Ref<HTMLElement> | undefined"
       },
       "shortPropTypeName": null
     },
@@ -111,8 +107,8 @@
           "alias": "ResponsiveValue",
           "values": ["\"lg\"", "\"md\"", "\"xl\""],
           "valueType": "\"lg\" | \"md\" | \"xl\"",
-          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
-          "formatted": "type Value = \"lg\" | \"md\" | \"xl\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"lg\" | \"md\" | \"xl\";\n  sm?: \"lg\" | \"md\" | \"xl\";\n  md?: \"lg\" | \"md\" | \"xl\";\n  lg?: \"lg\" | \"md\" | \"xl\";\n  xl?: \"lg\" | \"md\" | \"xl\";\n  \"2xl\"?: \"lg\" | \"md\" | \"xl\";\n}"
         }
       },
       "shortPropTypeName": "ResponsiveValue"

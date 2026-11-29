@@ -80,8 +80,8 @@ importers:
         specifier: github:renrizzolo/parcel-rsc-react#parcel-v3&path:packages/parcel-plugin-rsc-router
         version: https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/6171c8c237e70da53888c09e81c38cced9fb2994#path:packages/parcel-plugin-rsc-router(@renr/parcel-rsc-router@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/6171c8c237e70da53888c09e81c38cced9fb2994#path:packages/parcel-rsc-router(@parcel/rsc@3.0.0-alpha.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-server-dom-parcel@19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8))
       '@renr/parcel-reporter-docgen':
-        specifier: ^0.1.0-beta.12
-        version: 0.1.0-beta.12
+        specifier: ^0.1.0-beta.13
+        version: 0.1.0-beta.13
       '@types/react':
         specifier: ^19.2.18
         version: 19.2.18
@@ -1907,60 +1907,60 @@ packages:
     peerDependencies:
       '@renr/parcel-rsc-router': workspace:*
 
-  '@renr/parcel-reporter-docgen-darwin-arm64@0.1.0-beta.12':
-    resolution: {integrity: sha512-BEZXI0FUQrNCzjTJREj34kLZbkhytKaEtcMPQAfA8EDDxCi+QESsNYcI1hl9lbyi1xbDQtEWy8NjUbCX8XmCOg==}
+  '@renr/parcel-reporter-docgen-darwin-arm64@0.1.0-beta.13':
+    resolution: {integrity: sha512-O/Wdq3lQVqjXjLlJflT9LKrf4e8bE4RsY6+yoc9xK/MewioaITc0UNbstAHv4QMZ6Mv1ETCQMW6RUuRWDq1k8Q==}
     engines: {parcel: ^3.0.0-alpha.3}
     cpu: [arm64]
     os: [darwin]
 
-  '@renr/parcel-reporter-docgen-darwin-x64@0.1.0-beta.12':
-    resolution: {integrity: sha512-2cLNaPpSoaVyZZG867UgAFUYmn2M6TrI16ig2pdWL1GcdZKGHWDytggRCDt5ekp9QmQ8ShepXKBD7U9F9A1p+g==}
+  '@renr/parcel-reporter-docgen-darwin-x64@0.1.0-beta.13':
+    resolution: {integrity: sha512-HHonqjYRYKXpYxUofnSLZMu2mveHWw1vXZR0qMIdtkfTWfKatrQ0IFcZJiLZbfnOHxlXnWkcbVsxHmlTyrpt/A==}
     engines: {parcel: ^3.0.0-alpha.3}
     cpu: [x64]
     os: [darwin]
 
-  '@renr/parcel-reporter-docgen-linux-arm64-gnu@0.1.0-beta.12':
-    resolution: {integrity: sha512-Pj0tgLDh5+q4uD/1TdauZICA3ceb/kDLvkycOUkEOW6qYGASwc2pQ4oSAAh3RfzJ1XeHSLXSwHf6tBpurH7c6w==}
+  '@renr/parcel-reporter-docgen-linux-arm64-gnu@0.1.0-beta.13':
+    resolution: {integrity: sha512-swg4Q6XBJTdr+8nHCaGTIZXPM8sUHCdb5wwcYuCTc+ZSDK2bB3K/vX7t3vZtphYPSkGn87QviZbx/6EjNcR4Ow==}
     engines: {parcel: ^3.0.0-alpha.3}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@renr/parcel-reporter-docgen-linux-arm64-musl@0.1.0-beta.12':
-    resolution: {integrity: sha512-ax2CDhTQeah0/KVvU63c4+yKq+9VmDmIauJlgJzBCgB5ql89WP+mDyC8AyG6kiwnjEacNqU164Mr/mQ1MPxFOA==}
+  '@renr/parcel-reporter-docgen-linux-arm64-musl@0.1.0-beta.13':
+    resolution: {integrity: sha512-gkTBYmCNYyGdZg8na3s498AW6uZZuToO6Gjv4V10dfobqYHXqY7194SRJIwTFasOCigJnkufpeV5q9/692LyCA==}
     engines: {parcel: ^3.0.0-alpha.3}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@renr/parcel-reporter-docgen-linux-x64-gnu@0.1.0-beta.12':
-    resolution: {integrity: sha512-E2xDJFdYMld2sQ2xTafbwGJJYb/8B+G+88pEbnkQvXojp6w+tnlA37jTOA6Ew/grCVInj4uW+jccW97mVoHr6w==}
+  '@renr/parcel-reporter-docgen-linux-x64-gnu@0.1.0-beta.13':
+    resolution: {integrity: sha512-aWZQDuuZ6dL+O2Zl4UlplDpNdvKYt/s+DeRiYY35G8eK+Vr0qqz+T6YKWN2aUSvsb7WVHDFW7p27ZyVgxMZtzg==}
     engines: {parcel: ^3.0.0-alpha.3}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@renr/parcel-reporter-docgen-linux-x64-musl@0.1.0-beta.12':
-    resolution: {integrity: sha512-6YfYst7Uo0kdsqFp75YbhzhE1hzgcA8TH5fW4wOAOP4Q/xru68JfqAmO9rc7Rr1q9ZHQn88+Hg7yzmXwjLerYw==}
+  '@renr/parcel-reporter-docgen-linux-x64-musl@0.1.0-beta.13':
+    resolution: {integrity: sha512-z9eeEUGqcfNfCIVB5zkYVL8vmgB7/zAsKk14VsDR0FNNvQfE68acR2nNjphyd6BbTEi7kEimRWTceqQcfxNogA==}
     engines: {parcel: ^3.0.0-alpha.3}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@renr/parcel-reporter-docgen-win32-arm64-msvc@0.1.0-beta.12':
-    resolution: {integrity: sha512-tOONGCkXzD6UWTaL6iRvSJ5ec41Skp3ckkGZvMFZZMHmPpaJuaQ51Rg7dz4ciAkBysYwj3AHKDfLBAgdu9OSYg==}
+  '@renr/parcel-reporter-docgen-win32-arm64-msvc@0.1.0-beta.13':
+    resolution: {integrity: sha512-iJL81J2WHQdHcl0AbAhzRDIkuHKJaS+Ta+dqxYZN2C88l1+1hX0skISawTUhWX85WDHwD3UMfsSSUcGi5fyFIg==}
     engines: {parcel: ^3.0.0-alpha.3}
     cpu: [arm64]
     os: [win32]
 
-  '@renr/parcel-reporter-docgen-win32-x64-msvc@0.1.0-beta.12':
-    resolution: {integrity: sha512-00YY+oq4VwE3snRnig8uFcdWJQ2Ev5yzVYmyn7h+aVQQlWCelg6S6LF/+NiaYrvU9I5hWsTJ6kQr9XPHkxT+cw==}
+  '@renr/parcel-reporter-docgen-win32-x64-msvc@0.1.0-beta.13':
+    resolution: {integrity: sha512-xXeGT9AzM6TrpXFBChFjCTsM3lZKfDE25pG5T7lmUXQmIYA/6m7gBwD+KyRZDHsJbv8KYVPrElA3AV9/nXBVjQ==}
     engines: {parcel: ^3.0.0-alpha.3}
     cpu: [x64]
     os: [win32]
 
-  '@renr/parcel-reporter-docgen@0.1.0-beta.12':
-    resolution: {integrity: sha512-Ng+4zR9BchoyBjVSURDK17lzQVLDioiT07gOSIcmVXzhhD4nO6LMh8QV0UHLSu4avcn5tcqQGa5L0eeWmLVuNg==}
+  '@renr/parcel-reporter-docgen@0.1.0-beta.13':
+    resolution: {integrity: sha512-R3iEcp8SnQJhofYhq00vS8VqQdj5yvJbR9q9GFayxsIgdYyhhgyusblh1aHkc/L8sIxO9E9FnleROdWNR98QFw==}
     engines: {parcel: ^3.0.0-alpha.3}
     hasBin: true
 
@@ -5612,44 +5612,44 @@ snapshots:
       - svelte
       - vite-plus
 
-  '@renr/parcel-reporter-docgen-darwin-arm64@0.1.0-beta.12':
+  '@renr/parcel-reporter-docgen-darwin-arm64@0.1.0-beta.13':
     optional: true
 
-  '@renr/parcel-reporter-docgen-darwin-x64@0.1.0-beta.12':
+  '@renr/parcel-reporter-docgen-darwin-x64@0.1.0-beta.13':
     optional: true
 
-  '@renr/parcel-reporter-docgen-linux-arm64-gnu@0.1.0-beta.12':
+  '@renr/parcel-reporter-docgen-linux-arm64-gnu@0.1.0-beta.13':
     optional: true
 
-  '@renr/parcel-reporter-docgen-linux-arm64-musl@0.1.0-beta.12':
+  '@renr/parcel-reporter-docgen-linux-arm64-musl@0.1.0-beta.13':
     optional: true
 
-  '@renr/parcel-reporter-docgen-linux-x64-gnu@0.1.0-beta.12':
+  '@renr/parcel-reporter-docgen-linux-x64-gnu@0.1.0-beta.13':
     optional: true
 
-  '@renr/parcel-reporter-docgen-linux-x64-musl@0.1.0-beta.12':
+  '@renr/parcel-reporter-docgen-linux-x64-musl@0.1.0-beta.13':
     optional: true
 
-  '@renr/parcel-reporter-docgen-win32-arm64-msvc@0.1.0-beta.12':
+  '@renr/parcel-reporter-docgen-win32-arm64-msvc@0.1.0-beta.13':
     optional: true
 
-  '@renr/parcel-reporter-docgen-win32-x64-msvc@0.1.0-beta.12':
+  '@renr/parcel-reporter-docgen-win32-x64-msvc@0.1.0-beta.13':
     optional: true
 
-  '@renr/parcel-reporter-docgen@0.1.0-beta.12':
+  '@renr/parcel-reporter-docgen@0.1.0-beta.13':
     dependencies:
       react-docgen-typescript: 2.4.0(@typescript/typescript6@6.0.2)
       tinyglobby: 0.2.17
       typescript: '@typescript/typescript6@6.0.2'
     optionalDependencies:
-      '@renr/parcel-reporter-docgen-darwin-arm64': 0.1.0-beta.12
-      '@renr/parcel-reporter-docgen-darwin-x64': 0.1.0-beta.12
-      '@renr/parcel-reporter-docgen-linux-arm64-gnu': 0.1.0-beta.12
-      '@renr/parcel-reporter-docgen-linux-arm64-musl': 0.1.0-beta.12
-      '@renr/parcel-reporter-docgen-linux-x64-gnu': 0.1.0-beta.12
-      '@renr/parcel-reporter-docgen-linux-x64-musl': 0.1.0-beta.12
-      '@renr/parcel-reporter-docgen-win32-arm64-msvc': 0.1.0-beta.12
-      '@renr/parcel-reporter-docgen-win32-x64-msvc': 0.1.0-beta.12
+      '@renr/parcel-reporter-docgen-darwin-arm64': 0.1.0-beta.13
+      '@renr/parcel-reporter-docgen-darwin-x64': 0.1.0-beta.13
+      '@renr/parcel-reporter-docgen-linux-arm64-gnu': 0.1.0-beta.13
+      '@renr/parcel-reporter-docgen-linux-arm64-musl': 0.1.0-beta.13
+      '@renr/parcel-reporter-docgen-linux-x64-gnu': 0.1.0-beta.13
+      '@renr/parcel-reporter-docgen-linux-x64-musl': 0.1.0-beta.13
+      '@renr/parcel-reporter-docgen-win32-arm64-msvc': 0.1.0-beta.13
+      '@renr/parcel-reporter-docgen-win32-x64-msvc': 0.1.0-beta.13
 
   '@renr/parcel-rsc-router@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/6171c8c237e70da53888c09e81c38cced9fb2994#path:packages/parcel-rsc-router(@parcel/rsc@3.0.0-alpha.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-server-dom-parcel@19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)':
     dependencies:

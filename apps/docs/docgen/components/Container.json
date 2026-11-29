@@ -47,8 +47,8 @@
           "alias": "ResponsiveValue",
           "values": ["\"lg\"", "\"md\"", "\"none\"", "\"sm\"", "\"xl\"", "\"xs\""],
           "valueType": "\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
-          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
-          "formatted": "type Value = \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
         }
       },
       "shortPropTypeName": "ResponsiveValue"
@@ -65,11 +65,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLDivElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
-        }
+        "name": "Ref<HTMLDivElement> | undefined"
       },
       "shortPropTypeName": null
     },
@@ -97,8 +93,8 @@
           "alias": "ResponsiveValue",
           "values": ["\"2xl\"", "\"full\"", "\"lg\"", "\"md\"", "\"sm\"", "\"xl\""],
           "valueType": "\"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\"",
-          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
-          "formatted": "type Value = \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  sm?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  md?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  lg?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  xl?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  \"2xl\"?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n}"
         }
       },
       "shortPropTypeName": "ResponsiveValue"

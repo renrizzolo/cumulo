@@ -57,11 +57,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLTableElement> | undefined",
-        "expanded": {
-          "kind": "union",
-          "formatted": "| (instance: HTMLTableElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableElement | null>\n| null"
-        }
+        "name": "Ref<HTMLTableElement> | undefined"
       },
       "shortPropTypeName": null
     },
@@ -136,11 +132,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableSectionElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLTableSectionElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableSectionElement | null>\n| null"
-            }
+            "name": "Ref<HTMLTableSectionElement> | undefined"
           },
           "shortPropTypeName": null
         }
@@ -181,11 +173,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableSectionElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLTableSectionElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableSectionElement | null>\n| null"
-            }
+            "name": "Ref<HTMLTableSectionElement> | undefined"
           },
           "shortPropTypeName": null
         }
@@ -226,11 +214,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableRowElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLTableRowElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableRowElement | null>\n| null"
-            }
+            "name": "Ref<HTMLTableRowElement> | undefined"
           },
           "shortPropTypeName": null
         }
@@ -271,11 +255,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableCellElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLTableCellElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableCellElement | null>\n| null"
-            }
+            "name": "Ref<HTMLTableCellElement> | undefined"
           },
           "shortPropTypeName": null
         }
@@ -316,11 +296,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableCellElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLTableCellElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableCellElement | null>\n| null"
-            }
+            "name": "Ref<HTMLTableCellElement> | undefined"
           },
           "shortPropTypeName": null
         }
@@ -361,11 +337,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableCaptionElement> | undefined",
-            "expanded": {
-              "kind": "union",
-              "formatted": "| (instance: HTMLTableCaptionElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableCaptionElement | null>\n| null"
-            }
+            "name": "Ref<HTMLTableCaptionElement> | undefined"
           },
           "shortPropTypeName": null
         }
