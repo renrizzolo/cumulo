@@ -40,7 +40,7 @@ cumulo/
 │   │       ├── meta.ts        # Build-time serialization metadata (Symbol.for('__CUMULO_META__'))
 │   │       └── runtime.ts     # Lean @cumulo/css/runtime entrypoint (no sheet, hash, or compiler)
 │   ├── unplugin/              # Compile-time CSS extraction & responsive pruner (Vite, Rollup, Webpack, esbuild, Parcel, Next.js, PostCSS)
-│   ├── parcel-plugin/         # Native Parcel v3 plugin (Rust + Node worker): CSS extraction, JS rewriting, CSS responsive optimizer, RSC support
+│   ├── parcel-plugin/         # Native Parcel v3 plugin (Rust + Node worker pool): CSS extraction, JS rewriting, CSS responsive optimizer, RSC support
 │   ├── parcel-transformer/    # Parcel v2 transformer for CSS extraction & static/RSC compilation
 │   └── fixtures/              # Bundler integration tests & Vitest Playwright browser visual tests
 ├── apps/
