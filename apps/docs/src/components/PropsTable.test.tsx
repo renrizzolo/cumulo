@@ -22,7 +22,7 @@ describe('PropsTable', () => {
     container.remove();
   });
 
-  it('renders mapped-union props with inline literal chips and an expandable popover showing formatted output verbatim', () => {
+  it('renders mapped-union props as a Shiki-highlighted union type with an expandable highlighted popover', async () => {
     const formatted =
       'ResponsiveValue<"baseline" | "center" | "end" | "start" | "stretch"> = {\n  initial?: "baseline" | "center" | "end" | "start" | "stretch";\n  sm?: "baseline" | "center" | "end" | "start" | "stretch";\n  md?: "baseline" | "center" | "end" | "start" | "stretch";\n}';
     const data: DocgenData = {
@@ -48,17 +48,22 @@ describe('PropsTable', () => {
       },
     };
 
+    const element = await PropsTable({ data });
     act(() => {
-      root.render(<PropsTable data={data} />);
+      root.render(element);
     });
 
-    // Scalar literals remain scannable inline
-    const inlineCodes = Array.from(container.querySelectorAll('td code')).map(
-      (el) => el.textContent,
-    );
-    for (const val of ['baseline', 'center', 'end', 'start', 'stretch']) {
-      expect(inlineCodes).toContain(val);
+    // Main type cell renders a single union type expression highlighted with Shiki tokens
+    const typeCell = container.querySelectorAll('tbody tr td')[1];
+    if (!typeCell) {
+      throw new Error('Expected type table cell');
     }
+    const typeCodes = Array.from(typeCell.querySelectorAll('code')).filter(
+      (el) => el.closest('pre') === null,
+    );
+    expect(typeCodes).toHaveLength(1);
+    expect(typeCodes[0]?.textContent).toBe('"baseline" | "center" | "end" | "start" | "stretch"');
+    expect(typeCodes[0]?.querySelectorAll('span').length).toBeGreaterThan(1);
 
     const trigger = container.querySelector(
       'button[aria-label="Inspect ResponsiveValue type definition"]',
@@ -86,13 +91,25 @@ describe('PropsTable', () => {
     }
 
     expect(popoverEl.getAttribute('data-state')).toBe('open');
-    expect(popoverEl.querySelector('pre')?.textContent).toBe(formatted);
+    const preCode = popoverEl.querySelector('pre code');
+    expect(preCode?.textContent).toBe(formatted);
+    expect(preCode?.querySelectorAll('span').length).toBeGreaterThan(1);
   });
 
-  it('renders expanded popovers for non-responsive aliased and object types', () => {
+  it('renders enum unions as a single highlighted type expression and expands aliased/object types', async () => {
     const data: DocgenData = {
       name: 'ThemeToggle',
       props: {
+        variant: {
+          name: 'variant',
+          required: false,
+          description: 'Visual style.',
+          type: {
+            name: 'enum',
+            raw: '"x" | "y" | undefined',
+            value: [{ value: '"x"' }, { value: '"y"' }, { value: 'undefined' }],
+          },
+        },
         iconMap: {
           name: 'iconMap',
           required: false,
@@ -116,9 +133,17 @@ describe('PropsTable', () => {
       },
     };
 
+    const element = await PropsTable({ data });
     act(() => {
-      root.render(<PropsTable data={data} />);
+      root.render(element);
     });
+
+    const rows = container.querySelectorAll('tbody tr');
+    const variantTypeCell = rows[0]?.querySelectorAll('td')[1];
+    const variantCodes = variantTypeCell?.querySelectorAll('code');
+    expect(variantCodes).toHaveLength(1);
+    expect(variantCodes?.[0]?.textContent).toBe('"x" | "y"');
+    expect(variantCodes?.[0]?.querySelectorAll('span').length).toBeGreaterThan(1);
 
     // Simple prop does not render a popover trigger
     expect(container.textContent).toContain('boolean');
@@ -146,8 +171,10 @@ describe('PropsTable', () => {
     }
 
     expect(popoverEl.getAttribute('data-state')).toBe('open');
-    expect(popoverEl.querySelector('pre')?.textContent).toBe(
+    const preCode = popoverEl.querySelector('pre code');
+    expect(preCode?.textContent).toBe(
       '{\n  dark?: ReactNode;\n  light?: ReactNode;\n  system?: ReactNode;\n}',
     );
+    expect(preCode?.querySelectorAll('span').length).toBeGreaterThan(1);
   });
 });

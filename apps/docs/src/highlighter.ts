@@ -29,6 +29,74 @@ const fileTypeToSupportedLang: Record<string, BundledLanguage> = {
   json: 'json',
 };
 
+export interface HighlightedTypeToken {
+  content: string;
+  color?: string;
+}
+
+const typeTokenCache = new Map<string, HighlightedTypeToken[][]>();
+
+/**
+ * Highlights a TypeScript type expression (or `type ...;` declaration block)
+ * using Shiki in type position so primitive types, generics, string literals,
+ * and union operators receive accurate TypeScript syntax tokens.
+ */
+export async function highlightTypeTokens(code: string): Promise<HighlightedTypeToken[][]> {
+  const trimmed = code.trim();
+  if (!trimmed) {
+    return [];
+  }
+
+  const cached = typeTokenCache.get(trimmed);
+  if (cached) {
+    return cached;
+  }
+
+  try {
+    const highlighter = await getSingletonHighlighter({
+      langs: supportedLangs,
+      themes: [cumuloTheme],
+    });
+
+    const tokenizeLines = (snippet: string, wrapAsType: boolean): HighlightedTypeToken[][] => {
+      const input = wrapAsType ? `type _ =\n${snippet}` : snippet;
+      const result = highlighter.codeToTokens(input, {
+        lang: 'ts',
+        theme: cumuloTheme,
+      });
+      const lines = wrapAsType ? result.tokens.slice(1) : result.tokens;
+      return lines.map((line) =>
+        line.map((token): HighlightedTypeToken => ({
+          content: token.content,
+          ...(token.color ? { color: token.color } : {}),
+        })),
+      );
+    };
+
+    const sections = trimmed.split(/\n\n+/);
+    let highlighted: HighlightedTypeToken[][];
+
+    if (sections.length > 1 && sections[0]?.startsWith('type ')) {
+      highlighted = [];
+      for (let i = 0; i < sections.length; i++) {
+        if (i > 0) {
+          highlighted.push([]);
+        }
+        const section = sections[i] ?? '';
+        highlighted.push(...tokenizeLines(section, !section.startsWith('type ')));
+      }
+    } else {
+      highlighted = tokenizeLines(trimmed, !trimmed.startsWith('type '));
+    }
+
+    typeTokenCache.set(trimmed, highlighted);
+    return highlighted;
+  } catch (err: unknown) {
+    console.error('Error highlighting type:', err);
+    return trimmed.split('\n').map((line) => [{ content: line }]);
+  }
+}
+
 export async function highlightCode(code: string, lang = 'tsx'): Promise<string | null> {
   try {
     const highlighter = await getSingletonHighlighter({
