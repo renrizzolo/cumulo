@@ -5,7 +5,7 @@ use std::hash::{Hash, Hasher};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Condvar, LazyLock, Mutex};
 use std::time::SystemTime;
 
 use parcel_plugin::{
@@ -375,14 +375,153 @@ impl Drop for ExtractorWorker {
   }
 }
 
+type WorkerKey = (PathBuf, PathBuf);
+
+struct WorkerPoolState {
+  idle: Vec<(WorkerKey, ExtractorWorker)>,
+  active: usize,
+  max_workers: usize,
+}
+
+struct WorkerPool {
+  state: Mutex<WorkerPoolState>,
+  available: Condvar,
+}
+
+impl WorkerPool {
+  fn new(max_workers: usize) -> Self {
+    Self {
+      state: Mutex::new(WorkerPoolState {
+        idle: Vec::new(),
+        active: 0,
+        max_workers: max_workers.max(1),
+      }),
+      available: Condvar::new(),
+    }
+  }
+
+  fn acquire(&self, worker_path: &Path, project_root: &Path) -> Result<WorkerLease<'_>, String> {
+    let key: WorkerKey = (worker_path.to_path_buf(), project_root.to_path_buf());
+
+    let existing = {
+      let mut state = self
+        .state
+        .lock()
+        .map_err(|_| format!("Failed to acquire {PACKAGE_NAME} worker pool lock"))?;
+
+      loop {
+        if let Some(idx) = state.idle.iter().position(|(k, _)| k == &key) {
+          let (_, worker) = state.idle.swap_remove(idx);
+          break Some(worker);
+        }
+
+        if state.active < state.max_workers {
+          state.active += 1;
+          break None;
+        }
+
+        // If all slots are occupied by idle workers for a different key, evict one before blocking.
+        if let Some((_, evicted)) = state.idle.pop() {
+          drop(evicted);
+          break None;
+        }
+
+        state = self
+          .available
+          .wait(state)
+          .map_err(|_| format!("Failed to wait on {PACKAGE_NAME} worker pool"))?;
+      }
+    };
+
+    let worker = match existing {
+      Some(worker) => worker,
+      None => match ExtractorWorker::spawn(worker_path, project_root) {
+        Ok(spawned) => spawned,
+        Err(err) => {
+          self.release_slot();
+          return Err(err);
+        }
+      },
+    };
+
+    Ok(WorkerLease {
+      pool: self,
+      key,
+      worker: Some(worker),
+    })
+  }
+
+  fn release_slot(&self) {
+    if let Ok(mut state) = self.state.lock() {
+      state.active = state.active.saturating_sub(1);
+      self.available.notify_one();
+    }
+  }
+
+  fn return_worker(&self, key: WorkerKey, worker: ExtractorWorker) {
+    if let Ok(mut state) = self.state.lock() {
+      state.idle.push((key, worker));
+      self.available.notify_one();
+    }
+  }
+}
+
+struct WorkerLease<'a> {
+  pool: &'a WorkerPool,
+  key: WorkerKey,
+  worker: Option<ExtractorWorker>,
+}
+
+impl WorkerLease<'_> {
+  fn worker_mut(&mut self) -> Option<&mut ExtractorWorker> {
+    self.worker.as_mut()
+  }
+
+  fn discard(&mut self) {
+    if let Some(worker) = self.worker.take() {
+      drop(worker);
+      self.pool.release_slot();
+    }
+  }
+}
+
+impl Drop for WorkerLease<'_> {
+  fn drop(&mut self) {
+    if let Some(worker) = self.worker.take() {
+      self.pool.return_worker(std::mem::take(&mut self.key), worker);
+    }
+  }
+}
+
+fn default_worker_pool_size() -> usize {
+  std::thread::available_parallelism()
+    .map(|n| n.get())
+    .unwrap_or(2)
+    .clamp(1, 4)
+}
+
+/// Process-wide extraction cache shared across all `.parcelrc` pipeline instances
+/// (Pass 1a pre-JS, Pass 1b post-JS, and Pass 2 `cumulo-css:*`).
+static SHARED_CACHE: LazyLock<Mutex<HashMap<PathBuf, (u64, CachedExtraction)>>> =
+  LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Process-wide theme sync stamps keyed by output path so repeated pipeline passes
+/// do not re-sync unchanged theme CSS files.
+static SHARED_THEME_STAMPS: LazyLock<Mutex<HashMap<PathBuf, ThemeStamp>>> =
+  LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Process-wide dead responsive class cache shared across CSS optimizer invocations.
+static SHARED_DEAD_RESPONSIVE_CACHE: LazyLock<Mutex<Option<(u64, Vec<String>)>>> =
+  LazyLock::new(|| Mutex::new(None));
+
+/// Process-wide bounded pool of Node extractor workers shared across all plugin instances.
+static WORKER_POOL: LazyLock<WorkerPool> =
+  LazyLock::new(|| WorkerPool::new(default_worker_pool_size()));
+
 pub struct CumuloPlugin {
   config: PluginConfig,
   project_root: PathBuf,
   config_dir: Option<PathBuf>,
-  worker: Mutex<Option<ExtractorWorker>>,
-  cache: Mutex<HashMap<PathBuf, (u64, CachedExtraction)>>,
-  theme_stamp: Mutex<Option<ThemeStamp>>,
-  dead_responsive_cache: Mutex<Option<(u64, Vec<String>)>>,
 }
 
 impl CumuloPlugin {
@@ -430,11 +569,19 @@ impl CumuloPlugin {
       config: merged,
       project_root,
       config_dir,
-      worker: Mutex::new(None),
-      cache: Mutex::new(HashMap::new()),
-      theme_stamp: Mutex::new(None),
-      dead_responsive_cache: Mutex::new(None),
     })
+  }
+
+  fn cache_key_hash(&self, code: &str) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    code.hash(&mut hasher);
+    if let Some(ref bps) = self.config.breakpoints {
+      for (k, v) in bps {
+        k.hash(&mut hasher);
+        v.hash(&mut hasher);
+      }
+    }
+    hasher.finish()
   }
 
   fn maybe_sync_theme(&self, file_path: &Path, options: &Options) -> Result<(), Diagnostic> {
@@ -461,8 +608,8 @@ impl CumuloPlugin {
       base_css_path.as_deref().and_then(file_stamp),
     );
 
-    if let Ok(guard) = self.theme_stamp.lock()
-      && guard.as_ref() == Some(&current_stamp)
+    if let Ok(guard) = SHARED_THEME_STAMPS.lock()
+      && guard.get(&out_path) == Some(&current_stamp)
       && out_path.is_file()
     {
       return Ok(());
@@ -485,19 +632,12 @@ impl CumuloPlugin {
       ))
     })?;
 
-    let mut worker_guard = self
-      .worker
-      .lock()
-      .map_err(|_| Diagnostic::new(format!("Failed to acquire {PACKAGE_NAME} worker lock")))?;
-
     for attempt in 0..2 {
-      if worker_guard.is_none() {
-        let spawned = ExtractorWorker::spawn(&worker_path, &self.project_root)
-          .map_err(Diagnostic::new)?;
-        *worker_guard = Some(spawned);
-      }
+      let mut lease = WORKER_POOL
+        .acquire(&worker_path, &self.project_root)
+        .map_err(Diagnostic::new)?;
 
-      if let Some(worker) = worker_guard.as_mut() {
+      if let Some(worker) = lease.worker_mut() {
         match worker.sync_theme(
           &css_path,
           &out_path,
@@ -507,13 +647,13 @@ impl CumuloPlugin {
         ) {
           Ok(response) => {
             maybe_log_warning(response.warning.as_deref(), options);
-            if let Ok(mut stamp_guard) = self.theme_stamp.lock() {
-              *stamp_guard = Some(current_stamp);
+            if let Ok(mut stamp_guard) = SHARED_THEME_STAMPS.lock() {
+              stamp_guard.insert(out_path, current_stamp);
             }
             return Ok(());
           }
           Err(err) => {
-            *worker_guard = None;
+            lease.discard();
             if attempt == 1 {
               return Err(Diagnostic::new(err));
             }
@@ -550,19 +690,12 @@ impl CumuloPlugin {
       ))
     })?;
 
-    let mut guard = self
-      .worker
-      .lock()
-      .map_err(|_| Diagnostic::new(format!("Failed to acquire {PACKAGE_NAME} worker lock")))?;
-
     for attempt in 0..2 {
-      if guard.is_none() {
-        let spawned = ExtractorWorker::spawn(&worker_path, &self.project_root)
-          .map_err(Diagnostic::new)?;
-        *guard = Some(spawned);
-      }
+      let mut lease = WORKER_POOL
+        .acquire(&worker_path, &self.project_root)
+        .map_err(Diagnostic::new)?;
 
-      if let Some(worker) = guard.as_mut() {
+      if let Some(worker) = lease.worker_mut() {
         match worker.extract(
           file_path,
           code,
@@ -571,7 +704,7 @@ impl CumuloPlugin {
         ) {
           Ok(response) => return Ok(response),
           Err(err) => {
-            *guard = None;
+            lease.discard();
             if attempt == 1 {
               return Err(Diagnostic::new(err));
             }
@@ -593,9 +726,9 @@ impl CumuloPlugin {
   ) -> Result<ExtractResponse, Diagnostic> {
     let response = self.run_extraction(file_path, code, options)?;
     let dep_stamps = collect_dep_stamps(&response.dependencies);
-    let content_hash = hash_str(code);
+    let content_hash = self.cache_key_hash(code);
 
-    if let Ok(mut cache) = self.cache.lock() {
+    if let Ok(mut cache) = SHARED_CACHE.lock() {
       cache.insert(
         file_path.to_path_buf(),
         (
@@ -617,9 +750,9 @@ impl CumuloPlugin {
     code: &str,
     options: &Options,
   ) -> Result<ExtractResponse, Diagnostic> {
-    let content_hash = hash_str(code);
+    let content_hash = self.cache_key_hash(code);
 
-    if let Ok(cache) = self.cache.lock()
+    if let Ok(cache) = SHARED_CACHE.lock()
       && let Some((cached_hash, entry)) = cache.get(file_path)
       && *cached_hash == content_hash
       && dep_stamps_match(&entry.dep_stamps)
@@ -838,7 +971,7 @@ impl CumuloPlugin {
     }
 
     let graph_fingerprint = hasher.finish();
-    if let Ok(guard) = self.dead_responsive_cache.lock()
+    if let Ok(guard) = SHARED_DEAD_RESPONSIVE_CACHE.lock()
       && let Some((cached_fp, cached_dead)) = guard.as_ref()
       && *cached_fp == graph_fingerprint
     {
@@ -864,19 +997,12 @@ impl CumuloPlugin {
       .as_ref()
       .map(|bps| bps.iter().map(|(k, _)| k.as_str()).collect());
 
-    let mut guard = self
-      .worker
-      .lock()
-      .map_err(|_| Diagnostic::new(format!("Failed to acquire {PACKAGE_NAME} worker lock")))?;
-
     for attempt in 0..2 {
-      if guard.is_none() {
-        let spawned = ExtractorWorker::spawn(&worker_path, &self.project_root)
-          .map_err(Diagnostic::new)?;
-        *guard = Some(spawned);
-      }
+      let mut lease = WORKER_POOL
+        .acquire(&worker_path, &self.project_root)
+        .map_err(Diagnostic::new)?;
 
-      if let Some(worker) = guard.as_mut() {
+      if let Some(worker) = lease.worker_mut() {
         match worker.compute_dead_responsive(
           &recipe_sources,
           &user_sources,
@@ -885,13 +1011,13 @@ impl CumuloPlugin {
         ) {
           Ok(response) => {
             maybe_log_warning(response.warning.as_deref(), options);
-            if let Ok(mut cache_guard) = self.dead_responsive_cache.lock() {
+            if let Ok(mut cache_guard) = SHARED_DEAD_RESPONSIVE_CACHE.lock() {
               *cache_guard = Some((graph_fingerprint, response.dead_classes.clone()));
             }
             return Ok(response.dead_classes);
           }
           Err(err) => {
-            *guard = None;
+            lease.discard();
             if attempt == 1 {
               return Err(Diagnostic::new(err));
             }
@@ -924,26 +1050,19 @@ impl CumuloPlugin {
       ))
     })?;
 
-    let mut guard = self
-      .worker
-      .lock()
-      .map_err(|_| Diagnostic::new(format!("Failed to acquire {PACKAGE_NAME} worker lock")))?;
-
     for attempt in 0..2 {
-      if guard.is_none() {
-        let spawned = ExtractorWorker::spawn(&worker_path, &self.project_root)
-          .map_err(Diagnostic::new)?;
-        *guard = Some(spawned);
-      }
+      let mut lease = WORKER_POOL
+        .acquire(&worker_path, &self.project_root)
+        .map_err(Diagnostic::new)?;
 
-      if let Some(worker) = guard.as_mut() {
+      if let Some(worker) = lease.worker_mut() {
         match worker.prune_css(css, dead_classes) {
           Ok(response) => {
             maybe_log_warning(response.warning.as_deref(), options);
             return Ok(response.css);
           }
           Err(err) => {
-            *guard = None;
+            lease.discard();
             if attempt == 1 {
               return Err(Diagnostic::new(err));
             }
@@ -1534,6 +1653,36 @@ mod tests {
         ),
       ]
     );
+  }
+
+  #[test]
+  fn test_default_worker_pool_size_is_bounded() {
+    let size = default_worker_pool_size();
+    assert!((1..=4).contains(&size));
+  }
+
+  #[test]
+  fn test_cache_key_hash_varies_with_breakpoints() {
+    let plugin_a = CumuloPlugin {
+      config: PluginConfig {
+        breakpoints: Some(vec![("sm".to_owned(), "640px".to_owned())]),
+        ..PluginConfig::default()
+      },
+      project_root: PathBuf::from("/app"),
+      config_dir: None,
+    };
+    let plugin_b = CumuloPlugin {
+      config: PluginConfig {
+        breakpoints: Some(vec![("sm".to_owned(), "768px".to_owned())]),
+        ..PluginConfig::default()
+      },
+      project_root: PathBuf::from("/app"),
+      config_dir: None,
+    };
+
+    let code = "export const x = style({ padding: 8 });";
+    assert_ne!(plugin_a.cache_key_hash(code), plugin_b.cache_key_hash(code));
+    assert_eq!(plugin_a.cache_key_hash(code), plugin_a.cache_key_hash(code));
   }
 }
 
