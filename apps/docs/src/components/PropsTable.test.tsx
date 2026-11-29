@@ -53,17 +53,19 @@ describe('PropsTable', () => {
       root.render(element);
     });
 
-    // Main type cell renders a single union type expression highlighted with Shiki tokens
+    // Main type cell renders union values, a `|` separator, and a code-formatted trigger
     const typeCell = container.querySelectorAll('tbody tr td')[1];
     if (!typeCell) {
       throw new Error('Expected type table cell');
     }
-    const typeCodes = Array.from(typeCell.querySelectorAll('code')).filter(
-      (el) => el.closest('pre') === null,
+    const inlineCodes = Array.from(typeCell.querySelectorAll('code')).filter(
+      (el) => el.closest('pre') === null && el.closest('button') === null,
     );
-    expect(typeCodes).toHaveLength(1);
-    expect(typeCodes[0]?.textContent).toBe('"baseline" | "center" | "end" | "start" | "stretch"');
-    expect(typeCodes[0]?.querySelectorAll('span').length).toBeGreaterThan(1);
+    expect(inlineCodes.map((el) => el.textContent)).toEqual([
+      '"baseline" | "center" | "end" | "start" | "stretch"',
+      '|',
+    ]);
+    expect(inlineCodes[0]?.querySelectorAll('span').length).toBeGreaterThan(1);
 
     const trigger = container.querySelector(
       'button[aria-label="Inspect ResponsiveValue type definition"]',
@@ -72,7 +74,9 @@ describe('PropsTable', () => {
       throw new Error('Expected ResponsiveValue popover trigger button');
     }
 
-    expect(trigger.textContent).toBe('ResponsiveValue');
+    const triggerCode = trigger.querySelector('code');
+    expect(triggerCode?.textContent).toBe('ResponsiveValue');
+    expect(triggerCode?.querySelectorAll('span').length).toBeGreaterThan(0);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
 
     act(() => {

@@ -63,6 +63,13 @@ export interface PropsTableProps {
   excludeProps?: string[];
 }
 
+const typeCodeInlineStyle = style(
+  {
+    fontFamily: vars.font.mono,
+  },
+  'props-table-type-code-inline',
+);
+
 const typePreStyle = style(
   {
     margin: 0,
@@ -100,12 +107,12 @@ function renderHighlightedTokens(lines: HighlightedTypeToken[][]): React.ReactNo
 }
 
 function TypeDetailPopover({
-  label,
+  labelTokens,
   title,
   highlighted,
   ariaLabel,
 }: {
-  label: React.ReactNode;
+  labelTokens: HighlightedTypeToken[][];
   title: string;
   highlighted: HighlightedTypeToken[][];
   ariaLabel: string;
@@ -113,9 +120,11 @@ function TypeDetailPopover({
   return (
     <Popover.Root level={1}>
       <Popover.Trigger variant="outline" size="2xs" aria-label={ariaLabel}>
-        {label}
+        <code className={typeCodeInlineStyle.className}>
+          {renderHighlightedTokens(labelTokens)}
+        </code>
       </Popover.Trigger>
-      <Popover.Content placement="top" size="lg">
+      <Popover.Content placement="top" size="auto">
         <VStack gap="sm">
           <Text as="span" type="label" size="xs">
             {title}
@@ -135,16 +144,19 @@ async function formatTypeValue(type: DocgenPropType): Promise<React.ReactNode> {
   if (type.expanded?.kind === 'mapped-union') {
     const { expanded } = type;
     const label = expanded.alias ?? 'Object';
-    const [valueTokens, expandedTokens] = await Promise.all([
+    const [valueTokens, pipeTokens, labelTokens, expandedTokens] = await Promise.all([
       highlightTypeTokens(expanded.valueType),
+      highlightTypeTokens('|'),
+      highlightTypeTokens(label),
       highlightTypeTokens(expanded.formatted),
     ]);
 
     return (
       <HStack gap="2xs" wrap="wrap" align="center">
         <Code variant="subtle">{renderHighlightedTokens(valueTokens)}</Code>
+        <code className={typeCodeInlineStyle.className}>{renderHighlightedTokens(pipeTokens)}</code>
         <TypeDetailPopover
-          label={label}
+          labelTokens={labelTokens}
           title={label}
           highlighted={expandedTokens}
           ariaLabel={`Inspect ${label} type definition`}
@@ -172,7 +184,7 @@ async function formatTypeValue(type: DocgenPropType): Promise<React.ReactNode> {
 
     return (
       <TypeDetailPopover
-        label={renderHighlightedTokens(displayTokens)}
+        labelTokens={displayTokens}
         title={display}
         highlighted={expandedTokens}
         ariaLabel={`Inspect expanded type for ${display}`}

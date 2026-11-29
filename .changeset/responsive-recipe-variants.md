@@ -15,6 +15,7 @@ Add responsive recipe variants, theme-driven breakpoints, container query suppor
   - Add `--theme-breakpoint-{sm,md,lg,xl,2xl}` and the `responsive` cascade layer to `theme.css`.
   - Generate `vars.breakpoint` with resolved pixel/query strings directly (and emit `ThemeBreakpoints` plus `CustomBreakpoints` module augmentation in standalone `generate-theme` contracts when custom breakpoints are defined).
   - Enable responsive variant props on `Stack` (`HStack`/`VStack` preserve their implicit base direction when `initial` is omitted), `Grid` (`Grid.Root` and `Grid.Item`), `Container`, and `Flow`.
+  - Add `size="auto"` (`width: max-content`) to `Popover.Content` and relax the base `max-width` cap to `90vw` so `size="lg"` and `size="auto"` aren't clamped to `360px`.
 - **`@cumulo/unplugin`**:
   - Add `breakpoints`, `pruneResponsive`, and `responsiveSafelist` options, plus automatic breakpoint derivation from `theme.css` when `theme` is configured.
   - Add conservative whole-project AST usage tracking and dead responsive CSS rule/at-rule pruning in production builds across PostCSS (Next.js), Vite/Rollup, and Webpack (skipped in dev/HMR).
