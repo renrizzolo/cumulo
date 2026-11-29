@@ -1,6 +1,7 @@
 import Layout from '../../components/MDXLayout.tsx';
 import { HStack } from '@cumulo/core/components/Stack';
 import { Code } from '@cumulo/core/components/Code';
+import { Text } from '@cumulo/core/components/Text';
 import codeDoc from '../../../docgen/components/Code.json';
 export default Layout;
 
@@ -16,9 +17,24 @@ import { Code } from '@cumulo/core/components/Code';
 
 <ComponentPreview>
   <HStack gap="sm" wrap="wrap" align="center">
+    <Code variant="base">base</Code>
     <Code variant="primary">primary</Code>
     <Code variant="subtle">subtle</Code>
   </HStack>
+</ComponentPreview>
+
+### Inline Wrapping
+
+Use `display="inline"` when embedding longer snippets inside prose so the code flows naturally across line breaks and clones its background, padding, and border radius onto each wrapped line fragment (`box-decoration-break: clone`).
+
+<ComponentPreview>
+  <Text>
+    Configure the bundler plugin with{' '}
+    <Code display="inline">
+      @cumulo/unplugin/vite --extract-css --inline-static-vars --layer=components
+    </Code>{' '}
+    so long inline snippets wrap seamlessly with surrounding text.
+  </Text>
 </ComponentPreview>
 
 ### Component API

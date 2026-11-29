@@ -23,6 +23,40 @@
       },
       "shortPropTypeName": "string | function"
     },
+    "display": {
+      "defaultValue": {
+        "value": "inline-block"
+      },
+      "description": "Display mode for the code element. Use `'inline'` to flow naturally with\nsurrounding prose and clone the background, padding, and border radius across\nwrapped line fragments (`box-decoration-break: clone`).",
+      "name": "display",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Code.tsx",
+        "name": "CodeProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Code.tsx",
+          "name": "CodeProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"inline\" | \"inline-block\" | undefined",
+        "value": [
+          {
+            "value": "\"inline-block\""
+          },
+          {
+            "value": "\"inline\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
     "ref": {
       "defaultValue": null,
       "description": "",
@@ -47,7 +81,7 @@
       "defaultValue": {
         "value": "base"
       },
-      "description": "",
+      "description": "Visual style variant of the code snippet.",
       "name": "variant",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Code.tsx",
@@ -84,7 +118,7 @@
       "defaultValue": {
         "value": "wrap"
       },
-      "description": "",
+      "description": "Text wrapping behavior.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Code.tsx",
