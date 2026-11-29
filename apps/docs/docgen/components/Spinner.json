@@ -106,9 +106,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<SVGSVGElement> | undefined"
+        "name": "Ref<SVGSVGElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: SVGSVGElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<SVGSVGElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "size": {
       "defaultValue": {

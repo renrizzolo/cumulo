@@ -122,7 +122,11 @@
       ],
       "required": false,
       "type": {
-        "name": "PanelDividerProp | undefined"
+        "name": "PanelDividerProp | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| \"all\"\n| \"bottom\"\n| \"left\"\n| \"right\"\n| \"top\"\n| \"x\"\n| \"y\"\n| (\"bottom\" | \"left\" | \"right\" | \"top\")[]\n| boolean"
+        }
       },
       "shortPropTypeName": null
     },
@@ -260,7 +264,11 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLElement> | undefined"
+        "name": "Ref<HTMLElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
+        }
       },
       "shortPropTypeName": null
     },

@@ -123,9 +123,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLSpanElement> | undefined"
+        "name": "Ref<HTMLSpanElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLSpanElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLSpanElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "size": {
       "defaultValue": {

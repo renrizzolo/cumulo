@@ -174,9 +174,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLButtonElement> | undefined"
+        "name": "Ref<HTMLButtonElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLButtonElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLButtonElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "shape": {
       "defaultValue": {

@@ -41,7 +41,7 @@
       ],
       "required": false,
       "type": {
-        "name": "| \"false\" \n|  \"true\" \n|  boolean \n|  undefined\n"
+        "name": "\"false\" | \"true\" | boolean | undefined"
       },
       "shortPropTypeName": "Union"
     },
@@ -57,9 +57,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLTableElement> | undefined"
+        "name": "Ref<HTMLTableElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLTableElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "variant": {
       "defaultValue": {
@@ -132,9 +136,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableSectionElement> | undefined"
+            "name": "Ref<HTMLTableSectionElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLTableSectionElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableSectionElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -173,9 +181,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableSectionElement> | undefined"
+            "name": "Ref<HTMLTableSectionElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLTableSectionElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableSectionElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -214,9 +226,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableRowElement> | undefined"
+            "name": "Ref<HTMLTableRowElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLTableRowElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableRowElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -255,9 +271,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableCellElement> | undefined"
+            "name": "Ref<HTMLTableCellElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLTableCellElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableCellElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -296,9 +316,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableCellElement> | undefined"
+            "name": "Ref<HTMLTableCellElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLTableCellElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableCellElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -337,9 +361,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLTableCaptionElement> | undefined"
+            "name": "Ref<HTMLTableCaptionElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLTableCaptionElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLTableCaptionElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     }

@@ -41,33 +41,17 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
-        "value": [
-          {
-            "value": "\"lg\""
-          },
-          {
-            "value": "\"md\""
-          },
-          {
-            "value": "\"none\""
-          },
-          {
-            "value": "\"sm\""
-          },
-          {
-            "value": "\"xl\""
-          },
-          {
-            "value": "\"xs\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": ["\"lg\"", "\"md\"", "\"none\"", "\"sm\"", "\"xl\"", "\"xs\""],
+          "valueType": "\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
+          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
+          "formatted": "type Value = \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "ref": {
       "defaultValue": null,
@@ -81,9 +65,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLDivElement> | undefined"
+        "name": "Ref<HTMLDivElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "size": {
       "defaultValue": {
@@ -103,33 +91,17 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\" | undefined",
-        "value": [
-          {
-            "value": "\"2xl\""
-          },
-          {
-            "value": "\"full\""
-          },
-          {
-            "value": "\"lg\""
-          },
-          {
-            "value": "\"md\""
-          },
-          {
-            "value": "\"sm\""
-          },
-          {
-            "value": "\"xl\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": ["\"2xl\"", "\"full\"", "\"lg\"", "\"md\"", "\"sm\"", "\"xl\""],
+          "valueType": "\"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\"",
+          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
+          "formatted": "type Value = \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     }
   }
 }

@@ -73,9 +73,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLDivElement> | undefined"
+        "name": "Ref<HTMLDivElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     }
   },
   "subcomponents": {
@@ -152,7 +156,11 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLElement> | undefined"
+            "name": "Ref<HTMLElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
+            }
           },
           "shortPropTypeName": null
         }

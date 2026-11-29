@@ -270,9 +270,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLDListElement> | undefined"
+        "name": "Ref<HTMLDListElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLDListElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDListElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "responsive": {
       "defaultValue": {
@@ -386,9 +390,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLDivElement> | undefined"
+            "name": "Ref<HTMLDivElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -618,7 +626,11 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLElement> | undefined"
+            "name": "Ref<HTMLElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
+            }
           },
           "shortPropTypeName": null
         },
@@ -1016,7 +1028,11 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLElement> | undefined"
+            "name": "Ref<HTMLElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
+            }
           },
           "shortPropTypeName": null
         },
@@ -1288,9 +1304,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLSpanElement> | undefined"
+            "name": "Ref<HTMLSpanElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLSpanElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLSpanElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "size": {
           "defaultValue": {

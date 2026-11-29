@@ -132,9 +132,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLSelectElement> | undefined"
+        "name": "Ref<HTMLSelectElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLSelectElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLSelectElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "size": {
       "defaultValue": {
@@ -282,9 +286,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLOptionElement> | undefined"
+            "name": "Ref<HTMLOptionElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLOptionElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLOptionElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "value": {
           "defaultValue": null,
@@ -343,9 +351,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLOptionElement> | undefined"
+            "name": "Ref<HTMLOptionElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLOptionElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLOptionElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "value": {
           "defaultValue": null,
@@ -404,9 +416,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLOptGroupElement> | undefined"
+            "name": "Ref<HTMLOptGroupElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLOptGroupElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLOptGroupElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -445,9 +461,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLOptGroupElement> | undefined"
+            "name": "Ref<HTMLOptGroupElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLOptGroupElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLOptGroupElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },

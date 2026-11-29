@@ -145,9 +145,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLDivElement> | undefined"
+        "name": "Ref<HTMLDivElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "shape": {
       "defaultValue": {
@@ -318,7 +322,11 @@
           ],
           "required": false,
           "type": {
-            "name": "((status: ImageLoadingStatus) => void) | undefined"
+            "name": "((status: ImageLoadingStatus) => void) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(status: \"error\" | \"idle\" | \"loaded\" | \"loading\") => void"
+            }
           },
           "shortPropTypeName": "function"
         },
@@ -334,9 +342,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLImageElement> | undefined"
+            "name": "Ref<HTMLImageElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLImageElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLImageElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "src": {
           "defaultValue": null,
@@ -415,9 +427,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLSpanElement> | undefined"
+            "name": "Ref<HTMLSpanElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLSpanElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLSpanElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -496,9 +512,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLSpanElement> | undefined"
+            "name": "Ref<HTMLSpanElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLSpanElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLSpanElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "size": {
           "defaultValue": null,
@@ -663,9 +683,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLDivElement> | undefined"
+            "name": "Ref<HTMLDivElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "shape": {
           "defaultValue": {
@@ -817,7 +841,7 @@
           "type": {
             "name": "(index: number) => string | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "big": {
           "defaultValue": null,
@@ -937,7 +961,7 @@
           "type": {
             "name": "(pos: number) => number | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "concat": {
           "defaultValue": null,
@@ -977,7 +1001,7 @@
           "type": {
             "name": "(searchString: string, endPosition?: number | undefined) => boolean"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "fixed": {
           "defaultValue": null,
@@ -1061,7 +1085,7 @@
           "type": {
             "name": "(searchString: string, position?: number | undefined) => boolean"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "indexOf": {
           "defaultValue": null,
@@ -1081,7 +1105,7 @@
           "type": {
             "name": "(searchString: string, position?: number | undefined) => number"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "isWellFormed": {
           "defaultValue": null,
@@ -1141,7 +1165,7 @@
           "type": {
             "name": "(searchString: string, position?: number | undefined) => number"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "length": {
           "defaultValue": null,
@@ -1207,9 +1231,9 @@
           ],
           "required": true,
           "type": {
-            "name": "| { (that: string): number; (that: string, locales?: string \n|  string[] \n|  undefined, options?: CollatorOptions \n|  undefined): number; (that: string, locales?: LocalesArgument, options?: CollatorOptions \n|  undefined): number; }\n"
+            "name": "{ (that: string): number; (that: string, locales?: string | string[] | undefined, options?: CollatorOptions | undefined): number; (that: string, locales?: LocalesArgument, options?: CollatorOptions | undefined): number; }"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "match": {
           "defaultValue": null,
@@ -1231,9 +1255,9 @@
           ],
           "required": true,
           "type": {
-            "name": "| { (regexp: string \n|  RegExp): RegExpMatchArray \n|  null; (matcher: { [Symbol.match](string: string): RegExpMatchArray \n|  null; }): RegExpMatchArray \n|  null; }\n"
+            "name": "{ (regexp: string | RegExp): RegExpMatchArray | null; (matcher: { [Symbol.match](string: string): RegExpMatchArray | null; }): RegExpMatchArray | null; }"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "matchAll": {
           "defaultValue": null,
@@ -1275,9 +1299,9 @@
           ],
           "required": true,
           "type": {
-            "name": "| { (form: \"NFC\" \n|  \"NFD\" \n|  \"NFKC\" \n|  \"NFKD\"): string; (form?: string \n|  undefined): string; }\n"
+            "name": "{ (form: \"NFC\" | \"NFD\" | \"NFKC\" | \"NFKD\"): string; (form?: string | undefined): string; }"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "padEnd": {
           "defaultValue": null,
@@ -1297,7 +1321,7 @@
           "type": {
             "name": "(maxLength: number, fillString?: string | undefined) => string"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "padStart": {
           "defaultValue": null,
@@ -1317,7 +1341,7 @@
           "type": {
             "name": "(maxLength: number, fillString?: string | undefined) => string"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "repeat": {
           "defaultValue": null,
@@ -1369,7 +1393,7 @@
           "type": {
             "name": "{ (searchValue: string | RegExp, replaceValue: string): string; (searchValue: string | RegExp, replacer: (substring: string, ...args: any[]) => string): string; (searchValue: { ...; }, replaceValue: string): string; (searchValue: { ...; }, replacer: (substring: string, ...args: any[]) => string): string; }"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "replaceAll": {
           "defaultValue": null,
@@ -1393,7 +1417,7 @@
           "type": {
             "name": "{ (searchValue: string | RegExp, replaceValue: string): string; (searchValue: string | RegExp, replacer: (substring: string, ...args: any[]) => string): string; }"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "search": {
           "defaultValue": null,
@@ -1417,7 +1441,7 @@
           "type": {
             "name": "{ (regexp: string | RegExp): number; (searcher: { [Symbol.search](string: string): number; }): number; }"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "slice": {
           "defaultValue": null,
@@ -1437,7 +1461,7 @@
           "type": {
             "name": "(start?: number | undefined, end?: number | undefined) => string"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "small": {
           "defaultValue": null,
@@ -1479,9 +1503,9 @@
           ],
           "required": true,
           "type": {
-            "name": "| { (separator: string \n|  RegExp, limit?: number \n|  undefined): string[]; (splitter: { [Symbol.split](string: string, limit?: number \n|  undefined): string[]; }, limit?: number \n|  undefined): string[]; }\n"
+            "name": "{ (separator: string | RegExp, limit?: number | undefined): string[]; (splitter: { [Symbol.split](string: string, limit?: number | undefined): string[]; }, limit?: number | undefined): string[]; }"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "startsWith": {
           "defaultValue": null,
@@ -1501,7 +1525,7 @@
           "type": {
             "name": "(searchString: string, position?: number | undefined) => boolean"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "strike": {
           "defaultValue": null,
@@ -1561,7 +1585,7 @@
           "type": {
             "name": "(from: number, length?: number | undefined) => string"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "substring": {
           "defaultValue": null,
@@ -1581,7 +1605,7 @@
           "type": {
             "name": "(start: number, end?: number | undefined) => string"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "sup": {
           "defaultValue": null,
@@ -1625,7 +1649,7 @@
           "type": {
             "name": "{ (locales?: string | string[] | undefined): string; (locales?: LocalesArgument): string; }"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "toLocaleUpperCase": {
           "defaultValue": null,
@@ -1649,7 +1673,7 @@
           "type": {
             "name": "{ (locales?: string | string[] | undefined): string; (locales?: LocalesArgument): string; }"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "toLowerCase": {
           "defaultValue": null,

@@ -19,30 +19,17 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\" | undefined",
-        "value": [
-          {
-            "value": "\"baseline\""
-          },
-          {
-            "value": "\"center\""
-          },
-          {
-            "value": "\"end\""
-          },
-          {
-            "value": "\"start\""
-          },
-          {
-            "value": "\"stretch\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": ["\"baseline\"", "\"center\"", "\"end\"", "\"start\"", "\"stretch\""],
+          "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
+          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
+          "formatted": "type Value = \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "as": {
       "defaultValue": null,
@@ -162,27 +149,17 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\" | undefined",
-        "value": [
-          {
-            "value": "\"column-reverse\""
-          },
-          {
-            "value": "\"column\""
-          },
-          {
-            "value": "\"row-reverse\""
-          },
-          {
-            "value": "\"row\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": ["\"column\"", "\"column-reverse\"", "\"row\"", "\"row-reverse\""],
+          "valueType": "\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\"",
+          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
+          "formatted": "type Value = \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "disabled": {
       "defaultValue": {
@@ -260,42 +237,27 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
-        "value": [
-          {
-            "value": "\"2xl\""
-          },
-          {
-            "value": "\"2xs\""
-          },
-          {
-            "value": "\"3xs\""
-          },
-          {
-            "value": "\"lg\""
-          },
-          {
-            "value": "\"md\""
-          },
-          {
-            "value": "\"none\""
-          },
-          {
-            "value": "\"sm\""
-          },
-          {
-            "value": "\"xl\""
-          },
-          {
-            "value": "\"xs\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"2xl\"",
+            "\"2xs\"",
+            "\"3xs\"",
+            "\"lg\"",
+            "\"md\"",
+            "\"none\"",
+            "\"sm\"",
+            "\"xl\"",
+            "\"xs\""
+          ],
+          "valueType": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
+          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
+          "formatted": "type Value = \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "inline": {
       "defaultValue": null,
@@ -313,7 +275,7 @@
       ],
       "required": false,
       "type": {
-        "name": "| \"false\" \n|  \"true\" \n|  boolean \n|  undefined\n"
+        "name": "\"false\" | \"true\" | boolean | undefined"
       },
       "shortPropTypeName": "Union"
     },
@@ -365,33 +327,24 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\" | undefined",
-        "value": [
-          {
-            "value": "\"around\""
-          },
-          {
-            "value": "\"between\""
-          },
-          {
-            "value": "\"center\""
-          },
-          {
-            "value": "\"end\""
-          },
-          {
-            "value": "\"evenly\""
-          },
-          {
-            "value": "\"start\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"around\"",
+            "\"between\"",
+            "\"center\"",
+            "\"end\"",
+            "\"evenly\"",
+            "\"start\""
+          ],
+          "valueType": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\"",
+          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
+          "formatted": "type Value = \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "name": {
       "defaultValue": null,
@@ -479,7 +432,11 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLElement> | undefined"
+        "name": "Ref<HTMLElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
+        }
       },
       "shortPropTypeName": null
     },
@@ -583,24 +540,17 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"nowrap\" | \"wrap\" | \"wrap-reverse\" | undefined",
-        "value": [
-          {
-            "value": "\"nowrap\""
-          },
-          {
-            "value": "\"wrap-reverse\""
-          },
-          {
-            "value": "\"wrap\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"nowrap\" | \"wrap\" | \"wrap-reverse\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": ["\"nowrap\"", "\"wrap\"", "\"wrap-reverse\""],
+          "valueType": "\"nowrap\" | \"wrap\" | \"wrap-reverse\"",
+          "keys": ["2xl", "initial", "lg", "md", "sm", "xl"],
+          "formatted": "type Value = \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n\nValue | {\n  \"2xl\"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     }
   },
   "subcomponents": {
@@ -731,9 +681,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLInputElement> | undefined"
+            "name": "Ref<HTMLInputElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLInputElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLInputElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "size": {
           "defaultValue": null,

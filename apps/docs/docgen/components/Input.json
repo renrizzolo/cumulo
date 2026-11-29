@@ -89,9 +89,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLInputElement> | undefined"
+        "name": "Ref<HTMLInputElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLInputElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLInputElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "size": {
       "defaultValue": {

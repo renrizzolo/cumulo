@@ -69,9 +69,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLHRElement> | undefined"
+        "name": "Ref<HTMLHRElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLHRElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLHRElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "spacing": {
       "defaultValue": {

@@ -39,9 +39,13 @@
       ],
       "required": false,
       "type": {
-        "name": "readonly ColorMode[] | undefined"
+        "name": "readonly ColorMode[] | undefined",
+        "expanded": {
+          "kind": "alias",
+          "formatted": "readonly (\"dark\" | \"light\" | \"system\")[]"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "disabled": {
       "defaultValue": null,
@@ -99,9 +103,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Partial<Record<ColorMode, ReactNode>> | undefined"
+        "name": "Partial<Record<ColorMode, ReactNode>> | undefined",
+        "expanded": {
+          "kind": "object",
+          "formatted": "{\n  dark?: ReactNode;\n  light?: ReactNode;\n  system?: ReactNode;\n}"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "iconPosition": {
       "defaultValue": null,
@@ -192,9 +200,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Partial<Record<ColorMode, ReactNode>> | undefined"
+        "name": "Partial<Record<ColorMode, ReactNode>> | undefined",
+        "expanded": {
+          "kind": "object",
+          "formatted": "{\n  dark?: ReactNode;\n  light?: ReactNode;\n  system?: ReactNode;\n}"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "loading": {
       "defaultValue": {
@@ -264,9 +276,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLButtonElement> | undefined"
+        "name": "Ref<HTMLButtonElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLButtonElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLButtonElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "shape": {
       "defaultValue": {

@@ -177,7 +177,11 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLElement> | undefined"
+        "name": "Ref<HTMLElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLElement | null>\n| null"
+        }
       },
       "shortPropTypeName": null
     },

@@ -110,9 +110,13 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLUListElement> | undefined"
+        "name": "Ref<HTMLUListElement> | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| (instance: HTMLUListElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLUListElement | null>\n| null"
+        }
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "variant": {
       "defaultValue": {
@@ -312,9 +316,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLLIElement> | undefined"
+            "name": "Ref<HTMLLIElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLLIElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLLIElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "variant": {
           "defaultValue": null,
@@ -395,9 +403,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLSpanElement> | undefined"
+            "name": "Ref<HTMLSpanElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLSpanElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLSpanElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "size": {
           "defaultValue": {
@@ -473,9 +485,13 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLDivElement> | undefined"
+            "name": "Ref<HTMLDivElement> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| (instance: HTMLDivElement | null) => void | (() => VoidOrUndefinedOnly)\n| RefObject<HTMLDivElement | null>\n| null"
+            }
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
