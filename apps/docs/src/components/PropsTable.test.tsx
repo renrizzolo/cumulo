@@ -22,7 +22,9 @@ describe('PropsTable', () => {
     container.remove();
   });
 
-  it('renders mapped-union ResponsiveValue props with inline literal chips and an expandable popover', () => {
+  it('renders mapped-union props with inline literal chips and an expandable popover showing formatted output verbatim', () => {
+    const formatted =
+      'ResponsiveValue<"baseline" | "center" | "end" | "start" | "stretch"> = {\n  initial?: "baseline" | "center" | "end" | "start" | "stretch";\n  sm?: "baseline" | "center" | "end" | "start" | "stretch";\n  md?: "baseline" | "center" | "end" | "start" | "stretch";\n}';
     const data: DocgenData = {
       name: 'Stack',
       props: {
@@ -38,9 +40,8 @@ describe('PropsTable', () => {
               alias: 'ResponsiveValue',
               values: ['"baseline"', '"center"', '"end"', '"start"', '"stretch"'],
               valueType: '"baseline" | "center" | "end" | "start" | "stretch"',
-              keys: ['2xl', 'initial', 'lg', 'md', 'sm', 'xl'],
-              formatted:
-                'type Value = "baseline" | "center" | "end" | "start" | "stretch";\n\nValue | {\n  "2xl"?: Value;\n  initial?: Value;\n  lg?: Value;\n  md?: Value;\n  sm?: Value;\n  xl?: Value;\n}',
+              keys: ['initial', 'sm', 'md', 'lg', 'xl', '2xl'],
+              formatted,
             },
           },
         },
@@ -66,6 +67,7 @@ describe('PropsTable', () => {
       throw new Error('Expected ResponsiveValue popover trigger button');
     }
 
+    expect(trigger.textContent).toBe('ResponsiveValue');
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
 
     act(() => {
@@ -84,22 +86,7 @@ describe('PropsTable', () => {
     }
 
     expect(popoverEl.getAttribute('data-state')).toBe('open');
-    const codeText = popoverEl.querySelector('pre')?.textContent ?? '';
-    expect(codeText).toContain('type Value = "baseline" | "center" | "end" | "start" | "stretch";');
-
-    // Keys are ordered in ascending breakpoint order inside Cumulo docs
-    const initialIdx = codeText.indexOf('initial?: Value;');
-    const smIdx = codeText.indexOf('sm?: Value;');
-    const mdIdx = codeText.indexOf('md?: Value;');
-    const lgIdx = codeText.indexOf('lg?: Value;');
-    const xlIdx = codeText.indexOf('xl?: Value;');
-    const xxlIdx = codeText.indexOf('"2xl"?: Value;');
-    expect(initialIdx).toBeGreaterThan(-1);
-    expect(initialIdx).toBeLessThan(smIdx);
-    expect(smIdx).toBeLessThan(mdIdx);
-    expect(mdIdx).toBeLessThan(lgIdx);
-    expect(lgIdx).toBeLessThan(xlIdx);
-    expect(xlIdx).toBeLessThan(xxlIdx);
+    expect(popoverEl.querySelector('pre')?.textContent).toBe(formatted);
   });
 
   it('renders expanded popovers for non-responsive aliased and object types', () => {
