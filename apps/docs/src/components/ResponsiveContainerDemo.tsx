@@ -1,50 +1,32 @@
-'use client';
-
 import { Badge } from '@cumulo/core/components/Badge';
-import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import { Heading } from '@cumulo/core/components/Heading';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
 import { Text } from '@cumulo/core/components/Text';
 import { vars } from '@cumulo/core/contract';
-import { cx, defineBreakpoints, recipe, style } from '@cumulo/css';
-import React, { useState } from 'react';
+import { defineBreakpoints, recipe, style } from '@cumulo/css';
+import React from 'react';
 
 const cardBreakpoints = defineBreakpoints({
   cardMd: '@container demo-card (min-width: 440px)',
   cardLg: '@container demo-card (min-width: 620px)',
 });
 
-const cardContainerRecipe = recipe(
-  {
-    base: {
-      containerType: 'inline-size',
-      containerName: 'demo-card',
-      width: '100%',
-      marginInline: 'auto',
-      transition: `max-width ${vars.duration.normal} ${vars.ease.default}`,
-    },
-    variants: {
-      previewWidth: {
-        narrow: { maxWidth: '320px' },
-        medium: { maxWidth: '480px' },
-        wide: { maxWidth: '100%' },
-      },
-    },
-    defaultVariants: {
-      previewWidth: 'medium',
-    },
-  },
-  'docs-cq-frame',
-);
+const cardContainerStyle = style({
+  containerType: 'inline-size',
+  containerName: 'demo-card',
+  width: '100%',
+});
 
 const adaptiveCardRecipe = recipe(
   {
+    layer: 'components',
     breakpoints: cardBreakpoints,
     responsiveVariants: ['layout', 'density'],
     base: {
       display: 'grid',
       gap: vars.spacing.sm,
+      width: '100%',
       borderRadius: vars.radius.lg,
       border: `1px solid ${vars.surface.border}`,
       backgroundColor: vars.surface.bg.DEFAULT,
@@ -52,14 +34,18 @@ const adaptiveCardRecipe = recipe(
     variants: {
       layout: {
         stacked: {
-          gridTemplateColumns: '1fr',
+          gridTemplateColumns: 'minmax(0, 1fr)',
+          gridTemplateAreas: '"icon" "body" "meta"',
+          alignItems: 'start',
         },
         split: {
-          gridTemplateColumns: 'minmax(0, 1fr) auto',
-          alignItems: 'center',
+          gridTemplateColumns: 'auto minmax(0, 1fr)',
+          gridTemplateAreas: '"icon body" "icon meta"',
+          alignItems: 'start',
         },
         wide: {
           gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+          gridTemplateAreas: '"icon body meta"',
           alignItems: 'center',
         },
       },
@@ -84,6 +70,7 @@ const adaptiveCardRecipe = recipe(
 );
 
 const statusOrbStyle = style({
+  gridArea: 'icon',
   width: vars.size.sm,
   height: vars.size.sm,
   borderRadius: vars.radius.full,
@@ -98,73 +85,49 @@ const statusOrbStyle = style({
   flexShrink: 0,
 });
 
-type PreviewWidth = 'narrow' | 'medium' | 'wide';
+const cardBodyStyle = style({
+  gridArea: 'body',
+  minWidth: 0,
+});
 
-const WidthGroup = ButtonGroup.createButtonGroup<PreviewWidth>();
+const cardMetaStyle = style({
+  gridArea: 'meta',
+});
 
 export function ResponsiveContainerDemo(): React.JSX.Element {
-  const [previewWidth, setPreviewWidth] = useState<PreviewWidth>('medium');
-
   return (
-    <VStack gap="md">
-      <HStack gap="sm" align="center" justify="between" wrap="wrap">
-        <Text size="sm" type="label">
-          Container width
-        </Text>
-        <WidthGroup.Root
-          value={previewWidth}
-          onValueChange={(next): void => {
-            if (next) {
-              setPreviewWidth(next);
-            }
-          }}
-          size="sm"
-          aria-label="Preview container width"
-        >
-          <WidthGroup.Item value="narrow">320px (&lt; 440px)</WidthGroup.Item>
-          <WidthGroup.Item value="medium">480px (≥ 440px)</WidthGroup.Item>
-          <WidthGroup.Item value="wide">Full (≥ 620px)</WidthGroup.Item>
-        </WidthGroup.Root>
-      </HStack>
-
-      <Surface level={1} padding="md" radius="lg">
-        <Surface
-          level={0}
-          className={cardContainerRecipe({ previewWidth })}
-          padding="none"
-          radius="lg"
-        >
-          <Surface
-            as="article"
-            level={0}
-            className={cx(
-              adaptiveCardRecipe({
-                layout: { initial: 'stacked', cardMd: 'split', cardLg: 'wide' },
-                density: { initial: 'compact', cardMd: 'comfortable', cardLg: 'spacious' },
-              }),
-            )}
-          >
-            <span className={statusOrbStyle.className} aria-hidden="true">
-              CQ
-            </span>
-            <VStack gap="sm">
-              <Heading as="h4" size="sm">
-                Container-aware deployment card
-              </Heading>
-              <Text size="sm">
-                Switches between stacked, split, and 3-column wide layout based on its own container
-                width — independent of the browser viewport.
-              </Text>
-            </VStack>
-            <HStack gap="xs" align="center">
-              <Badge intent="success" variant="secondary">
-                Healthy
-              </Badge>
-              <Badge variant="outline">v1.4</Badge>
-            </HStack>
-          </Surface>
-        </Surface>
-      </Surface>
-    </VStack>
+    <Surface
+      level={0}
+      bordered={false}
+      padding="none"
+      width="full"
+      className={cardContainerStyle.className}
+    >
+      <article
+        className={adaptiveCardRecipe({
+          layout: { initial: 'stacked', cardMd: 'split', cardLg: 'wide' },
+          density: { initial: 'compact', cardMd: 'comfortable', cardLg: 'spacious' },
+        })}
+      >
+        <span className={statusOrbStyle.className} aria-hidden="true">
+          CQ
+        </span>
+        <VStack gap="sm" className={cardBodyStyle.className}>
+          <Heading as="h4" size="sm">
+            Container-aware deployment card
+          </Heading>
+          <Text size="sm">
+            Switches between stacked, split, and 3-column wide layout based on its own container
+            width — independent of the browser viewport.
+          </Text>
+        </VStack>
+        <HStack gap="xs" align="center" wrap="wrap" className={cardMetaStyle.className}>
+          <Badge intent="success" variant="secondary">
+            Healthy
+          </Badge>
+          <Badge variant="outline">v1.4</Badge>
+        </HStack>
+      </article>
+    </Surface>
   );
 }
