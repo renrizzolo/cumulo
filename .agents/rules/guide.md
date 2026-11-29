@@ -31,7 +31,7 @@ cumulo/
 │   │       ├── breakpoints.ts # BreakpointQuery, DEFAULT_BREAKPOINTS, defineBreakpoints(), global registry
 │   │       ├── create.ts      # style() & compileResponsiveStyleRule() implementation
 │   │       ├── layers.ts      # LAYER_ORDER (reset, base, components, responsive, utilities) & sublayer helpers
-│   │       ├── recipe.ts      # recipe() & createRecipe() with responsiveVariants & container queries
+│   │       ├── recipe.ts      # recipe() with responsiveVariants, per-recipe breakpoints & container queries
 │   │       ├── sheet.ts       # Deduplicated StyleSheetManager with grouped responsive CSS output
 │   │       ├── createTheme.ts # createThemeContract(), createTheme(), assignVars()
 │   │       ├── keyframes.ts   # keyframes() animation definition
@@ -125,7 +125,7 @@ Cumulo uses an atomic, compile-time extracted CSS engine. **Do not use arbitrary
     },
   });
   ```
-  - **Responsive Variants (`responsiveVariants`)**: Opt specific variant keys into `{ initial?, sm?, md?, lg?, xl?, '2xl'? }` objects via `responsiveVariants: ['direction', 'gap']` or per-variant breakpoint subsets (`{ direction: ['md', 'lg'], gap: true }`). Supports per-recipe `breakpoints` and `createRecipe(defineBreakpoints({ ... }))` for `@media`, `@container`, and `@container style(...)` queries.
+  - **Responsive Variants (`responsiveVariants`)**: Opt specific variant keys into `{ initial?, sm?, md?, lg?, xl?, '2xl'? }` objects via `responsiveVariants: ['direction', 'gap']` or per-variant breakpoint subsets (`{ direction: ['md', 'lg'], gap: true }`). Share custom `@media`, `@container`, and `@container style(...)` maps via `defineBreakpoints({ ... })` passed to `recipe({ breakpoints })` so the compile-time rewriter strips both the recipe definitions and breakpoint imports from client bundles.
   - **Deduplication & Layers**: Responsive rules use prefix-independent content-hashed classes (`rv-<bp>-<hash>`) for cross-recipe deduplication and emit into ordered `@layer responsive.bp-*` sublayers (`@layer reset, base, components, responsive, utilities;`) so responsive styles override `@layer components` while unlayered user overrides still win.
 - **Class Merging (`cx`)**: Cleanly combines static styles, recipe outputs, and external class names (`className={cx(buttonRecipe({ intent, size }), className)}`).
 - **Recipe Default Variants Rule**:

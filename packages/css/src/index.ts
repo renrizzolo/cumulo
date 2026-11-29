@@ -50,7 +50,6 @@ export { hash } from './hash.js';
 
 export {
   recipe,
-  createRecipe,
   type RecipeOptions,
   type RecipeFunction,
   type RecipeVariants,

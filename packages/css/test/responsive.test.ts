@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, expectTypeOf } from 'vitest';
 
 import {
   recipe,
-  createRecipe,
   configureBreakpoints,
   getBreakpoints,
   resetBreakpoints,
@@ -273,7 +272,7 @@ describe('@cumulo/css responsive variants', () => {
     >();
   });
 
-  it('supports configureBreakpoints() and createRecipe() factory', () => {
+  it('supports configureBreakpoints() and shared defineBreakpoints() passed to recipe()', () => {
     configureBreakpoints({
       tablet: '700px',
       desktop: '@media (min-width: 1100px)',
@@ -296,8 +295,8 @@ describe('@cumulo/css responsive variants', () => {
       panelSm: '@container panel (min-width: 320px)',
       panelLg: '@container panel (min-width: 640px)',
     });
-    const panelRecipe = createRecipe(panelBreakpoints);
-    const panel = panelRecipe({
+    const panel = recipe({
+      breakpoints: panelBreakpoints,
       responsiveVariants: ['padding'],
       variants: {
         padding: {

@@ -30,7 +30,7 @@ When generating or refactoring code using Cumulo, follow these rules:
 - **Never use Tailwind classes, arbitrary CSS utility classes, or inline styles (`style={{ ... }}`).**
 - **Always use `@cumulo/css` and design tokens from `vars.*` (`@cumulo/core`):**
   - Static styles: `style({ ... })`
-  - Variant & responsive styles: `recipe({ base, variants, responsiveVariants, defaultVariants })` and `defineBreakpoints()` / `createRecipe()` for custom `@media`, `@container`, or `@container style(...)` queries
+  - Variant & responsive styles: `recipe({ base, variants, responsiveVariants, breakpoints, defaultVariants })` and `defineBreakpoints()` for custom `@media`, `@container`, or `@container style(...)` queries
   - Class composition: `cx(...)`
   - Tokens: `vars.color.*`, `vars.spacing.*`, `vars.radius.*`, `vars.font.*`, `vars.shadow.*`, `vars.breakpoint.*` (resolved pixel/query values like `'640px'`, `'768px'`)
   - **Never use raw hex, rgb, or hsl strings.** Every color resolves through `vars.*`.

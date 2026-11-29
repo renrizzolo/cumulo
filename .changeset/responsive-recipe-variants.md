@@ -8,7 +8,7 @@
 Add responsive recipe variants, theme-driven breakpoints, container query support, and build-time responsive CSS pruning:
 
 - **`@cumulo/css`**:
-  - Add opt-in `responsiveVariants` (array or per-variant breakpoint subset map), per-recipe `breakpoints`, and `createRecipe(breakpoints)` factory to `recipe()`.
+  - Add opt-in `responsiveVariants` (array or per-variant breakpoint subset map) and per-recipe `breakpoints` to `recipe()`.
   - Add `BreakpointQuery`, `DEFAULT_BREAKPOINTS`, `CustomBreakpoints` augmentation interface, `defineBreakpoints()`, `configureBreakpoints()`, `getBreakpoints()`, `resetBreakpoints()`, and `normalizeBreakpointQuery()` supporting length shorthands (`'768px'`), `@media`, `@container`, and `@container style(...)` queries.
   - Add `'responsive'` to `LAYER_ORDER` (`reset, base, components, responsive, utilities`) with ordered `@layer responsive.bp-*` sublayers, prefix-independent content-hashed responsive classes (`rv-<bp>-<hash>`) for cross-recipe deduplication, and grouped at-rule emission.
 - **`@cumulo/core`**:

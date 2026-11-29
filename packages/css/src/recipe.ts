@@ -483,23 +483,3 @@ function compileRecipe(options: object, prefix = 'r'): object {
     config: runtimeConfig,
   });
 }
-
-/**
- * Creates a `recipe` factory bound to a custom breakpoint or container-query map without
- * mutating the global breakpoint registry.
- */
-export function createRecipe<const B extends BreakpointMap>(breakpoints: B) {
-  function scopedRecipe<
-    T extends VariantDefinitions = {},
-    E = undefined,
-    const R extends ResponsiveVariantsConfig<MergedVariants<T, E>, keyof B & string> | undefined =
-      undefined,
-  >(
-    options: Omit<RecipeOptions<T, E, B, R>, 'breakpoints'> & RecipeOptionsValidation<T, E>,
-    prefix?: string,
-  ): RecipeFunction<MergedVariants<T, E>, R | ExtractRecipeResponsiveVariants<E>, keyof B & string>;
-  function scopedRecipe(options: object, prefix = 'r'): object {
-    return compileRecipe({ ...options, breakpoints }, prefix);
-  }
-  return scopedRecipe;
-}

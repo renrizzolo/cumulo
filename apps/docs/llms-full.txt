@@ -261,7 +261,7 @@ export const containerStyle = style({
 
 ### Variant recipes (`recipe`) & responsive variants
 ```ts
-import { createRecipe, defineBreakpoints, recipe } from '@cumulo/css';
+import { defineBreakpoints, recipe } from '@cumulo/css';
 import { vars } from '@cumulo/core/contract';
 
 export const layoutRecipe = recipe({
@@ -291,12 +291,21 @@ const cls = layoutRecipe({
 });
 
 // Component-scoped @container / @container style(...) queries:
-const cardBreakpoints = defineBreakpoints({
+export const cardBreakpoints = defineBreakpoints({
   cardMd: '@container card (min-width: 480px)',
   dense: '@container style(--density: compact)',
 });
 
-export const cardRecipe = createRecipe(cardBreakpoints);
+export const cardRecipe = recipe({
+  breakpoints: cardBreakpoints,
+  responsiveVariants: ['layout'],
+  variants: {
+    layout: {
+      stacked: { flexDirection: 'column' },
+      inline: { flexDirection: 'row' },
+    },
+  },
+});
 ```
 
 ### Class merging (`cx`)

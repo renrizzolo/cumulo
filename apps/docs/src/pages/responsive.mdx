@@ -368,29 +368,35 @@ Breakpoints are not limited to viewport media queries. Every breakpoint value us
 
 #### Interactive container query example
 
-Use `defineBreakpoints()` and pass `breakpoints` directly to a recipe (or build a reusable factory with `createRecipe(breakpoints)`) for component-scoped container queries:
+Use `defineBreakpoints()` and pass `breakpoints` directly to `recipe()` for component-scoped container queries:
 
 <ComponentPreview title="Container-Query Responsive Recipe" code={responsiveContainerDemoCode}>
   <ResponsiveContainerDemo />
 </ComponentPreview>
 
-#### Reusable factory with `createRecipe()`
+#### Sharing custom breakpoints across components
 
-When multiple components share a custom set of container or viewport queries, bind them once with `createRecipe()`:
+When multiple components share custom container or viewport queries, export the breakpoint map from `defineBreakpoints()` and pass it to `recipe({ breakpoints })`. Because each component calls `recipe()` directly, the compile-time rewriter replaces the call with `@cumulo/css/runtime` and prunes the `cardBreakpoints` import completely from client bundles:
 
 ```ts
-import { createRecipe, defineBreakpoints } from '@cumulo/css';
+// src/breakpoints.ts
+import { defineBreakpoints } from '@cumulo/css';
 
-const cardBreakpoints = defineBreakpoints({
+export const cardBreakpoints = defineBreakpoints({
   compact: '@container card (min-width: 360px)',
   wide: '@container card (min-width: 600px)',
   // CSS custom-property style query (Piccalilli workaround)
   dense: '@container style(--density: compact)',
 });
+```
 
-export const cardRecipe = createRecipe(cardBreakpoints);
+```ts
+// src/MetricCard.tsx
+import { recipe } from '@cumulo/css';
+import { cardBreakpoints } from './breakpoints';
 
-export const metricCard = cardRecipe({
+export const metricCard = recipe({
+  breakpoints: cardBreakpoints,
   responsiveVariants: ['layout'],
   variants: {
     layout: {
