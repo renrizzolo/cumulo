@@ -56,7 +56,7 @@ const codeRecipe = recipe(
     defaultVariants: {
       variant: 'subtle',
       wrap: 'wrap',
-      display: 'inline-block',
+      display: 'inline',
     },
   },
   'code',
@@ -76,10 +76,11 @@ export interface CodeProps extends ElementProps<HTMLElement> {
    */
   wrap?: CodeVariants['wrap'];
   /**
-   * Display mode for the code element. Use `'inline'` to flow naturally with
-   * surrounding prose and clone the background, padding, and border radius across
-   * wrapped line fragments (`box-decoration-break: clone`).
-   * @default 'inline-block'
+   * Display mode for the code element. Defaults to `'inline'` so code flows naturally
+   * with surrounding prose and clones its background, padding, and border radius across
+   * wrapped line fragments (`box-decoration-break: clone`). Use `'inline-block'` for a
+   * single atomic pill box.
+   * @default 'inline'
    */
   display?: CodeVariants['display'];
   children?: React.ReactNode;
@@ -88,7 +89,7 @@ export interface CodeProps extends ElementProps<HTMLElement> {
 export function Code({
   variant = 'base',
   wrap = 'wrap',
-  display = 'inline-block',
+  display = 'inline',
   className,
   children,
   ref,

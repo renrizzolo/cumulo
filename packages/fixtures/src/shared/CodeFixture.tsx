@@ -21,8 +21,8 @@ export function CodeDisplayFixture(): React.JSX.Element {
         </Code>
       </Text>
       <Text>
-        Inline code:{' '}
-        <Code data-testid="code-inline" display="inline">
+        Inline-block code:{' '}
+        <Code data-testid="code-inline-block" display="inline-block">
           @cumulo/unplugin/vite --extract-css --inline-static-vars
         </Code>
       </Text>

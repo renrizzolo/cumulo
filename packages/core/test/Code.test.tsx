@@ -19,8 +19,8 @@ describe('Code component', () => {
     expect(screen.getByText('nowrap code')).toBeInTheDocument();
   });
 
-  it('renders with inline display mode', () => {
-    render(<Code display="inline">inline wrapped code</Code>);
-    expect(screen.getByText('inline wrapped code')).toBeInTheDocument();
+  it('renders with inline-block display mode', () => {
+    render(<Code display="inline-block">inline-block code</Code>);
+    expect(screen.getByText('inline-block code')).toBeInTheDocument();
   });
 });

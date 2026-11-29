@@ -21,32 +21,32 @@ describe('Code display mode browser behavior', () => {
     }
   });
 
-  it('uses inline-block by default and clones decorations across line fragments with display="inline"', async () => {
+  it('uses inline with cloned decorations by default and supports display="inline-block"', async () => {
     if (!container) throw new Error('Container not initialized');
     const root = createRoot(container);
     root.render(<CodeDisplayFixture />);
 
     const hostLocator = page.getByTestId('code-narrow-container');
     const defaultLocator = page.getByTestId('code-default');
-    const inlineLocator = page.getByTestId('code-inline');
+    const inlineBlockLocator = page.getByTestId('code-inline-block');
     await expect.element(hostLocator).toBeVisible();
     await expect.element(defaultLocator).toBeVisible();
-    await expect.element(inlineLocator).toBeVisible();
+    await expect.element(inlineBlockLocator).toBeVisible();
 
     expect(window.getComputedStyle(hostLocator.element()).width).toBe('220px');
 
     const defaultEl = defaultLocator.element();
     const defaultStyle = window.getComputedStyle(defaultEl);
-    expect(defaultStyle.display).toBe('inline-block');
-    expect(defaultEl.getClientRects().length).toBe(1);
-
-    const inlineEl = inlineLocator.element();
-    const inlineStyle = window.getComputedStyle(inlineEl);
-    expect(inlineStyle.display).toBe('inline');
+    expect(defaultStyle.display).toBe('inline');
     const decorationBreak =
-      inlineStyle.getPropertyValue('box-decoration-break') ||
-      inlineStyle.getPropertyValue('-webkit-box-decoration-break');
+      defaultStyle.getPropertyValue('box-decoration-break') ||
+      defaultStyle.getPropertyValue('-webkit-box-decoration-break');
     expect(decorationBreak).toBe('clone');
-    expect(inlineEl.getClientRects().length).toBeGreaterThan(1);
+    expect(defaultEl.getClientRects().length).toBeGreaterThan(1);
+
+    const inlineBlockEl = inlineBlockLocator.element();
+    const inlineBlockStyle = window.getComputedStyle(inlineBlockEl);
+    expect(inlineBlockStyle.display).toBe('inline-block');
+    expect(inlineBlockEl.getClientRects().length).toBe(1);
   });
 });

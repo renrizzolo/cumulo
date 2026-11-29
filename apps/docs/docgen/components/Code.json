@@ -25,9 +25,9 @@
     },
     "display": {
       "defaultValue": {
-        "value": "inline-block"
+        "value": "inline"
       },
-      "description": "Display mode for the code element. Use `'inline'` to flow naturally with\nsurrounding prose and clone the background, padding, and border radius across\nwrapped line fragments (`box-decoration-break: clone`).",
+      "description": "Display mode for the code element. Defaults to `'inline'` so code flows naturally\nwith surrounding prose and clones its background, padding, and border radius across\nwrapped line fragments (`box-decoration-break: clone`). Use `'inline-block'` for a\nsingle atomic pill box.",
       "name": "display",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Code.tsx",

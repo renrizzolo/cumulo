@@ -25,15 +25,13 @@ import { Code } from '@cumulo/core/components/Code';
 
 ### Inline Wrapping
 
-Use `display="inline"` when embedding longer snippets inside prose so the code flows naturally across line breaks and clones its background, padding, and border radius onto each wrapped line fragment (`box-decoration-break: clone`).
+By default, `Code` renders with `display="inline"` and `box-decoration-break: clone` so longer snippets flow naturally across line breaks and clone their background, padding, and border radius onto each wrapped line fragment. Pass `display="inline-block"` when you need a single atomic pill box.
 
 <ComponentPreview>
   <Text>
     Configure the bundler plugin with{' '}
-    <Code display="inline">
-      @cumulo/unplugin/vite --extract-css --inline-static-vars --layer=components
-    </Code>{' '}
-    so long inline snippets wrap seamlessly with surrounding text.
+    <Code>@cumulo/unplugin/vite --extract-css --inline-static-vars --layer=components</Code> so long
+    inline snippets wrap seamlessly with surrounding text.
   </Text>
 </ComponentPreview>
 
