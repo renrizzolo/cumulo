@@ -1,17 +1,10 @@
-import { style } from '@cumulo/css';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { Code } from '../../../core/src/components/Code.js';
-import { Text } from '../../../core/src/components/Text.js';
-
 import '../../../core/src/theme.css';
-
-const narrowContainerStyle = style({
-  width: '220px',
-});
+import { CodeDisplayFixture } from '../../src/shared/CodeFixture.js';
 
 describe('Code display mode browser behavior', () => {
   let container: HTMLDivElement | null = null;
@@ -31,27 +24,16 @@ describe('Code display mode browser behavior', () => {
   it('uses inline-block by default and clones decorations across line fragments with display="inline"', async () => {
     if (!container) throw new Error('Container not initialized');
     const root = createRoot(container);
-    root.render(
-      <div className={narrowContainerStyle.className}>
-        <Text>
-          Default code:{' '}
-          <Code data-testid="code-default">
-            @cumulo/unplugin/vite --extract-css --inline-static-vars
-          </Code>
-        </Text>
-        <Text>
-          Inline code:{' '}
-          <Code data-testid="code-inline" display="inline">
-            @cumulo/unplugin/vite --extract-css --inline-static-vars
-          </Code>
-        </Text>
-      </div>,
-    );
+    root.render(<CodeDisplayFixture />);
 
+    const hostLocator = page.getByTestId('code-narrow-container');
     const defaultLocator = page.getByTestId('code-default');
     const inlineLocator = page.getByTestId('code-inline');
+    await expect.element(hostLocator).toBeVisible();
     await expect.element(defaultLocator).toBeVisible();
     await expect.element(inlineLocator).toBeVisible();
+
+    expect(window.getComputedStyle(hostLocator.element()).width).toBe('220px');
 
     const defaultEl = defaultLocator.element();
     const defaultStyle = window.getComputedStyle(defaultEl);
