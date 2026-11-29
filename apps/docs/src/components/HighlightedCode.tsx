@@ -16,11 +16,9 @@ const unformattable = new Set(['sh', 'bash', 'txt']);
 
 export type SupportedLanguages = HighlightedCodeProps['lang'];
 
-export async function HighlightedCode({
-  code,
-  lang = 'tsx',
-}: HighlightedCodeProps): Promise<React.JSX.Element> {
-  const cleanCode = code.trim();
+const highlightCache = new Map<string, Promise<string>>();
+
+async function formatAndHighlight(cleanCode: string, lang: string): Promise<string> {
   let finalCode = cleanCode;
 
   if (!unformattable.has(lang)) {
@@ -40,7 +38,23 @@ export async function HighlightedCode({
     finalCode = formatted.code;
   }
 
-  const highlighted = (await highlightCode(finalCode, lang)) ?? '';
+  return (await highlightCode(finalCode, lang)) ?? '';
+}
+
+export async function HighlightedCode({
+  code,
+  lang = 'tsx',
+}: HighlightedCodeProps): Promise<React.JSX.Element> {
+  const cleanCode = code.trim();
+  const cacheKey = `${lang}\0${cleanCode}`;
+
+  let pending = highlightCache.get(cacheKey);
+  if (!pending) {
+    pending = formatAndHighlight(cleanCode, lang);
+    highlightCache.set(cacheKey, pending);
+  }
+
+  const highlighted = await pending;
 
   return <div dangerouslySetInnerHTML={{ __html: highlighted }} />;
 }

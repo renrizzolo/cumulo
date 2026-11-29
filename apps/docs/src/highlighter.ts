@@ -1,33 +1,55 @@
-import { getSingletonHighlighter, type BundledLanguage } from 'shiki';
+import { createHighlighter, type BundledLanguage, type Highlighter } from 'shiki';
 
 import { cumuloTheme } from './shikiTheme';
 
-const supportedLangs: BundledLanguage[] = [
-  'javascript',
-  'typescript',
-  'json',
-  'tsx',
-  'jsx',
-  'bash',
-  'shell',
-  'css',
-  'html',
-  'markdown',
-  'mdx',
-];
-
 const fileTypeToSupportedLang: Record<string, BundledLanguage> = {
   sh: 'shell',
+  bash: 'bash',
+  shell: 'shell',
   tsx: 'tsx',
-  ts: 'ts',
+  ts: 'typescript',
+  typescript: 'typescript',
   css: 'css',
   html: 'html',
   md: 'markdown',
+  markdown: 'markdown',
   mdx: 'mdx',
   js: 'javascript',
+  javascript: 'javascript',
   jsx: 'jsx',
   json: 'json',
 };
+
+let highlighterPromise: Promise<Highlighter> | undefined;
+const loadingLangs = new Map<BundledLanguage, Promise<void>>();
+
+function getHighlighter(): Promise<Highlighter> {
+  if (!highlighterPromise) {
+    highlighterPromise = createHighlighter({
+      langs: [],
+      themes: [cumuloTheme],
+    });
+  }
+  return highlighterPromise;
+}
+
+async function ensureLanguageLoaded(
+  highlighter: Highlighter,
+  lang: BundledLanguage,
+): Promise<void> {
+  if (highlighter.getLoadedLanguages().includes(lang)) {
+    return;
+  }
+
+  let pending = loadingLangs.get(lang);
+  if (!pending) {
+    pending = highlighter.loadLanguage(lang).finally(() => {
+      loadingLangs.delete(lang);
+    });
+    loadingLangs.set(lang, pending);
+  }
+  await pending;
+}
 
 export interface HighlightedTypeToken {
   content: string;
@@ -53,15 +75,13 @@ export async function highlightTypeTokens(code: string): Promise<HighlightedType
   }
 
   try {
-    const highlighter = await getSingletonHighlighter({
-      langs: supportedLangs,
-      themes: [cumuloTheme],
-    });
+    const highlighter = await getHighlighter();
+    await ensureLanguageLoaded(highlighter, 'typescript');
 
     const tokenizeLines = (snippet: string, wrapAsType: boolean): HighlightedTypeToken[][] => {
       const input = wrapAsType ? `type _ =\n${snippet}` : snippet;
       const result = highlighter.codeToTokens(input, {
-        lang: 'ts',
+        lang: 'typescript',
         theme: cumuloTheme,
       });
       const lines = wrapAsType ? result.tokens.slice(1) : result.tokens;
@@ -99,16 +119,15 @@ export async function highlightTypeTokens(code: string): Promise<HighlightedType
 
 export async function highlightCode(code: string, lang = 'tsx'): Promise<string | null> {
   try {
-    const highlighter = await getSingletonHighlighter({
-      langs: supportedLangs,
-      themes: [cumuloTheme],
-    });
+    const highlighter = await getHighlighter();
+    const mappedLang = fileTypeToSupportedLang[lang];
 
-    const isSupported = !!fileTypeToSupportedLang[lang];
-    const resolvedLang = isSupported ? lang : 'txt';
+    if (mappedLang) {
+      await ensureLanguageLoaded(highlighter, mappedLang);
+    }
 
     return highlighter.codeToHtml(code, {
-      lang: resolvedLang,
+      lang: mappedLang ?? 'text',
       theme: cumuloTheme,
     });
   } catch (err: unknown) {
