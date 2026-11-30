@@ -15,7 +15,7 @@ const kbdRecipe = recipe(
       fontWeight: vars.font.weight.medium,
       lineHeight: vars.line.height.none,
       color: vars.surface.subtle,
-      backgroundColor: vars.surface.bg.next,
+      backgroundColor: vars.surface.bg.x1,
       borderWidth: 1,
       borderStyle: 'solid',
       borderColor: vars.surface.border,

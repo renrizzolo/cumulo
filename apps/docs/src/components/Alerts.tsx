@@ -1,5 +1,5 @@
 import * as Alert from '@cumulo/core/components/Alert';
-import React from 'react';
+import { Code } from '@cumulo/core/components/Code';
 
 import { Link } from './Link';
 
@@ -11,7 +11,7 @@ export const BundlerAlert = () => {
         <Alert.Title>Bundler plugin</Alert.Title>
         <Alert.Description>
           Cumulo components and styles rely on compile-time static CSS extraction. Both{' '}
-          <code>@cumulo/core</code> and <code>@cumulo/css</code> <strong>will not work</strong>
+          <Code>@cumulo/core</Code> and <Code>@cumulo/css</Code> <strong>will not work</strong>{' '}
           without a bundler plugin. See <Link href="/css">CSS</Link> for setup instructions.
         </Alert.Description>
       </Alert.Content>

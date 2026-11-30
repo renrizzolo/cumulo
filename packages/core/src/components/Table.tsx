@@ -61,7 +61,7 @@ const tableRecipe = recipe(
         default: {},
         bordered: {
           ...tableContract.$set({
-            bg: vars.surface.bg.next,
+            bg: vars.surface.bg.x1,
           }),
           selectors: {
             '& tbody tr:last-child td': {
@@ -80,7 +80,7 @@ const tableRecipe = recipe(
               transition: `background-color ${vars.duration.fast} ${vars.ease.default}`,
             },
             '& tbody tr:hover, & > tr:hover': {
-              backgroundColor: vars.surface.bg.next,
+              backgroundColor: vars.surface.bg.x1,
             },
           },
         },

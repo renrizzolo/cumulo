@@ -169,7 +169,7 @@ export type ThemeContract<T extends NullableTokens = NullableTokens> = MapTokens
    * ```ts
    * bordered: {
    *   ...tableContract.$set({
-   *     bg: vars.surface.bg.next,
+   *     bg: vars.surface.bg.x1,
    *   }),
    * }
    * ```

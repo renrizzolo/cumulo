@@ -402,10 +402,10 @@ export const menuItemRecipe = recipe(
       boxSizing: 'border-box',
       transition: `background-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
       ':hover': {
-        backgroundColor: vars.surface.bg.next,
+        backgroundColor: vars.surface.bg.x1,
       },
       ':focus-visible': {
-        backgroundColor: vars.surface.bg.next,
+        backgroundColor: vars.surface.bg.x1,
       },
       ':disabled': {
         opacity: 0.5,

@@ -192,7 +192,7 @@
     },
     "level": {
       "defaultValue": null,
-      "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-next` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.\nSurface elevation level of the sidebar (`0 | 1 | 2`).\nDefaults to `0` when `variant=\"inset\"`.\nIf omitted, uses level from SidebarProvider.",
+      "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.\nSurface elevation level of the sidebar (`0 | 1 | 2`).\nDefaults to `0` when `variant=\"inset\"`.\nIf omitted, uses level from SidebarProvider.",
       "name": "level",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -514,7 +514,7 @@
         },
         "level": {
           "defaultValue": null,
-          "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-next` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.",
+          "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.",
           "name": "level",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",

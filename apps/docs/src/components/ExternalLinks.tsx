@@ -15,7 +15,7 @@ export const metaPillLinkStyle = style(
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: vars.surface.border,
-    backgroundColor: vars.surface.bg.next,
+    backgroundColor: vars.surface.bg.x1,
     color: vars.surface.fg,
     fontSize: vars.font.size.xs,
     fontWeight: vars.font.weight.medium,

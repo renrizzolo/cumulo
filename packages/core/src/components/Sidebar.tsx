@@ -307,7 +307,7 @@ interface SidebarProviderProps {
   variant?: SidebarVariants['variant'];
   /**
    * Surface elevation level of the sidebar (`0 | 1 | 2`).
-   * When set, scopes `--surface-bg` and `--surface-bg-next` so the sidebar and
+   * When set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and
    * child nav items use the corresponding surface background and hover/active colors.
    */
   level?: SidebarLevel;

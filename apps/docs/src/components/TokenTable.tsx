@@ -410,9 +410,15 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
       preview: 'color',
     },
     {
-      name: 'vars.surface.bg.next',
-      variable: 'var(--surface-bg-next)',
+      name: 'vars.surface.bg.x1',
+      variable: 'var(--surface-bg-x1)',
       description: 'Next nested surface background for inputs & hovers',
+      preview: 'color',
+    },
+    {
+      name: 'vars.surface.bg.x2',
+      variable: 'var(--surface-bg-x2)',
+      description: 'second level nested surface background',
       preview: 'color',
     },
     {

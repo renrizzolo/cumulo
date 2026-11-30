@@ -158,13 +158,13 @@ export const vars = {
   bg: {
     /** light-dark(#ffffff, #030712) */
     '0': 'var(--theme-bg-0)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 1.2%), color-mix(in oklch, var(--theme-bg-0), white 8%) ) */
+    /** light-dark(color-mix(in oklch, var(--theme-bg-0), black 1.35%), color-mix(in oklch, var(--theme-bg-0), white 9%)) */
     '1': 'var(--theme-bg-1)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 3.5%), color-mix(in oklch, var(--theme-bg-0), white 12%) ) */
+    /** light-dark(color-mix(in oklch, var(--theme-bg-0), black 3.5%), color-mix(in oklch, var(--theme-bg-0), white 12%)) */
     '2': 'var(--theme-bg-2)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 10%), color-mix(in oklch, var(--theme-bg-0), white 23%) ) */
+    /** light-dark(color-mix(in oklch, var(--theme-bg-0), black 6%), color-mix(in oklch, var(--theme-bg-0), white 16%)) */
     '3': 'var(--theme-bg-3)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 14%), color-mix(in oklch, var(--theme-bg-0), white 30%) ) */
+    /** light-dark(color-mix(in oklch, var(--theme-bg-0), black 10%), color-mix(in oklch, var(--theme-bg-0), white 23%)) */
     '4': 'var(--theme-bg-4)',
   },
   /** light-dark(#0f172a, #f8fafc) */
@@ -173,7 +173,7 @@ export const vars = {
   muted: 'var(--theme-muted)',
   /** var(--theme-grey-500) */
   subtle: 'var(--theme-subtle)',
-  /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 12%), color-mix(in oklch, var(--theme-bg-0), white 17%) ) */
+  /** light-dark(color-mix(in oklch, var(--theme-bg-0), black 12%), color-mix(in oklch, var(--theme-bg-0), white 17%)) */
   border: 'var(--theme-border)',
   seed: {
     /** #2563eb */
@@ -218,15 +218,15 @@ export const vars = {
       /** 0.02 */
       t: 'var(--theme-step-50-t)',
       l: {
-        /** calc( clamp( 0.02, 0.992 - (0.8 * var(--theme-step-50-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.992 ) ) */
+        /** calc(clamp(0.02, 0.992 - (0.8 * var(--theme-step-50-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.992)) */
         light: 'var(--theme-step-50-l-light)',
-        /** calc( clamp( 0.02, 0.12 + ( 0.8 * var(--theme-step-50-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale)) ) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.12 + (0.8 * var(--theme-step-50-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale))) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98)) */
         dark: 'var(--theme-step-50-l-dark)',
       },
       c: {
         /** calc(sin(var(--theme-step-50-t) * pi) * var(--theme-chroma-scale)) */
         DEFAULT: 'var(--theme-step-50-c)',
-        /** calc( sin(var(--theme-step-50-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale)) ) */
+        /** calc(sin(var(--theme-step-50-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale))) */
         dark: 'var(--theme-step-50-c-dark)',
       },
       /** 12 */
@@ -236,15 +236,15 @@ export const vars = {
       /** 0.07 */
       t: 'var(--theme-step-100-t)',
       l: {
-        /** calc( clamp( 0.02, 0.992 - (0.8 * var(--theme-step-100-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.992 ) ) */
+        /** calc(clamp(0.02, 0.992 - (0.8 * var(--theme-step-100-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.992)) */
         light: 'var(--theme-step-100-l-light)',
-        /** calc( clamp( 0.02, 0.12 + ( 0.8 * var(--theme-step-100-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale)) ) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.12 + (0.8 * var(--theme-step-100-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale))) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98)) */
         dark: 'var(--theme-step-100-l-dark)',
       },
       c: {
         /** calc(sin(var(--theme-step-100-t) * pi) * var(--theme-chroma-scale)) */
         DEFAULT: 'var(--theme-step-100-c)',
-        /** calc( sin(var(--theme-step-100-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale)) ) */
+        /** calc(sin(var(--theme-step-100-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale))) */
         dark: 'var(--theme-step-100-c-dark)',
       },
       /** 8 */
@@ -254,15 +254,15 @@ export const vars = {
       /** 0.16 */
       t: 'var(--theme-step-200-t)',
       l: {
-        /** calc( clamp( 0.02, 0.98 - (0.8 * var(--theme-step-200-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.98 - (0.8 * var(--theme-step-200-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98)) */
         light: 'var(--theme-step-200-l-light)',
-        /** calc( clamp( 0.02, 0.12 + ( 0.8 * var(--theme-step-200-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale)) ) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.12 + (0.8 * var(--theme-step-200-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale))) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98)) */
         dark: 'var(--theme-step-200-l-dark)',
       },
       c: {
         /** calc(sin(var(--theme-step-200-t) * pi) * var(--theme-chroma-scale)) */
         DEFAULT: 'var(--theme-step-200-c)',
-        /** calc( sin(var(--theme-step-200-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale)) ) */
+        /** calc(sin(var(--theme-step-200-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale))) */
         dark: 'var(--theme-step-200-c-dark)',
       },
       /** 4 */
@@ -272,15 +272,15 @@ export const vars = {
       /** 0.28 */
       t: 'var(--theme-step-300-t)',
       l: {
-        /** calc( clamp( 0.02, 0.98 - (0.8 * var(--theme-step-300-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.98 - (0.8 * var(--theme-step-300-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98)) */
         light: 'var(--theme-step-300-l-light)',
-        /** calc( clamp( 0.02, 0.12 + ( 0.8 * var(--theme-step-300-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale)) ) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.12 + (0.8 * var(--theme-step-300-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale))) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98)) */
         dark: 'var(--theme-step-300-l-dark)',
       },
       c: {
         /** calc(sin(var(--theme-step-300-t) * pi) * var(--theme-chroma-scale)) */
         DEFAULT: 'var(--theme-step-300-c)',
-        /** calc( sin(var(--theme-step-300-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale)) ) */
+        /** calc(sin(var(--theme-step-300-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale))) */
         dark: 'var(--theme-step-300-c-dark)',
       },
       /** 0 */
@@ -290,15 +290,15 @@ export const vars = {
       /** 0.4 */
       t: 'var(--theme-step-400-t)',
       l: {
-        /** calc( clamp( 0.02, 0.98 - (0.8 * var(--theme-step-400-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.98 - (0.8 * var(--theme-step-400-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98)) */
         light: 'var(--theme-step-400-l-light)',
-        /** calc( clamp( 0.02, 0.12 + ( 0.8 * var(--theme-step-400-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale)) ) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.12 + (0.8 * var(--theme-step-400-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale))) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98)) */
         dark: 'var(--theme-step-400-l-dark)',
       },
       c: {
         /** calc(sin(var(--theme-step-400-t) * pi) * var(--theme-chroma-scale)) */
         DEFAULT: 'var(--theme-step-400-c)',
-        /** calc( sin(var(--theme-step-400-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale)) ) */
+        /** calc(sin(var(--theme-step-400-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale))) */
         dark: 'var(--theme-step-400-c-dark)',
       },
       /** 0 */
@@ -308,15 +308,15 @@ export const vars = {
       /** 0.55 */
       t: 'var(--theme-step-500-t)',
       l: {
-        /** calc( clamp( 0.02, 0.98 - (0.8 * var(--theme-step-500-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.98 - (0.8 * var(--theme-step-500-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98)) */
         light: 'var(--theme-step-500-l-light)',
-        /** calc( clamp( 0.02, 0.12 + ( 0.8 * var(--theme-step-500-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale)) ) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.12 + (0.8 * var(--theme-step-500-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale))) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98)) */
         dark: 'var(--theme-step-500-l-dark)',
       },
       c: {
         /** calc(sin(var(--theme-step-500-t) * pi) * var(--theme-chroma-scale)) */
         DEFAULT: 'var(--theme-step-500-c)',
-        /** calc( sin(var(--theme-step-500-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale)) ) */
+        /** calc(sin(var(--theme-step-500-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale))) */
         dark: 'var(--theme-step-500-c-dark)',
       },
       /** 0 */
@@ -326,15 +326,15 @@ export const vars = {
       /** 0.65 */
       t: 'var(--theme-step-600-t)',
       l: {
-        /** calc( clamp( 0.02, 0.98 - (0.8 * var(--theme-step-600-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.98 - (0.8 * var(--theme-step-600-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98)) */
         light: 'var(--theme-step-600-l-light)',
-        /** calc( clamp( 0.02, 0.12 + ( 0.8 * var(--theme-step-600-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale)) ) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.12 + (0.8 * var(--theme-step-600-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale))) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98)) */
         dark: 'var(--theme-step-600-l-dark)',
       },
       c: {
         /** calc(sin(var(--theme-step-600-t) * pi) * var(--theme-chroma-scale)) */
         DEFAULT: 'var(--theme-step-600-c)',
-        /** calc( sin(var(--theme-step-600-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale)) ) */
+        /** calc(sin(var(--theme-step-600-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale))) */
         dark: 'var(--theme-step-600-c-dark)',
       },
       /** 0 */
@@ -344,15 +344,15 @@ export const vars = {
       /** 0.78 */
       t: 'var(--theme-step-700-t)',
       l: {
-        /** calc( clamp( 0.02, 0.98 - (0.8 * var(--theme-step-700-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.98 - (0.8 * var(--theme-step-700-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98)) */
         light: 'var(--theme-step-700-l-light)',
-        /** calc( clamp( 0.02, 0.12 + ( 0.8 * var(--theme-step-700-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale)) ) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.12 + (0.8 * var(--theme-step-700-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale))) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98)) */
         dark: 'var(--theme-step-700-l-dark)',
       },
       c: {
         /** calc(sin(var(--theme-step-700-t) * pi) * var(--theme-chroma-scale)) */
         DEFAULT: 'var(--theme-step-700-c)',
-        /** calc( sin(var(--theme-step-700-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale)) ) */
+        /** calc(sin(var(--theme-step-700-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale))) */
         dark: 'var(--theme-step-700-c-dark)',
       },
       /** -4 */
@@ -362,15 +362,15 @@ export const vars = {
       /** 0.88 */
       t: 'var(--theme-step-800-t)',
       l: {
-        /** calc( clamp( 0.02, 0.98 - (0.8 * var(--theme-step-800-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.98 - (0.8 * var(--theme-step-800-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98)) */
         light: 'var(--theme-step-800-l-light)',
-        /** calc( clamp( 0.02, 0.12 + ( 0.8 * var(--theme-step-800-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale)) ) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.12 + (0.8 * var(--theme-step-800-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale))) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98)) */
         dark: 'var(--theme-step-800-l-dark)',
       },
       c: {
         /** calc(sin(var(--theme-step-800-t) * pi) * var(--theme-chroma-scale)) */
         DEFAULT: 'var(--theme-step-800-c)',
-        /** calc( sin(var(--theme-step-800-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale)) ) */
+        /** calc(sin(var(--theme-step-800-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale))) */
         dark: 'var(--theme-step-800-c-dark)',
       },
       /** -8 */
@@ -380,15 +380,15 @@ export const vars = {
       /** 0.95 */
       t: 'var(--theme-step-900-t)',
       l: {
-        /** calc( clamp( 0.02, 0.98 - (0.8 * var(--theme-step-900-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.98 - (0.8 * var(--theme-step-900-t) * var(--theme-contrast-scale)) + var(--theme-lightness-offset, 0), 0.98)) */
         light: 'var(--theme-step-900-l-light)',
-        /** calc( clamp( 0.02, 0.12 + ( 0.8 * var(--theme-step-900-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale)) ) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98 ) ) */
+        /** calc(clamp(0.02, 0.12 + (0.8 * var(--theme-step-900-t) * var(--theme-contrast-scale-dark, var(--theme-contrast-scale))) + var(--theme-lightness-offset-dark, var(--theme-lightness-offset, 0)), 0.98)) */
         dark: 'var(--theme-step-900-l-dark)',
       },
       c: {
         /** calc(sin(var(--theme-step-900-t) * pi) * var(--theme-chroma-scale)) */
         DEFAULT: 'var(--theme-step-900-c)',
-        /** calc( sin(var(--theme-step-900-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale)) ) */
+        /** calc(sin(var(--theme-step-900-t) * pi) * var(--theme-chroma-scale-dark, var(--theme-chroma-scale))) */
         dark: 'var(--theme-step-900-c-dark)',
       },
       /** -12 */
@@ -396,25 +396,25 @@ export const vars = {
     },
   },
   primary: {
-    /** light-dark( oklch( from var(--color-primary-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) calc(h + var(--theme-step-50-h)) ), oklch( from var(--color-primary-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) calc(h + var(--theme-step-50-h)) ) ) */
+    /** light-dark(oklch(from var(--color-primary-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) calc(h + var(--theme-step-50-h))), oklch(from var(--color-primary-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) calc(h + var(--theme-step-50-h)))) */
     '50': 'var(--theme-primary-50)',
-    /** light-dark( oklch( from var(--color-primary-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) calc(h + var(--theme-step-100-h)) ), oklch( from var(--color-primary-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) calc(h + var(--theme-step-100-h)) ) ) */
+    /** light-dark(oklch(from var(--color-primary-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) calc(h + var(--theme-step-100-h))), oklch(from var(--color-primary-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) calc(h + var(--theme-step-100-h)))) */
     '100': 'var(--theme-primary-100)',
-    /** light-dark( oklch( from var(--color-primary-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) calc(h + var(--theme-step-200-h)) ), oklch( from var(--color-primary-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) calc(h + var(--theme-step-200-h)) ) ) */
+    /** light-dark(oklch(from var(--color-primary-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) calc(h + var(--theme-step-200-h))), oklch(from var(--color-primary-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) calc(h + var(--theme-step-200-h)))) */
     '200': 'var(--theme-primary-200)',
-    /** light-dark( oklch( from var(--color-primary-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) calc(h + var(--theme-step-300-h)) ), oklch( from var(--color-primary-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) calc(h + var(--theme-step-300-h)) ) ) */
+    /** light-dark(oklch(from var(--color-primary-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) calc(h + var(--theme-step-300-h))), oklch(from var(--color-primary-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) calc(h + var(--theme-step-300-h)))) */
     '300': 'var(--theme-primary-300)',
-    /** light-dark( oklch( from var(--color-primary-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) calc(h + var(--theme-step-400-h)) ), oklch( from var(--color-primary-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) calc(h + var(--theme-step-400-h)) ) ) */
+    /** light-dark(oklch(from var(--color-primary-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) calc(h + var(--theme-step-400-h))), oklch(from var(--color-primary-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) calc(h + var(--theme-step-400-h)))) */
     '400': 'var(--theme-primary-400)',
-    /** light-dark( oklch( from var(--color-primary-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) calc(h + var(--theme-step-500-h)) ), oklch( from var(--color-primary-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) calc(h + var(--theme-step-500-h)) ) ) */
+    /** light-dark(oklch(from var(--color-primary-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) calc(h + var(--theme-step-500-h))), oklch(from var(--color-primary-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) calc(h + var(--theme-step-500-h)))) */
     '500': 'var(--theme-primary-500)',
-    /** light-dark( oklch( from var(--color-primary-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) calc(h + var(--theme-step-600-h)) ), oklch( from var(--color-primary-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) calc(h + var(--theme-step-600-h)) ) ) */
+    /** light-dark(oklch(from var(--color-primary-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) calc(h + var(--theme-step-600-h))), oklch(from var(--color-primary-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) calc(h + var(--theme-step-600-h)))) */
     '600': 'var(--theme-primary-600)',
-    /** light-dark( oklch( from var(--color-primary-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) calc(h + var(--theme-step-700-h)) ), oklch( from var(--color-primary-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) calc(h + var(--theme-step-700-h)) ) ) */
+    /** light-dark(oklch(from var(--color-primary-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) calc(h + var(--theme-step-700-h))), oklch(from var(--color-primary-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) calc(h + var(--theme-step-700-h)))) */
     '700': 'var(--theme-primary-700)',
-    /** light-dark( oklch( from var(--color-primary-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) calc(h + var(--theme-step-800-h)) ), oklch( from var(--color-primary-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) calc(h + var(--theme-step-800-h)) ) ) */
+    /** light-dark(oklch(from var(--color-primary-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) calc(h + var(--theme-step-800-h))), oklch(from var(--color-primary-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) calc(h + var(--theme-step-800-h)))) */
     '800': 'var(--theme-primary-800)',
-    /** light-dark( oklch( from var(--color-primary-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) calc(h + var(--theme-step-900-h)) ), oklch( from var(--color-primary-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) calc(h + var(--theme-step-900-h)) ) ) */
+    /** light-dark(oklch(from var(--color-primary-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) calc(h + var(--theme-step-900-h))), oklch(from var(--color-primary-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) calc(h + var(--theme-step-900-h)))) */
     '900': 'var(--theme-primary-900)',
     /** var(--theme-primary-600) */
     DEFAULT: 'var(--theme-primary)',
@@ -430,25 +430,25 @@ export const vars = {
     subtle: 'var(--theme-primary-subtle)',
   },
   success: {
-    /** light-dark( oklch( from var(--color-success-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) calc(h - var(--theme-step-50-h)) ), oklch( from var(--color-success-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) calc(h - var(--theme-step-50-h)) ) ) */
+    /** light-dark(oklch(from var(--color-success-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) calc(h - var(--theme-step-50-h))), oklch(from var(--color-success-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) calc(h - var(--theme-step-50-h)))) */
     '50': 'var(--theme-success-50)',
-    /** light-dark( oklch( from var(--color-success-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) calc(h - var(--theme-step-100-h)) ), oklch( from var(--color-success-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) calc(h - var(--theme-step-100-h)) ) ) */
+    /** light-dark(oklch(from var(--color-success-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) calc(h - var(--theme-step-100-h))), oklch(from var(--color-success-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) calc(h - var(--theme-step-100-h)))) */
     '100': 'var(--theme-success-100)',
-    /** light-dark( oklch( from var(--color-success-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) calc(h - var(--theme-step-200-h)) ), oklch( from var(--color-success-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) calc(h - var(--theme-step-200-h)) ) ) */
+    /** light-dark(oklch(from var(--color-success-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) calc(h - var(--theme-step-200-h))), oklch(from var(--color-success-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) calc(h - var(--theme-step-200-h)))) */
     '200': 'var(--theme-success-200)',
-    /** light-dark( oklch( from var(--color-success-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) calc(h - var(--theme-step-300-h)) ), oklch( from var(--color-success-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) calc(h - var(--theme-step-300-h)) ) ) */
+    /** light-dark(oklch(from var(--color-success-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) calc(h - var(--theme-step-300-h))), oklch(from var(--color-success-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) calc(h - var(--theme-step-300-h)))) */
     '300': 'var(--theme-success-300)',
-    /** light-dark( oklch( from var(--color-success-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) calc(h - var(--theme-step-400-h)) ), oklch( from var(--color-success-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) calc(h - var(--theme-step-400-h)) ) ) */
+    /** light-dark(oklch(from var(--color-success-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) calc(h - var(--theme-step-400-h))), oklch(from var(--color-success-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) calc(h - var(--theme-step-400-h)))) */
     '400': 'var(--theme-success-400)',
-    /** light-dark( oklch( from var(--color-success-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) calc(h - var(--theme-step-500-h)) ), oklch( from var(--color-success-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) calc(h - var(--theme-step-500-h)) ) ) */
+    /** light-dark(oklch(from var(--color-success-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) calc(h - var(--theme-step-500-h))), oklch(from var(--color-success-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) calc(h - var(--theme-step-500-h)))) */
     '500': 'var(--theme-success-500)',
-    /** light-dark( oklch( from var(--color-success-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) calc(h - var(--theme-step-600-h)) ), oklch( from var(--color-success-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) calc(h - var(--theme-step-600-h)) ) ) */
+    /** light-dark(oklch(from var(--color-success-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) calc(h - var(--theme-step-600-h))), oklch(from var(--color-success-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) calc(h - var(--theme-step-600-h)))) */
     '600': 'var(--theme-success-600)',
-    /** light-dark( oklch( from var(--color-success-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) calc(h - var(--theme-step-700-h)) ), oklch( from var(--color-success-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) calc(h - var(--theme-step-700-h)) ) ) */
+    /** light-dark(oklch(from var(--color-success-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) calc(h - var(--theme-step-700-h))), oklch(from var(--color-success-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) calc(h - var(--theme-step-700-h)))) */
     '700': 'var(--theme-success-700)',
-    /** light-dark( oklch( from var(--color-success-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) calc(h - var(--theme-step-800-h)) ), oklch( from var(--color-success-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) calc(h - var(--theme-step-800-h)) ) ) */
+    /** light-dark(oklch(from var(--color-success-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) calc(h - var(--theme-step-800-h))), oklch(from var(--color-success-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) calc(h - var(--theme-step-800-h)))) */
     '800': 'var(--theme-success-800)',
-    /** light-dark( oklch( from var(--color-success-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) calc(h - var(--theme-step-900-h)) ), oklch( from var(--color-success-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) calc(h - var(--theme-step-900-h)) ) ) */
+    /** light-dark(oklch(from var(--color-success-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) calc(h - var(--theme-step-900-h))), oklch(from var(--color-success-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) calc(h - var(--theme-step-900-h)))) */
     '900': 'var(--theme-success-900)',
     /** var(--theme-success-600) */
     bg: 'var(--theme-success-bg)',
@@ -460,35 +460,35 @@ export const vars = {
       bg: {
         /** var(--theme-success-50) */
         DEFAULT: 'var(--theme-success-secondary-bg)',
-        /** light-dark( var(--theme-success-100), var(--theme-success-200) ) */
+        /** light-dark(var(--theme-success-100), var(--theme-success-200)) */
         hover: 'var(--theme-success-secondary-bg-hover)',
       },
       /** var(--theme-success-700) */
       fg: 'var(--theme-success-secondary-fg)',
-      /** light-dark( var(--theme-success-200), var(--theme-success-300) ) */
+      /** light-dark(var(--theme-success-200), var(--theme-success-300)) */
       border: 'var(--theme-success-secondary-border)',
     },
   },
   warning: {
-    /** light-dark( oklch( from var(--color-warning-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) calc(h + var(--theme-step-50-h)) ), oklch( from var(--color-warning-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) calc(h + var(--theme-step-50-h)) ) ) */
+    /** light-dark(oklch(from var(--color-warning-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) calc(h + var(--theme-step-50-h))), oklch(from var(--color-warning-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) calc(h + var(--theme-step-50-h)))) */
     '50': 'var(--theme-warning-50)',
-    /** light-dark( oklch( from var(--color-warning-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) calc(h + var(--theme-step-100-h)) ), oklch( from var(--color-warning-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) calc(h + var(--theme-step-100-h)) ) ) */
+    /** light-dark(oklch(from var(--color-warning-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) calc(h + var(--theme-step-100-h))), oklch(from var(--color-warning-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) calc(h + var(--theme-step-100-h)))) */
     '100': 'var(--theme-warning-100)',
-    /** light-dark( oklch( from var(--color-warning-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) calc(h + var(--theme-step-200-h)) ), oklch( from var(--color-warning-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) calc(h + var(--theme-step-200-h)) ) ) */
+    /** light-dark(oklch(from var(--color-warning-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) calc(h + var(--theme-step-200-h))), oklch(from var(--color-warning-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) calc(h + var(--theme-step-200-h)))) */
     '200': 'var(--theme-warning-200)',
-    /** light-dark( oklch( from var(--color-warning-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) calc(h + var(--theme-step-300-h)) ), oklch( from var(--color-warning-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) calc(h + var(--theme-step-300-h)) ) ) */
+    /** light-dark(oklch(from var(--color-warning-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) calc(h + var(--theme-step-300-h))), oklch(from var(--color-warning-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) calc(h + var(--theme-step-300-h)))) */
     '300': 'var(--theme-warning-300)',
-    /** light-dark( oklch( from var(--color-warning-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) calc(h + var(--theme-step-400-h)) ), oklch( from var(--color-warning-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) calc(h + var(--theme-step-400-h)) ) ) */
+    /** light-dark(oklch(from var(--color-warning-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) calc(h + var(--theme-step-400-h))), oklch(from var(--color-warning-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) calc(h + var(--theme-step-400-h)))) */
     '400': 'var(--theme-warning-400)',
-    /** light-dark( oklch( from var(--color-warning-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) calc(h + var(--theme-step-500-h)) ), oklch( from var(--color-warning-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) calc(h + var(--theme-step-500-h)) ) ) */
+    /** light-dark(oklch(from var(--color-warning-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) calc(h + var(--theme-step-500-h))), oklch(from var(--color-warning-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) calc(h + var(--theme-step-500-h)))) */
     '500': 'var(--theme-warning-500)',
-    /** light-dark( oklch( from var(--color-warning-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) calc(h + var(--theme-step-600-h)) ), oklch( from var(--color-warning-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) calc(h + var(--theme-step-600-h)) ) ) */
+    /** light-dark(oklch(from var(--color-warning-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) calc(h + var(--theme-step-600-h))), oklch(from var(--color-warning-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) calc(h + var(--theme-step-600-h)))) */
     '600': 'var(--theme-warning-600)',
-    /** light-dark( oklch( from var(--color-warning-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) calc(h + var(--theme-step-700-h)) ), oklch( from var(--color-warning-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) calc(h + var(--theme-step-700-h)) ) ) */
+    /** light-dark(oklch(from var(--color-warning-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) calc(h + var(--theme-step-700-h))), oklch(from var(--color-warning-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) calc(h + var(--theme-step-700-h)))) */
     '700': 'var(--theme-warning-700)',
-    /** light-dark( oklch( from var(--color-warning-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) calc(h + var(--theme-step-800-h)) ), oklch( from var(--color-warning-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) calc(h + var(--theme-step-800-h)) ) ) */
+    /** light-dark(oklch(from var(--color-warning-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) calc(h + var(--theme-step-800-h))), oklch(from var(--color-warning-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) calc(h + var(--theme-step-800-h)))) */
     '800': 'var(--theme-warning-800)',
-    /** light-dark( oklch( from var(--color-warning-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) calc(h + var(--theme-step-900-h)) ), oklch( from var(--color-warning-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) calc(h + var(--theme-step-900-h)) ) ) */
+    /** light-dark(oklch(from var(--color-warning-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) calc(h + var(--theme-step-900-h))), oklch(from var(--color-warning-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) calc(h + var(--theme-step-900-h)))) */
     '900': 'var(--theme-warning-900)',
     /** var(--theme-warning-600) */
     bg: 'var(--theme-warning-bg)',
@@ -500,35 +500,35 @@ export const vars = {
       bg: {
         /** var(--theme-warning-50) */
         DEFAULT: 'var(--theme-warning-secondary-bg)',
-        /** light-dark( var(--theme-warning-100), var(--theme-warning-200) ) */
+        /** light-dark(var(--theme-warning-100), var(--theme-warning-200)) */
         hover: 'var(--theme-warning-secondary-bg-hover)',
       },
       /** var(--theme-warning-700) */
       fg: 'var(--theme-warning-secondary-fg)',
-      /** light-dark( var(--theme-warning-200), var(--theme-warning-300) ) */
+      /** light-dark(var(--theme-warning-200), var(--theme-warning-300)) */
       border: 'var(--theme-warning-secondary-border)',
     },
   },
   error: {
-    /** light-dark( oklch( from var(--color-error-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) calc(h - var(--theme-step-50-h)) ), oklch( from var(--color-error-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) calc(h - var(--theme-step-50-h)) ) ) */
+    /** light-dark(oklch(from var(--color-error-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) calc(h - var(--theme-step-50-h))), oklch(from var(--color-error-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) calc(h - var(--theme-step-50-h)))) */
     '50': 'var(--theme-error-50)',
-    /** light-dark( oklch( from var(--color-error-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) calc(h - var(--theme-step-100-h)) ), oklch( from var(--color-error-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) calc(h - var(--theme-step-100-h)) ) ) */
+    /** light-dark(oklch(from var(--color-error-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) calc(h - var(--theme-step-100-h))), oklch(from var(--color-error-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) calc(h - var(--theme-step-100-h)))) */
     '100': 'var(--theme-error-100)',
-    /** light-dark( oklch( from var(--color-error-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) calc(h - var(--theme-step-200-h)) ), oklch( from var(--color-error-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) calc(h - var(--theme-step-200-h)) ) ) */
+    /** light-dark(oklch(from var(--color-error-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) calc(h - var(--theme-step-200-h))), oklch(from var(--color-error-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) calc(h - var(--theme-step-200-h)))) */
     '200': 'var(--theme-error-200)',
-    /** light-dark( oklch( from var(--color-error-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) calc(h - var(--theme-step-300-h)) ), oklch( from var(--color-error-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) calc(h - var(--theme-step-300-h)) ) ) */
+    /** light-dark(oklch(from var(--color-error-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) calc(h - var(--theme-step-300-h))), oklch(from var(--color-error-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) calc(h - var(--theme-step-300-h)))) */
     '300': 'var(--theme-error-300)',
-    /** light-dark( oklch( from var(--color-error-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) calc(h - var(--theme-step-400-h)) ), oklch( from var(--color-error-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) calc(h - var(--theme-step-400-h)) ) ) */
+    /** light-dark(oklch(from var(--color-error-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) calc(h - var(--theme-step-400-h))), oklch(from var(--color-error-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) calc(h - var(--theme-step-400-h)))) */
     '400': 'var(--theme-error-400)',
-    /** light-dark( oklch( from var(--color-error-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) calc(h - var(--theme-step-500-h)) ), oklch( from var(--color-error-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) calc(h - var(--theme-step-500-h)) ) ) */
+    /** light-dark(oklch(from var(--color-error-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) calc(h - var(--theme-step-500-h))), oklch(from var(--color-error-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) calc(h - var(--theme-step-500-h)))) */
     '500': 'var(--theme-error-500)',
-    /** light-dark( oklch( from var(--color-error-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) calc(h - var(--theme-step-600-h)) ), oklch( from var(--color-error-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) calc(h - var(--theme-step-600-h)) ) ) */
+    /** light-dark(oklch(from var(--color-error-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) calc(h - var(--theme-step-600-h))), oklch(from var(--color-error-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) calc(h - var(--theme-step-600-h)))) */
     '600': 'var(--theme-error-600)',
-    /** light-dark( oklch( from var(--color-error-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) calc(h - var(--theme-step-700-h)) ), oklch( from var(--color-error-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) calc(h - var(--theme-step-700-h)) ) ) */
+    /** light-dark(oklch(from var(--color-error-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) calc(h - var(--theme-step-700-h))), oklch(from var(--color-error-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) calc(h - var(--theme-step-700-h)))) */
     '700': 'var(--theme-error-700)',
-    /** light-dark( oklch( from var(--color-error-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) calc(h - var(--theme-step-800-h)) ), oklch( from var(--color-error-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) calc(h - var(--theme-step-800-h)) ) ) */
+    /** light-dark(oklch(from var(--color-error-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) calc(h - var(--theme-step-800-h))), oklch(from var(--color-error-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) calc(h - var(--theme-step-800-h)))) */
     '800': 'var(--theme-error-800)',
-    /** light-dark( oklch( from var(--color-error-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) calc(h - var(--theme-step-900-h)) ), oklch( from var(--color-error-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) calc(h - var(--theme-step-900-h)) ) ) */
+    /** light-dark(oklch(from var(--color-error-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) calc(h - var(--theme-step-900-h))), oklch(from var(--color-error-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) calc(h - var(--theme-step-900-h)))) */
     '900': 'var(--theme-error-900)',
     /** var(--theme-error-600) */
     bg: 'var(--theme-error-bg)',
@@ -552,25 +552,25 @@ export const vars = {
     },
   },
   info: {
-    /** light-dark( oklch( from var(--color-info-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) calc(h - var(--theme-step-50-h)) ), oklch( from var(--color-info-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) calc(h - var(--theme-step-50-h)) ) ) */
+    /** light-dark(oklch(from var(--color-info-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) calc(h - var(--theme-step-50-h))), oklch(from var(--color-info-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) calc(h - var(--theme-step-50-h)))) */
     '50': 'var(--theme-info-50)',
-    /** light-dark( oklch( from var(--color-info-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) calc(h - var(--theme-step-100-h)) ), oklch( from var(--color-info-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) calc(h - var(--theme-step-100-h)) ) ) */
+    /** light-dark(oklch(from var(--color-info-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) calc(h - var(--theme-step-100-h))), oklch(from var(--color-info-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) calc(h - var(--theme-step-100-h)))) */
     '100': 'var(--theme-info-100)',
-    /** light-dark( oklch( from var(--color-info-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) calc(h - var(--theme-step-200-h)) ), oklch( from var(--color-info-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) calc(h - var(--theme-step-200-h)) ) ) */
+    /** light-dark(oklch(from var(--color-info-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) calc(h - var(--theme-step-200-h))), oklch(from var(--color-info-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) calc(h - var(--theme-step-200-h)))) */
     '200': 'var(--theme-info-200)',
-    /** light-dark( oklch( from var(--color-info-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) calc(h - var(--theme-step-300-h)) ), oklch( from var(--color-info-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) calc(h - var(--theme-step-300-h)) ) ) */
+    /** light-dark(oklch(from var(--color-info-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) calc(h - var(--theme-step-300-h))), oklch(from var(--color-info-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) calc(h - var(--theme-step-300-h)))) */
     '300': 'var(--theme-info-300)',
-    /** light-dark( oklch( from var(--color-info-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) calc(h - var(--theme-step-400-h)) ), oklch( from var(--color-info-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) calc(h - var(--theme-step-400-h)) ) ) */
+    /** light-dark(oklch(from var(--color-info-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) calc(h - var(--theme-step-400-h))), oklch(from var(--color-info-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) calc(h - var(--theme-step-400-h)))) */
     '400': 'var(--theme-info-400)',
-    /** light-dark( oklch( from var(--color-info-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) calc(h - var(--theme-step-500-h)) ), oklch( from var(--color-info-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) calc(h - var(--theme-step-500-h)) ) ) */
+    /** light-dark(oklch(from var(--color-info-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) calc(h - var(--theme-step-500-h))), oklch(from var(--color-info-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) calc(h - var(--theme-step-500-h)))) */
     '500': 'var(--theme-info-500)',
-    /** light-dark( oklch( from var(--color-info-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) calc(h - var(--theme-step-600-h)) ), oklch( from var(--color-info-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) calc(h - var(--theme-step-600-h)) ) ) */
+    /** light-dark(oklch(from var(--color-info-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) calc(h - var(--theme-step-600-h))), oklch(from var(--color-info-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) calc(h - var(--theme-step-600-h)))) */
     '600': 'var(--theme-info-600)',
-    /** light-dark( oklch( from var(--color-info-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) calc(h - var(--theme-step-700-h)) ), oklch( from var(--color-info-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) calc(h - var(--theme-step-700-h)) ) ) */
+    /** light-dark(oklch(from var(--color-info-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) calc(h - var(--theme-step-700-h))), oklch(from var(--color-info-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) calc(h - var(--theme-step-700-h)))) */
     '700': 'var(--theme-info-700)',
-    /** light-dark( oklch( from var(--color-info-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) calc(h - var(--theme-step-800-h)) ), oklch( from var(--color-info-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) calc(h - var(--theme-step-800-h)) ) ) */
+    /** light-dark(oklch(from var(--color-info-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) calc(h - var(--theme-step-800-h))), oklch(from var(--color-info-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) calc(h - var(--theme-step-800-h)))) */
     '800': 'var(--theme-info-800)',
-    /** light-dark( oklch( from var(--color-info-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) calc(h - var(--theme-step-900-h)) ), oklch( from var(--color-info-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) calc(h - var(--theme-step-900-h)) ) ) */
+    /** light-dark(oklch(from var(--color-info-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) calc(h - var(--theme-step-900-h))), oklch(from var(--color-info-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) calc(h - var(--theme-step-900-h)))) */
     '900': 'var(--theme-info-900)',
     /** var(--theme-info-600) */
     bg: 'var(--theme-info-bg)',
@@ -592,25 +592,25 @@ export const vars = {
     },
   },
   grey: {
-    /** light-dark( oklch( from var(--color-grey-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) h ), oklch( from var(--color-grey-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) h ) ) */
+    /** light-dark(oklch(from var(--color-grey-base) var(--theme-step-50-l-light) calc(c * var(--theme-step-50-c)) h), oklch(from var(--color-grey-base) var(--theme-step-50-l-dark) calc(c * var(--theme-step-50-c-dark)) h)) */
     '50': 'var(--theme-grey-50)',
-    /** light-dark( oklch( from var(--color-grey-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) h ), oklch( from var(--color-grey-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) h ) ) */
+    /** light-dark(oklch(from var(--color-grey-base) var(--theme-step-100-l-light) calc(c * var(--theme-step-100-c)) h), oklch(from var(--color-grey-base) var(--theme-step-100-l-dark) calc(c * var(--theme-step-100-c-dark)) h)) */
     '100': 'var(--theme-grey-100)',
-    /** light-dark( oklch( from var(--color-grey-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) h ), oklch( from var(--color-grey-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) h ) ) */
+    /** light-dark(oklch(from var(--color-grey-base) var(--theme-step-200-l-light) calc(c * var(--theme-step-200-c)) h), oklch(from var(--color-grey-base) var(--theme-step-200-l-dark) calc(c * var(--theme-step-200-c-dark)) h)) */
     '200': 'var(--theme-grey-200)',
-    /** light-dark( oklch( from var(--color-grey-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) h ), oklch( from var(--color-grey-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) h ) ) */
+    /** light-dark(oklch(from var(--color-grey-base) var(--theme-step-300-l-light) calc(c * var(--theme-step-300-c)) h), oklch(from var(--color-grey-base) var(--theme-step-300-l-dark) calc(c * var(--theme-step-300-c-dark)) h)) */
     '300': 'var(--theme-grey-300)',
-    /** light-dark( oklch( from var(--color-grey-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) h ), oklch( from var(--color-grey-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) h ) ) */
+    /** light-dark(oklch(from var(--color-grey-base) var(--theme-step-400-l-light) calc(c * var(--theme-step-400-c)) h), oklch(from var(--color-grey-base) var(--theme-step-400-l-dark) calc(c * var(--theme-step-400-c-dark)) h)) */
     '400': 'var(--theme-grey-400)',
-    /** light-dark( oklch( from var(--color-grey-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) h ), oklch( from var(--color-grey-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) h ) ) */
+    /** light-dark(oklch(from var(--color-grey-base) var(--theme-step-500-l-light) calc(c * var(--theme-step-500-c)) h), oklch(from var(--color-grey-base) var(--theme-step-500-l-dark) calc(c * var(--theme-step-500-c-dark)) h)) */
     '500': 'var(--theme-grey-500)',
-    /** light-dark( oklch( from var(--color-grey-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) h ), oklch( from var(--color-grey-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) h ) ) */
+    /** light-dark(oklch(from var(--color-grey-base) var(--theme-step-600-l-light) calc(c * var(--theme-step-600-c)) h), oklch(from var(--color-grey-base) var(--theme-step-600-l-dark) calc(c * var(--theme-step-600-c-dark)) h)) */
     '600': 'var(--theme-grey-600)',
-    /** light-dark( oklch( from var(--color-grey-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) h ), oklch( from var(--color-grey-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) h ) ) */
+    /** light-dark(oklch(from var(--color-grey-base) var(--theme-step-700-l-light) calc(c * var(--theme-step-700-c)) h), oklch(from var(--color-grey-base) var(--theme-step-700-l-dark) calc(c * var(--theme-step-700-c-dark)) h)) */
     '700': 'var(--theme-grey-700)',
-    /** light-dark( oklch( from var(--color-grey-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) h ), oklch( from var(--color-grey-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) h ) ) */
+    /** light-dark(oklch(from var(--color-grey-base) var(--theme-step-800-l-light) calc(c * var(--theme-step-800-c)) h), oklch(from var(--color-grey-base) var(--theme-step-800-l-dark) calc(c * var(--theme-step-800-c-dark)) h)) */
     '800': 'var(--theme-grey-800)',
-    /** light-dark( oklch( from var(--color-grey-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) h ), oklch( from var(--color-grey-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) h ) ) */
+    /** light-dark(oklch(from var(--color-grey-base) var(--theme-step-900-l-light) calc(c * var(--theme-step-900-c)) h), oklch(from var(--color-grey-base) var(--theme-step-900-l-dark) calc(c * var(--theme-step-900-c-dark)) h)) */
     '900': 'var(--theme-grey-900)',
   },
   surface: {
@@ -632,7 +632,9 @@ export const vars = {
       /** var(--theme-bg-0) */
       DEFAULT: 'var(--surface-bg)',
       /** var(--theme-bg-1) */
-      next: 'var(--surface-bg-next)',
+      x1: 'var(--surface-bg-x1)',
+      /** var(--theme-bg-2) */
+      x2: 'var(--surface-bg-x2)',
       /** none */
       image: 'var(--surface-bg-image)',
     },
@@ -645,9 +647,9 @@ export const vars = {
     /** var(--theme-border) */
     border: 'var(--surface-border)',
     secondary: {
-      /** light-dark(var(--theme-grey-50), var(--theme-grey-200)) */
+      /** var(--surface-bg-x1) */
       DEFAULT: 'var(--surface-secondary)',
-      /** light-dark(var(--theme-grey-100), var(--theme-grey-300)) */
+      /** var(--surface-bg-x2) */
       hover: 'var(--surface-secondary-hover)',
       /** var(--theme-fg) */
       fg: 'var(--surface-secondary-fg)',

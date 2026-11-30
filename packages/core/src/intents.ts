@@ -427,10 +427,10 @@ export const fieldVariantStyles = recipe(
           borderColor: vars.surface.border,
           boxShadow: vars.field.shadow,
           ':hover': {
-            backgroundColor: vars.surface.bg.next,
+            backgroundColor: vars.surface.bg.x1,
           },
           ':focus-visible': {
-            backgroundColor: vars.surface.bg.next,
+            backgroundColor: vars.surface.bg.x1,
           },
         },
       },
