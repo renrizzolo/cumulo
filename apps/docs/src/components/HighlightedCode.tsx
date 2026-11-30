@@ -16,7 +16,18 @@ const unformattable = new Set(['sh', 'bash', 'txt']);
 
 export type SupportedLanguages = HighlightedCodeProps['lang'];
 
-const highlightCache = new Map<string, Promise<string>>();
+declare global {
+  var __cumuloHighlightCache: Map<string, Promise<string>> | undefined;
+}
+
+function getHighlightCache(): Map<string, Promise<string>> {
+  if (!globalThis.__cumuloHighlightCache) {
+    globalThis.__cumuloHighlightCache = new Map<string, Promise<string>>();
+  }
+  return globalThis.__cumuloHighlightCache;
+}
+
+const highlightCache = getHighlightCache();
 
 async function formatAndHighlight(cleanCode: string, lang: string): Promise<string> {
   let finalCode = cleanCode;

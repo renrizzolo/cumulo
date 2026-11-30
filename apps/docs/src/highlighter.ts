@@ -15,20 +15,37 @@ const fileTypeToSupportedLang: Record<string, BundledLanguage> = {
   json: 'json',
 };
 
-let highlighterPromise: Promise<Highlighter> | undefined;
-const loadingLangs = new Map<BundledLanguage, Promise<void>>();
+declare global {
+  var __cumuloShikiHighlighter: Promise<Highlighter> | undefined;
+  var __cumuloShikiLoadingLangs: Map<BundledLanguage, Promise<void>> | undefined;
+  var __cumuloTypeTokenCache: Map<string, HighlightedTypeToken[][]> | undefined;
+}
+
+function getLoadingLangs(): Map<BundledLanguage, Promise<void>> {
+  if (!globalThis.__cumuloShikiLoadingLangs) {
+    globalThis.__cumuloShikiLoadingLangs = new Map<BundledLanguage, Promise<void>>();
+  }
+  return globalThis.__cumuloShikiLoadingLangs;
+}
+
+function getTypeTokenCache(): Map<string, HighlightedTypeToken[][]> {
+  if (!globalThis.__cumuloTypeTokenCache) {
+    globalThis.__cumuloTypeTokenCache = new Map<string, HighlightedTypeToken[][]>();
+  }
+  return globalThis.__cumuloTypeTokenCache;
+}
 
 function getHighlighter(): Promise<Highlighter> {
-  if (!highlighterPromise) {
-    highlighterPromise = createHighlighter({
+  if (!globalThis.__cumuloShikiHighlighter) {
+    globalThis.__cumuloShikiHighlighter = createHighlighter({
       langs: [],
       themes: [cumuloTheme],
     }).catch((err: unknown) => {
-      highlighterPromise = undefined;
+      globalThis.__cumuloShikiHighlighter = undefined;
       throw err;
     });
   }
-  return highlighterPromise;
+  return globalThis.__cumuloShikiHighlighter;
 }
 
 async function ensureLanguageLoaded(
@@ -39,6 +56,7 @@ async function ensureLanguageLoaded(
     return;
   }
 
+  const loadingLangs = getLoadingLangs();
   let pending = loadingLangs.get(lang);
   if (!pending) {
     pending = highlighter.loadLanguage(lang).finally(() => {
@@ -54,7 +72,7 @@ export interface HighlightedTypeToken {
   color?: string;
 }
 
-const typeTokenCache = new Map<string, HighlightedTypeToken[][]>();
+const typeTokenCache = getTypeTokenCache();
 
 /**
  * Highlights a TypeScript type expression (or `type ...;` declaration block)
