@@ -80,4 +80,77 @@ describe('pruneSourceForEval', () => {
     expect(pruned).not.toContain("import React from 'react'");
     expect(pruned).not.toContain('function Box');
   });
+
+  it('drops bare re-exports and pure export default while retaining executable export default', () => {
+    const pureDefaultSource = `
+      import { style } from '@cumulo/css';
+      import { Other } from './Other';
+
+      export const box = style({ padding: 8 });
+      export { Other } from './Other';
+      export * from './Reexported';
+
+      function Page() {
+        return Other;
+      }
+      export default Page;
+    `;
+
+    const prunedPure = pruneSourceForEval(pureDefaultSource, 'Page.tsx');
+    expect(prunedPure).not.toBeNull();
+    expect(prunedPure).toContain("import { style } from '@cumulo/css'");
+    expect(prunedPure).toContain('export const box = style({ padding: 8 })');
+    expect(prunedPure).not.toContain('./Other');
+    expect(prunedPure).not.toContain('./Reexported');
+    expect(prunedPure).not.toContain('export default Page');
+
+    const callDefaultSource = `
+      import { style } from '@cumulo/css';
+      import { unused } from './unused';
+
+      export default style({ margin: 4 });
+
+      export function Unused() {
+        return unused;
+      }
+    `;
+
+    const prunedCall = pruneSourceForEval(callDefaultSource, 'DefaultStyle.ts');
+    expect(prunedCall).not.toBeNull();
+    expect(prunedCall).toContain("import { style } from '@cumulo/css'");
+    expect(prunedCall).toContain('export default style({ margin: 4 })');
+    expect(prunedCall).not.toContain('./unused');
+  });
+
+  it('retains TypeScript enum and runtime namespace declarations while dropping ambient declarations', () => {
+    const source = `
+      import { style } from '@cumulo/css';
+      import { unused } from './unused';
+
+      enum Spacing {
+        Md = '16px',
+      }
+
+      namespace Tokens {
+        export const radius = '8px';
+      }
+
+      declare namespace AmbientOnly {
+        export const ignored: string;
+      }
+
+      export const panel = style({ padding: Spacing.Md, borderRadius: Tokens.radius });
+
+      export function Panel() {
+        return unused;
+      }
+    `;
+
+    const pruned = pruneSourceForEval(source, 'Panel.tsx');
+    expect(pruned).not.toBeNull();
+    expect(pruned).toContain('enum Spacing');
+    expect(pruned).toContain('namespace Tokens');
+    expect(pruned).not.toContain('declare namespace AmbientOnly');
+    expect(pruned).not.toContain('./unused');
+  });
 });

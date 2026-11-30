@@ -280,7 +280,7 @@ function classifyStatement(stmt: AstNode, index: number): StatementInfo {
   if (
     stmt.type === 'TSInterfaceDeclaration' ||
     stmt.type === 'TSTypeAliasDeclaration' ||
-    stmt.type === 'TSModuleDeclaration' ||
+    (stmt.type === 'TSModuleDeclaration' && stmt.declare === true) ||
     stmt.type === 'EmptyStatement'
   ) {
     return { index, start: stmt.start, end: stmt.end, kind: 'drop', declared, referenced };
