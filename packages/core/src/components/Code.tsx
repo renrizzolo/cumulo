@@ -13,7 +13,8 @@ const codeRecipe = recipe(
       ...textBase,
       fontWeight: vars.font.weight.medium,
       fontFamily: vars.font.mono,
-      fontSize: '0.9em',
+      fontSize: '0.85em',
+      padding: vars.spacing['2xs'],
       borderRadius: vars.radius.md,
       borderWidth: 0,
       borderStyle: 'solid',
@@ -29,7 +30,7 @@ const codeRecipe = recipe(
           backgroundColor: vars.beige.bg,
         },
         subtle: {
-          backgroundColor: vars.surface.bg.next,
+          backgroundColor: vars.surface.bg.x2,
           borderColor: vars.surface.border,
           color: vars.surface.fg,
         },
@@ -42,12 +43,10 @@ const codeRecipe = recipe(
       display: {
         'inline-block': {
           display: 'inline-block',
-          padding: `5px ${vars.spacing['2xs']}`,
           maxWidth: '100%',
         },
         inline: {
           display: 'inline',
-          padding: `${vars.spacing['3xs']} ${vars.spacing['2xs']}`,
           WebkitBoxDecorationBreak: 'clone',
           boxDecorationBreak: 'clone',
         },
