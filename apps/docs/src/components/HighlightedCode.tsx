@@ -50,7 +50,10 @@ export async function HighlightedCode({
 
   let pending = highlightCache.get(cacheKey);
   if (!pending) {
-    pending = formatAndHighlight(cleanCode, lang);
+    pending = formatAndHighlight(cleanCode, lang).catch((err: unknown) => {
+      highlightCache.delete(cacheKey);
+      throw err;
+    });
     highlightCache.set(cacheKey, pending);
   }
 

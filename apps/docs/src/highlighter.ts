@@ -4,18 +4,13 @@ import { cumuloTheme } from './shikiTheme';
 
 const fileTypeToSupportedLang: Record<string, BundledLanguage> = {
   sh: 'shell',
-  bash: 'bash',
-  shell: 'shell',
   tsx: 'tsx',
   ts: 'typescript',
-  typescript: 'typescript',
   css: 'css',
   html: 'html',
   md: 'markdown',
-  markdown: 'markdown',
   mdx: 'mdx',
   js: 'javascript',
-  javascript: 'javascript',
   jsx: 'jsx',
   json: 'json',
 };
@@ -28,6 +23,9 @@ function getHighlighter(): Promise<Highlighter> {
     highlighterPromise = createHighlighter({
       langs: [],
       themes: [cumuloTheme],
+    }).catch((err: unknown) => {
+      highlighterPromise = undefined;
+      throw err;
     });
   }
   return highlighterPromise;
@@ -127,7 +125,7 @@ export async function highlightCode(code: string, lang = 'tsx'): Promise<string 
     }
 
     return highlighter.codeToHtml(code, {
-      lang: mappedLang ?? 'text',
+      lang: mappedLang ?? 'txt',
       theme: cumuloTheme,
     });
   } catch (err: unknown) {
