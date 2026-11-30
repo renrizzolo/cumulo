@@ -64,7 +64,7 @@ html {
   /* Shiki CSS variables theme */
   --shiki-foreground: var(--theme-beige-fg);
   --shiki-background: transparent;
-  --shiki-token-comment: var(--surface-fg);
+  --shiki-token-comment: var(--theme-green-fg);
   --shiki-token-keyword: var(--theme-purple-fg);
   --shiki-token-string: var(--theme-green-fg);
   --shiki-token-function: var(--theme-blue-fg);

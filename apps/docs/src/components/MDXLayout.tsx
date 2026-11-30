@@ -44,7 +44,9 @@ const components = {
   h3: (props: React.ComponentProps<typeof Heading>) => <Heading as="h3" size="xl" {...props} />,
   h4: (props: React.ComponentProps<typeof Heading>) => <Heading as="h4" size="lg" {...props} />,
   p: MDXParagraph,
-  code: (props: React.ComponentProps<typeof Code>) => <Code {...props} />,
+  code: (props: React.ComponentProps<typeof Code>) => (
+    <Code variant="subtle" display="inline" {...props} />
+  ),
   hr: () => <Divider />,
   CodeBlock,
   ColorTokens,
