@@ -511,8 +511,11 @@ static SHARED_THEME_STAMPS: LazyLock<Mutex<HashMap<PathBuf, ThemeStamp>>> =
   LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Process-wide dead responsive class cache shared across CSS optimizer invocations.
-static SHARED_DEAD_RESPONSIVE_CACHE: LazyLock<Mutex<Option<(u64, Vec<String>)>>> =
-  LazyLock::new(|| Mutex::new(None));
+/// Keyed by bundle graph fingerprint so multiple instances/graphs do not evict each other.
+static SHARED_DEAD_RESPONSIVE_CACHE: LazyLock<Mutex<HashMap<u64, Vec<String>>>> =
+  LazyLock::new(|| Mutex::new(HashMap::new()));
+
+const MAX_DEAD_RESPONSIVE_CACHE_ENTRIES: usize = 16;
 
 /// Process-wide bounded pool of Node extractor workers shared across all plugin instances.
 static WORKER_POOL: LazyLock<WorkerPool> =
@@ -575,6 +578,15 @@ impl CumuloPlugin {
   fn cache_key_hash(&self, code: &str) -> u64 {
     let mut hasher = DefaultHasher::new();
     code.hash(&mut hasher);
+    self.project_root.hash(&mut hasher);
+    self.config.include.hash(&mut hasher);
+    self.config.exclude.hash(&mut hasher);
+    if let Some(ref theme) = self.config.theme {
+      theme.css.hash(&mut hasher);
+      theme.out.hash(&mut hasher);
+      theme.include_custom_vars.hash(&mut hasher);
+      theme.base_css.hash(&mut hasher);
+    }
     if let Some(ref bps) = self.config.breakpoints {
       for (k, v) in bps {
         k.hash(&mut hasher);
@@ -972,8 +984,7 @@ impl CumuloPlugin {
 
     let graph_fingerprint = hasher.finish();
     if let Ok(guard) = SHARED_DEAD_RESPONSIVE_CACHE.lock()
-      && let Some((cached_fp, cached_dead)) = guard.as_ref()
-      && *cached_fp == graph_fingerprint
+      && let Some(cached_dead) = guard.get(&graph_fingerprint)
     {
       return Ok(cached_dead.clone());
     }
@@ -1012,7 +1023,10 @@ impl CumuloPlugin {
           Ok(response) => {
             maybe_log_warning(response.warning.as_deref(), options);
             if let Ok(mut cache_guard) = SHARED_DEAD_RESPONSIVE_CACHE.lock() {
-              *cache_guard = Some((graph_fingerprint, response.dead_classes.clone()));
+              if cache_guard.len() >= MAX_DEAD_RESPONSIVE_CACHE_ENTRIES {
+                cache_guard.clear();
+              }
+              cache_guard.insert(graph_fingerprint, response.dead_classes.clone());
             }
             return Ok(response.dead_classes);
           }
@@ -1662,27 +1676,62 @@ mod tests {
   }
 
   #[test]
-  fn test_cache_key_hash_varies_with_breakpoints() {
-    let plugin_a = CumuloPlugin {
+  fn test_cache_key_hash_varies_with_config_and_project_root() {
+    let base = CumuloPlugin {
       config: PluginConfig {
         breakpoints: Some(vec![("sm".to_owned(), "640px".to_owned())]),
         ..PluginConfig::default()
       },
-      project_root: PathBuf::from("/app"),
+      project_root: PathBuf::from("/app-a"),
       config_dir: None,
     };
-    let plugin_b = CumuloPlugin {
+    let diff_bp = CumuloPlugin {
       config: PluginConfig {
         breakpoints: Some(vec![("sm".to_owned(), "768px".to_owned())]),
         ..PluginConfig::default()
       },
-      project_root: PathBuf::from("/app"),
+      project_root: PathBuf::from("/app-a"),
+      config_dir: None,
+    };
+    let diff_theme = CumuloPlugin {
+      config: PluginConfig {
+        breakpoints: Some(vec![("sm".to_owned(), "640px".to_owned())]),
+        theme: Some(ThemeConfig {
+          css: "./theme.css".to_owned(),
+          out: "./vars.ts".to_owned(),
+          include_custom_vars: true,
+          base_css: None,
+        }),
+        ..PluginConfig::default()
+      },
+      project_root: PathBuf::from("/app-a"),
+      config_dir: None,
+    };
+    let diff_root = CumuloPlugin {
+      config: PluginConfig {
+        breakpoints: Some(vec![("sm".to_owned(), "640px".to_owned())]),
+        ..PluginConfig::default()
+      },
+      project_root: PathBuf::from("/app-b"),
       config_dir: None,
     };
 
     let code = "export const x = style({ padding: 8 });";
-    assert_ne!(plugin_a.cache_key_hash(code), plugin_b.cache_key_hash(code));
-    assert_eq!(plugin_a.cache_key_hash(code), plugin_a.cache_key_hash(code));
+    assert_eq!(base.cache_key_hash(code), base.cache_key_hash(code));
+    assert_ne!(base.cache_key_hash(code), diff_bp.cache_key_hash(code));
+    assert_ne!(base.cache_key_hash(code), diff_theme.cache_key_hash(code));
+    assert_ne!(base.cache_key_hash(code), diff_root.cache_key_hash(code));
+  }
+
+  #[test]
+  fn test_shared_dead_responsive_cache_retains_multiple_graphs() {
+    let mut guard = SHARED_DEAD_RESPONSIVE_CACHE.lock().unwrap();
+    guard.insert(101, vec!["rv-sm-a".to_owned()]);
+    guard.insert(202, vec!["rv-md-b".to_owned()]);
+    assert_eq!(guard.get(&101), Some(&vec!["rv-sm-a".to_owned()]));
+    assert_eq!(guard.get(&202), Some(&vec!["rv-md-b".to_owned()]));
+    guard.remove(&101);
+    guard.remove(&202);
   }
 }
 
