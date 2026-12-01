@@ -14,18 +14,18 @@ A lightweight non-modal floating overlay built on the native [Popover API](https
 import * as Popover from '@cumulo/core/components/Popover';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Native Popover">
+<ComponentPreview title="Native popover">
   <Popover.Root>
-    <Popover.Trigger variant="secondary">Toggle Settings</Popover.Trigger>
+    <Popover.Trigger variant="secondary">Toggle settings</Popover.Trigger>
     <Popover.Content size="md">
       <VStack gap="sm" align="start">
         <Text size="sm" weight="semibold">
-          Quick Preferences
+          Quick preferences
         </Text>
         <Text size="xs" color="muted">
-          Native popover rendered directly in the top layer without requiring React portals.
+          Native popover rendered directly in the top layer without React portals.
         </Text>
         <Popover.Close variant="outline" size="sm">
           Dismiss
@@ -35,6 +35,6 @@ import * as Popover from '@cumulo/core/components/Popover';
   </Popover.Root>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={popoverDoc} />

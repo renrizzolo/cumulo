@@ -9,40 +9,40 @@ export default Layout;
 
 # Dialog
 
-A cutting-edge modal overlay component built directly on the native HTML5 `<dialog>` element, supporting declarative light-dismiss and top-layer promotion.
+Modal overlay built on the native HTML5 `<dialog>` element with declarative light-dismiss and top-layer promotion.
 
 ```tsx
 import * as Dialog from '@cumulo/core/components/Dialog';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Native Modal Dialog">
+<ComponentPreview title="Native modal dialog">
   <Dialog.Root>
-    <Dialog.Trigger variant="primary">Open Dialog</Dialog.Trigger>
+    <Dialog.Trigger variant="primary">Open dialog</Dialog.Trigger>
     <Dialog.Content size="md">
       <Dialog.Header>
-        <Dialog.Title>Confirm Action</Dialog.Title>
+        <Dialog.Title>Confirm action</Dialog.Title>
         <Dialog.Description>
-          This action will apply changes immediately. Are you sure you want to proceed?
+          This action applies changes immediately. Are you sure you want to continue?
         </Dialog.Description>
       </Dialog.Header>
       <Dialog.Body>
         <Text size="sm" color="muted">
-          Dialog content automatically links its title and description via ARIA attributes only when
-          those subcomponents are mounted.
+          Dialog content links its title and description via ARIA attributes only when those
+          subcomponents are mounted.
         </Text>
       </Dialog.Body>
       <Dialog.Footer>
         <Popover.Root>
-          <Popover.Trigger variant="secondary">Toggle Settings</Popover.Trigger>
+          <Popover.Trigger variant="secondary">Toggle settings</Popover.Trigger>
           <Popover.Content size="md">
             <VStack gap="sm" align="start">
               <Text size="sm" weight="semibold">
-                Quick Preferences
+                Quick preferences
               </Text>
               <Text size="xs" color="muted">
-                Native popover rendered directly in the top layer without requiring React portals.
+                Native popover rendered directly in the top layer without React portals.
               </Text>
               <Popover.Close variant="outline" size="sm">
                 Dismiss
@@ -57,14 +57,14 @@ import * as Dialog from '@cumulo/core/components/Dialog';
   </Dialog.Root>
 </ComponentPreview>
 
-<ComponentPreview title="Sheet Placements">
+<ComponentPreview title="Sheet placements">
   <HStack gap="sm" wrap>
     <Dialog.Root>
-      <Dialog.Trigger variant="secondary">Bottom Sheet</Dialog.Trigger>
+      <Dialog.Trigger variant="secondary">Bottom sheet</Dialog.Trigger>
       <Dialog.Content placement="bottom" size="sm">
         <Dialog.Handle />
         <Dialog.Header>
-          <Dialog.Title>Share Document</Dialog.Title>
+          <Dialog.Title>Share document</Dialog.Title>
           <Dialog.Description>
             Drag the handle downward, click the backdrop, or press Escape to dismiss.
           </Dialog.Description>
@@ -79,13 +79,13 @@ import * as Dialog from '@cumulo/core/components/Dialog';
         </Dialog.Body>
         <Dialog.Footer>
           <Dialog.Close variant="secondary">Close</Dialog.Close>
-          <Dialog.Close variant="primary">Copy Link</Dialog.Close>
+          <Dialog.Close variant="primary">Copy link</Dialog.Close>
         </Dialog.Footer>
       </Dialog.Content>
     </Dialog.Root>
 
     <Dialog.Root>
-      <Dialog.Trigger variant="secondary">Right Sheet</Dialog.Trigger>
+      <Dialog.Trigger variant="secondary">Right sheet</Dialog.Trigger>
       <Dialog.Content placement="right" size="md">
         <Dialog.Header>
           <Dialog.Title>Inspector</Dialog.Title>
@@ -97,20 +97,20 @@ import * as Dialog from '@cumulo/core/components/Dialog';
         <Dialog.Body>
           <VStack gap="sm">
             <Text size="sm" color="muted">
-              Content scrolls naturally within the dialog container, or you can compose a Panel
-              inside Dialog.Body for an independent scroll region.
+              Content scrolls inside the dialog container, or you can compose a Panel inside
+              Dialog.Body for an independent scroll region.
             </Text>
           </VStack>
         </Dialog.Body>
         <Dialog.Footer>
           <Dialog.Close variant="secondary">Cancel</Dialog.Close>
-          <Dialog.Close variant="primary">Apply Changes</Dialog.Close>
+          <Dialog.Close variant="primary">Apply changes</Dialog.Close>
         </Dialog.Footer>
       </Dialog.Content>
     </Dialog.Root>
 
     <Dialog.Root>
-      <Dialog.Trigger variant="secondary">Left Sheet</Dialog.Trigger>
+      <Dialog.Trigger variant="secondary">Left sheet</Dialog.Trigger>
       <Dialog.Content placement="left" size="sm">
         <Dialog.Header>
           <Dialog.Title>Navigation</Dialog.Title>
@@ -133,6 +133,6 @@ import * as Dialog from '@cumulo/core/components/Dialog';
   </HStack>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={dialogDoc} />

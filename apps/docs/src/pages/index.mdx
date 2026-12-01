@@ -9,38 +9,36 @@ export default Layout;
 
 <Logo size="xl" />
 
-_Cumulo_ (cù·mu·lo), Italian (n.) — a heap, pile, or accumulation of things.
+_Cumulo_ (cù·mu·lo), Italian (n.): a heap, pile, or accumulation of things.
 
 Cumulo is a React 19 component library and type-safe CSS framework with zero third-party runtime dependencies.
 
 <Card.Root variant="primary">
   <HStack gap="xs" align="center">
     <Badge variant="secondary" intent="primary">
-      NOTE
+      Note
     </Badge>
     <Text size="sm">Cumulo is in active development. APIs may change between alpha releases.</Text>
   </HStack>
 </Card.Root>
 
----
-
-### Core features
+## Core features
 
 <List.Root as="dl">
-  <List.Item icon="🌐" term="Platform-first components">
+  <List.Item icon="🌐">
     Uses native HTML `<dialog>`, `popover="auto"`, and CSS Anchor Positioning for overlays.
   </List.Item>
-  <List.Item icon="🧩" term="Compound components">
+  <List.Item icon="🧩">
     Components like `<Field>` coordinate accessibility state, validation, and ARIA attributes
     across inputs, labels, and error messages.
   </List.Item>
-  <List.Item icon="🛡️" term="Type-safe CSS">
+  <List.Item icon="🛡️">
     `@cumulo/css` generates scoped class names, theme contracts, and variant recipes.
   </List.Item>
-  <List.Item icon="🏔️" term="Surface depth">
+  <List.Item icon="🏔️">
     `<Button>` and `<Field>` components increase visual depth based on their parent surface.
   </List.Item>
-  <List.Item icon="🎨" term="OKLCH color seeding">
+  <List.Item icon="🎨">
     Cumulo computes full 50–900 color scales directly in CSS using trigonometric chroma curves and
     `light-dark()`.
   </List.Item>
@@ -49,27 +47,26 @@ Cumulo is a React 19 component library and type-safe CSS framework with zero thi
 <Alert.Root intent="warning">
   <Alert.Icon />
   <Alert.Content>
-    <Alert.Title>Bleeding-edge web standards & browser compatibility</Alert.Title>
+    <Alert.Title>Browser compatibility and web platform features</Alert.Title>
     <Alert.Description>
-      Cumulo is intentionally platform-first, relying on modern native browser standards rather than
-      runtime polyfills or third-party positioning engines. Ensure your target environments support
-      these modern web platform capabilities.
+      Cumulo relies on very modern native browser standards rather than runtime polyfills or third-party
+      positioning engines. Verify that your target browsers support these features.
     </Alert.Description>
     <details>
-    <summary><strong>Modern web features used & browser support</strong></summary>
+    <summary><strong>Modern web features and browser support</strong></summary>
       
       - **CSS Anchor Positioning**: Powers overlay tethering for `Popover`, `Tooltip`, and `Menu` (`anchor-name`, `position-anchor`, `@position-try`). Supported in Chrome/Edge 125+ (standard syntax 134+) and Safari 18.2+. Firefox lands baseline support in v147+ (Cumulo provides an automatic centered fallback for older engines via `@supports not (position-anchor: --a)`).
       - **Popover API & Top Layer**: Native `popover="auto"` and `<dialog>` with `::backdrop` and light-dismiss behaviors. Baseline Widely Available across Chrome 114+, Safari 17+, and Firefox 125+.
       - **CSS `light-dark()`**: Handles color scheme calculations (`color-scheme: light dark`). Baseline Widely Available across Chrome 123+, Firefox 120+, and Safari 17.5+.
-      - **CSS `contrast-color()`**: Dynamically computes accessible foreground text against dynamic theme surfaces (`@supports (color: contrast-color(white))`). Supported in bleeding-edge engines (Safari 26, Firefox 146+, Chrome 147+), with automatic progressive fallback to precomputed WCAG-compliant design token pairs.
-      - **CSS `text-box` (Leading Trim)**: Trims half-leading font whitespace for precise optical vertical rhythm (`text-box: trim-both cap alphabetic`). Supported in Chrome 133+ and Safari 18.2+; ignored gracefully in browsers without support.
+      - **CSS `contrast-color()`**: Computes accessible foreground text against dynamic theme surfaces (`@supports (color: contrast-color(white))`). Supported in Safari 26, Firefox 146+, and Chrome 147+, with automatic fallback to precomputed WCAG-compliant token pairs.
+      - **CSS `text-box` (Leading Trim)**: Trims half-leading font whitespace for optical vertical rhythm (`text-box: trim-both cap alphabetic`). Supported in Chrome 133+ and Safari 18.2+; ignored in older browsers.
 
     </details>
 
   </Alert.Content>
 </Alert.Root>
 
-### Installation
+## Installation
 
 Install the core component library and CSS framework:
 
@@ -98,19 +95,19 @@ export default defineConfig({
 });
 ```
 
-See [Bundler Setup](/bundlers) for Next.js, Webpack, Rollup, esbuild, and Parcel configurations.
+See the [bundler setup guide](/bundlers) for Next.js, Webpack, Rollup, esbuild, and Parcel configurations.
 
-### Load theme styles
+## Load theme styles
 
-`@cumulo/core` ships with a prebuilt stylesheet at `@cumulo/core/theme.css`. It provides three layers:
+`@cumulo/core` ships with a prebuilt stylesheet at `@cumulo/core/theme.css`. It provides three cascade layers:
 
 - **Reset styles** (`@layer reset`): Box-sizing, margin resets, baseline body styling, and form element font inheritance.
 - **Theme tokens** (`@layer base`): CSS variables for colors, spacing, sizes, container widths, border radii, typography, shadows, transitions, controls, and fields.
-- **Surface & component styles** (`@layer components`): Contextual surface levels and component defaults so unlayered `className` overrides deterministically win.
+- **Surface and component styles** (`@layer components`): Contextual surface levels and component defaults so unlayered `className` overrides win.
 
 You have two options to load theme styles:
 
-#### Option 1: Import the prebuilt stylesheet
+### Option 1: Import the prebuilt stylesheet
 
 Import `@cumulo/core/theme.css` in your application root file (such as `main.tsx` or `App.tsx`):
 
@@ -126,19 +123,17 @@ Or import it in your global stylesheet:
 @import '@cumulo/core/theme.css';
 ```
 
-#### Option 2: Provide a custom stylesheet
+### Option 2: Provide a custom stylesheet
 
-If you prefer to manage your own design tokens and CSS reset, create a stylesheet defining the required CSS variables.
+If you manage your own design tokens and CSS reset, create a stylesheet defining the required CSS variables on `:root` or `[data-theme='brand']` selectors and skip importing `@cumulo/core/theme.css`.
 
-Define the token variables on `:root` or scoped `[data-theme='...']` attributes. By providing your own stylesheet, you may skip importing `@cumulo/core/theme.css`.
+Most apps import `@cumulo/core/theme.css` and override only the CSS variables they need to customize.
 
-In most cases you will want to import `@cumulo/core/theme.css` and override select CSS variables.
+See the [tokens and theming reference](/tokens) for the complete list of CSS variables.
 
-See the [Tokens and theming](/tokens) reference for the complete list of CSS variables.
+#### Sync `vars` with your stylesheet (optional)
 
-##### Sync `vars` with your stylesheet (optional)
-
-The typed `vars` contract (and its hover doc comments showing each token's value) is generated from `@cumulo/core/theme.css`. When you override tokens in a custom stylesheet, generate a standalone contract file in your project so editor tooltips match your values — the bundler plugins automatically inline `vars.*` accesses from it with zero client bundle overhead:
+The typed `vars` contract and its hover tooltips are generated from `@cumulo/core/theme.css`. When you override tokens in a custom stylesheet, generate a standalone contract file in your project so editor tooltips match your values. The bundler plugins inline `vars.*` accesses from it with zero client bundle overhead:
 
 ```bash
 npx @cumulo/core generate-theme --css ./src/styles.css --out ./src/vars.ts
@@ -147,11 +142,11 @@ npx @cumulo/core generate-theme --css ./src/styles.css --out ./src/vars.ts
 npx @cumulo/core generate-theme --css ./src/styles.css --out ./src/vars.ts --include-custom
 ```
 
-Or pass `theme: { css: './src/styles.css', out: './src/vars.ts' }` to `@cumulo/unplugin` / `@cumulo/parcel-plugin` to keep it synced automatically on build and watch updates. See [Tokens and theming](/tokens) for details.
+Or pass `theme: { css: './src/styles.css', out: './src/vars.ts' }` to `@cumulo/unplugin` or `@cumulo/parcel-plugin` to keep it synced on build and watch updates. See [tokens and theming](/tokens) for details.
 
-### Importing components
+## Importing components
 
-Import each component from its own path. This keeps bundles small, because you only get the CSS for the components you use, and it makes React Server Component boundaries explicit.
+Import each component from its own path. This keeps bundles small because you only ship CSS for the components you use, and it makes React Server Components (RSC) boundaries explicit.
 
 ```tsx
 import { Button } from '@cumulo/core/components/Button';
@@ -161,13 +156,13 @@ export function Save() {
 }
 ```
 
-Compound components are imported as a namespace, for example `import * as Field from '@cumulo/core/components/Field';`. The root `@cumulo/core` entry is deprecated.
+Import compound components as a namespace, such as `import * as Field from '@cumulo/core/components/Field';`. The root `@cumulo/core` entry is deprecated.
 
-### Next steps
+## Next steps
 
-- Set up your build tool with the [Bundler Setup guide](/bundlers).
+- Set up your build tool with the [bundler setup guide](/bundlers).
 - Browse components in the sidebar for previews and prop tables.
-- Read the [design tokens](/tokens) reference.
+- Read the [design tokens reference](/tokens).
 - Learn how to author styles with [@cumulo/css](/css).
 - Create a custom theme with the [theme builder](/theme-builder).
 - Configure coding assistants using the [AI guide](/ai).

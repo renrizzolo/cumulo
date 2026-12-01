@@ -15,9 +15,9 @@ An accessible range slider component for selecting numeric values along a track,
 import { Slider } from '@cumulo/core/components/Slider';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Range Slider">
+<ComponentPreview title="Range slider">
   <VStack gap="lg" style={{ width: '100%', maxWidth: '400px' }}>
     <Field.Root>
       <HStack justify="between" align="center">
@@ -36,7 +36,7 @@ import { Slider } from '@cumulo/core/components/Slider';
 
 Sliders support `sm`, `md` (default), and `lg` sizes.
 
-<ComponentPreview title="Slider Sizes">
+<ComponentPreview title="Slider sizes">
   <VStack gap="lg" style={{ width: '100%', maxWidth: '400px' }}>
     <Field.Root>
       <Field.Label>Small (sm)</Field.Label>
@@ -58,39 +58,40 @@ Sliders support `sm`, `md` (default), and `lg` sizes.
 
 ## States and error integration
 
-Sliders support default, error, and disabled states. When integrated within `<Field.Root isInvalid>`, error styling and `aria-invalid` are wired automatically.
+Sliders support default, error, and disabled states. Inside `<Field.Root isInvalid>`, error styling and `aria-invalid` wire automatically.
 
-<ComponentPreview title="Slider States">
+<ComponentPreview title="Slider states">
   <VStack gap="lg" style={{ width: '100%', maxWidth: '400px' }}>
     <Field.Root>
-      <Field.Label>Default Slider</Field.Label>
+      <Field.Label>Default slider</Field.Label>
       <Field.Slider defaultValue={50} />
     </Field.Root>
 
     <Field.Root isInvalid>
-      <Field.Label>Error State</Field.Label>
-      <Field.Slider defaultValue={20} />
-      <Field.Error>Value is below minimum threshold</Field.Error>
+      <Field.Label>Processing capacity</Field.Label>
+      <Field.Slider defaultValue={95} />
+      <Field.Error>Set capacity to 90% or lower.</Field.Error>
     </Field.Root>
 
     <Field.Root>
-      <Field.Label>Disabled Slider</Field.Label>
+      <Field.Label>Disabled slider</Field.Label>
       <Field.Slider disabled defaultValue={40} />
+      <Field.Description>This control is currently inactive.</Field.Description>
     </Field.Root>
 
   </VStack>
 </ComponentPreview>
 
-## Custom ranges & steps
+## Custom ranges and steps
 
 Configure `min`, `max`, and `step` to constrain value increments.
 
-<ComponentPreview title="Steps & Custom Ranges">
+<ComponentPreview title="Steps and custom ranges">
   <VStack gap="lg" style={{ width: '100%', maxWidth: '400px' }}>
     <Field.Root>
       <HStack justify="between" align="center">
-        <Field.Label>Stepped (Step: 20)</Field.Label>
-        <Text size="sm" color="subtle">0 - 100</Text>
+        <Field.Label>Stepped (step: 20)</Field.Label>
+        <Text size="sm" color="subtle">0 – 100</Text>
       </HStack>
       <Field.Slider defaultValue={40} min={0} max={100} step={20} />
       <Field.Description>Snaps to multiples of 20.</Field.Description>
@@ -98,37 +99,16 @@ Configure `min`, `max`, and `step` to constrain value increments.
 
     <Field.Root>
       <HStack justify="between" align="center">
-        <Field.Label>Temperature Range</Field.Label>
-        <Text size="sm" color="subtle">16°C - 30°C</Text>
+        <Field.Label>Temperature range</Field.Label>
+        <Text size="sm" color="subtle">16 °C – 30 °C</Text>
       </HStack>
       <Field.Slider defaultValue={21} min={16} max={30} step={0.5} />
-      <Field.Description>Fine step increments of 0.5 degrees.</Field.Description>
+      <Field.Description>Adjusts in increments of 0.5 degrees.</Field.Description>
     </Field.Root>
 
   </VStack>
 </ComponentPreview>
 
-## States & validation
-
-Sliders seamlessly handle `disabled` states and inherit validation errors from `Field.Root`.
-
-<ComponentPreview title="Slider States">
-  <VStack gap="lg" style={{ width: '100%', maxWidth: '400px' }}>
-    <Field.Root>
-      <Field.Label>Disabled</Field.Label>
-      <Field.Slider disabled defaultValue={35} />
-      <Field.Description>This control is currently inactive.</Field.Description>
-    </Field.Root>
-
-    <Field.Root isInvalid>
-      <Field.Label>Processing Capacity</Field.Label>
-      <Field.Slider defaultValue={95} />
-      <Field.Error>Capacity exceeds the recommended safety threshold of 90%.</Field.Error>
-    </Field.Root>
-
-  </VStack>
-</ComponentPreview>
-
-### Component API
+## Component API
 
 <PropsTable data={sliderDoc} />

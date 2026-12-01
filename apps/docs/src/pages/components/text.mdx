@@ -12,25 +12,25 @@ Typography primitive with semantic presets, size scales, color intents, and text
 import { Text } from '@cumulo/core/components/Text';
 ```
 
-### Examples
+## Examples
 
 <ComponentPreview>
   {/* prevent the truncated text from expanding the container (which is align-items: center) */}
   <Flow style={{ width: 'stretch' }}>
     <Text type="display" size="2xl">
-      Display Typography
+      Display typography
     </Text>
     <Text type="body" size="base">
       Body copy explaining interface content.
     </Text>
     <Text type="label" weight="semibold">
-      Interactive Label
+      Interactive label
     </Text>
     <Text type="caption" color="muted">
       Caption or helper footnote
     </Text>
     <Text type="label" transform="uppercase" color="muted" size="xs">
-      Uppercase Section Eyebrow
+      Uppercase section eyebrow
     </Text>
     <Text truncate>
       Single-line truncated text utility with ellipsis overflow handling for constrained containers.
@@ -38,6 +38,6 @@ import { Text } from '@cumulo/core/components/Text';
   </Flow>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={textDoc} />

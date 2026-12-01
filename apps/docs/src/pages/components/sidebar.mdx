@@ -23,9 +23,9 @@ import * as Sidebar from '@cumulo/core/components/Sidebar';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview frame title="Collapsible Sidebar with Toggle">
+<ComponentPreview frame title="Collapsible sidebar with toggle">
   <HStack width="full" align="stretch" gap="sm" style={{ minHeight: '260px' }}>
     <Sidebar.Root
       variant="docked"
@@ -93,7 +93,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
   </HStack>
 </ComponentPreview>
 
-<ComponentPreview frame title="Floating Sidebar Variant">
+<ComponentPreview frame title="Floating sidebar variant">
   <HStack width="full" align="stretch" gap="sm" style={{ minHeight: '260px' }}>
     <Sidebar.Root variant="floating" position="left" hoverBehaviour="expand" width="220px">
       <Panel padding="sm" divider="bottom">
@@ -153,7 +153,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
   </HStack>
 </ComponentPreview>
 
-<ComponentPreview title="Inset Sidebar Variant">
+<ComponentPreview title="Inset sidebar variant">
   <Surface level={1} padding="xs">
     <HStack width="full" align="stretch" gap="sm" style={{ minHeight: '260px' }}>
       <Sidebar.Root
@@ -218,7 +218,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
       <Surface level={0} flex={1} padding="md" bordered radius="lg">
         <VStack gap="sm">
           <Heading as="h4" size="sm">
-            Main Workspace Canvas
+            Main workspace canvas
           </Heading>
           <Text size="xs">
             With <code>variant="inset"</code>, inline padding is removed on header, navigation
@@ -230,7 +230,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
   </Surface>
 </ComponentPreview>
 
-<ComponentPreview frame title="toggle outside of sidebar">
+<ComponentPreview frame title="Toggle outside of sidebar">
   <Sidebar.Provider defaultCollapsed hoverBehaviour="expand">
     <HStack width="full" align="stretch" gap="sm" style={{ minHeight: '260px' }}>
       <Sidebar.Root variant="docked" position="left" width="220px">
@@ -301,7 +301,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
   </Sidebar.Provider>
 </ComponentPreview>
 
-<ComponentPreview frame title="Hover to Expand">
+<ComponentPreview frame title="Hover to expand">
   <HStack width="full" align="stretch" gap="sm" style={{ minHeight: '260px' }}>
     <Sidebar.Root
       variant="docked"
@@ -362,7 +362,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
     </Sidebar.Root>
     <Panel flex={1} padding="md">
       <Text as="div" size="sm">
-        Hover over the collapsed sidebar on the left to smoothly expand it with elevation shadow.
+        Hover over the collapsed sidebar on the left to expand it with elevation shadow.
       </Text>
     </Panel>
   </HStack>
@@ -476,13 +476,13 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
   </HStack>
 </ComponentPreview>
 
-### External Hover Trigger (`Sidebar.HoverZone`)
+## External hover trigger (`Sidebar.HoverZone`)
 
-`<Sidebar.HoverZone>` is a companion primitive for `<Sidebar.Provider>` that propagates hover expansion to external elements, viewport edges, or layout gutters. This is particularly useful when sidebars have `collapsedWidth="0px"` (hiding completely until hovered) or when the application frame is restricted or centered with margins to the left of the sidebar.
+`<Sidebar.HoverZone>` is a companion primitive for `<Sidebar.Provider>` that propagates hover expansion to external elements, viewport edges, or layout gutters. Use it when sidebars have `collapsedWidth="0px"` (hiding until hovered) or when the application frame is centered with margins to the left of the sidebar.
 
-Multi-element transitions are coordinated cleanly using `hoverLeaveDelay` on `<Sidebar.Provider>` so moving between the trigger zone and the expanded sidebar never flickers or drops hover state.
+Use `hoverLeaveDelay` on `<Sidebar.Provider>` so moving between the trigger zone and the expanded sidebar does not drop hover state.
 
-<ComponentPreview frame title="Zero-width Sidebar with HoverZone Gutter">
+<ComponentPreview frame title="Zero-width sidebar with HoverZone gutter">
   <Sidebar.Provider defaultCollapsed hoverBehaviour="expand" hoverLeaveDelay={150}>
     <HStack width="full" align="stretch" gap="none" style={{ minHeight: '260px' }}>
       <Sidebar.HoverZone
@@ -560,10 +560,10 @@ Multi-element transitions are coordinated cleanly using `hoverLeaveDelay` on `<S
       <Panel flex={1} padding="md">
         <VStack gap="sm">
           <Heading as="h4" size="sm">
-            Gutter-Triggered Sidebar
+            Gutter-triggered sidebar
           </Heading>
           <Text size="sm">
-            Hover over the trigger strip on the left to reveal the <code>0px</code> collapsed
+            Hover over the trigger strip on the left to reveal the <code>0 px</code> collapsed
             sidebar.
           </Text>
           <Text size="xs" color="subtle">
@@ -578,14 +578,14 @@ Multi-element transitions are coordinated cleanly using `hoverLeaveDelay` on `<S
   </Sidebar.Provider>
 </ComponentPreview>
 
-### Dual-tier navigation (rail and overlay or push)
+## Dual-tier navigation (rail and overlay or push)
 
-A two-tier navigation pattern pairing a permanent slim rail with an adjacent secondary sidebar that toggles between `type="overlay"` (expanding on hover/focus over page content without layout shift) and `type="push"` (pinned in document flow, shifting content).
+A two-tier navigation pattern pairing a slim rail with an adjacent secondary sidebar that toggles between `type="overlay"` (expanding on hover or focus over page content without layout shift) and `type="push"` (pinned in document flow, shifting content).
 
-<ComponentPreview frame title="Dual Sidebar (Rail & Overlay / Push)" code={dualSidebarCode}>
+<ComponentPreview frame title="Dual sidebar (rail and overlay or push)" code={dualSidebarCode}>
   <DualSidebarExample />
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={sidebarDoc} />

@@ -11,38 +11,38 @@ DescriptionList provides semantic definition list primitives (`<dl>`, `<dt>`, `<
 import * as DescriptionList from '@cumulo/core/components/DescriptionList';
 ```
 
-### Examples
+## Examples
 
 <ComponentPreview
-  title="Description List with Icons"
+  title="Description list with icons"
   description="Semantic description list with custom icon markers and two-column CSS grid alignment without wrapper elements."
 >
   <DescriptionList.Root gap="sm">
-    <DescriptionList.Term icon="🌐">Cloud Region</DescriptionList.Term>
+    <DescriptionList.Term icon="🌐">Cloud region</DescriptionList.Term>
     <DescriptionList.Description>
       US East (N. Virginia) across three redundant availability zones.
     </DescriptionList.Description>
-    <DescriptionList.Term icon="⚡">Compute Resources</DescriptionList.Term>
+    <DescriptionList.Term icon="⚡">Compute resources</DescriptionList.Term>
     <DescriptionList.Description>
       8 vCPU instances running at 3.5 GHz base frequency with auto-scaling.
     </DescriptionList.Description>
-    <DescriptionList.Term icon="💾">Storage Volume</DescriptionList.Term>
+    <DescriptionList.Term icon="💾">Storage volume</DescriptionList.Term>
     <DescriptionList.Description>
-      500 GB NVMe solid-state persistent disk with automated daily snapshots.
+      500 GB NVMe solid-state persistent disk with daily snapshots.
     </DescriptionList.Description>
-    <DescriptionList.Term icon="🛡️">Data Encryption</DescriptionList.Term>
+    <DescriptionList.Term icon="🛡️">Data encryption</DescriptionList.Term>
     <DescriptionList.Description>
       End-to-end TLS 1.3 in transit and AES-256 encryption at rest.
     </DescriptionList.Description>
-    <DescriptionList.Term icon="📊">Service Availability</DescriptionList.Term>
+    <DescriptionList.Term icon="📊">Service availability</DescriptionList.Term>
     <DescriptionList.Description>
-      99.99% monthly uptime backed by automated multi-region failover.
+      99.99% monthly uptime backed by multi-region failover.
     </DescriptionList.Description>
   </DescriptionList.Root>
 </ComponentPreview>
 
 <ComponentPreview
-  title="Stacked Description List"
+  title="Stacked description list"
   description="Description list rendered with stacked terms and details."
 >
   <DescriptionList.Root layout="stacked" gap="xs">
@@ -62,7 +62,7 @@ import * as DescriptionList from '@cumulo/core/components/DescriptionList';
 </ComponentPreview>
 
 <ComponentPreview
-  title="Horizontal Stacked Description List"
+  title="Horizontal stacked description list"
   description="Stacked terms and descriptions arranged horizontally with CSS subgrid alignment."
 >
   <DescriptionList.Root layout="stacked" orientation="horizontal" gap="sm">
@@ -73,7 +73,7 @@ import * as DescriptionList from '@cumulo/core/components/DescriptionList';
       12
     </DescriptionList.Description>
     <DescriptionList.Term size="sm" weight="normal">
-      Billing Cycle
+      Billing cycle
     </DescriptionList.Term>
     <DescriptionList.Description size="lg" weight="bold">
       Annual
@@ -82,8 +82,8 @@ import * as DescriptionList from '@cumulo/core/components/DescriptionList';
 </ComponentPreview>
 
 <ComponentPreview
-  title="Sizing Primitives"
-  description="Compact description list utilizing Text font size primitives."
+  title="Sizing primitives"
+  description="Compact description list using Text font size primitives."
 >
   <DescriptionList.Root size="sm" gap="xs">
     <DescriptionList.Term>Engine</DescriptionList.Term>
@@ -93,6 +93,6 @@ import * as DescriptionList from '@cumulo/core/components/DescriptionList';
   </DescriptionList.Root>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={descriptionListDoc} />

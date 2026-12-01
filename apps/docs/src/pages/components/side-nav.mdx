@@ -15,11 +15,11 @@ Accessible sidebar navigation supporting collapsible groups, badge counters, act
 import * as SideNav from '@cumulo/core/components/SideNav';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Grouped & Collapsible Navigation">
+<ComponentPreview title="Grouped and collapsible navigation">
   <VStack width="full">
-    <SideNav.Root aria-label="Sample Navigation">
+    <SideNav.Root aria-label="Sample navigation">
       <SideNav.Group title="Overview">
         <SideNav.Item
           icon={
@@ -101,7 +101,7 @@ import * as SideNav from '@cumulo/core/components/SideNav';
   </VStack>
 </ComponentPreview>
 
-<ComponentPreview title="Icon-Only Mode with Floating Tooltips">
+<ComponentPreview title="Icon-only mode with floating tooltips">
   <Sidebar.Root
     variant="docked"
     position="left"
@@ -110,7 +110,7 @@ import * as SideNav from '@cumulo/core/components/SideNav';
     width="220px"
   >
     <Panel padding="sm">
-      <SideNav.Root aria-label="Collapsed Navigation">
+      <SideNav.Root aria-label="Collapsed navigation">
         <SideNav.Item
           icon={
             <svg
@@ -161,13 +161,13 @@ import * as SideNav from '@cumulo/core/components/SideNav';
               <path d="M16 3.13a4 4 0 0 1 0 7.75" />
             </svg>
           }
-          label="Team Members"
+          label="Team members"
         />
       </SideNav.Root>
     </Panel>
   </Sidebar.Root>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={sideNavDoc} />

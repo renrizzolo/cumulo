@@ -7,21 +7,21 @@ import { Text } from '@cumulo/core/components/Text';
 import { Code } from '@cumulo/core/components/Code';
 export default Layout;
 
-# Bundler Integration
+# Bundler integration
 
 <BundlerAlert />
 
-### Why a bundler integration is required
+## Why you need a bundler plugin
 
-Traditional CSS-in-JS libraries inject runtime `<style>` tags into the DOM during browser execution. Cumulo rejects this approach for performance, security, and React Server Components (RSC) compatibility:
+Traditional CSS-in-JS libraries inject `<style>` tags at runtime in the browser. Cumulo extracts styles at build time for performance, security, and React Server Components (RSC) compatibility:
 
-- **Zero-runtime client overhead**: Production bundles contain no CSS parser, no runtime style injector, and zero CSS AST overhead.
-- **Pure static CSS output**: Styles written with `style()`, `recipe()`, and design tokens from `@cumulo/core` compile into standard `.css` files managed by your bundler.
-- **Full React 19 & RSC support**: Cumulo runs seamlessly across Server Components, SSR, static generation, and client islands.
+- **Zero runtime CSS overhead**: Production bundles contain no CSS parser, runtime style injector, or CSS AST.
+- **Static CSS output**: Styles written with `style()`, `recipe()`, and `@cumulo/core` design tokens compile into standard `.css` files managed by your bundler.
+- **React 19 and RSC support**: Cumulo works across Server Components, server-side rendering (SSR), static generation, and client islands.
 
-To make this possible, `@cumulo/unplugin`, `@cumulo/parcel-plugin` (Parcel v3), or `@cumulo/parcel-transformer` (Parcel v2) intercepts your modules at build time, evaluates style declarations in isolated contexts, and attaches extracted styles directly to your bundler's asset graph.
+At build time, `@cumulo/unplugin`, `@cumulo/parcel-plugin` (Parcel v3), or `@cumulo/parcel-transformer` (Parcel v2) intercepts your modules, evaluates style declarations in isolated contexts, and attaches extracted CSS to your bundler's asset graph.
 
-### Installation
+## Installation
 
 Install the build plugin as a development dependency:
 
@@ -36,9 +36,9 @@ pnpm add -D @cumulo/parcel-plugin
 pnpm add -D @cumulo/parcel-transformer
 ```
 
-### Bundler configurations
+## Bundler configurations
 
-#### Vite
+### Vite
 
 Import `cumulo` from `@cumulo/unplugin/vite` and register it in `plugins`:
 
@@ -62,13 +62,13 @@ import '@cumulo/core/theme.css';
 
 `@cumulo/core/theme.css` provides the CSS reset and theme variables. If you maintain a custom stylesheet defining the variables, import your custom file instead.
 
-#### Next.js
+### Next.js
 
 Cumulo supports Next.js with both **Turbopack** (the default engine in Next.js 16+) and **Webpack**, across App Router and Pages Router.
 
-##### Option A: PostCSS (Recommended for Turbopack & Webpack)
+#### Option A: PostCSS (recommended for Turbopack and Webpack)
 
-Because Turbopack processes CSS via PostCSS rather than Webpack plugins, use `@cumulo/unplugin/postcss`. This requires **zero** changes to `next.config.mjs` and works identically under Turbopack and Webpack.
+Because Turbopack processes CSS through PostCSS rather than Webpack plugins, use `@cumulo/unplugin/postcss`. This requires no changes to `next.config.mjs` and works identically under Turbopack and Webpack.
 
 1. **Add the PostCSS plugin** in `postcss.config.mjs`:
 
@@ -91,9 +91,9 @@ export default {
 
 `@cumulo/core/theme.css` provides the CSS reset and default theme variables. `@cumulo;` marks where PostCSS injects the extracted component styles. If you maintain a custom stylesheet with your own CSS variables, import your custom stylesheet instead of `@cumulo/core/theme.css`.
 
-##### Option B: Webpack via `withCumulo`
+#### Option B: Webpack via `withCumulo`
 
-If you are using Next.js with Webpack (`next build --webpack` or Next.js 14/15) and prefer not to use PostCSS, wrap your `next.config.mjs` with `withCumulo` from `@cumulo/unplugin/next`:
+If you use Next.js with Webpack (`next build --webpack` or Next.js 14/15) and prefer not to use PostCSS, wrap `next.config.mjs` with `withCumulo` from `@cumulo/unplugin/next`:
 
 ```js
 // next.config.mjs
@@ -107,7 +107,7 @@ const nextConfig = {
 export default withCumulo(nextConfig);
 ```
 
-#### Webpack
+### Webpack
 
 Import `cumulo` from `@cumulo/unplugin/webpack`. Pair it with `mini-css-extract-plugin` and `css-loader`:
 
@@ -134,7 +134,7 @@ module.exports = {
 };
 ```
 
-#### Rollup
+### Rollup
 
 Import `cumulo` from `@cumulo/unplugin/rollup`:
 
@@ -147,7 +147,7 @@ export default {
 };
 ```
 
-#### esbuild
+### esbuild
 
 Import `cumulo` from `@cumulo/unplugin/esbuild`:
 
@@ -164,11 +164,11 @@ await esbuild.build({
 });
 ```
 
-#### Parcel
+### Parcel
 
-##### Parcel v3 (Native Plugin)
+#### Parcel v3 (native plugin)
 
-Parcel v3 (`^3.0.0-alpha.3`) uses the native Rust plugin `@cumulo/parcel-plugin`. Register it in your `.parcelrc` for your JS/TS/JSX/TSX sources, the `cumulo-css:*` named pipeline, and (recommended for production builds) the `*.css` optimizer to prune unused responsive recipe rules:
+Parcel v3 (`^3.0.0-alpha.3`) uses the native Rust plugin `@cumulo/parcel-plugin`. Register it in `.parcelrc` for your JS/TS/JSX/TSX sources, the `cumulo-css:*` named pipeline, and (recommended for production builds) the `*.css` optimizer to prune unused responsive recipe rules:
 
 ```json
 // .parcelrc
@@ -186,9 +186,9 @@ Parcel v3 (`^3.0.0-alpha.3`) uses the native Rust plugin `@cumulo/parcel-plugin`
 
 `@cumulo/parcel-plugin` works across both standard browser builds and Parcel v3 React Server Components (RSC) builds, extracting static CSS from Server Components and `"use client"` components without mutating top-of-file directives, and pruning unused responsive `.rv-*` rules before LightningCSS runs.
 
-##### Parcel v2
+#### Parcel v2
 
-Parcel v2 uses `@cumulo/parcel-transformer`. Register it in your `.parcelrc`:
+Parcel v2 uses `@cumulo/parcel-transformer`. Register it in `.parcelrc`:
 
 ```json
 // .parcelrc
@@ -200,7 +200,7 @@ Parcel v2 uses `@cumulo/parcel-transformer`. Register it in your `.parcelrc`:
 }
 ```
 
-### How static extraction works
+## How static extraction works
 
 {/* prettier-ignore */}
 <CodeBlock lang="txt" withCopy={false}>
@@ -237,7 +237,7 @@ Host Bundler CSS Pipeline ──► Emits static styles.css`}
   </Alert.Content>
 </Alert.Root>
 
-### Plugin options
+## Plugin options
 
 The `cumulo()` plugin factory accepts an optional configuration object:
 

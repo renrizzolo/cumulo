@@ -13,7 +13,7 @@ Inline and block-level code formatting with intent-aware visual variants.
 import { Code } from '@cumulo/core/components/Code';
 ```
 
-### Examples
+## Examples
 
 <ComponentPreview>
   <HStack gap="sm" wrap="wrap" align="center">
@@ -23,18 +23,18 @@ import { Code } from '@cumulo/core/components/Code';
   </HStack>
 </ComponentPreview>
 
-### Inline Wrapping
+## Inline wrapping
 
-By default, `Code` renders with `display="inline"` and `box-decoration-break: clone` so longer snippets flow naturally across line breaks and clone their background, padding, and border radius onto each wrapped line fragment. Pass `display="inline-block"` when you need a single atomic pill box.
+By default, `Code` renders with `display="inline"` and `box-decoration-break: clone` so longer snippets flow across line breaks and clone their background, padding, and border radius onto each wrapped line fragment. Pass `display="inline-block"` when you need a single atomic pill box.
 
 <ComponentPreview>
   <Text>
     Configure the bundler plugin with{' '}
     <Code>@cumulo/unplugin/vite --extract-css --inline-static-vars --layer=components</Code> so long
-    inline snippets wrap seamlessly with surrounding text.
+    inline snippets wrap cleanly with surrounding text.
   </Text>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={codeDoc} />

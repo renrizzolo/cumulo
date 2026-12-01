@@ -14,29 +14,29 @@ Contextual surface container that coordinates depth levels (`0`, `1`, `2`), sema
 import { Surface } from '@cumulo/core/components/Surface';
 ```
 
-### Examples
+## Examples
 
 <ComponentPreview>
   <VStack gap="md">
     <Surface level={0} gap="lg" padding="lg" radius="2xl">
       <Text type="label">
-        Surface Level 0 (Canvas){' '}
+        Surface level 0 (canvas){' '}
         <Button variant="secondary" size="sm">
-          Click Me
+          Select
         </Button>
       </Text>
       <Surface level={1} gap="lg" padding="lg" radius="2xl">
         <Text type="label">
-          Surface Level 1 (Card){' '}
+          Surface level 1 (card){' '}
           <Button variant="secondary" size="sm">
-            Click Me
+            Select
           </Button>
         </Text>
         <Surface level={2} gap="lg" padding="lg" radius="auto">
           <Text type="label">
-            Surface Level 2 (Elevated){' '}
+            Surface level 2 (elevated){' '}
             <Button variant="secondary" size="sm">
-              Click Me
+              Select
             </Button>
           </Text>
         </Surface>
@@ -44,23 +44,23 @@ import { Surface } from '@cumulo/core/components/Surface';
     </Surface>
     <Surface variant="primary" gap="lg" padding="lg">
       <Text type="label">
-        Primary Surface{' '}
+        Primary surface{' '}
         <Button variant="secondary" size="sm">
-          Click Me
+          Select
         </Button>
       </Text>
       <Surface variant="primary" gap="lg" padding="lg" level={1}>
         <Text type="label">
-          Primary Surface Level 1{' '}
+          Primary surface level 1{' '}
           <Button variant="secondary" size="sm">
-            Click Me
+            Select
           </Button>
         </Text>
         <Surface variant="primary" gap="lg" padding="lg" level={2}>
           <Text type="label">
-            Primary Surface Level 2{' '}
+            Primary surface level 2{' '}
             <Button variant="secondary" size="sm">
-              Click Me
+              Select
             </Button>
           </Text>
         </Surface>
@@ -69,6 +69,6 @@ import { Surface } from '@cumulo/core/components/Surface';
   </VStack>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={surfaceDoc} />

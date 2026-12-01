@@ -15,12 +15,12 @@ Text input field with variant, intent, sizing (`2xs` through `lg`), and `leading
 import { Input } from '@cumulo/core/components/Input';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Default Input">
+<ComponentPreview title="Default input">
   <Container size="sm" padding="none">
     <VStack gap="md">
-      <Input placeholder="Default Input" />
+      <Input placeholder="Default input" />
       <Input intent="success" defaultValue="Valid input value" />
       <Input intent="error" defaultValue="Invalid input value" />
     </VStack>
@@ -29,14 +29,14 @@ import { Input } from '@cumulo/core/components/Input';
 
 ## Adornments
 
-Inputs support `leading` and `trailing` props to render icons, prefix/suffix text, keyboard shortcut badges (`<Kbd>`), or interactive action controls.
+Inputs support `leading` and `trailing` props to render icons, prefix or suffix text, keyboard shortcut badges (`<Kbd>`), or action controls.
 
-- **`leading`**: Adornment rendered before the input text (e.g. search icons, currency symbols, protocol prefixes).
-- **`trailing`**: Adornment rendered after the input text (e.g. keyboard shortcuts, clear triggers, unit labels).
+- **`leading`**: Adornment rendered before the input text (such as search icons, currency symbols, or protocol prefixes).
+- **`trailing`**: Adornment rendered after the input text (such as keyboard shortcuts, clear triggers, or unit labels).
 
-When adornments are provided, `Input` renders a wrapper that manages flex alignment, focus-within states (`:focus-within`), and transitions adornment icons between subtle and foreground colors on focus. All native input props and the `ref` are forwarded directly to the underlying `<input>`.
+When adornments are provided, `Input` renders a wrapper that manages flex alignment, `:focus-within` states, and adornment icon color transitions on focus. All native input props and `ref` forward directly to the underlying `<input>`.
 
-<ComponentPreview title="Leading & Trailing Adornments">
+<ComponentPreview title="Leading and trailing adornments">
   <Container size="sm" padding="none">
     <VStack gap="md">
       <Input
@@ -56,7 +56,7 @@ When adornments are provided, `Input` renders a wrapper that manages flex alignm
           </svg>
         }
         trailing={<Kbd size="xs">⌘K</Kbd>}
-        placeholder="Quick search..."
+        placeholder="Search…"
       />
       <Input
         leading={
@@ -93,18 +93,18 @@ When adornments are provided, `Input` renders a wrapper that manages flex alignm
 
 Supports `2xs`, `xs`, `sm`, `md`, and `lg` control heights matching `Button` and `Select`.
 
-<ComponentPreview title="Input Sizes">
+<ComponentPreview title="Input sizes">
   <Container size="sm" padding="none">
     <VStack gap="sm">
-      <Input size="2xs" placeholder="2XS Input (24px)" />
-      <Input size="xs" placeholder="XS Input (28px)" />
-      <Input size="sm" placeholder="Small Input (32px)" />
-      <Input size="md" placeholder="Medium Input (36px)" />
-      <Input size="lg" placeholder="Large Input (44px)" />
+      <Input size="2xs" placeholder="2XS input (24 px)" />
+      <Input size="xs" placeholder="XS input (28 px)" />
+      <Input size="sm" placeholder="Small input (32 px)" />
+      <Input size="md" placeholder="Medium input (36 px)" />
+      <Input size="lg" placeholder="Large input (44 px)" />
     </VStack>
   </Container>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={inputDoc} />

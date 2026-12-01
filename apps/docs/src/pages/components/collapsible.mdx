@@ -15,23 +15,23 @@ An interactive compound component that expands and collapses content with smooth
 import * as Collapsible from '@cumulo/core/components/Collapsible';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Basic Collapsible">
+<ComponentPreview title="Basic collapsible">
   <Collapsible.Root>
     <VStack gap="xs">
       <Collapsible.Trigger variant="secondary" width="full">
-        Toggle Details
+        Toggle details
       </Collapsible.Trigger>
       <Collapsible.Content>
         <Card.Root padding="md">
           <VStack gap="sm">
             <Text size="sm" weight="semibold">
-              Collapsible Content Panel
+              Collapsible content panel
             </Text>
             <Text size="xs" color="muted">
-              Smooth height animation powered by pure CSS Grid (0fr to 1fr) with zero layout
-              calculation delays.
+              Height animation powered by CSS Grid (0fr to 1fr) without JavaScript layout
+              calculations.
             </Text>
           </VStack>
         </Card.Root>
@@ -40,6 +40,6 @@ import * as Collapsible from '@cumulo/core/components/Collapsible';
   </Collapsible.Root>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={collapsibleDoc} />

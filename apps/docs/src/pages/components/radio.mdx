@@ -10,7 +10,7 @@ export default Layout;
 
 # Radio & RadioGroup
 
-An accessible, token-styled radio input component utilizing native `<input type="radio">` with circular indicator styling, error intent, and compound `RadioGroup` (`RadioGroup.Root`, `RadioGroup.Item`) grouping.
+An accessible, token-styled radio input component using native `<input type="radio">` with circular indicator styling, error intent, and compound `RadioGroup` (`RadioGroup.Root`, `RadioGroup.Item`) grouping.
 
 ```tsx
 import { Radio } from '@cumulo/core/components/Radio';
@@ -20,21 +20,21 @@ import * as RadioGroup from '@cumulo/core/components/RadioGroup';
 const PlanRadioGroup = RadioGroup.createRadioGroup<'standard' | 'pro' | 'enterprise'>();
 ```
 
-### Examples
+## Examples
 
 <ComponentPreview title="RadioGroup">
   <RadioGroup.Root defaultValue="standard" orientation="vertical">
     <HStack gap="xs" align="center">
       <RadioGroup.Item id="plan-standard" value="standard" />
-      <Label htmlFor="plan-standard">Standard Plan</Label>
+      <Label htmlFor="plan-standard">Standard plan</Label>
     </HStack>
     <HStack gap="xs" align="center">
       <RadioGroup.Item id="plan-pro" value="pro" />
-      <Label htmlFor="plan-pro">Pro Plan</Label>
+      <Label htmlFor="plan-pro">Pro plan</Label>
     </HStack>
     <HStack gap="xs" align="center">
       <RadioGroup.Item id="plan-enterprise" value="enterprise" />
-      <Label htmlFor="plan-enterprise">Enterprise Plan</Label>
+      <Label htmlFor="plan-enterprise">Enterprise plan</Label>
     </HStack>
   </RadioGroup.Root>
 </ComponentPreview>
@@ -62,9 +62,9 @@ const PlanRadioGroup = RadioGroup.createRadioGroup<'standard' | 'pro' | 'enterpr
 
 ## Sizes
 
-Radios support `sm` (16px), `md` (20px, default), and `lg` (24px) size scales.
+Radios support `sm` (16 px), `md` (20 px, default), and `lg` (24 px) size scales.
 
-<ComponentPreview title="Radio Sizes">
+<ComponentPreview title="Radio sizes">
   <HStack gap="lg" align="center">
     <HStack gap="xs" align="center">
       <Radio id="size-sm" size="sm" defaultChecked />
@@ -85,7 +85,7 @@ Radios support `sm` (16px), `md` (20px, default), and `lg` (24px) size scales.
 
 Radios support unchecked, checked, error intent, and disabled states.
 
-<ComponentPreview title="Radio States">
+<ComponentPreview title="Radio states">
   <VStack gap="md">
     <HStack gap="xs" align="center">
       <Radio id="state-unchecked" aria-label="Unchecked" />
@@ -97,7 +97,7 @@ Radios support unchecked, checked, error intent, and disabled states.
     </HStack>
     <HStack gap="xs" align="center">
       <Radio id="state-error" intent="error" defaultChecked aria-label="Error intent" />
-      <Label htmlFor="state-error">Error Intent</Label>
+      <Label htmlFor="state-error">Error intent</Label>
     </HStack>
     <HStack gap="xs" align="center">
       <Radio id="state-disabled" disabled aria-label="Disabled" />
@@ -105,51 +105,49 @@ Radios support unchecked, checked, error intent, and disabled states.
     </HStack>
     <HStack gap="xs" align="center">
       <Radio id="state-disabled-checked" disabled defaultChecked aria-label="Disabled checked" />
-      <Label htmlFor="state-disabled-checked">Disabled Checked</Label>
+      <Label htmlFor="state-disabled-checked">Disabled checked</Label>
     </HStack>
   </VStack>
 </ComponentPreview>
 
 ## Field integration
 
-When used inside a `Field.Root`, `Field.RadioGroup` and `Field.Radio` seamlessly wire `aria-labelledby`, descriptions, and validation states.
+Inside `Field.Root`, `Field.RadioGroup` and `Field.Radio` wire `aria-labelledby`, descriptions, and validation states automatically.
 
-<ComponentPreview
-  title="Field RadioGroup Integration"
->
+<ComponentPreview title="Field RadioGroup integration">
   <VStack gap="lg">
     <Field.Root>
-      <Field.Label>Notification Channel</Field.Label>
-      <Field.Description>Choose where you would like to receive product notifications.</Field.Description>
+      <Field.Label>Notification channel</Field.Label>
+      <Field.Description>Choose where you want to receive product notifications.</Field.Description>
       <Field.RadioGroup defaultValue="email">
         <Field.Root direction="row" gap="xs" align="center">
           <Field.Radio value="email" />
-          <Field.Label>Email Notifications</Field.Label>
+          <Field.Label>Email notifications</Field.Label>
         </Field.Root>
         <Field.Root direction="row" gap="xs" align="center">
           <Field.Radio value="sms" />
-          <Field.Label>SMS Notifications</Field.Label>
+          <Field.Label>SMS notifications</Field.Label>
         </Field.Root>
         <Field.Root direction="row" gap="xs" align="center">
           <Field.Radio value="slack" />
-          <Field.Label>Slack Direct Message</Field.Label>
+          <Field.Label>Slack direct message</Field.Label>
         </Field.Root>
       </Field.RadioGroup>
     </Field.Root>
 
     <Field.Root isInvalid>
-      <Field.Label>Shipping Speed</Field.Label>
+      <Field.Label>Shipping speed</Field.Label>
       <Field.RadioGroup>
         <Field.Root direction="row" gap="xs" align="center">
           <Field.Radio value="standard" />
-          <Field.Label>Standard (3-5 business days)</Field.Label>
+          <Field.Label>Standard (3–5 business days)</Field.Label>
         </Field.Root>
         <Field.Root direction="row" gap="xs" align="center">
           <Field.Radio value="express" />
-          <Field.Label>Express (Next day)</Field.Label>
+          <Field.Label>Express (next day)</Field.Label>
         </Field.Root>
       </Field.RadioGroup>
-      <Field.Error>Please choose a shipping speed to continue.</Field.Error>
+      <Field.Error>Choose a shipping speed to continue.</Field.Error>
     </Field.Root>
 
   </VStack>

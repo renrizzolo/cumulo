@@ -5,7 +5,7 @@ export default Layout;
 
 A type-safe CSS framework with zero external runtime dependencies.
 
-### Runtime dependencies and execution
+## Runtime dependencies and execution
 
 Understand where `@cumulo/css` runs and what dependencies it requires:
 
@@ -13,11 +13,11 @@ Understand where `@cumulo/css` runs and what dependencies it requires:
 - **Build-time dependency**: Install `@cumulo/unplugin` as a development dependency (`devDependencies`). At build time, the plugin extracts CSS rules from `style()`, `create()`, and `keyframes()` into static `.css` files.
 - **Zero runtime CSS injection**: In production, the client bundle contains no CSS parser and injects no `<style>` tags into the document head.
 - **Runtime JavaScript execution**:
-  - `recipe()` compiles down to a lightweight variant lookup over pre-compiled class names.
+  - `recipe()` compiles down to a variant lookup over precompiled class names.
   - `cx()` concatenates and filters class name strings.
-- **Lean runtime entrypoint**: `@cumulo/css/runtime` (~0.9 kB gzipped) exports `cx`, `createThemeContract`, `assignVars`, and lightweight stand-ins for `style()`, `recipe()`, `keyframes()` and `createTheme()`. When a bundler plugin rewrites your modules, it points these imports at `@cumulo/css/runtime`, so the stylesheet registry, hashing, and CSS compiler are left out of client bundles. You don't import it directly.
+- **Lean runtime entrypoint**: `@cumulo/css/runtime` (~0.9 KB gzipped) exports `cx`, `createThemeContract`, `assignVars`, and lightweight stand-ins for `style()`, `recipe()`, `keyframes()`, and `createTheme()`. When a bundler plugin rewrites your modules, it redirects these imports to `@cumulo/css/runtime`, leaving the stylesheet registry, hashing, and CSS compiler out of client bundles.
 
-### Installation
+## Installation
 
 Install `@cumulo/css`:
 
@@ -33,7 +33,7 @@ pnpm add -D @cumulo/unplugin
 
 Configure the plugin in your bundler:
 
-##### Vite
+### Vite
 
 ```ts
 // vite.config.ts
@@ -45,7 +45,7 @@ export default defineConfig({
 });
 ```
 
-##### Webpack
+### Webpack
 
 ```ts
 // webpack.config.js
@@ -60,9 +60,9 @@ module.exports = {
 };
 ```
 
-For Next.js, Rollup, esbuild, and Parcel configurations, see the dedicated [Bundler Setup guide](/bundlers).
+For Next.js, Rollup, esbuild, and Parcel configurations, see the [bundler setup guide](/bundlers).
 
-### Style rules
+## Style rules
 
 Use `style()` to define scoped, atomic class names. Use `create()` to define multiple rules in one object.
 
@@ -111,7 +111,7 @@ export const buttonStyles = create({
 
 At build time, the extractor replaces each rule with a hashed class name and outputs static CSS.
 
-### Recipes
+## Recipes
 
 Use `recipe()` to define multi-variant styles with default variants and compound variants.
 
@@ -158,7 +158,7 @@ export type ButtonVariants = RecipeVariants<typeof button>;
 const className = button({ variant: 'secondary', size: 'sm' });
 ```
 
-#### Responsive variants
+### Responsive variants
 
 Opt specific variant dimensions into responsive breakpoint objects with `responsiveVariants` (array or per-variant breakpoint subset), and optionally bind custom `@media` or `@container` queries via `defineBreakpoints()` and `breakpoints`:
 
@@ -189,9 +189,9 @@ const className = stack({
 });
 ```
 
-Unused responsive rules are automatically pruned in production builds by `@cumulo/unplugin` and `@cumulo/parcel-plugin`. See the dedicated [Responsive Variants guide](/responsive) for theme breakpoints, container queries, and pruning options.
+Unused responsive rules are pruned in production builds by `@cumulo/unplugin` and `@cumulo/parcel-plugin`. See the [responsive variants guide](/responsive) for theme breakpoints, container queries, and pruning options.
 
-### Theme contracts
+## Theme contracts
 
 Use `createThemeContract()` to create type-safe CSS custom properties without values.
 
@@ -239,7 +239,7 @@ export const cardRecipe = recipe({
 
 Themes generate scoped class names and inject no client-side runtime styles when compiled with `@cumulo/unplugin`.
 
-### Keyframe animations
+## Keyframe animations
 
 Use `keyframes()` to define scoped CSS animation keyframes:
 
@@ -256,7 +256,7 @@ export const spinner = style({
 });
 ```
 
-### Class merging
+## Class merging
 
 Use `cx()` to merge class names, conditional values, and compiled styles:
 

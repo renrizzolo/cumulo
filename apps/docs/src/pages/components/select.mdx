@@ -19,13 +19,13 @@ import * as Field from '@cumulo/core/components/Field';
 const RegionSelect = createSelect<'us-east' | 'us-west' | 'eu-central' | 'ap-south'>();
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Field Select Integration">
+<ComponentPreview title="Field select integration">
   <Container size="sm" padding="none">
     <VStack gap="lg">
       <Field.Root>
-        <Field.Label>Deployment Region</Field.Label>
+        <Field.Label>Deployment region</Field.Label>
         <Field.Select defaultValue="us-east">
           <optgroup label="Americas">
             <option value="us-east">US East (N. Virginia)</option>
@@ -42,16 +42,16 @@ const RegionSelect = createSelect<'us-east' | 'us-west' | 'eu-central' | 'ap-sou
       </Field.Root>
 
       <Field.Root isInvalid>
-        <Field.Label>Environment Tier</Field.Label>
+        <Field.Label>Environment tier</Field.Label>
         <Field.Select defaultValue="">
           <option value="" disabled>
-            Select a tier...
+            Select a tier…
           </option>
           <option value="Hobby">Hobby</option>
           <option value="Pro">Pro</option>
           <option value="Enterprise">Enterprise</option>
         </Field.Select>
-        <Field.Error>Please select an environment tier before deploying.</Field.Error>
+        <Field.Error>Select an environment tier before deploying.</Field.Error>
       </Field.Root>
     </VStack>
 
@@ -62,26 +62,26 @@ const RegionSelect = createSelect<'us-east' | 'us-west' | 'eu-central' | 'ap-sou
 
 Supports `outline`, `filled`, and `ghost` variants along with `default`, `error`, and `success` intents.
 
-<ComponentPreview title="Select Variants & Intents">
+<ComponentPreview title="Select variants and intents">
   <Container size="sm" padding="none">
     <VStack gap="md">
       <Select.Root variant="outline" defaultValue="outline" aria-label="Outline select">
-        <option value="outline">Outline Variant (Default)</option>
-        <option value="other">Other Option</option>
+        <option value="outline">Outline variant (default)</option>
+        <option value="other">Other option</option>
       </Select.Root>
       <Select.Root variant="filled" defaultValue="filled" aria-label="Filled select">
-        <option value="filled">Filled Variant</option>
-        <option value="other">Other Option</option>
+        <option value="filled">Filled variant</option>
+        <option value="other">Other option</option>
       </Select.Root>
       <Select.Root variant="ghost" defaultValue="ghost" aria-label="Ghost select">
-        <option value="ghost">Ghost Variant</option>
-        <option value="other">Other Option</option>
+        <option value="ghost">Ghost variant</option>
+        <option value="other">Other option</option>
       </Select.Root>
       <Select.Root intent="success" defaultValue="valid" aria-label="Success select">
-        <option value="valid">Success Intent</option>
+        <option value="valid">Success intent</option>
       </Select.Root>
       <Select.Root intent="error" defaultValue="invalid" aria-label="Error select">
-        <option value="invalid">Error Intent</option>
+        <option value="invalid">Error intent</option>
       </Select.Root>
     </VStack>
   </Container>
@@ -91,28 +91,28 @@ Supports `outline`, `filled`, and `ghost` variants along with `default`, `error`
 
 Matches `Button` and `Input` control heights across `2xs`, `xs`, `sm`, `md`, and `lg`.
 
-<ComponentPreview title="Select Sizes">
+<ComponentPreview title="Select sizes">
   <Container size="sm" padding="none">
     <VStack gap="sm">
       <Select.Root size="2xs" defaultValue="2xs" aria-label="2xs select">
-        <option value="2xs">2XS Select (24px)</option>
+        <option value="2xs">2XS select (24 px)</option>
       </Select.Root>
       <Select.Root size="xs" defaultValue="xs" aria-label="xs select">
-        <option value="xs">XS Select (28px)</option>
+        <option value="xs">XS select (28 px)</option>
       </Select.Root>
       <Select.Root size="sm" defaultValue="sm" aria-label="sm select">
-        <option value="sm">Small Select (32px)</option>
+        <option value="sm">Small select (32 px)</option>
       </Select.Root>
       <Select.Root size="md" defaultValue="md" aria-label="md select">
-        <option value="md">Medium Select (36px)</option>
+        <option value="md">Medium select (36 px)</option>
       </Select.Root>
       <Select.Root size="lg" defaultValue="lg" aria-label="lg select">
-        <option value="lg">Large Select (44px)</option>
+        <option value="lg">Large select (44 px)</option>
       </Select.Root>
     </VStack>
   </Container>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={selectDoc} />

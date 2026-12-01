@@ -14,27 +14,25 @@ import { Textarea } from '@cumulo/core/components/Textarea';
 import * as Field from '@cumulo/core/components/Field';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview
-  title="Textarea within Field"
->
+<ComponentPreview title="Textarea within Field">
   <VStack gap="md">
-      <Field.Root>
-        <Field.Label>Project Description</Field.Label>
-        <Field.Textarea placeholder="Describe the project milestones and scope..." size="md" rows={4} />
-        <Field.Description>Brief overview for stakeholders.</Field.Description>
-      </Field.Root>
+    <Field.Root>
+      <Field.Label>Project description</Field.Label>
+      <Field.Textarea placeholder="Describe the project milestones and scope…" size="md" rows={4} />
+      <Field.Description>Brief overview for stakeholders.</Field.Description>
+    </Field.Root>
 
-      <Field.Root isInvalid>
-        <Field.Label>Feedback</Field.Label>
-        <Field.Textarea placeholder="Your feedback..." defaultValue="Too short" size="md" />
-        <Field.Error>Feedback must be at least 20 characters long.</Field.Error>
-      </Field.Root>
-    </VStack>
+    <Field.Root isInvalid>
+      <Field.Label>Feedback</Field.Label>
+      <Field.Textarea placeholder="Your feedback…" defaultValue="Too short" size="md" />
+      <Field.Error>Enter at least 20 characters.</Field.Error>
+    </Field.Root>
 
+  </VStack>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={textareaDoc} />

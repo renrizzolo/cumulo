@@ -13,25 +13,25 @@ Accessible action menu built on native HTML5 `popover="auto"` and CSS Anchor Pos
 import * as Menu from '@cumulo/core/components/Menu';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Dropdown Action Menu">
+<ComponentPreview title="Dropdown action menu">
   <HStack gap="md">
     <Menu.Root>
-      <Menu.Trigger variant="secondary">Workspace Actions</Menu.Trigger>
+      <Menu.Trigger variant="secondary">Workspace actions</Menu.Trigger>
       <Menu.Content placement="bottom-start">
         <Menu.Group>
           <Menu.Label>Project</Menu.Label>
-          <Menu.Item shortcut={<Kbd>⌘E</Kbd>}>Edit Settings</Menu.Item>
-          <Menu.Item shortcut={<Kbd>⌘D</Kbd>}>Duplicate Project</Menu.Item>
-          <Menu.Item shortcut={<Kbd>⇧⌘S</Kbd>}>Share Invite Link</Menu.Item>
+          <Menu.Item shortcut={<Kbd>⌘E</Kbd>}>Edit settings</Menu.Item>
+          <Menu.Item shortcut={<Kbd>⌘D</Kbd>}>Duplicate project</Menu.Item>
+          <Menu.Item shortcut={<Kbd>⇧⌘S</Kbd>}>Share invite link</Menu.Item>
         </Menu.Group>
         <Menu.Separator />
         <Menu.Group>
-          <Menu.Label>Danger Zone</Menu.Label>
-          <Menu.Item disabled>Archive Workspace</Menu.Item>
+          <Menu.Label>Danger zone</Menu.Label>
+          <Menu.Item disabled>Archive workspace</Menu.Item>
           <Menu.Item intent="error" shortcut={<Kbd>⌘⌫</Kbd>}>
-            Delete Workspace
+            Delete workspace
           </Menu.Item>
         </Menu.Group>
       </Menu.Content>
@@ -39,6 +39,6 @@ import * as Menu from '@cumulo/core/components/Menu';
   </HStack>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={menuDoc} />

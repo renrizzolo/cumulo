@@ -24,7 +24,7 @@ import * as AppFrame from '@cumulo/core/components/AppFrame';
 
 `AppFrame` only handles layout. For docked, inset or floating styles, set `variant` on [`Sidebar`](/components/sidebar).
 
-### Anatomy
+## Anatomy
 
 ```tsx
 <AppFrame.Root>
@@ -38,7 +38,7 @@ import * as AppFrame from '@cumulo/core/components/AppFrame';
 </AppFrame.Root>
 ```
 
-### Examples
+## Examples
 
 <ComponentPreview frame title="Sidebar and main content">
   <div style={{ height: 320, width: '100%' }}>
@@ -86,7 +86,7 @@ import * as AppFrame from '@cumulo/core/components/AppFrame';
   </div>
 </ComponentPreview>
 
-### Height
+## Height
 
 The `height` prop sets how the frame fills vertical space.
 
@@ -127,10 +127,10 @@ The `height` prop sets how the frame fills vertical space.
   </Table.Body>
 </Table.Root>
 
-### Accessibility
+## Accessibility
 
 `AppFrame.Main` renders a `<main>` landmark by default. If a descendant already renders `<main>`, pass `as="div"` so the page has only one.
 
-### Props
+## Component API
 
 <PropsTable data={appFrameDoc} />
