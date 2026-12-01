@@ -86,6 +86,14 @@
   #app {
     isolation: isolate;
   }
+
+  /* Disable CSS transitions globally while switching theme or color mode */
+  html[data-theme-switching],
+  html[data-theme-switching] *,
+  html[data-theme-switching] *::before,
+  html[data-theme-switching] *::after {
+    transition: none !important;
+  }
 }
 
 @layer base {

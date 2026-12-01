@@ -8,6 +8,7 @@ export const DEFAULT_COLOR_MODE: ColorMode = 'system';
 
 export const DEFAULT_THEME_STORAGE_KEY = 'cumulo-theme';
 export const DEFAULT_MODE_STORAGE_KEY = 'cumulo-mode';
+const THEME_SWITCHING_ATTR = 'data-theme-switching';
 
 export function isColorMode(value: unknown): value is ColorMode {
   return value === 'light' || value === 'dark' || value === 'system';
@@ -159,6 +160,30 @@ export function createThemeStore(options: ThemeStoreOptions = {}): ThemeStore {
   let currentResolvedMode: ResolvedColorMode = resolveColorMode(currentMode);
 
   const listeners = new Set<() => void>();
+  let switchingTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function withoutTransitions(fn: () => void): void {
+    if (typeof document === 'undefined') {
+      fn();
+      return;
+    }
+
+    const root = document.documentElement;
+    if (switchingTimer !== undefined) {
+      clearTimeout(switchingTimer);
+    }
+
+    root.setAttribute(THEME_SWITCHING_ATTR, '');
+    fn();
+    if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+      window.getComputedStyle(root).getPropertyValue('color-scheme');
+    }
+
+    switchingTimer = setTimeout(() => {
+      switchingTimer = undefined;
+      root.removeAttribute(THEME_SWITCHING_ATTR);
+    }, 1);
+  }
 
   function notify(): void {
     for (const listener of listeners) {
@@ -171,7 +196,9 @@ export function createThemeStore(options: ThemeStoreOptions = {}): ThemeStore {
       const nextResolved = getSystemColorMode();
       if (nextResolved !== currentResolvedMode) {
         currentResolvedMode = nextResolved;
-        applyColorScheme(currentMode);
+        withoutTransitions(() => {
+          applyColorScheme(currentMode);
+        });
         notify();
       }
     }
@@ -201,9 +228,16 @@ export function createThemeStore(options: ThemeStoreOptions = {}): ThemeStore {
     },
     setTheme(newTheme: Theme): void {
       if (!newTheme.trim()) return;
+      const prevTheme = currentTheme;
       currentTheme = newTheme;
       setStoredTheme(newTheme, themeStorageKey, defaultTheme);
-      applyTheme(newTheme);
+      if (prevTheme !== newTheme) {
+        withoutTransitions(() => {
+          applyTheme(newTheme);
+        });
+      } else {
+        applyTheme(newTheme);
+      }
       notify();
     },
     getDefaultTheme(): Theme {
@@ -216,8 +250,15 @@ export function createThemeStore(options: ThemeStoreOptions = {}): ThemeStore {
         typeof document === 'undefined' ||
         document.documentElement.getAttribute('data-theme') === next;
       if (currentTheme === next && domInSync) return;
+      const changed = currentTheme !== next;
       currentTheme = next;
-      applyTheme(next);
+      if (changed) {
+        withoutTransitions(() => {
+          applyTheme(next);
+        });
+      } else {
+        applyTheme(next);
+      }
       // Deferred: this can be called during render via `useTheme(defaultTheme)`.
       if (listeners.size > 0) queueMicrotask(notify);
     },
@@ -232,9 +273,17 @@ export function createThemeStore(options: ThemeStoreOptions = {}): ThemeStore {
     },
     setMode(newMode: ColorMode): void {
       if (!isColorMode(newMode)) return;
+      const prevResolved = currentResolvedMode;
       currentMode = newMode;
       setStoredColorMode(newMode, modeStorageKey);
-      currentResolvedMode = applyColorScheme(newMode);
+      const nextResolved = resolveColorMode(newMode);
+      if (prevResolved !== nextResolved) {
+        withoutTransitions(() => {
+          currentResolvedMode = applyColorScheme(newMode);
+        });
+      } else {
+        currentResolvedMode = applyColorScheme(newMode);
+      }
       notify();
     },
     toggleMode(cycle?: readonly ColorMode[]): void {
@@ -268,6 +317,13 @@ export function createThemeStore(options: ThemeStoreOptions = {}): ThemeStore {
     },
     destroy(): void {
       listeners.clear();
+      if (switchingTimer !== undefined) {
+        clearTimeout(switchingTimer);
+        switchingTimer = undefined;
+        if (typeof document !== 'undefined') {
+          document.documentElement.removeAttribute(THEME_SWITCHING_ATTR);
+        }
+      }
       if (mediaQueryList && typeof mediaQueryList.removeEventListener === 'function') {
         mediaQueryList.removeEventListener('change', handleMediaChange);
         mediaQueryList = null;
