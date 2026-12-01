@@ -30,7 +30,7 @@ import { Text } from '@cumulo/core/components/Text';
 import { ThemeToggle } from '@cumulo/core/components/ThemeToggle';
 import * as Tooltip from '@cumulo/core/components/Tooltip';
 import { vars } from '@cumulo/core/contract';
-import { createTheme, createThemeContract, cx, recipe, style } from '@cumulo/css';
+import { createTheme, createThemeContract, cx, style } from '@cumulo/css';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { ColorTokens } from './ColorTokens';
