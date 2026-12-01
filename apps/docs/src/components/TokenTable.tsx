@@ -564,8 +564,15 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
     {
       name: 'vars.ease.default',
       variable: 'var(--theme-ease-default)',
-      value: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      value: 'ease-out',
       description: 'Standard UI easing curve',
+      preview: 'easing',
+    },
+    {
+      name: 'vars.ease.snap',
+      variable: 'var(--theme-ease-snap)',
+      value: 'cubic-bezier(0.72, 0.08, 0.05, 0.98)',
+      description: 'Snap easing curve for quick interactions',
       preview: 'easing',
     },
   ],

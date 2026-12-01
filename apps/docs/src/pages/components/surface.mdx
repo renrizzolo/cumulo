@@ -1,6 +1,7 @@
 import Layout from '../../components/MDXLayout.tsx';
 import { Surface } from '@cumulo/core/components/Surface';
 import { VStack } from '@cumulo/core/components/Stack';
+import { Button } from '@cumulo/core/components/Button';
 import { Text } from '@cumulo/core/components/Text';
 import surfaceDoc from '../../../docgen/components/Surface.json';
 export default Layout;
@@ -17,25 +18,51 @@ import { Surface } from '@cumulo/core/components/Surface';
 
 <ComponentPreview>
   <VStack gap="md">
-    <Surface level={0} padding="lg" radius="2xl">
-      <VStack gap="lg">
-        <Text type="label">Surface Level 0 (Canvas)</Text>
-        <Surface level={1} padding="xs" radius="2xl">
-          <VStack gap="lg">
-            <Text type="label">Surface Level 1 (Card)</Text>
-            <Surface level={2} padding="lg" radius="auto">
-              <Text type="label">Surface Level 2 (Elevated)</Text>
-            </Surface>
-          </VStack>
+    <Surface level={0} gap="lg" padding="lg" radius="2xl">
+      <Text type="label">
+        Surface Level 0 (Canvas){' '}
+        <Button variant="secondary" size="sm">
+          Click Me
+        </Button>
+      </Text>
+      <Surface level={1} gap="lg" padding="lg" radius="2xl">
+        <Text type="label">
+          Surface Level 1 (Card){' '}
+          <Button variant="secondary" size="sm">
+            Click Me
+          </Button>
+        </Text>
+        <Surface level={2} gap="lg" padding="lg" radius="auto">
+          <Text type="label">
+            Surface Level 2 (Elevated){' '}
+            <Button variant="secondary" size="sm">
+              Click Me
+            </Button>
+          </Text>
         </Surface>
-      </VStack>
+      </Surface>
     </Surface>
-    <Surface variant="primary" padding="sm">
-      <Text type="label">Primary Surface</Text>
-      <Surface variant="primary" padding="sm" level={1}>
-        <Text type="label">Primary Surface Level 1</Text>
-        <Surface variant="primary" padding="sm" level={2}>
-          <Text type="label">Primary Surface Level 2</Text>
+    <Surface variant="primary" gap="lg" padding="lg">
+      <Text type="label">
+        Primary Surface{' '}
+        <Button variant="secondary" size="sm">
+          Click Me
+        </Button>
+      </Text>
+      <Surface variant="primary" gap="lg" padding="lg" level={1}>
+        <Text type="label">
+          Primary Surface Level 1{' '}
+          <Button variant="secondary" size="sm">
+            Click Me
+          </Button>
+        </Text>
+        <Surface variant="primary" gap="lg" padding="lg" level={2}>
+          <Text type="label">
+            Primary Surface Level 2{' '}
+            <Button variant="secondary" size="sm">
+              Click Me
+            </Button>
+          </Text>
         </Surface>
       </Surface>
     </Surface>

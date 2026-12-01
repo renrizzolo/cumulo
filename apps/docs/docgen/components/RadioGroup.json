@@ -737,11 +737,6 @@
           "shortPropTypeName": null
         }
       }
-    },
-    "createRadioGroup": {
-      "name": "RadioGroup.createRadioGroup",
-      "description": "Creates a strictly typed `RadioGroup` (`{ Root, Item }`) constrained to value union `T`.",
-      "props": {}
     }
   }
 }

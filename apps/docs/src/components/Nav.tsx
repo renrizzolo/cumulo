@@ -1004,7 +1004,7 @@ function DesktopSidebarNav(): React.JSX.Element {
     <Sidebar.Root
       collapsedWidth={'0px'}
       variant="docked"
-      level={1}
+      level={0}
       className={desktopNavContainerStyle.className}
     >
       <Panel padding="sm" divider="bottom">

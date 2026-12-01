@@ -666,7 +666,7 @@
         },
         "threshold": {
           "defaultValue": {
-            "value": "80"
+            "value": "60"
           },
           "description": "Distance in pixels required to dismiss the sheet on release.",
           "name": "threshold",

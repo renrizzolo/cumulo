@@ -378,11 +378,6 @@
           "shortPropTypeName": null
         }
       }
-    },
-    "createTabs": {
-      "name": "Tabs.createTabs",
-      "description": "Creates a strictly typed `Tabs` (`{ Root, List, Trigger, Content }`) constrained to value union `T`.",
-      "props": {}
     }
   }
 }
