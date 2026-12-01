@@ -153,7 +153,7 @@ async function formatTypeValue(type: DocgenPropType): Promise<React.ReactNode> {
 
     return (
       <HStack gap="2xs" wrap="wrap" align="center">
-        <Code variant="subtle">{renderHighlightedTokens(valueTokens)}</Code>
+        <code>{renderHighlightedTokens(valueTokens)}</code>
         <code className={typeCodeInlineStyle.className}>{renderHighlightedTokens(pipeTokens)}</code>
         <TypeDetailPopover
           labelTokens={labelTokens}
@@ -170,7 +170,7 @@ async function formatTypeValue(type: DocgenPropType): Promise<React.ReactNode> {
 
     if (unionValues.length > 0) {
       const unionTokens = await highlightTypeTokens(unionValues.join(' | '));
-      return <Code variant="subtle">{renderHighlightedTokens(unionTokens)}</Code>;
+      return <code>{renderHighlightedTokens(unionTokens)}</code>;
     }
   }
 
@@ -193,7 +193,7 @@ async function formatTypeValue(type: DocgenPropType): Promise<React.ReactNode> {
   }
 
   const displayTokens = await highlightTypeTokens(display);
-  return <Code variant="subtle">{renderHighlightedTokens(displayTokens)}</Code>;
+  return <code>{renderHighlightedTokens(displayTokens)}</code>;
 }
 
 const DEFAULT_EXCLUDE_PROPS = ['ref', 'className', 'style'];
@@ -278,11 +278,7 @@ function renderInline(text: string): React.ReactNode[] {
     if (index > lastIndex) nodes.push(text.slice(lastIndex, index));
 
     if (code !== undefined) {
-      nodes.push(
-        <Code key={index} variant="subtle">
-          {code.replace(/^'|'$/g, '')}
-        </Code>,
-      );
+      nodes.push(<code key={index}>{code.replace(/^'|'$/g, '')}</code>);
     } else if (bold !== undefined) {
       nodes.push(<strong key={index}>{bold}</strong>);
     } else if (linkText !== undefined && href !== undefined) {
@@ -424,7 +420,7 @@ async function renderPropsTableContent(
         <Table.Row key={key}>
           <Table.Cell>
             <HStack gap="xs" align="center">
-              <Code variant="primary">{prop.name}</Code>
+              <Code variant="subtle">{prop.name}</Code>
               {prop.required ? (
                 <Badge intent="error" variant="outline" size="2xs">
                   required

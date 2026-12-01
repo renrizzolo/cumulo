@@ -58,8 +58,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/css
       '@parcel/rsc':
-        specifier: ^3.0.0-alpha.3
-        version: 3.0.0-alpha.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: ^3.0.0-alpha.5
+        version: 3.0.0-alpha.5(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@renr/parcel-rsc-router':
         specifier: ^1.0.0-beta.15
         version: 1.0.0-beta.15(@parcel/rsc@3.0.0-alpha.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-server-dom-parcel@19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
@@ -1654,6 +1654,12 @@ packages:
 
   '@parcel/rsc@3.0.0-alpha.3':
     resolution: {integrity: sha512-LNaehsNrp9H2DKVW+Ig7W6Cvb3WnmTZeMotwaydt6xQBDjTjcr8q/Cr94BPPKpWKWIbhG0OuzMElP5Xnu4pKPw==}
+    peerDependencies:
+      react: ^19.1.0
+      react-dom: ^19.1.0
+
+  '@parcel/rsc@3.0.0-alpha.5':
+    resolution: {integrity: sha512-UveKXbgHubUHY8e4IZd0i0eutceJdDzl7dT/EzA7DP4dNwYUpfzWOGO0xh6CbQt1R3DheGh4+kVKyc2uXorZEw==}
     peerDependencies:
       react: ^19.1.0
       react-dom: ^19.1.0
@@ -5353,6 +5359,13 @@ snapshots:
       react-server-dom-parcel: 19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       rsc-html-stream: 0.0.6
 
+  '@parcel/rsc@3.0.0-alpha.5(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+    dependencies:
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
+      react-server-dom-parcel: 19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      rsc-html-stream: 0.0.6
+
   '@parcel/runtime-browser-hmr@2.16.4(@parcel/core@2.16.4(@swc/helpers@0.5.23))':
     dependencies:
       '@parcel/plugin': 2.16.4(@parcel/core@2.16.4(@swc/helpers@0.5.23))
@@ -5743,7 +5756,7 @@ snapshots:
 
   '@renr/parcel-rsc-router@1.0.0-beta.15(@parcel/rsc@3.0.0-alpha.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-server-dom-parcel@19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@parcel/rsc': 3.0.0-alpha.3(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@parcel/rsc': 3.0.0-alpha.5(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       react: 19.2.8
       react-server-dom-parcel: 19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
 
