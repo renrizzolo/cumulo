@@ -47,7 +47,7 @@ const sidebarRecipe = recipe(
       width: sidebarContract.width,
       overflowX: 'hidden',
       overflowY: 'auto',
-      transition: `width ${vars.duration.normal} ${vars.ease.default}, margin ${vars.duration.normal} ${vars.ease.default}, box-shadow ${vars.duration.normal} ${vars.ease.default}`,
+      transition: `width ${vars.duration.normal} ${vars.ease.snap}, margin ${vars.duration.normal} ${vars.ease.snap}, box-shadow ${vars.duration.normal} ${vars.ease.snap}`,
       selectors: {
         '&[data-visually-collapsed="true"]': {
           width: sidebarContract.collapsedWidth,

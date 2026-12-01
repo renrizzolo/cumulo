@@ -546,7 +546,7 @@ interface DialogHandleProps extends ElementProps<HTMLDivElement> {
   direction?: SwipeDirection;
   /**
    * Distance in pixels required to dismiss the sheet on release.
-   * @default 80
+   * @default 60
    */
   threshold?: number;
   /**
