@@ -30,7 +30,7 @@ const inputRecipe = recipe(
         cursor: 'not-allowed',
       },
       selectors: {
-        '&:has(:disabled)': {
+        '&:has(> input:disabled)': {
           opacity: 0.5,
           cursor: 'not-allowed',
         },

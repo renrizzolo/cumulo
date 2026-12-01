@@ -335,7 +335,7 @@ export function Slider({
   return (
     <span data-slider-root="" className={cx(sliderTheme.className, rootClasses, className)}>
       <span className={trackWrapperStyle.className}>
-        <span className={trackStyle.className}>
+        <span data-slider-track="" className={trackStyle.className}>
           <span
             data-slider-range=""
             className={rangeClasses}
