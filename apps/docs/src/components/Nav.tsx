@@ -533,6 +533,18 @@ const COMPONENT_SECTIONS: NavSection[] = [
         keywords: ['box', 'panel', 'tile', 'container', 'surface'],
       },
       {
+        label: 'Progress',
+        path: '/components/progress',
+        htmlPath: '/components/progress.html',
+        keywords: ['progressbar', 'loading', 'meter', 'percentage', 'status', 'indeterminate'],
+      },
+      {
+        label: 'Skeleton',
+        path: '/components/skeleton',
+        htmlPath: '/components/skeleton.html',
+        keywords: ['placeholder', 'loading', 'shimmer', 'pulse', 'streaming'],
+      },
+      {
         label: 'Spinner',
         path: '/components/spinner',
         htmlPath: '/components/spinner.html',

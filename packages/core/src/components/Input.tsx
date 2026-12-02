@@ -108,6 +108,8 @@ export interface InputProps extends ElementProps<HTMLInputElement> {
    * Optional icon, badge, or action button rendered at the end of the input.
    */
   trailing?: React.ReactNode;
+  /** Callback fired with the updated string value whenever the input changes. */
+  onValueChange?: (value: string) => void;
 }
 
 export function Input({
@@ -119,6 +121,7 @@ export function Input({
   type = 'text',
   value,
   onChange,
+  onValueChange,
   placeholder,
   ref,
   ...props
@@ -129,13 +132,20 @@ export function Input({
     size: size === 'inherit' ? 'inherit' : size,
   });
 
+  const handleChange: React.ChangeEventHandler<HTMLInputElement> | undefined = onValueChange
+    ? (event) => {
+        onChange?.(event);
+        onValueChange(event.target.value);
+      }
+    : onChange;
+
   if (!leading && !trailing) {
     return (
       <input
         ref={ref}
         type={type}
         value={value}
-        onChange={onChange}
+        onChange={handleChange}
         placeholder={placeholder}
         className={cx(classes, className)}
         {...props}
@@ -150,7 +160,7 @@ export function Input({
         ref={ref}
         type={type}
         value={value}
-        onChange={onChange}
+        onChange={handleChange}
         placeholder={placeholder}
         className={innerInputStyle.className}
         {...props}

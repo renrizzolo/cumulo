@@ -83,9 +83,9 @@ Before completing your response, re-read your generated code and verify:
 
 ### Forms and input
 - `Field`: Compound namespace (`Field.Root`, `Field.Label`, `Field.Input`, `Field.Select`, `Field.Textarea`, `Field.Checkbox`, `Field.Switch`, `Field.Slider`, `Field.Radio`, `Field.RadioGroup`, `Field.Error`, `Field.Description`, `Field.Group`).
-- `Input`: Standalone text input. Props: `leading`, `trailing`, `intent` ('default' | 'error' | 'success'), `size` ('2xs' | 'xs' | 'sm' | 'md' | 'lg').
+- `Input`: Standalone text input. Props: `leading`, `trailing`, `intent` ('default' | 'error' | 'success'), `size` ('2xs' | 'xs' | 'sm' | 'md' | 'lg'), `onValueChange` (`(value: string) => void`).
 - `Select`: Native select dropdown with custom chevron indicator (`Select`, `Select.Root`, `Select.Option` / `Select.Item`, `Select.OptGroup` / `Select.Group`, `createSelect<T>()`). Variants: `variant` ('outline' | 'filled' | 'ghost'), `intent`, `size` ('2xs' | 'xs' | 'sm' | 'md' | 'lg').
-- `Textarea`: Standalone multi-line text input.
+- `Textarea`: Standalone multi-line text input. Props: `size`, `resize`, `intent`, `onValueChange` (`(value: string) => void`).
 - `Checkbox`: Accessible native checkbox with `size` ('sm' | 'md' | 'lg'), indeterminate, and error states.
 - `Radio`: Accessible radio item with `size` ('sm' | 'md' | 'lg') and error intent inheritance.
 - `RadioGroup`: Compound group of radio options (`RadioGroup.Root`, `RadioGroup.Item`, `createRadioGroup<T>()`) with `intent` ('default' | 'error').
@@ -110,6 +110,8 @@ Before completing your response, re-read your generated code and verify:
 - `Badge`: Status and counter indicators. Variants: `intent`, `variant`, `size`.
 - `Card`: Surface container with border and elevation. Subcomponents: `Card.Root`, `Card.Header`, `Card.Body`, `Card.Footer`.
 - `Surface`: Polymorphic surface with elevation tokens. Props: `level` (0 | 1 | 2), `as`.
+- `Progress`: Accessible horizontal progress indicator (`role="progressbar"`). Props: `value`, `max`, `size` ('xs' | 'sm' | 'md' | 'lg'), `intent` ('primary' | 'success' | 'warning' | 'error' | 'info'), `label`, `valueText`.
+- `Skeleton`: Accessible streaming placeholder (`aria-hidden="true"`). Props: `variant` ('text' | 'rect' | 'circle'), `size` ('xs' | 'sm' | 'md' | 'lg' | 'xl'), `radius`, `lines`, `animated`, `width`, `height`.
 - `Spinner`: Accessible SVG loading indicator. Props: `size` ('xs' | 'sm' | 'md' | 'lg' | 'inherit'), `intent`.
 - `Collapsible`: Expandable disclosure panel. Subcomponents: `Collapsible.Root`, `Collapsible.Trigger`, `Collapsible.Content`.
 - `ThemeToggle`: Accessible dark and light mode toggle button.
