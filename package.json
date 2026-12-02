@@ -23,6 +23,12 @@
     "version": "changeset version",
     "release": "pnpm build && changeset publish"
   },
+  "dependencies": {
+    "@google/genai": "^3.6.1",
+    "@json-render/core": "0.23.2",
+    "@json-render/react": "0.23.2",
+    "zod": "^4.6.7"
+  },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
     "@parcel/rsc": "^3.0.0-alpha.3",

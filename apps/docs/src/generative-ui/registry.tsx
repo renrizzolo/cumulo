@@ -14,48 +14,37 @@ import * as Select from '@cumulo/core/components/Select';
 import { HStack, Stack, VStack } from '@cumulo/core/components/Stack';
 import * as Table from '@cumulo/core/components/Table';
 import { Text } from '@cumulo/core/components/Text';
-import { vars } from '@cumulo/core/contract';
-import { style } from '@cumulo/css';
 import { defineRegistry, useBoundProp } from '@json-render/react';
 import React from 'react';
 
 import { INITIAL_STATE } from './candidates';
 import { catalog } from './catalog';
 
-const mutedTextStyle = style({
-  color: vars.surface.muted,
-});
-
-const tableScrollStyle = style({
-  width: '100%',
-  overflowX: 'auto',
-});
-
 export function createCumuloRegistry(onActionMessage: (message: string) => void) {
   return defineRegistry(catalog, {
     components: {
       Card: ({ props, children }) => (
-        <Card.Root>
+        <Card.Root padding="lg" gap="md">
           {props.title || props.description ? (
-            <Card.Header>
-              <VStack gap="sm" width="full">
-                {props.title ? (
+            <Card.Header
+              title={
+                props.title ? (
                   <Heading as="h3" size="md">
                     {props.title}
                   </Heading>
-                ) : null}
-                {props.description ? (
-                  <Text type="caption" className={mutedTextStyle.className}>
+                ) : undefined
+              }
+              description={
+                props.description ? (
+                  <Text type="caption" color="muted">
                     {props.description}
                   </Text>
-                ) : null}
-              </VStack>
-            </Card.Header>
+                ) : undefined
+              }
+            />
           ) : null}
-          <Card.Body>
-            <VStack gap="md" width="full">
-              {children}
-            </VStack>
+          <Card.Body gap="md" width="full">
+            {children}
           </Card.Body>
         </Card.Root>
       ),
@@ -109,23 +98,21 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       ),
 
       Metric: ({ props }) => (
-        <Card.Root>
-          <Card.Body>
-            <VStack gap="sm" width="full">
-              <HStack justify="between" align="center" gap="sm" wrap="wrap">
-                <Text type="caption" className={mutedTextStyle.className}>
-                  {props.label}
-                </Text>
-                {props.badge ? (
-                  <Badge intent={props.intent ?? 'primary'} variant="secondary">
-                    {props.badge}
-                  </Badge>
-                ) : null}
-              </HStack>
-              <Heading as="h3" size="2xl">
-                {props.value}
-              </Heading>
-            </VStack>
+        <Card.Root padding="md">
+          <Card.Body gap="sm" width="full">
+            <HStack justify="between" align="center" gap="sm" wrap="wrap">
+              <Text type="caption" color="muted">
+                {props.label}
+              </Text>
+              {props.badge ? (
+                <Badge intent={props.intent ?? 'primary'} variant="secondary">
+                  {props.badge}
+                </Badge>
+              ) : null}
+            </HStack>
+            <Heading as="h3" size="2xl">
+              {props.value}
+            </Heading>
           </Card.Body>
         </Card.Root>
       ),
@@ -135,7 +122,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           <HStack justify="between" align="center" gap="sm">
             <Text type="label">{props.label}</Text>
             {props.value !== null ? (
-              <Text type="caption" className={mutedTextStyle.className}>
+              <Text type="caption" color="muted">
                 {props.value}%
               </Text>
             ) : null}
@@ -145,31 +132,29 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       ),
 
       Table: ({ props }) => (
-        <div className={tableScrollStyle.className}>
-          <Table.Root interactive>
-            <Table.Header>
-              <Table.Row>
-                {props.columns.map((column) => (
-                  <Table.Head key={column}>{column}</Table.Head>
-                ))}
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {props.rows.map((row) => {
-                const rowKey = row.join('|');
-                return (
-                  <Table.Row key={rowKey}>
-                    {row.map((cell, colPos) => (
-                      <Table.Cell key={`${rowKey}-${props.columns[colPos] ?? cell}`}>
-                        {cell}
-                      </Table.Cell>
-                    ))}
-                  </Table.Row>
-                );
-              })}
-            </Table.Body>
-          </Table.Root>
-        </div>
+        <Table.Root interactive>
+          <Table.Header>
+            <Table.Row>
+              {props.columns.map((column) => (
+                <Table.Head key={column}>{column}</Table.Head>
+              ))}
+            </Table.Row>
+          </Table.Header>
+          <Table.Body>
+            {props.rows.map((row) => {
+              const rowKey = row.join('|');
+              return (
+                <Table.Row key={rowKey}>
+                  {row.map((cell, colPos) => (
+                    <Table.Cell key={`${rowKey}-${props.columns[colPos] ?? cell}`}>
+                      {cell}
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
+              );
+            })}
+          </Table.Body>
+        </Table.Root>
       ),
 
       DescriptionList: ({ props }) => (
@@ -253,7 +238,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           <Field.Root>
             <HStack justify="between" align="center" gap="sm">
               <Field.Label>{props.label}</Field.Label>
-              <Text type="caption" className={mutedTextStyle.className}>
+              <Text type="caption" color="muted">
                 {current}
               </Text>
             </HStack>
