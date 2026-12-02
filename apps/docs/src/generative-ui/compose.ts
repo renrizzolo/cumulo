@@ -1,3 +1,4 @@
+import { GoogleGenAI } from '@google/genai';
 import {
   experimental_composeSpec,
   experimental_createEvaluator,
@@ -10,46 +11,50 @@ import {
 import { INITIAL_STATE, candidates } from './candidates';
 import { catalog } from './catalog';
 
-const GEMINI_DECISIONS_URL = 'https://generativelanguage.googleapis.com/v1beta/decisions';
 const GEMINI_DECISION_MODEL = 'gemini-decision-1';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+export interface DecisionsClient {
+  decisions: {
+    create: GoogleGenAI['decisions']['create'];
+  };
+}
+
 export function createGeminiDecisionEvaluator(
   apiKey: string,
-  fetchImpl: typeof globalThis.fetch = globalThis.fetch,
+  client?: DecisionsClient,
 ): Experimental_CompositionEvaluator {
+  const ai: DecisionsClient =
+    client ??
+    new GoogleGenAI({
+      apiKey,
+      apiVersion: 'v1beta',
+    });
+
   return async ({ state, questions, signal }): Promise<Experimental_CompositionEvaluation> => {
-    const response = await fetchImpl(GEMINI_DECISIONS_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
-      body: JSON.stringify({
+    const response = await ai.decisions.create(
+      {
         model: GEMINI_DECISION_MODEL,
         input: JSON.stringify(state),
         questions,
-      }),
-      signal,
-    });
+      },
+      {
+        fetchOptions: { signal },
+      },
+    );
 
-    if (!response.ok) {
-      throw new Error(`Decision model request failed with HTTP ${response.status}`);
-    }
-
-    const raw: unknown = await response.json();
-    if (!isRecord(raw) || !isRecord(raw.answers)) {
+    if (!response.answers) {
       throw new Error('Decision model response is missing answers.');
     }
 
     const answers: Experimental_CompositionEvaluation['answers'] = {};
     for (const [key, question] of Object.entries(questions)) {
-      const answer = raw.answers[key];
+      const answer = response.answers[key];
       const allowedKeys = Object.keys(question.criteria);
-      if (!isRecord(answer) || typeof answer.choice !== 'string') {
+      if (!answer || answer.type !== 'choice') {
         throw new Error(`Missing choice answer for "${key}".`);
       }
       if (!allowedKeys.includes(answer.choice)) {
@@ -57,19 +62,14 @@ export function createGeminiDecisionEvaluator(
       }
       answers[key] = {
         choice: answer.choice,
-        ...(typeof answer.confidence === 'number' ? { confidence: answer.confidence } : {}),
+        confidence: answer.confidence,
       };
     }
 
-    const rawUsage = isRecord(raw.usage) ? raw.usage : undefined;
-    const inputTokens =
-      rawUsage && typeof rawUsage.total_input_tokens === 'number'
-        ? rawUsage.total_input_tokens
-        : undefined;
-
+    const inputTokens = response.usage?.total_input_tokens;
     return {
       answers,
-      ...(inputTokens !== undefined ? { usage: { inputTokens } } : {}),
+      ...(typeof inputTokens === 'number' ? { usage: { inputTokens } } : {}),
     };
   };
 }

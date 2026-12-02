@@ -2,7 +2,7 @@ import type { Experimental_CompositionEvaluator, Spec } from '@json-render/core'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import handler, { config } from '../../../../netlify/functions/compose.mts';
-import { composeCumuloUi, createGeminiDecisionEvaluator } from './compose';
+import { composeCumuloUi, createGeminiDecisionEvaluator, type DecisionsClient } from './compose';
 
 const mockEvaluator: Experimental_CompositionEvaluator = async ({ questions }) => {
   const answers: Record<string, { choice: string; confidence: number }> = {};
@@ -55,20 +55,24 @@ describe('Cumulo @json-render/core composition', () => {
     expect(finalSpec?.state).toMatchObject({ name: 'Alex Rivera' });
   });
 
-  it('forwards Experimental_ChoiceQuestion maps to Gemini Decision 1 and parses answers', async () => {
-    const fetchMock = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          answers: {
-            root: { type: 'choice', choice: 'settings-card', confidence: 0.94 },
-          },
-          usage: { total_input_tokens: 210, total_output_tokens: 0 },
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
+  it('calls @google/genai decisions.create with gemini-decision-1 and maps choice answers', async () => {
+    const createMock = vi.fn<DecisionsClient['decisions']['create']>().mockResolvedValueOnce({
+      answers: {
+        root: {
+          type: 'choice',
+          choice: 'settings-card',
+          confidence: 0.94,
+          probabilities: { 'settings-card': 0.94, 'contact-card': 0.06 },
+        },
+      },
+      usage: { total_input_tokens: 210, total_output_tokens: 0, total_tokens: 210 },
+    });
 
-    const evaluate = createGeminiDecisionEvaluator('test-gemini-key', fetchMock);
+    const evaluate = createGeminiDecisionEvaluator('test-gemini-key', {
+      decisions: { create: createMock },
+    });
+
+    const signal = AbortSignal.timeout(5_000);
     const result = await evaluate({
       state: { prompt: 'Account settings' },
       questions: {
@@ -81,19 +85,28 @@ describe('Cumulo @json-render/core composition', () => {
           },
         },
       },
-      signal: AbortSignal.timeout(5_000),
+      signal,
     });
 
     expect(result.answers.root).toEqual({ choice: 'settings-card', confidence: 0.94 });
     expect(result.usage?.inputTokens).toBe(210);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/decisions');
-    if (typeof init?.body !== 'string') {
-      throw new Error('Expected JSON request body');
-    }
-    expect(JSON.parse(init.body)).toMatchObject({ model: 'gemini-decision-1' });
+    expect(createMock).toHaveBeenCalledWith(
+      {
+        model: 'gemini-decision-1',
+        input: JSON.stringify({ prompt: 'Account settings' }),
+        questions: {
+          root: {
+            type: 'choice',
+            instructions: 'Choose root container',
+            criteria: {
+              'settings-card': 'Account settings card',
+              'contact-card': 'Contact card',
+            },
+          },
+        },
+      },
+      { fetchOptions: { signal } },
+    );
   });
 
   it('exposes the Netlify Function at /api/compose and validates method & config', async () => {
