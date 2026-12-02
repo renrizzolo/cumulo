@@ -1,5 +1,14 @@
 # @cumulo/parcel-transformer
 
+## 0.2.0-alpha.4
+
+### Patch Changes
+
+- Updated dependencies [49dafcf]
+- Updated dependencies [af6dde5]
+- Updated dependencies [97d0f1e]
+  - @cumulo/unplugin@0.2.0-alpha.4
+
 ## 0.2.0-alpha.3
 
 ### Patch Changes

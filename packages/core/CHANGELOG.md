@@ -1,5 +1,37 @@
 # @cumulo/core
 
+## 0.2.0-alpha.4
+
+### Minor Changes
+
+- af6dde5: Add CSS cascade layers, `Stack`-based `Surface`/`Card`, and control/field appearance tokens:
+
+  - Move all component styles into `@layer components` (matching `theme.css`'s `@layer reset, base, components, utilities;`) so unlayered consumer `className` overrides deterministically win regardless of bundle order.
+  - Build `Surface` (and `Card`) on top of `Stack` so `direction`, `gap`, `align`, `justify`, `wrap`, and `flex` props work directly without wrapper elements.
+  - Render `Dialog.Content` inside a scrollable `Surface` configurable via `contentProps` (fixing scroll/corner clipping; padding and gap now apply to the inner `Surface` rather than the `<dialog>` element).
+  - Add `vars.control.*`, `vars.field.*`, `vars.surface.bg.image`, and `vars.surface.stroke.width` tokens with built-in `[data-control-style='raised']` and `[data-control-style='3d']` presets, and tighten default motion durations.
+  - **Visual changes:** migrate focus rings from `box-shadow` to `outline` + `outline-offset` (preserving custom control shadows on focus) and clamp `Checkbox` border-radius to `min(vars.radius.md, 30%)`.
+
+- 97d0f1e: Add theme breakpoints, responsive layout props, `Code` inline display mode, and `Popover.Content` auto sizing:
+
+  - Add `--theme-breakpoint-{sm,md,lg,xl,2xl}` and the `responsive` cascade layer to `theme.css`.
+  - Generate `vars.breakpoint` with resolved length/query strings directly, export `ThemeBreakpoints`, narrow `VarValue` to `var(--*)` tokens, and emit `CustomBreakpoints` module augmentation in standalone `generate-theme` contracts when custom breakpoints are defined.
+  - Enable responsive variant props on `Stack` (`HStack`/`VStack` preserve their implicit base direction when `initial` is omitted), `Grid` (`Grid.Root` and `Grid.Item`), `Container`, and `Flow`.
+  - Add `display` (`'inline' | 'inline-block'`) to `Code`, defaulting to `'inline'` with `box-decoration-break: clone` (`-webkit-box-decoration-break: clone`) and tighter vertical padding (`vars.spacing['3xs']`) so wrapped inline code snippets clone their background, padding, and border radius across line fragments; pass `display="inline-block"` for the previous atomic pill layout.
+  - Add `size="auto"` (`width: max-content`) to `Popover.Content` and relax the base `max-width` cap to `90vw` so `size="lg"` and `size="auto"` are not clamped to `360px`.
+
+### Patch Changes
+
+- 8343a1b: - Adjust transition timings
+  - Remove all transitions when switching theme
+  - Fix input disabled selector
+  - Add data attributes for Slider track/thumb
+  - Tweak Surface background values
+- 5fd58b8: Fix `Table` layout on small screens by resetting `word-break` and `overflow-wrap` for nested `<code>` elements, constraining the horizontal scroll wrapper and keeping the `bordered` frame on the wrapper, keeping table headers unwrapped, and tightening mobile cell padding.
+- Updated dependencies [af6dde5]
+- Updated dependencies [97d0f1e]
+  - @cumulo/css@0.2.0-alpha.4
+
 ## 0.2.0-alpha.3
 
 ### Minor Changes

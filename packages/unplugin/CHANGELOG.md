@@ -1,5 +1,23 @@
 # @cumulo/unplugin
 
+## 0.2.0-alpha.4
+
+### Minor Changes
+
+- af6dde5: Prepend the canonical `@layer` order declaration (`LAYER_ORDER_STATEMENT`) to extracted CSS containing `@layer` rules so cascade layer precedence is preserved regardless of stylesheet import order.
+- 97d0f1e: Add breakpoint configuration, theme breakpoint derivation, and production responsive CSS pruning:
+
+  - Add `breakpoints`, `pruneResponsive` (default `true`), and `responsiveSafelist` plugin options, plus automatic breakpoint derivation from `theme.css` when `theme` is configured.
+  - Add conservative whole-project AST usage tracking and dead responsive CSS rule/at-rule pruning in production builds across PostCSS (Next.js), Vite/Rollup, and Webpack (skipped in dev/HMR).
+  - Export `createResponsiveUsageTracker`, `extractRecipeResponsiveMetaFromJs`, `pruneDeadResponsiveClasses`, `ResponsiveUsageTracker`, and `CumuloResponsiveSafelist` helpers.
+
+### Patch Changes
+
+- 49dafcf: Cache the loaded `@cumulo/css` module and Babel-transpiled non-target dependencies inside `getJitiContext`, and prune unreferenced top-level functions, pure declarations, and runtime-only imports before `evalModule` during isolated CSS extraction (with automatic fallback to unpruned evaluation).
+- Updated dependencies [af6dde5]
+- Updated dependencies [97d0f1e]
+  - @cumulo/css@0.2.0-alpha.4
+
 ## 0.2.0-alpha.3
 
 ### Patch Changes
