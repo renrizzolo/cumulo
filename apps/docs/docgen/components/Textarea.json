@@ -71,7 +71,7 @@
       "type": {
         "name": "Ref<HTMLTextAreaElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "resize": {
       "defaultValue": {

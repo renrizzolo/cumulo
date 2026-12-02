@@ -134,7 +134,7 @@
       "type": {
         "name": "Ref<HTMLSelectElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "size": {
       "defaultValue": {
@@ -284,7 +284,7 @@
           "type": {
             "name": "Ref<HTMLOptionElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "value": {
           "defaultValue": null,
@@ -345,7 +345,7 @@
           "type": {
             "name": "Ref<HTMLOptionElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "value": {
           "defaultValue": null,
@@ -406,7 +406,7 @@
           "type": {
             "name": "Ref<HTMLOptGroupElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -447,14 +447,9 @@
           "type": {
             "name": "Ref<HTMLOptGroupElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
-    },
-    "createSelect": {
-      "name": "Select.createSelect",
-      "description": "Creates a strictly typed `Select` (`{ Root, Item, Option, Group, OptGroup }`) constrained to value union `T`.",
-      "props": {}
     }
   }
 }

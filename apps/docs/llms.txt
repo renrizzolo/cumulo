@@ -7,12 +7,13 @@
 When generating or refactoring code using Cumulo, follow these rules:
 
 ### 1. Negative layout rules (no arbitrary containers)
-- **Never use raw `<div>` for layout, spacing, or flexbox.**
-  - Row layouts $\rightarrow$ `<HStack>`
+- **Never use raw `<div>` for layout, spacing, or flexbox/grid.**
+  - Row layouts $\rightarrow$ `<HStack>` (preserves `'row'` default when `initial` is omitted in responsive `direction`)
   - Column layouts $\rightarrow$ `<VStack>` (because `<Heading>` and `<Text>` use `text-box: trim-both cap alphabetic`, use at least `gap="sm"` rather than `2xs`/`xs` when stacking text vertically)
-  - Directional or dynamic flexbox $\rightarrow$ `<Stack direction="row" | "column">`
-  - Responsive page or section containers $\rightarrow$ `<Container size="sm" | "md" | "lg" | "xl" | "full">`
-  - Spaced article or document flow $\rightarrow$ `<Flow>`
+  - Directional or responsive flexbox $\rightarrow$ `<Stack direction={{ initial: 'column', md: 'row' }} gap={{ initial: 'sm', md: 'lg' }}>`
+  - CSS Grid & responsive columns $\rightarrow$ `<Grid.Root columns={{ initial: 1, sm: 2, lg: 3 }}>` with `<Grid.Item colSpan={{ initial: 1, lg: 2 }}>`
+  - Responsive page or section containers $\rightarrow$ `<Container size="sm" | "md" | "lg" | "xl" | "full">` (responsive `size`, `padding`)
+  - Spaced article or document flow $\rightarrow$ `<Flow>` (responsive `gap`)
   - Application frame $\rightarrow$ `<AppFrame>`, `<Panel>`, `<Sidebar>`, `<SideNav>`, `<Header>`
 
 ### 2. Negative form rules (compound components only)
@@ -29,13 +30,13 @@ When generating or refactoring code using Cumulo, follow these rules:
 - **Never use Tailwind classes, arbitrary CSS utility classes, or inline styles (`style={{ ... }}`).**
 - **Always use `@cumulo/css` and design tokens from `vars.*` (`@cumulo/core`):**
   - Static styles: `style({ ... })`
-  - Variant styles: `recipe({ base, variants, defaultVariants })`
+  - Variant & responsive styles: `recipe({ base, variants, responsiveVariants, breakpoints, defaultVariants })` and `defineBreakpoints()` for custom `@media`, `@container`, or `@container style(...)` queries
   - Class composition: `cx(...)`
-  - Tokens: `vars.color.*`, `vars.spacing.*`, `vars.radius.*`, `vars.font.*`, `vars.shadow.*`
-  - **Never use raw hex, rgb, or hsl strings.** Every color resolves through `vars.color.*`.
+  - Tokens: `vars.color.*`, `vars.spacing.*`, `vars.radius.*`, `vars.font.*`, `vars.shadow.*`, `vars.breakpoint.*` (resolved pixel/query values like `'640px'`, `'768px'`)
+  - **Never use raw hex, rgb, or hsl strings.** Every color resolves through `vars.*`.
 
-### 4. Theme & stylesheet setup
-- **Prebuilt theme stylesheet**: `@cumulo/core` ships with a prebuilt `theme.css` (`@cumulo/core/theme.css`) containing reset styles (`@layer reset`) and CSS token variables (`@layer base`).
+### 4. Theme, cascade layers & stylesheet setup
+- **Prebuilt theme stylesheet**: `@cumulo/core` ships with a prebuilt `theme.css` (`@cumulo/core/theme.css`) declaring `@layer reset, base, components, responsive, utilities;` containing reset styles (`@layer reset`), CSS token variables including `--theme-breakpoint-*` (`@layer base`), component styles (`@layer components`), and ordered responsive variant sublayers (`@layer responsive.bp-*`).
 - **Loading styles**: Import `@cumulo/core/theme.css` in your root entry file (or global stylesheet), or provide your own custom stylesheet defining the required CSS token variables.
 
 ### 5. Native top-layer overlays
@@ -43,17 +44,19 @@ When generating or refactoring code using Cumulo, follow these rules:
 
 ### 6. Mandatory self-check loop
 Before completing your response, re-read your generated code and verify:
-1. Replace any unstyled `<div>` elements with `<Stack>`, `<HStack>`, `<VStack>`, or `<Container>`.
-2. Replace any monolithic inputs with compound `<Field.*>` components.
-3. Replace any raw colors or inline styles with `@cumulo/css` and `vars.*` tokens.
+1. Replace any unstyled `<div>` elements with `<Stack>`, `<HStack>`, `<VStack>`, `<Grid.Root>`, or `<Container>`.
+2. Use responsive prop objects (`{ initial, sm, md, lg, xl, '2xl' }`) on layout primitives or `recipe({ responsiveVariants })` instead of ad-hoc media queries.
+3. Replace any monolithic inputs with compound `<Field.*>` components.
+4. Replace any raw colors or inline styles with `@cumulo/css` and `vars.*` tokens.
 
 ---
 
 ## Documentation pages
 
 - [Working with AI](/ai): Prompt templates, self-test verification, and guidelines.
-- [Bundler integration](/bundlers): Setup guides for Vite, Next.js (Turbopack & Webpack), Webpack, Rollup, esbuild, and Parcel.
+- [Bundler integration](/bundlers): Setup guides for Vite, Next.js (Turbopack & Webpack), Webpack, Rollup, esbuild, and Parcel (including Parcel v3 responsive CSS optimizer).
 - [Zero-runtime CSS engine](/css): `style()`, `recipe()`, `cx()`, and keyframe animations with `@cumulo/css`.
+- [Responsive variants](/responsive): Responsive props, `responsiveVariants`, theme breakpoints (`vars.breakpoint`), container queries, and build-time CSS pruning.
 - [Design tokens and theming](/tokens): Contract tokens, `[data-theme='...']` styling, `useTheme()`, and `<ThemeScript />`.
 - [Component catalog](/components): Directory of 30+ accessible components.
 
@@ -69,12 +72,12 @@ Before completing your response, re-read your generated code and verify:
 - `Header`: Application top navigation bar.
 
 ### Layout and spacing
-- `HStack`: Horizontal flex container. Props: `gap`, `align`, `justify`, `wrap`, `as`.
-- `VStack`: Vertical flex container. Props: `gap`, `align`, `justify`, `as`.
-- `Stack`: Directional flex container. Props: `direction` ('row' | 'column'), `gap`, `align`, `justify`, `as`.
-- `Grid`: CSS Grid layout container. Subcomponents: `Grid.Item`. Props: `columns`, `minColumnWidth`, `gap`, `padding`, `align`, `justify`, `flex`, `as`.
-- `Container`: Centered layout wrapper. Props: `size` ('sm' | 'md' | 'lg' | 'xl' | 'full'), `padding`.
-- `Flow`: Spaced document flow for prose and articles. Props: `gap`.
+- `HStack`: Horizontal flex container. Responsive props: `direction`, `gap`, `align`, `justify`, `wrap`. Also `as`.
+- `VStack`: Vertical flex container. Responsive props: `direction`, `gap`, `align`, `justify`, `wrap`. Also `as`.
+- `Stack`: Directional flex container. Responsive props: `direction` ('row' | 'column' | ...), `gap`, `align`, `justify`, `wrap`. Also `as`.
+- `Grid`: CSS Grid layout container. Subcomponents: `Grid.Item` (responsive `colSpan`, `rowSpan`). Responsive props: `columns`, `gap`, `padding`, `align`, `justify`. Also `minColumnWidth`, `flex`, `as`.
+- `Container`: Centered layout wrapper. Responsive props: `size` ('sm' | 'md' | 'lg' | 'xl' | 'full'), `padding`.
+- `Flow`: Spaced document flow for prose and articles. Responsive prop: `gap`.
 - `Divider`: Visual separator. Props: `orientation` ('horizontal' | 'vertical'), `spacing`, `variant` ('solid' | 'dashed').
 - `Table`: Tabular layout. Subcomponents: `Table.Root`, `Table.Caption`, `Table.Header`, `Table.Body`, `Table.Row`, `Table.Head`, `Table.Cell`. Props on `Table.Root`: `variant`, `interactive`.
 

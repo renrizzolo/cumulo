@@ -188,7 +188,7 @@
           ],
           "required": false,
           "type": {
-            "name": "| \"dialog\" \n|  \"false\" \n|  \"grid\" \n|  \"listbox\" \n|  \"menu\" \n|  \"tree\" \n|  \"true\" \n|  boolean \n|  undefined\n"
+            "name": "| \"dialog\"\n| \"false\"\n| \"grid\"\n| \"listbox\"\n| \"menu\"\n| \"tree\"\n| \"true\"\n| boolean\n| undefined\n"
           },
           "shortPropTypeName": "Union"
         },
@@ -208,9 +208,9 @@
           ],
           "required": false,
           "type": {
-            "name": "ElementType<any, keyof IntrinsicElements> | undefined"
+            "name": "React.ElementType | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "className": {
           "defaultValue": null,
@@ -647,7 +647,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     }

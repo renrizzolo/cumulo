@@ -40,7 +40,9 @@ const components = {
   a: Link,
   Link,
   h1: (props: React.ComponentProps<typeof Heading>) => <Heading as="h1" size="3xl" {...props} />,
-  h2: (props: React.ComponentProps<typeof Heading>) => <Heading as="h2" size="2xl" {...props} />,
+  h2: (props: React.ComponentProps<typeof Heading>) => (
+    <Heading as="h2" size="2xl" weight="semibold" {...props} />
+  ),
   h3: (props: React.ComponentProps<typeof Heading>) => <Heading as="h3" size="xl" {...props} />,
   h4: (props: React.ComponentProps<typeof Heading>) => <Heading as="h4" size="lg" {...props} />,
   p: MDXParagraph,

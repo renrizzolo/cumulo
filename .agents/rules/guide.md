@@ -28,16 +28,19 @@ cumulo/
 │   │       └── typography.ts  # Shared typography CSS helper rules
 │   ├── css/                   # Zero-dependency, type-safe CSS framework (@cumulo/css)
 │   │   └── src/
-│   │       ├── create.ts      # style() implementation & style compiler
-│   │       ├── recipe.ts      # recipe() multi-variant component builder
+│   │       ├── breakpoints.ts # BreakpointQuery, DEFAULT_BREAKPOINTS, defineBreakpoints(), global registry
+│   │       ├── create.ts      # style() & compileResponsiveStyleRule() implementation
+│   │       ├── layers.ts      # LAYER_ORDER (reset, base, components, responsive, utilities) & sublayer helpers
+│   │       ├── recipe.ts      # recipe() with responsiveVariants, per-recipe breakpoints & container queries
+│   │       ├── sheet.ts       # Deduplicated StyleSheetManager with grouped responsive CSS output
 │   │       ├── createTheme.ts # createThemeContract(), createTheme(), assignVars()
 │   │       ├── keyframes.ts   # keyframes() animation definition
 │   │       ├── cx.ts          # cx() class merging utility
 │   │       ├── contract.ts    # Pure contract helpers (createThemeContract, assignVars)
 │   │       ├── meta.ts        # Build-time serialization metadata (Symbol.for('__CUMULO_META__'))
 │   │       └── runtime.ts     # Lean @cumulo/css/runtime entrypoint (no sheet, hash, or compiler)
-│   ├── unplugin/              # Compile-time CSS extraction unplugin (Vite, Rollup, Webpack, esbuild, Parcel, Next.js, PostCSS)
-│   ├── parcel-plugin/         # Native Parcel v3 plugin (Rust + Node worker): CSS extraction, JS rewriting, RSC support
+│   ├── unplugin/              # Compile-time CSS extraction & responsive pruner (Vite, Rollup, Webpack, esbuild, Parcel, Next.js, PostCSS)
+│   ├── parcel-plugin/         # Native Parcel v3 plugin (Rust + Node worker pool): CSS extraction, JS rewriting, CSS responsive optimizer, RSC support
 │   ├── parcel-transformer/    # Parcel v2 transformer for CSS extraction & static/RSC compilation
 │   └── fixtures/              # Bundler integration tests & Vitest Playwright browser visual tests
 ├── apps/
@@ -57,7 +60,7 @@ cumulo/
 | **Forms & Input**      | `Field`, `Input`, `Textarea`, `Select`, `Checkbox`, `Radio`, `RadioGroup`, `Switch`, `Slider`, `Label`   | `Field` compound namespace (`Root`, `Input`, `Select`, `Textarea`, `Checkbox`, `Switch`, `Slider`, `Radio`, `RadioGroup`, `Label`, `Error`, `Description`, `Group`)                             |
 | **Overlays**           | `Dialog`, `Popover`, `Tooltip`, `Menu`                                                                   | Native HTML5 `<dialog>` (`center`/`bottom`/`left`/`right` placements + `Dialog.Handle`) and `popover="auto"` / `popover="manual"` with CSS Anchor Positioning & discrete enter/exit transitions |
 | **App Layout**         | `AppFrame`, `Header`, `Panel`, `Sidebar`, `SideNav`                                                      | Modern responsive frame primitives; `Sidebar` features collapsible levels, toggles, `useSidebar` hook, and top-layer tooltip isolation                                                          |
-| **Layout & Flow**      | `Stack` (`HStack`, `VStack`), `Grid`, `Container`, `Flow`, `Divider`, `Table`, `List`, `DescriptionList` | Flex/grid layouts, token-aware spacing, and structured list/tabular display                                                                                                                     |
+| **Layout & Flow**      | `Stack` (`HStack`, `VStack`), `Grid`, `Container`, `Flow`, `Divider`, `Table`, `List`, `DescriptionList` | Flex/grid layouts with responsive variant props (`Stack`, `Grid`, `Container`, `Flow`), token-aware spacing, and structured list/tabular display                                                |
 | **Navigation & Tabs**  | `Tabs`, `ButtonGroup`, `Link`                                                                            | Roving focus keyboard navigation, accessible tabs with controlled/uncontrolled state, polymorphic `Link`                                                                                        |
 | **Feedback & Display** | `Surface`, `Card`, `Alert`, `Avatar`, `Badge`, `Button`, `Collapsible`, `Spinner`, `ThemeToggle`         | Polymorphic surfaces, intents (`primary`, `success`, `warning`, `error`, `neutral`, `info`), avatars, alerts, and dark-mode toggles                                                             |
 | **Typography**         | `Heading`, `Text`, `Code`, `Kbd`                                                                         | Semantic elements (`h1`–`h6`, `p`, `span`, `code`, `kbd`), variant styles tied to typography tokens                                                                                             |
@@ -94,7 +97,7 @@ Cumulo uses an atomic, compile-time extracted CSS engine. **Do not use arbitrary
     backgroundColor: vars.color.background.base,
   });
   ```
-- **Variant Recipes (`recipe`)**:
+- **Variant Recipes (`recipe`) & Responsive Variants**:
   ```ts
   import { recipe } from '@cumulo/css';
 
@@ -122,6 +125,8 @@ Cumulo uses an atomic, compile-time extracted CSS engine. **Do not use arbitrary
     },
   });
   ```
+  - **Responsive Variants (`responsiveVariants`)**: Opt specific variant keys into `{ initial?, sm?, md?, lg?, xl?, '2xl'? }` objects via `responsiveVariants: ['direction', 'gap']` or per-variant breakpoint subsets (`{ direction: ['md', 'lg'], gap: true }`). Share custom `@media`, `@container`, and `@container style(...)` maps via `defineBreakpoints({ ... })` passed to `recipe({ breakpoints })` so the compile-time rewriter strips both the recipe definitions and breakpoint imports from client bundles.
+  - **Deduplication & Layers**: Responsive rules use prefix-independent content-hashed classes (`rv-<bp>-<hash>`) for cross-recipe deduplication and emit into ordered `@layer responsive.bp-*` sublayers (`@layer reset, base, components, responsive, utilities;`) so responsive styles override `@layer components` while unlayered user overrides still win.
 - **Class Merging (`cx`)**: Cleanly combines static styles, recipe outputs, and external class names (`className={cx(buttonRecipe({ intent, size }), className)}`).
 - **Recipe Default Variants Rule**:
   `recipe()` automatically falls back to `defaultVariants` when a property is `undefined`. If a variant dimension (e.g. `size`) does not apply to all usages or variants, do **not** set it in `defaultVariants`. Instead, resolve it conditionally in the component or use compound variants.
@@ -130,7 +135,8 @@ Cumulo uses an atomic, compile-time extracted CSS engine. **Do not use arbitrary
 
 - **Design Token Contract**: Always consume tokens through `vars` (`contract.ts`).
   - Colors: `vars.color.primary.*`, `vars.color.grey.*`, `vars.color.success.*`, `vars.color.error.*`, etc.
-  - Geometry: `vars.spacing.*`, `vars.radius.*`, `vars.shadow.*`, `vars.border.*`.
+  - Geometry: `vars.spacing.*`, `vars.radius.*`, `vars.shadow.*`, `vars.border.*`, `vars.container.*`.
+  - Breakpoints: `vars.breakpoint.{sm,md,lg,xl,'2xl'}` store resolved length/query strings directly (`'640px'`, `'768px'`, etc.) rather than `var(--...)` so they can be passed directly to `recipe({ breakpoints })`, bundler configs, or `window.matchMedia()`. Generated from `--theme-breakpoint-*` in `theme.css` (and custom stylesheets via `generate-theme`, which also emits `CustomBreakpoints` module augmentation).
   - Typography: `vars.font.*`, `vars.fontSize.*`, `vars.fontWeight.*`, `vars.lineHeight.*`.
 - **Theme vs Color Mode Decoupling**:
   - **Theme**: Visual branding identity (`default`, `docs`, `cloud`). Configured via `[data-theme='...']` on `<html>`. Pure CSS variable overrides—avoid runtime `<style>` injection.
@@ -153,10 +159,10 @@ Cumulo uses an atomic, compile-time extracted CSS engine. **Do not use arbitrary
 
 Cumulo extracts styles ahead-of-time at build time:
 
-- **`@cumulo/unplugin`**: Universal unplugin with dedicated entrypoints for `/vite`, `/webpack`, `/rollup`, `/esbuild`, `/parcel`, `/next`, and `/postcss`. Every entrypoint exports `cumulo` and `default`.
+- **`@cumulo/unplugin`**: Universal unplugin with dedicated entrypoints for `/vite`, `/webpack`, `/rollup`, `/esbuild`, `/parcel`, `/next`, and `/postcss`. Every entrypoint exports `cumulo` and `default`. Accepts `breakpoints`, `theme`, `pruneResponsive`, and `responsiveSafelist` options, and prunes unused `.rv-*` CSS rules in production builds (PostCSS `Once`, Vite/Rollup post-order `generateBundle`, Webpack `processAssets`; skipped in dev/HMR).
 - **Next.js (Turbopack & Webpack)**: PostCSS is the recommended zero-config integration across Turbopack and Webpack. Add `'@cumulo/unplugin/postcss': {}` in `postcss.config.mjs` and `@cumulo;` to your global stylesheet (`app/globals.css` or `styles/globals.css`), requiring zero modifications to `next.config.mjs`.
 - **`@cumulo/unplugin/next`**: Optional `withCumulo` wrapper specifically for Next.js Webpack workflows that do not use PostCSS.
-- **`@cumulo/parcel-plugin`**: Native Parcel v3 plugin. Two-stage pipeline `["@cumulo/parcel-plugin", "...", "@cumulo/parcel-plugin"]` rewrites JS before `@parcel/transformer-js` and attaches CSS after JS imports.
+- **`@cumulo/parcel-plugin`**: Native Parcel v3 plugin. Two-stage transformer pipeline `["@cumulo/parcel-plugin", "...", "@cumulo/parcel-plugin"]` rewrites JS before `@parcel/transformer-js` and attaches CSS after JS imports. Register `"optimizers": { "*.css": ["@cumulo/parcel-plugin", "..."] }` in `.parcelrc` to enable the production `Plugin::optimize()` responsive CSS pruner (runs before LightningCSS across Server Components, Client Components, and compiled MDX). Supports `breakpoints`, `theme`, `pruneResponsive`, and `responsiveSafelist` under `"@cumulo/parcel-plugin"` in `package.json`.
 - **`@cumulo/parcel-transformer`**: Parcel v2 transformer for static and RSC CSS compilation (no JS rewriting).
 - **Compile-time JS rewriting**: The unplugin and parcel-plugin replace evaluated top-level `style()`, `create()`, `keyframes()`, `recipe()`, `createTheme()` calls with `@cumulo/css/runtime` lookups, redirect `cx`/`createThemeContract`/`assignVars` to `@cumulo/css/runtime`, and inline static `vars.a.b` member accesses. Keep `vars` paths static; dynamic indexing (`vars[intent][step]`) keeps `vars` in the client bundle.
 
@@ -264,6 +270,7 @@ export interface UseFocusNavigationOptions {
 
 - **NEVER Manually Edit Docgen Files**: `apps/docs/docgen/components/*.json` are strictly read-only artifacts generated by `@renr/parcel-reporter-docgen` at build time.
 - **JSDoc Authoring**: All documentation prop tables (`<PropsTable data={...Doc} />`) are extracted from JSDoc comments (`/** ... */`) on component TypeScript interfaces. Always document props with clear JSDoc descriptions.
+- **MDX Tables**: Parcel's MDX compiler does not enable GFM markdown tables—always use Cumulo's `<Table.Root>` compound components (`Table.Header`, `Table.Body`, `Table.Row`, `Table.Head`, `Table.Cell`) in `apps/docs/src/pages/*.mdx`.
 
 ---
 

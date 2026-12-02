@@ -15,9 +15,9 @@
       ],
       "required": false,
       "type": {
-        "name": "ElementType<any, keyof IntrinsicElements> | undefined"
+        "name": "React.ElementType | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "external": {
       "defaultValue": {

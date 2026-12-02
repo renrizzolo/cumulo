@@ -20,7 +20,7 @@ export interface UseSwipeDismissOptions {
   /**
    * Distance in pixels required to dismiss on release.
    * Automatically capped at 35% of the target's size along the swipe axis when measurable.
-   * @default 80
+   * @default 60
    */
   threshold?: number;
   /**
@@ -91,7 +91,7 @@ export function useSwipeDismiss<T extends HTMLElement = HTMLDivElement>(
     direction,
     onDismiss,
     targetRef,
-    threshold = 80,
+    threshold = 60,
     velocityThreshold = 0.5,
     disabled = false,
   } = options;

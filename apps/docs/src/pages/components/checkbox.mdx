@@ -14,26 +14,26 @@ An accessible, token-styled form control that supports checked, unchecked, indet
 import { Checkbox } from '@cumulo/core/components/Checkbox';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Checkbox Control">
+<ComponentPreview title="Checkbox control">
   <VStack gap="md">
     <Field.Root>
       <HStack gap="xs" align="center">
         <Field.Checkbox />
-        <Field.Label>Enable Setting</Field.Label>
+        <Field.Label>Enable setting</Field.Label>
       </HStack>
     </Field.Root>
     <Field.Root>
       <HStack gap="xs" align="center">
         <Field.Checkbox defaultChecked />
-        <Field.Label>Checked by Default</Field.Label>
+        <Field.Label>Checked by default</Field.Label>
       </HStack>
     </Field.Root>
   </VStack>
 </ComponentPreview>
 
-<ComponentPreview title="Checkbox Sizes">
+<ComponentPreview title="Checkbox sizes">
   <HStack gap="lg" align="center">
     <Field.Root>
       <HStack gap="xs" align="center">
@@ -56,7 +56,7 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
   </HStack>
 </ComponentPreview>
 
-<ComponentPreview title="Checkbox States & Intents">
+<ComponentPreview title="Checkbox states and intents">
   <VStack gap="md">
     <Field.Root>
       <HStack gap="xs" align="center">
@@ -79,9 +79,9 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
     <Field.Root isInvalid>
       <HStack gap="xs" align="center">
         <Field.Checkbox />
-        <Field.Label>Error State</Field.Label>
+        <Field.Label>Error state</Field.Label>
       </HStack>
-      <Field.Error>This selection is required to proceed.</Field.Error>
+      <Field.Error>Select this option to continue.</Field.Error>
     </Field.Root>
     <Field.Root>
       <HStack gap="xs" align="center">
@@ -92,15 +92,13 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
     <Field.Root>
       <HStack gap="xs" align="center">
         <Field.Checkbox disabled defaultChecked />
-        <Field.Label>Disabled Checked</Field.Label>
+        <Field.Label>Disabled checked</Field.Label>
       </HStack>
     </Field.Root>
   </VStack>
 </ComponentPreview>
 
-<ComponentPreview
-  title="Form Field Integration"
->
+<ComponentPreview title="Form field integration">
   <VStack gap="lg">
     <Field.Root>
       <HStack gap="xs" align="center">
@@ -113,15 +111,15 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
     <Field.Root isInvalid>
       <HStack gap="xs" align="center">
         <Field.Checkbox />
-        <Field.Label>I accept the Terms of Service & Privacy Policy</Field.Label>
+        <Field.Label>I accept the Terms of Service and Privacy Policy</Field.Label>
       </HStack>
-      <Field.Error>You must accept the terms of service to create your account.</Field.Error>
+      <Field.Error>Accept the terms of service to create your account.</Field.Error>
     </Field.Root>
 
     <Field.Root>
       <HStack gap="xs" align="center">
         <Field.Checkbox disabled defaultChecked />
-        <Field.Label>Early Access Preview (Managed by Admin)</Field.Label>
+        <Field.Label>Early access preview (managed by admin)</Field.Label>
       </HStack>
       <Field.Description>This setting is locked by your organization administrator.</Field.Description>
     </Field.Root>
@@ -129,6 +127,6 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
   </VStack>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={checkboxDoc} />

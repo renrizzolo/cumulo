@@ -259,26 +259,51 @@ export const containerStyle = style({
 });
 ```
 
-### Variant recipes (`recipe`)
+### Variant recipes (`recipe`) & responsive variants
 ```ts
-import { recipe } from '@cumulo/css';
-import { vars } from '@cumulo/core';
+import { defineBreakpoints, recipe } from '@cumulo/css';
+import { vars } from '@cumulo/core/contract';
 
-export const alertRecipe = recipe({
-  base: {
-    padding: vars.spacing.md,
-    borderRadius: vars.radius.md,
-    fontFamily: vars.font.sans,
-  },
+export const layoutRecipe = recipe({
+  layer: 'components',
+  responsiveVariants: ['direction', 'gap'], // or { direction: ['md', 'lg'], gap: true }
+  base: { display: 'flex' },
   variants: {
-    intent: {
-      info: { backgroundColor: vars.color.primary.subtle, color: vars.color.primary.base },
-      error: { backgroundColor: vars.color.error.subtle, color: vars.color.error.base },
-      success: { backgroundColor: vars.color.success.subtle, color: vars.color.success.base },
+    direction: {
+      column: { flexDirection: 'column' },
+      row: { flexDirection: 'row' },
+    },
+    gap: {
+      sm: { gap: vars.spacing.sm },
+      lg: { gap: vars.spacing.lg },
     },
   },
   defaultVariants: {
-    intent: 'info',
+    direction: 'column',
+    gap: 'sm',
+  },
+});
+
+// Call with responsive breakpoint objects (default keys: sm 640px, md 768px, lg 1024px, xl 1280px, 2xl 1440px):
+const cls = layoutRecipe({
+  direction: { initial: 'column', md: 'row' },
+  gap: { md: 'lg' }, // omits initial -> falls back to defaultVariants.gap ('sm')
+});
+
+// Component-scoped @container / @container style(...) queries:
+export const cardBreakpoints = defineBreakpoints({
+  cardMd: '@container card (min-width: 480px)',
+  dense: '@container style(--density: compact)',
+});
+
+export const cardRecipe = recipe({
+  breakpoints: cardBreakpoints,
+  responsiveVariants: ['layout'],
+  variants: {
+    layout: {
+      stacked: { flexDirection: 'column' },
+      inline: { flexDirection: 'row' },
+    },
   },
 });
 ```
@@ -287,14 +312,14 @@ export const alertRecipe = recipe({
 ```ts
 import { cx } from '@cumulo/css';
 
-const className = cx(alertRecipe({ intent: 'error' }), customClassName);
+const className = cx(layoutRecipe({ direction: { initial: 'column', md: 'row' } }), customClassName);
 ```
 
 ---
 
 ## 4. Bundler integration (mandatory for CSS extraction)
 
-Cumulo is a zero-runtime CSS system. A bundler integration is mandatory for `@cumulo/core` and `@cumulo/css` to emit static CSS at build time.
+Cumulo is a zero-runtime CSS system. A bundler integration is mandatory for `@cumulo/core` and `@cumulo/css` to emit static CSS at build time, register custom `breakpoints`, and prune unused responsive `.rv-*` CSS rules in production builds.
 
 ### Vite
 ```ts
@@ -304,7 +329,14 @@ import react from '@vitejs/plugin-react';
 import { cumulo } from '@cumulo/unplugin/vite';
 
 export default defineConfig({
-  plugins: [react(), cumulo()],
+  plugins: [
+    react(),
+    cumulo({
+      // Optional: custom breakpoints & responsive pruning options
+      // breakpoints: { sm: '640px', md: '768px', cardWide: '@container card (min-width: 520px)' },
+      // pruneResponsive: true,
+    }),
+  ],
 });
 ```
 
@@ -322,6 +354,7 @@ export default {
 
 2. In your global stylesheet (`app/globals.css` or `styles/globals.css`):
 ```css
+@import '@cumulo/core/theme.css';
 @cumulo;
 ```
 
@@ -347,7 +380,22 @@ module.exports = {
 };
 ```
 
-### Parcel
+### Parcel v3 (Native Plugin)
+In `.parcelrc` (include `optimizers["*.css"]` to prune unused responsive rules in production builds):
+```json
+{
+  "extends": "@parcel/config-default",
+  "transformers": {
+    "*.{js,mjs,jsx,ts,tsx}": ["@cumulo/parcel-plugin", "...", "@cumulo/parcel-plugin"],
+    "cumulo-css:*": ["@cumulo/parcel-plugin"]
+  },
+  "optimizers": {
+    "*.css": ["@cumulo/parcel-plugin", "..."]
+  }
+}
+```
+
+### Parcel v2
 In `.parcelrc`:
 ```json
 {

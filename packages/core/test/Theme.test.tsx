@@ -282,4 +282,35 @@ describe('Theme and ColorMode utilities and store', () => {
     unmount();
     container.remove();
   });
+
+  it('temporarily sets data-theme-switching on documentElement when switching mode or theme', () => {
+    vi.useFakeTimers();
+    try {
+      const store = createThemeStore({ defaultTheme: 'default', defaultMode: 'light' });
+      expect(document.documentElement.hasAttribute('data-theme-switching')).toBe(false);
+
+      // Switching color mode sets data-theme-switching synchronously and clears it after tick
+      store.toggleMode();
+      expect(store.getResolvedMode()).toBe('dark');
+      expect(document.documentElement.hasAttribute('data-theme-switching')).toBe(true);
+
+      vi.runAllTimers();
+      expect(document.documentElement.hasAttribute('data-theme-switching')).toBe(false);
+
+      // Switching theme also sets data-theme-switching and clears it after tick
+      store.setTheme('docs');
+      expect(document.documentElement.hasAttribute('data-theme-switching')).toBe(true);
+
+      vi.runAllTimers();
+      expect(document.documentElement.hasAttribute('data-theme-switching')).toBe(false);
+
+      // Rapid back-to-back switches keep data-theme-switching until the latest switch settles
+      store.setMode('light');
+      expect(document.documentElement.hasAttribute('data-theme-switching')).toBe(true);
+      store.destroy();
+      expect(document.documentElement.hasAttribute('data-theme-switching')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

@@ -1,7 +1,11 @@
 import {
   cleanSourceCode,
+  createResponsiveUsageTracker,
   extractCss as extractCssBase,
+  extractRecipeResponsiveMetaFromJs,
+  pruneDeadResponsiveClasses,
   syncThemeContract,
+  type CumuloResponsiveSafelist,
   type CumuloThemeOptions,
   type ExtractCssRequest,
   type ExtractCssResult,
@@ -10,7 +14,11 @@ import {
 
 export {
   cleanSourceCode,
+  createResponsiveUsageTracker,
+  extractRecipeResponsiveMetaFromJs,
+  pruneDeadResponsiveClasses,
   syncThemeContract,
+  type CumuloResponsiveSafelist,
   type CumuloThemeOptions,
   type ExtractCssRequest,
   type ExtractCssResult,

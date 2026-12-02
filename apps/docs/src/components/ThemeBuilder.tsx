@@ -35,6 +35,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { ColorTokens } from './ColorTokens';
 import { CopyButton } from './CopyButton';
+import { HighlightedCss } from './HighlightedCss';
 
 const sidebarContract = createThemeContract({
   width: null,
@@ -109,17 +110,124 @@ const fullWidthStyle = style(
   'theme-full-width',
 );
 
-const colorInputStyle = style(
+const colorInputFieldStyle = style(
   {
-    width: '32px',
-    height: '32px',
-    padding: 0,
-    border: 'none',
-    borderRadius: vars.radius.md,
-    cursor: 'pointer',
-    background: 'transparent',
+    fontFamily: vars.font.mono,
+    padding: vars.spacing.xs,
   },
-  'theme-color-input',
+  'theme-color-input-field',
+);
+
+const colorPickerContract = createThemeContract(
+  {
+    hueColor: null,
+    swatchColor: null,
+    thumbX: null,
+    thumbY: null,
+  },
+  'cp',
+);
+
+const colorSwatchBgStyle = style(
+  {
+    backgroundColor: colorPickerContract.swatchColor,
+  },
+  'theme-color-swatch-bg',
+);
+
+const colorPopoverContentStyle = style(
+  {
+    width: '236px',
+    marginLeft: `calc(${vars.spacing.xs} * -1)`,
+    padding: vars.spacing.sm,
+  },
+  'theme-color-popover',
+);
+
+const colorSvPadStyle = style(
+  {
+    position: 'relative',
+    display: 'block',
+    padding: 0,
+    width: '100%',
+    height: '144px',
+    borderRadius: vars.radius.md,
+    border: `1px solid ${vars.surface.border}`,
+    cursor: 'crosshair',
+    touchAction: 'none',
+    userSelect: 'none',
+    overflow: 'hidden',
+    backgroundColor: colorPickerContract.hueColor,
+    ':focus-visible': {
+      outline: `2px solid ${vars.primary[500]}`,
+      outlineOffset: '2px',
+    },
+  },
+  'theme-color-sv-pad',
+);
+
+const colorSvOverlayWhiteStyle = style(
+  {
+    position: 'absolute',
+    inset: 0,
+    background: 'linear-gradient(to right, #fff, transparent)',
+    pointerEvents: 'none',
+  },
+  'theme-color-sv-white',
+);
+
+const colorSvOverlayBlackStyle = style(
+  {
+    position: 'absolute',
+    inset: 0,
+    background: 'linear-gradient(to bottom, transparent, #000)',
+    pointerEvents: 'none',
+  },
+  'theme-color-sv-black',
+);
+
+const colorPickerThumbStyle = style(
+  {
+    position: 'absolute',
+    left: colorPickerContract.thumbX,
+    top: colorPickerContract.thumbY,
+    width: '14px',
+    height: '14px',
+    borderRadius: '9999px',
+    border: '2px solid #fff',
+    backgroundColor: colorPickerContract.swatchColor,
+    boxShadow: '0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 4px rgba(0, 0, 0, 0.3)',
+    transform: 'translate(-50%, -50%)',
+    pointerEvents: 'none',
+  },
+  'theme-color-thumb',
+);
+
+const colorHueRangeStyle = style(
+  {
+    selectors: {
+      '& [data-slider-thumb]': {
+        backgroundColor: colorPickerContract.hueColor,
+        borderColor: vars.surface.bg.DEFAULT,
+        boxShadow: `0 0 0 1px ${vars.surface.fg}`,
+      },
+      '& [data-slider-track]': {
+        background:
+          'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)',
+      },
+      '& [data-slider-range]': {
+        background: 'transparent',
+      },
+    },
+  },
+  'theme-color-hue-range',
+);
+
+const colorQuickSwatchActiveStyle = style(
+  {
+    boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 3.5px ${colorPickerContract.swatchColor}`,
+  },
+  'theme-color-quick-swatch-active',
 );
 
 const codeCopyButtonStyle = style(
@@ -129,16 +237,6 @@ const codeCopyButtonStyle = style(
     right: vars.spacing.sm,
   },
   'theme-code-copy',
-);
-
-const codeSurfaceStyle = style(
-  {
-    position: 'relative',
-    overflow: 'auto',
-    minWidth: 0,
-    maxWidth: '100%',
-  },
-  'theme-code-surface',
 );
 
 const preStyle = style(
@@ -705,6 +803,108 @@ function downloadTextFile(filename: string, content: string, mimeType: string): 
   URL.revokeObjectURL(url);
 }
 
+interface HsvColor {
+  h: number;
+  s: number;
+  v: number;
+}
+
+const QUICK_COLOR_SWATCHES = [
+  '#2563eb',
+  '#7c3aed',
+  '#db2777',
+  '#d10d27',
+  '#ea580c',
+  '#e79212',
+  '#009b50',
+  '#0d9488',
+  '#0284c7',
+  '#96938e',
+];
+
+function normalizeHexColor(input: string): string | null {
+  const trimmed = input.trim();
+  const six = /^#([0-9a-f]{6})$/i.exec(trimmed);
+  if (six) {
+    return `#${six[1].toLowerCase()}`;
+  }
+  const three = /^#([0-9a-f]{3})$/i.exec(trimmed);
+  if (three) {
+    const [r, g, b] = three[1].toLowerCase().split('');
+    return `#${r}${r}${g}${g}${b}${b}`;
+  }
+  return null;
+}
+
+function hexToHsv(hex: string): HsvColor | null {
+  const normalized = normalizeHexColor(hex);
+  if (!normalized) return null;
+  const r = parseInt(normalized.slice(1, 3), 16) / 255;
+  const g = parseInt(normalized.slice(3, 5), 16) / 255;
+  const b = parseInt(normalized.slice(5, 7), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) {
+      h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    } else if (max === g) {
+      h = ((b - r) / d + 2) * 60;
+    } else {
+      h = ((r - g) / d + 4) * 60;
+    }
+  }
+
+  const s = max === 0 ? 0 : (d / max) * 100;
+  const v = max * 100;
+  return { h, s, v };
+}
+
+function hsvToHex(h: number, s: number, v: number): string {
+  const normH = ((h % 360) + 360) % 360;
+  const normS = Math.max(0, Math.min(100, s)) / 100;
+  const normV = Math.max(0, Math.min(100, v)) / 100;
+
+  const c = normV * normS;
+  const x = c * (1 - Math.abs(((normH / 60) % 2) - 1));
+  const m = normV - c;
+
+  let r1 = 0;
+  let g1 = 0;
+  let b1 = 0;
+  const sector = Math.floor(normH / 60) % 6;
+
+  if (sector === 0) {
+    r1 = c;
+    g1 = x;
+  } else if (sector === 1) {
+    r1 = x;
+    g1 = c;
+  } else if (sector === 2) {
+    g1 = c;
+    b1 = x;
+  } else if (sector === 3) {
+    g1 = x;
+    b1 = c;
+  } else if (sector === 4) {
+    r1 = x;
+    b1 = c;
+  } else {
+    r1 = c;
+    b1 = x;
+  }
+
+  const toHex = (channel: number): string =>
+    Math.round((channel + m) * 255)
+      .toString(16)
+      .padStart(2, '0');
+
+  return `#${toHex(r1)}${toHex(g1)}${toHex(b1)}`;
+}
+
 function ColorPickerField({
   label,
   colorKey,
@@ -718,26 +918,184 @@ function ColorPickerField({
   defaultHex: string;
   onChange: (key: keyof ThemeConfig['colors'], value: string) => void;
 }): React.JSX.Element {
+  const resolvedHex = normalizeHexColor(value) ?? defaultHex;
+  const [localHsv, setLocalHsv] = useState<{ sourceHex: string; hsv: HsvColor }>(() => ({
+    sourceHex: resolvedHex,
+    hsv: hexToHsv(resolvedHex) ?? { h: 220, s: 80, v: 90 },
+  }));
+  const svPadRef = useRef<HTMLButtonElement | null>(null);
+
+  const hsv =
+    localHsv.sourceHex === resolvedHex ? localHsv.hsv : (hexToHsv(resolvedHex) ?? localHsv.hsv);
+
+  const commitHsv = useCallback(
+    (next: HsvColor): void => {
+      const nextHex = hsvToHex(next.h, next.s, next.v);
+      setLocalHsv({ sourceHex: nextHex, hsv: next });
+      onChange(colorKey, nextHex);
+    },
+    [colorKey, onChange],
+  );
+
+  const updateSvFromPointer = useCallback(
+    (clientX: number, clientY: number): void => {
+      const el = svPadRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const s = Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+      const v = Math.max(0, Math.min(100, (1 - (clientY - rect.top) / rect.height) * 100));
+      commitHsv({ h: hsv.h, s, v });
+    },
+    [commitHsv, hsv.h],
+  );
+
+  const handleSvPointerDown = (e: React.PointerEvent<HTMLButtonElement>): void => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    updateSvFromPointer(e.clientX, e.clientY);
+  };
+
+  const handleSvPointerMove = (e: React.PointerEvent<HTMLButtonElement>): void => {
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    updateSvFromPointer(e.clientX, e.clientY);
+  };
+
+  const handleSvKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>): void => {
+    const step = e.shiftKey ? 10 : 2;
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      commitHsv({ ...hsv, s: Math.min(100, hsv.s + step) });
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      commitHsv({ ...hsv, s: Math.max(0, hsv.s - step) });
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      commitHsv({ ...hsv, v: Math.min(100, hsv.v + step) });
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      commitHsv({ ...hsv, v: Math.max(0, hsv.v - step) });
+    }
+  };
+
+  const hueColor = `hsl(${Math.round(hsv.h)}, 100%, 50%)`;
+
   return (
     <Field.Root>
       <Field.Group gap="xs">
         <Field.Label>{label}</Field.Label>
-        <HStack gap="xs" align="center" className={fullWidthStyle.className}>
-          <input
-            type="color"
-            value={value.startsWith('#') ? value : defaultHex}
-            onChange={(e) => onChange(colorKey, e.target.value)}
-            className={colorInputStyle.className}
-            aria-label={`${label} color picker`}
-          />
-          <Field.Input
-            size="sm"
-            value={value}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-              onChange(colorKey, e.target.value)
-            }
-          />
-        </HStack>
+        <Field.Input
+          size="sm"
+          value={value}
+          className={colorInputFieldStyle.className}
+          onFocus={(e) => e.target.select()}
+
+          onChange={(e) => onChange(colorKey, e.target.value)}
+          leading={
+            <Popover.Root level={1}>
+              <Popover.Trigger
+                as={Button}
+                type="button"
+                size="xs"
+                width="square"
+                shape="round"
+                className={colorSwatchBgStyle.className}
+                style={colorPickerContract.$set({ swatchColor: resolvedHex })}
+                aria-label={`${label} color picker`}
+              />
+              <Popover.Content
+                placement="bottom-start"
+                size="sm"
+                style={colorPickerContract.$set({
+                  hueColor,
+                  swatchColor: resolvedHex,
+                  thumbX: `${hsv.s}%`,
+                  thumbY: `${100 - hsv.v}%`,
+                })}
+                className={colorPopoverContentStyle.className}
+              >
+                <VStack gap="sm">
+                  <HStack justify="between" align="center">
+                    <Text size="xs" weight="semibold">
+                      {label}
+                    </Text>
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      disabled={resolvedHex.toLowerCase() === defaultHex.toLowerCase()}
+                      style={
+                        resolvedHex.toLowerCase() === defaultHex.toLowerCase()
+                          ? { visibility: 'hidden', pointerEvents: 'none' }
+                          : undefined
+                      }
+                      onClick={() => onChange(colorKey, defaultHex)}
+                    >
+                      Reset
+                    </Button>
+                  </HStack>
+
+                  <button
+                    ref={svPadRef}
+                    type="button"
+                    aria-label={`${label} saturation and brightness`}
+                    className={colorSvPadStyle.className}
+                    onPointerDown={handleSvPointerDown}
+                    onPointerMove={handleSvPointerMove}
+                    onKeyDown={handleSvKeyDown}
+                  >
+                    <span className={colorSvOverlayWhiteStyle.className} />
+                    <span className={colorSvOverlayBlackStyle.className} />
+                    <span className={colorPickerThumbStyle.className} />
+                  </button>
+
+                  <Field.Slider
+                    min={0}
+                    max={360}
+                    value={Math.round(hsv.h)}
+                    aria-label={`${label} hue`}
+                    className={colorHueRangeStyle.className}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                      commitHsv({ h: Number(e.target.value), s: hsv.s, v: hsv.v })
+                    }
+                  />
+
+                  <HStack gap="xs" align="center">
+                    <Input
+                      size="sm"
+                      value={value}
+                      className={colorInputFieldStyle.className}
+                      aria-label={`${label} hex value`}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
+                        onChange(colorKey, e.target.value)
+                      }
+                    />
+                  </HStack>
+
+                  <Grid.Root columns={5} gap="xs">
+                    {QUICK_COLOR_SWATCHES.map((swatch) => {
+                      const isSelected = resolvedHex.toLowerCase() === swatch.toLowerCase();
+                      return (
+                        <Button
+                          width="square"
+                          size="xs"
+                          key={swatch}
+                          type="button"
+                          className={cx(
+                            colorSwatchBgStyle.className,
+                            isSelected && colorQuickSwatchActiveStyle.className,
+                          )}
+                          style={colorPickerContract.$set({ swatchColor: swatch })}
+                          aria-label={`Select ${swatch}`}
+                          aria-pressed={isSelected}
+                          onClick={() => onChange(colorKey, swatch)}
+                        />
+                      );
+                    })}
+                  </Grid.Root>
+                </VStack>
+              </Popover.Content>
+            </Popover.Root>
+          }
+        />
       </Field.Group>
     </Field.Root>
   );
@@ -2202,15 +2560,11 @@ export function ThemeBuilder(): React.JSX.Element {
                                     </Dialog.Description>
                                   </Dialog.Header>
 
-                                  <Surface
-                                    level={1}
-                                    padding="md"
-                                    radius="md"
-                                    className={codeSurfaceStyle.className}
-                                  >
-                                    <pre className={preStyle.className}>
-                                      <code>{generatedCss.exportCss}</code>
-                                    </pre>
+                                  <Surface level={1} padding="md" radius="md">
+                                    <HighlightedCss
+                                      code={generatedCss.exportCss}
+                                      className={preStyle.className}
+                                    />
                                     <CopyButton
                                       text={generatedCss.exportCss}
                                       className={codeCopyButtonStyle.className}

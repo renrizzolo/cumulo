@@ -1,8 +1,8 @@
-'use client';
-
 import { Badge } from '@cumulo/core/components/Badge';
 import { Code } from '@cumulo/core/components/Code';
+import * as Popover from '@cumulo/core/components/Popover';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
+import { Surface } from '@cumulo/core/components/Surface';
 import * as Table from '@cumulo/core/components/Table';
 import * as Tabs from '@cumulo/core/components/Tabs';
 import { Text } from '@cumulo/core/components/Text';
@@ -10,10 +10,27 @@ import { vars } from '@cumulo/core/contract';
 import { style } from '@cumulo/css';
 import React from 'react';
 
+import { highlightTypeTokens, type HighlightedTypeToken } from '../highlighter';
+
+export type DocgenExpandedType =
+  | {
+      kind: 'mapped-union';
+      alias?: string;
+      values?: string[];
+      valueType: string;
+      keys: string[];
+      formatted: string;
+    }
+  | {
+      kind: 'alias' | 'object' | 'union' | 'function';
+      formatted: string;
+    };
+
 export interface DocgenPropType {
   name: string;
   raw?: string;
   value?: Array<{ value: string }>;
+  expanded?: DocgenExpandedType;
 }
 
 export interface DocgenProp {
@@ -46,28 +63,137 @@ export interface PropsTableProps {
   excludeProps?: string[];
 }
 
-function formatTypeValue(type: DocgenPropType): React.ReactNode {
-  if (type.value && Array.isArray(type.value)) {
-    // Enum or union
-    const cleanValues = type.value
-      .map((v) => v.value.replace(/^["']|["']$/g, ''))
-      .filter((v) => v !== 'undefined');
+const typeCodeInlineStyle = style(
+  {
+    fontFamily: vars.font.mono,
+  },
+  'props-table-type-code-inline',
+);
 
-    if (cleanValues.length > 0) {
-      return (
-        <HStack gap="2xs" wrap="wrap" align="center">
-          {cleanValues.map((val) => (
-            <Code key={val} variant="subtle">
-              {val}
-            </Code>
-          ))}
-        </HStack>
-      );
+const typePreStyle = style(
+  {
+    margin: 0,
+    fontFamily: vars.font.mono,
+    fontSize: vars.font.size.xs,
+    lineHeight: vars.line.height.relaxed,
+    overflowX: 'auto',
+    whiteSpace: 'pre',
+    userSelect: 'text',
+  },
+  'props-table-type-pre',
+);
+
+function cleanDisplayType(raw: string): string {
+  return raw
+    .replace(/^\|\s*/gm, '')
+    .replace(/\s*\n\s*/g, ' | ')
+    .replace(/\s*\|\s*undefined\b/g, '')
+    .trim();
+}
+
+function renderHighlightedTokens(lines: HighlightedTypeToken[][]): React.ReactNode {
+  return lines.map((line, lineIndex) => (
+    // oxlint-disable-next-line react/no-array-index-key
+    <React.Fragment key={lineIndex}>
+      {lineIndex > 0 ? '\n' : null}
+      {line.map((token, tokenIndex) => (
+        // oxlint-disable-next-line react/no-array-index-key
+        <span key={tokenIndex} style={token.color ? { color: token.color } : undefined}>
+          {token.content}
+        </span>
+      ))}
+    </React.Fragment>
+  ));
+}
+
+function TypeDetailPopover({
+  labelTokens,
+  title,
+  highlighted,
+  ariaLabel,
+}: {
+  labelTokens: HighlightedTypeToken[][];
+  title: string;
+  highlighted: HighlightedTypeToken[][];
+  ariaLabel: string;
+}): React.JSX.Element {
+  return (
+    <Popover.Root level={1}>
+      <Popover.Trigger variant="outline" size="2xs" aria-label={ariaLabel}>
+        <code className={typeCodeInlineStyle.className}>
+          {renderHighlightedTokens(labelTokens)}
+        </code>
+      </Popover.Trigger>
+      <Popover.Content placement="top" size="auto">
+        <VStack gap="sm">
+          <Text as="span" type="label" size="xs">
+            {title}
+          </Text>
+          <Surface level={0} padding="xs" radius="md">
+            <pre className={typePreStyle.className}>
+              <code>{renderHighlightedTokens(highlighted)}</code>
+            </pre>
+          </Surface>
+        </VStack>
+      </Popover.Content>
+    </Popover.Root>
+  );
+}
+
+async function formatTypeValue(type: DocgenPropType): Promise<React.ReactNode> {
+  if (type.expanded?.kind === 'mapped-union') {
+    const { expanded } = type;
+    const label = expanded.alias ?? 'Object';
+    const [valueTokens, pipeTokens, labelTokens, expandedTokens] = await Promise.all([
+      highlightTypeTokens(expanded.valueType),
+      highlightTypeTokens('|'),
+      highlightTypeTokens(label),
+      highlightTypeTokens(expanded.formatted),
+    ]);
+
+    return (
+      <HStack gap="2xs" wrap="wrap" align="center">
+        <code>{renderHighlightedTokens(valueTokens)}</code>
+        <code className={typeCodeInlineStyle.className}>{renderHighlightedTokens(pipeTokens)}</code>
+        <TypeDetailPopover
+          labelTokens={labelTokens}
+          title={label}
+          highlighted={expandedTokens}
+          ariaLabel={`Inspect ${label} type definition`}
+        />
+      </HStack>
+    );
+  }
+
+  if (type.value && Array.isArray(type.value)) {
+    const unionValues = type.value.map((v) => v.value).filter((v) => v !== 'undefined');
+
+    if (unionValues.length > 0) {
+      const unionTokens = await highlightTypeTokens(unionValues.join(' | '));
+      return <code>{renderHighlightedTokens(unionTokens)}</code>;
     }
   }
 
-  const raw = type.raw || type.name;
-  return <Code variant="subtle">{raw.replace(/\s*\|\s*undefined/g, '')}</Code>;
+  const display = cleanDisplayType(type.raw || type.name);
+
+  if (type.expanded) {
+    const [displayTokens, expandedTokens] = await Promise.all([
+      highlightTypeTokens(display),
+      highlightTypeTokens(type.expanded.formatted),
+    ]);
+
+    return (
+      <TypeDetailPopover
+        labelTokens={displayTokens}
+        title={display}
+        highlighted={expandedTokens}
+        ariaLabel={`Inspect expanded type for ${display}`}
+      />
+    );
+  }
+
+  const displayTokens = await highlightTypeTokens(display);
+  return <code>{renderHighlightedTokens(displayTokens)}</code>;
 }
 
 const DEFAULT_EXCLUDE_PROPS = ['ref', 'className', 'style'];
@@ -152,11 +278,7 @@ function renderInline(text: string): React.ReactNode[] {
     if (index > lastIndex) nodes.push(text.slice(lastIndex, index));
 
     if (code !== undefined) {
-      nodes.push(
-        <Code key={index} variant="subtle">
-          {code.replace(/^'|'$/g, '')}
-        </Code>,
-      );
+      nodes.push(<code key={index}>{code.replace(/^'|'$/g, '')}</code>);
     } else if (bold !== undefined) {
       nodes.push(<strong key={index}>{bold}</strong>);
     } else if (linkText !== undefined && href !== undefined) {
@@ -203,15 +325,15 @@ function Description({ source }: { source: string }): React.JSX.Element {
   );
 }
 
-export function PropsTable({
+export async function PropsTable({
   data,
   excludeProps = DEFAULT_EXCLUDE_PROPS,
-}: PropsTableProps): React.JSX.Element {
+}: PropsTableProps): Promise<React.JSX.Element> {
   const subcomponents = Object.entries(data?.subcomponents ?? {});
   const hasOwnProps = filterPropKeys(data?.props, excludeProps).length > 0;
 
   if (subcomponents.length === 0) {
-    return <PropsTableContent props={data?.props} excludeProps={excludeProps} />;
+    return renderPropsTableContent(data?.props, excludeProps);
   }
 
   const tabs = [
@@ -233,22 +355,31 @@ export function PropsTable({
     })),
   ];
   const [first] = tabs;
-  if (!first) return <PropsTableContent props={data?.props} excludeProps={excludeProps} />;
+  if (!first) return renderPropsTableContent(data?.props, excludeProps);
+
+  const renderedTabs = await Promise.all(
+    tabs.map(async (tab) => ({
+      key: tab.key,
+      label: tab.label,
+      description: tab.description,
+      table: await renderPropsTableContent(tab.props, excludeProps),
+    })),
+  );
 
   return (
     <Tabs.Root defaultValue={first.key} variant="line">
       <Tabs.List>
-        {tabs.map((tab) => (
+        {renderedTabs.map((tab) => (
           <Tabs.Trigger key={tab.key} value={tab.key}>
             {tab.label}
           </Tabs.Trigger>
         ))}
       </Tabs.List>
-      {tabs.map((tab) => (
+      {renderedTabs.map((tab) => (
         <Tabs.Content key={tab.key} value={tab.key}>
           <VStack gap="sm">
             {tab.description ? <Description source={tab.description} /> : null}
-            <PropsTableContent props={tab.props} excludeProps={excludeProps} />
+            {tab.table}
           </VStack>
         </Tabs.Content>
       ))}
@@ -263,13 +394,10 @@ function filterPropKeys(
   return Object.keys(props ?? {}).filter((key) => !excludeProps.includes(key));
 }
 
-function PropsTableContent({
-  props,
-  excludeProps,
-}: {
-  props?: Record<string, DocgenProp>;
-  excludeProps: string[];
-}): React.JSX.Element {
+async function renderPropsTableContent(
+  props: Record<string, DocgenProp> | undefined,
+  excludeProps: string[],
+): Promise<React.JSX.Element> {
   const propKeys = filterPropKeys(props, excludeProps);
 
   if (propKeys.length === 0) {
@@ -280,6 +408,50 @@ function PropsTableContent({
     );
   }
 
+  const rows = await Promise.all(
+    propKeys.map(async (key) => {
+      const prop = props?.[key];
+      if (!prop) return null;
+      const defaultValue = prop.defaultValue?.value;
+      const cleanDefault = defaultValue?.replace(/^["']|["']$/g, '');
+      const formattedType = await formatTypeValue(prop.type);
+
+      return (
+        <Table.Row key={key}>
+          <Table.Cell>
+            <HStack gap="xs" align="center">
+              <Code variant="subtle">{prop.name}</Code>
+              {prop.required ? (
+                <Badge intent="error" variant="outline" size="2xs">
+                  required
+                </Badge>
+              ) : null}
+            </HStack>
+          </Table.Cell>
+          <Table.Cell>{formattedType}</Table.Cell>
+          <Table.Cell>
+            {cleanDefault ? (
+              <Code variant="subtle">{cleanDefault}</Code>
+            ) : (
+              <Text as="span" type="caption" color="muted">
+                —
+              </Text>
+            )}
+          </Table.Cell>
+          <Table.Cell className={descriptionCellStyle.className}>
+            {prop.description ? (
+              <Description source={prop.description} />
+            ) : (
+              <Text as="span" type="caption" color="muted">
+                —
+              </Text>
+            )}
+          </Table.Cell>
+        </Table.Row>
+      );
+    }),
+  );
+
   return (
     <Table.Root interactive>
       <Table.Header>
@@ -289,48 +461,7 @@ function PropsTableContent({
           ))}
         </Table.Row>
       </Table.Header>
-      <Table.Body>
-        {propKeys.map((key) => {
-          const prop = props?.[key];
-          if (!prop) return null;
-          const defaultValue = prop.defaultValue?.value;
-          const cleanDefault = defaultValue?.replace(/^["']|["']$/g, '');
-
-          return (
-            <Table.Row key={key}>
-              <Table.Cell>
-                <HStack gap="xs" align="center">
-                  <Code variant="primary">{prop.name}</Code>
-                  {prop.required ? (
-                    <Badge intent="error" variant="outline" size="2xs">
-                      required
-                    </Badge>
-                  ) : null}
-                </HStack>
-              </Table.Cell>
-              <Table.Cell>{formatTypeValue(prop.type)}</Table.Cell>
-              <Table.Cell>
-                {cleanDefault ? (
-                  <Code variant="subtle">{cleanDefault}</Code>
-                ) : (
-                  <Text as="span" type="caption" color="muted">
-                    —
-                  </Text>
-                )}
-              </Table.Cell>
-              <Table.Cell className={descriptionCellStyle.className}>
-                {prop.description ? (
-                  <Description source={prop.description} />
-                ) : (
-                  <Text as="span" type="caption" color="muted">
-                    —
-                  </Text>
-                )}
-              </Table.Cell>
-            </Table.Row>
-          );
-        })}
-      </Table.Body>
+      <Table.Body>{rows}</Table.Body>
     </Table.Root>
   );
 }

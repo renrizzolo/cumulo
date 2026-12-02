@@ -155,7 +155,7 @@
       "type": {
         "name": "Ref<HTMLInputElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "size": {
       "defaultValue": {

@@ -145,8 +145,8 @@ export default function Layout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
+          href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Mono:wght@500;600&display=swap"
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=IBM+Plex+Mono:wght@500&display=swap"
         />
         <ThemeScript defaultTheme="docs" />
         {/* Strip whitespace-only text nodes in <head> before hydration (e.g. Netlify Edge's `\n<!-- ... -->` injection after `<meta charset="utf-8">`). */}

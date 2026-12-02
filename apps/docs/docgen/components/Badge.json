@@ -125,7 +125,7 @@
       "type": {
         "name": "Ref<HTMLSpanElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "size": {
       "defaultValue": {

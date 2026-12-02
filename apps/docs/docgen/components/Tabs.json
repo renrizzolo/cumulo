@@ -111,7 +111,7 @@
       "type": {
         "name": "Ref<HTMLDivElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "value": {
       "defaultValue": null,
@@ -209,7 +209,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -272,7 +272,7 @@
           "type": {
             "name": "Ref<HTMLButtonElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "value": {
           "defaultValue": null,
@@ -355,7 +355,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "value": {
           "defaultValue": null,
@@ -378,11 +378,6 @@
           "shortPropTypeName": null
         }
       }
-    },
-    "createTabs": {
-      "name": "Tabs.createTabs",
-      "description": "Creates a strictly typed `Tabs` (`{ Root, List, Trigger, Content }`) constrained to value union `T`.",
-      "props": {}
     }
   }
 }

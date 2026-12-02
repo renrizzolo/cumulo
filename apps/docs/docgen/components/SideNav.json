@@ -104,9 +104,9 @@
           ],
           "required": false,
           "type": {
-            "name": "ElementType<any, keyof IntrinsicElements> | undefined"
+            "name": "React.ElementType | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "badge": {
           "defaultValue": null,
@@ -469,7 +469,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "title": {
           "defaultValue": null,
@@ -550,7 +550,7 @@
           "type": {
             "name": "Ref<HTMLButtonElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },

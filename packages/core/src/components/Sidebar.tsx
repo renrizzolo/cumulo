@@ -47,7 +47,7 @@ const sidebarRecipe = recipe(
       width: sidebarContract.width,
       overflowX: 'hidden',
       overflowY: 'auto',
-      transition: `width ${vars.duration.normal} ${vars.ease.default}, margin ${vars.duration.normal} ${vars.ease.default}, box-shadow ${vars.duration.normal} ${vars.ease.default}`,
+      transition: `width ${vars.duration.normal} ${vars.ease.snap}, margin ${vars.duration.normal} ${vars.ease.snap}, box-shadow ${vars.duration.normal} ${vars.ease.snap}`,
       selectors: {
         '&[data-visually-collapsed="true"]': {
           width: sidebarContract.collapsedWidth,
@@ -307,7 +307,7 @@ interface SidebarProviderProps {
   variant?: SidebarVariants['variant'];
   /**
    * Surface elevation level of the sidebar (`0 | 1 | 2`).
-   * When set, scopes `--surface-bg` and `--surface-bg-next` so the sidebar and
+   * When set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and
    * child nav items use the corresponding surface background and hover/active colors.
    */
   level?: SidebarLevel;

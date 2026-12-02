@@ -303,6 +303,20 @@ const DOC_SECTIONS: NavSection[] = [
         keywords: ['style', 'recipe', 'cx', 'keyframes', 'createTheme', 'css'],
       },
       {
+        label: 'Responsive Variants',
+        path: '/responsive',
+        htmlPath: '/responsive.html',
+        keywords: [
+          'responsive',
+          'breakpoints',
+          'media query',
+          'container query',
+          'responsiveVariants',
+          'prune',
+          'vars.breakpoint',
+        ],
+      },
+      {
         label: 'Working with AI',
         path: '/ai',
         htmlPath: '/ai.html',
@@ -990,7 +1004,7 @@ function DesktopSidebarNav(): React.JSX.Element {
     <Sidebar.Root
       collapsedWidth={'0px'}
       variant="docked"
-      level={1}
+      level={0}
       className={desktopNavContainerStyle.className}
     >
       <Panel padding="sm" divider="bottom">

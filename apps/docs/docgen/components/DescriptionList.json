@@ -272,7 +272,7 @@
       "type": {
         "name": "Ref<HTMLDListElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "responsive": {
       "defaultValue": {
@@ -388,7 +388,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -1290,7 +1290,7 @@
           "type": {
             "name": "Ref<HTMLSpanElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "size": {
           "defaultValue": {

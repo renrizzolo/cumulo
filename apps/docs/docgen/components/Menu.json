@@ -299,7 +299,7 @@
           "type": {
             "name": "Ref<HTMLButtonElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "shape": {
           "defaultValue": null,
@@ -584,7 +584,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -721,7 +721,7 @@
           "type": {
             "name": "Ref<HTMLButtonElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "shortcut": {
           "defaultValue": null,
@@ -782,7 +782,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -823,7 +823,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -864,7 +864,7 @@
           "type": {
             "name": "Ref<HTMLHRElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "spacing": {
           "defaultValue": {
@@ -904,100 +904,6 @@
               },
               {
                 "value": "\"xs\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
-          },
-          "shortPropTypeName": null
-        }
-      }
-    },
-    "menuContentRecipe": {
-      "name": "Menu.menuContentRecipe",
-      "props": {
-        "placement": {
-          "defaultValue": null,
-          "description": "",
-          "name": "placement",
-          "declarations": [],
-          "required": false,
-          "type": {
-            "name": "enum",
-            "raw": "\"bottom\" | \"bottom-end\" | \"bottom-start\" | \"left\" | \"right\" | \"top\" | \"top-end\" | \"top-start\" | undefined",
-            "value": [
-              {
-                "value": "\"bottom-end\""
-              },
-              {
-                "value": "\"bottom-start\""
-              },
-              {
-                "value": "\"bottom\""
-              },
-              {
-                "value": "\"left\""
-              },
-              {
-                "value": "\"right\""
-              },
-              {
-                "value": "\"top-end\""
-              },
-              {
-                "value": "\"top-start\""
-              },
-              {
-                "value": "\"top\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
-          },
-          "shortPropTypeName": null
-        }
-      }
-    },
-    "menuItemRecipe": {
-      "name": "Menu.menuItemRecipe",
-      "props": {
-        "intent": {
-          "defaultValue": null,
-          "description": "",
-          "name": "intent",
-          "declarations": [],
-          "required": false,
-          "type": {
-            "name": "enum",
-            "raw": "\"default\" | \"error\" | undefined",
-            "value": [
-              {
-                "value": "\"default\""
-              },
-              {
-                "value": "\"error\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
-          },
-          "shortPropTypeName": null
-        },
-        "variant": {
-          "defaultValue": null,
-          "description": "",
-          "name": "variant",
-          "declarations": [],
-          "required": false,
-          "type": {
-            "name": "enum",
-            "raw": "\"default\" | undefined",
-            "value": [
-              {
-                "value": "\"default\""
               },
               {
                 "value": "undefined"

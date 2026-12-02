@@ -1,0 +1,484 @@
+import Layout from '../components/MDXLayout.tsx';
+import * as Alert from '@cumulo/core/components/Alert';
+import { Badge } from '@cumulo/core/components/Badge';
+import { Code } from '@cumulo/core/components/Code';
+import * as Grid from '@cumulo/core/components/Grid';
+import { Stack, VStack } from '@cumulo/core/components/Stack';
+import { Surface } from '@cumulo/core/components/Surface';
+import * as Table from '@cumulo/core/components/Table';
+import { Text } from '@cumulo/core/components/Text';
+import { ResponsiveContainerDemo } from '../components/ResponsiveContainerDemo.tsx';
+import { readSourceFile } from '../utils/readSourceFile.ts';
+export default Layout;
+export const responsiveContainerDemoCode = readSourceFile('components/ResponsiveContainerDemo.tsx');
+
+# Responsive variants
+
+Zero-runtime responsive props and recipe variants powered by `@cumulo/css`, theme-driven breakpoints, native `@media` and `@container` queries, CSS cascade layers, and build-time dead-rule pruning.
+
+## How responsive variants work
+
+Instead of generating a full utility matrix for every CSS property and breakpoint, Cumulo keeps responsive CSS small through four layers of minimization:
+
+1. **Opt-in per variant**: Recipes only emit responsive rules for variants explicitly listed in `responsiveVariants` (and optionally restricted to a subset of breakpoints per variant).
+2. **Cross-recipe deduplication**: Identical responsive declarations share a prefix-independent hashed class (`rv-<bp>-<hash>`) and group inside shared `@media` or `@container` blocks.
+3. **Deterministic cascade order**: Responsive rules live in ordered `@layer responsive.bp-*` sublayers above `@layer components`, so responsive overrides beat base component styles regardless of bundle chunk order, while unlayered `className` overrides still win without `!important`.
+4. **Build-time pruning**: In production builds, `@cumulo/unplugin` (Vite, Rollup, Webpack, PostCSS/Next.js) and `@cumulo/parcel-plugin` (Parcel v3 CSS optimizer) scan your project Abstract Syntax Tree (AST) and strip unused `.rv-*` rules and empty at-rule blocks.
+
+## Responsive props on layout primitives
+
+`@cumulo/core` layout primitives accept either a scalar value or a responsive object `{ initial?, sm?, md?, lg?, xl?, '2xl'? }` on their responsive props:
+
+- **`<Stack>` / `<HStack>` / `<VStack>`**: `direction`, `gap`, `align`, `justify`, `wrap`
+- **`<Grid.Root>`**: `columns`, `gap`, `padding`, `align`, `justify`
+- **`<Grid.Item>`**: `colSpan`, `rowSpan`
+- **`<Container>`**: `size`, `padding`
+- **`<Flow>`**: `gap`
+
+### Responsive stack
+
+Resize your browser window to see `<Stack>` switch from a vertical column on mobile to a horizontal row at `md` (`768px`) with wider spacing:
+
+<ComponentPreview title="Responsive stack">
+  <Stack
+    direction={{ initial: 'column', md: 'row' }}
+    gap={{ initial: 'sm', md: 'lg' }}
+    align={{ initial: 'stretch', md: 'center' }}
+  >
+    <Surface level={1} padding="md" radius="md" flex="1">
+      <Text type="label" size="sm">
+        Navigation
+      </Text>
+    </Surface>
+    <Surface level={1} padding="md" radius="md" flex="1">
+      <Text type="label" size="sm">
+        Primary content
+      </Text>
+    </Surface>
+    <Surface level={1} padding="md" radius="md" flex="1">
+      <Text type="label" size="sm">
+        Summary
+      </Text>
+    </Surface>
+  </Stack>
+</ComponentPreview>
+
+<Alert.Root intent="info">
+  <Alert.Icon />
+  <Alert.Content>
+    <Alert.Description>
+      <Code>HStack</Code> and <Code>VStack</Code> preserve their implicit base direction when{' '}
+      <Code>initial</Code> is omitted. For example,{' '}
+      <Code>{'<VStack direction={{ md: "row" }}>'}</Code> stays vertical below <Code>md</Code> and
+      switches to a row at <Code>md</Code>.
+    </Alert.Description>
+  </Alert.Content>
+</Alert.Root>
+
+### Responsive grid
+
+Combine responsive `columns` on `<Grid.Root>` with responsive `colSpan` on `<Grid.Item>`:
+
+<ComponentPreview title="Responsive grid">
+  <Grid.Root columns={{ initial: 1, sm: 2, lg: 3 }} gap={{ initial: 'sm', md: 'md' }}>
+    <Grid.Item colSpan={{ initial: 1, lg: 2 }}>
+      <Surface level={2} padding="md" radius="lg">
+        <VStack gap="sm">
+          <Badge variant="secondary" intent="primary">
+            Featured
+          </Badge>
+          <Text size="sm">Spans 1 column on small screens and 2 columns at lg (1024px).</Text>
+        </VStack>
+      </Surface>
+    </Grid.Item>
+    <Surface level={1} padding="md" radius="lg">
+      <Text type="label" size="sm">
+        Metric A
+      </Text>
+    </Surface>
+    <Surface level={1} padding="md" radius="lg">
+      <Text type="label" size="sm">
+        Metric B
+      </Text>
+    </Surface>
+    <Surface level={1} padding="md" radius="lg">
+      <Text type="label" size="sm">
+        Metric C
+      </Text>
+    </Surface>
+    <Surface level={1} padding="md" radius="lg">
+      <Text type="label" size="sm">
+        Metric D
+      </Text>
+    </Surface>
+  </Grid.Root>
+</ComponentPreview>
+
+## Authoring responsive recipes
+
+Add `responsiveVariants` to any `recipe()` call to opt specific variant dimensions into responsive object values:
+
+```tsx
+import { recipe, type RecipeVariants } from '@cumulo/css';
+import { vars } from '@cumulo/core/contract';
+
+export const layoutRecipe = recipe({
+  layer: 'components',
+  responsiveVariants: ['direction', 'gap'],
+  base: {
+    display: 'flex',
+  },
+  variants: {
+    direction: {
+      column: { flexDirection: 'column' },
+      row: { flexDirection: 'row' },
+    },
+    gap: {
+      sm: { gap: vars.spacing.sm },
+      md: { gap: vars.spacing.md },
+      lg: { gap: vars.spacing.lg },
+    },
+    surface: {
+      plain: { backgroundColor: 'transparent' },
+      raised: { backgroundColor: vars.surface.bg.DEFAULT },
+    },
+  },
+  defaultVariants: {
+    direction: 'column',
+    gap: 'md',
+  },
+});
+
+export type LayoutVariants = RecipeVariants<typeof layoutRecipe>;
+// direction?: 'column' | 'row' | { initial?: 'column' | 'row'; sm?: ...; md?: ...; ... }
+// surface?: 'plain' | 'raised' (not in responsiveVariants, remains scalar-only)
+
+// Usage:
+const className = layoutRecipe({
+  direction: { initial: 'column', md: 'row' },
+  gap: { md: 'lg' }, // omits `initial` -> falls back to defaultVariants.gap ('md')
+});
+```
+
+### Restrict breakpoints per variant
+
+Pass an object map to `responsiveVariants` when a variant only needs specific breakpoints. This avoids emitting unnecessary rules even before build-time pruning runs:
+
+```tsx
+export const sectionRecipe = recipe({
+  responsiveVariants: {
+    direction: ['md', 'lg'], // only generates md and lg responsive rules
+    gap: true, // generates rules for all configured breakpoints
+  },
+  variants: {
+    direction: {
+      column: { flexDirection: 'column' },
+      row: { flexDirection: 'row' },
+    },
+    gap: {
+      sm: { gap: vars.spacing.sm },
+      lg: { gap: vars.spacing.lg },
+    },
+  },
+});
+```
+
+### Composition, defaults, and `extend`
+
+- **Default fallback**: When `initial` is omitted from a responsive object (`{ md: 'row' }`), the recipe applies `defaultVariants` for the base state alongside the breakpoint class.
+- **Compound variants**: `compoundVariants` match against the resolved `initial` value of each variant.
+- **Recipe inheritance**: Extending a recipe via `extend` preserves parent `responsiveVariants` and merges any new ones declared on the child recipe.
+
+## Theme breakpoints and `vars.breakpoint`
+
+`@cumulo/core/theme.css` defines default breakpoints matching `<Container>` widths:
+
+<Table.Root variant="bordered">
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Key</Table.Head>
+      <Table.Head>Theme CSS Variable</Table.Head>
+      <Table.Head>Contract Value (`vars.breakpoint.*`)</Table.Head>
+      <Table.Head>Compiled Query</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>
+        <Code variant="primary">sm</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">--theme-breakpoint-sm</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>'640px'</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">@media (min-width: 640px)</Code>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code variant="primary">md</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">--theme-breakpoint-md</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>'768px'</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">@media (min-width: 768px)</Code>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code variant="primary">lg</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">--theme-breakpoint-lg</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>'1024px'</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">@media (min-width: 1024px)</Code>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code variant="primary">xl</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">--theme-breakpoint-xl</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>'1280px'</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">@media (min-width: 1280px)</Code>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code variant="primary">2xl</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">--theme-breakpoint-2xl</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>'1440px'</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">@media (min-width: 1440px)</Code>
+      </Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+Because CSS custom properties cannot be evaluated inside `@media` conditions, `vars.breakpoint` stores the resolved length or query string directly (`'640px'`, `'768px'`, etc.) instead of `var(--…)`. You can pass `vars.breakpoint` directly to `recipe({ breakpoints: vars.breakpoint })`, bundler plugin configs, or `window.matchMedia(…)`, while the bundler rewriter inlines static `vars.breakpoint.md` accesses and prunes the contract from client bundles.
+
+### Customizing breakpoints from your theme stylesheet
+
+Override or add `--theme-breakpoint-*` variables in your stylesheet and sync them with `generate-theme` (or the bundler plugin `theme` option):
+
+```css
+/* src/styles.css */
+@import '@cumulo/core/theme.css';
+
+:root {
+  --theme-breakpoint-tablet: 720px;
+  --theme-breakpoint-desktop: 1120px;
+  --theme-breakpoint-cardWide: '@container card (min-width: 520px)';
+}
+```
+
+When you run `npx @cumulo/core generate-theme --css ./src/styles.css --out ./src/vars.ts` (or configure `theme` in `@cumulo/unplugin` / `@cumulo/parcel-plugin`), Cumulo automatically:
+
+1. Populates `vars.breakpoint` with the resolved values (stripping optional outer quotes around `@media` / `@container` strings).
+2. Emits a `declare module '@cumulo/css'` `CustomBreakpoints` augmentation in `vars.ts` so your custom keys (`tablet`, `desktop`, `cardWide`) are strongly typed across all recipes and layout primitives.
+3. Registers those breakpoints automatically during build-time CSS extraction when `theme` is configured on the bundler plugin.
+
+## Container queries and custom conditions
+
+Breakpoints are not limited to viewport media queries. Every breakpoint value uses the strict `BreakpointQuery` type:
+
+<Table.Root variant="bordered">
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Format</Table.Head>
+      <Table.Head>Example</Table.Head>
+      <Table.Head>Compiled CSS At-Rule</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>Length shorthand</Table.Cell>
+      <Table.Cell>
+        <Code>'768px'</Code>, <Code>'48rem'</Code>, <Code>'50em'</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">@media (min-width: 768px)</Code>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>Parenthesized condition</Table.Cell>
+      <Table.Cell>
+        <Code>'(min-width: 768px) and (orientation: landscape)'</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code variant="subtle">@media (min-width: 768px) and (orientation: landscape)</Code>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        Explicit <Code>@media</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>'@media (hover: hover) and (pointer: fine)'</Code>
+      </Table.Cell>
+      <Table.Cell>Used verbatim</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        Explicit <Code>@container</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>'@container card (min-width: 480px)'</Code>
+      </Table.Cell>
+      <Table.Cell>Used verbatim</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>Container style query</Table.Cell>
+      <Table.Cell>
+        <Code>'@container style(--density: compact)'</Code>
+      </Table.Cell>
+      <Table.Cell>Used verbatim</Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+### Interactive container query example
+
+Use `defineBreakpoints()` and pass `breakpoints` directly to `recipe()` for component-scoped container queries. Drag the bottom-right handle on the preview canvas to resize the container across the `440px` and `620px` breakpoints:
+
+<ComponentPreview title="Container-query responsive recipe" code={responsiveContainerDemoCode}>
+  <ResponsiveContainerDemo />
+</ComponentPreview>
+
+### Sharing custom breakpoints across components
+
+When multiple components share custom container or viewport queries, export the breakpoint map from `defineBreakpoints()` and pass it to `recipe({ breakpoints })`. Because each component calls `recipe()` directly, the compile-time rewriter replaces the call with `@cumulo/css/runtime` and prunes the `cardBreakpoints` import completely from client bundles:
+
+```ts
+// src/breakpoints.ts
+import { defineBreakpoints } from '@cumulo/css';
+
+export const cardBreakpoints = defineBreakpoints({
+  compact: '@container card (min-width: 360px)',
+  wide: '@container card (min-width: 600px)',
+  // CSS custom-property style query (Piccalilli workaround)
+  dense: '@container style(--density: compact)',
+});
+```
+
+```ts
+// src/MetricCard.tsx
+import { recipe } from '@cumulo/css';
+import { cardBreakpoints } from './breakpoints';
+
+export const metricCard = recipe({
+  breakpoints: cardBreakpoints,
+  responsiveVariants: ['layout'],
+  variants: {
+    layout: {
+      stacked: { flexDirection: 'column' },
+      inline: { flexDirection: 'row', alignItems: 'center' },
+    },
+  },
+});
+```
+
+## Bundler configuration and production pruning
+
+### Vite, Webpack, Rollup, esbuild, and PostCSS (`@cumulo/unplugin`)
+
+Pass custom `breakpoints` (or let `theme` derive them from your CSS) and configure pruning options as needed:
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { cumulo } from '@cumulo/unplugin/vite';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    cumulo({
+      // Optional: explicit global breakpoints (insertion order = cascade order)
+      breakpoints: {
+        sm: '640px',
+        md: '768px',
+        lg: '1024px',
+        cardWide: '@container card (min-width: 520px)',
+      },
+      // Enabled by default in production builds (skipped in dev/HMR)
+      pruneResponsive: true,
+      // Optional escape hatch for dynamically constructed responsive objects
+      responsiveSafelist: {
+        breakpoints: [],
+        variants: [],
+      },
+    }),
+  ],
+});
+```
+
+For Next.js with PostCSS (`@cumulo/unplugin/postcss`), pass the same options in `postcss.config.mjs`.
+
+### Parcel v3 (`@cumulo/parcel-plugin`)
+
+To enable production responsive CSS pruning in Parcel v3, register `@cumulo/parcel-plugin` in `optimizers["*.css"]` before `"..."` (so dead rules are stripped before LightningCSS minifies the bundle):
+
+```json
+// .parcelrc
+{
+  "extends": "@parcel/config-default",
+  "transformers": {
+    "*.{js,mjs,jsx,ts,tsx}": ["@cumulo/parcel-plugin", "...", "@cumulo/parcel-plugin"],
+    "cumulo-css:*": ["@cumulo/parcel-plugin"]
+  },
+  "optimizers": {
+    "*.css": ["@cumulo/parcel-plugin", "..."]
+  }
+}
+```
+
+Configure custom `breakpoints`, `pruneResponsive`, or `responsiveSafelist` under `"@cumulo/parcel-plugin"` in `package.json`:
+
+```json
+{
+  "@cumulo/parcel-plugin": {
+    "breakpoints": {
+      "sm": "640px",
+      "md": "768px",
+      "lg": "1024px",
+      "cardWide": "@container card (min-width: 520px)"
+    },
+    "pruneResponsive": true,
+    "responsiveSafelist": {
+      "breakpoints": [],
+      "variants": []
+    }
+  }
+}
+```
+
+### How conservative pruning stays safe
+
+The AST pruner never drops a rule your app uses:
+
+- **Static literals** (`direction={{ initial: 'column', md: 'row' }}`) keep only the exact `(md, 'row')` responsive rule.
+- **Dynamic expressions** (`direction={{ md: isRow ? 'row' : 'column' }}` or `{ md: dynamicDir }`) keep the union of literal branches or keep all options for `md`.
+- **Spreads or computed keys** (`{ initial: 'column', ...dynamicBps }`) disable pruning for safety.
+- **Development and HMR**: Pruning is bypassed during `vite dev`, `parcel serve`, and Hot Module Replacement (HMR) so adding a new responsive breakpoint prop reflects immediately without rebuilding dependencies.

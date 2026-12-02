@@ -3,13 +3,9 @@ export default Layout;
 
 # Working with AI
 
-How to build with Cumulo using AI coding assistants such as Claude Code, Cursor, Copilot, Codex, and Antigravity.
+Configure AI coding assistants such as Claude Code, Cursor, Copilot, Codex, and Antigravity to generate Cumulo components and tokens instead of generic HTML (`<div>`), arbitrary utility classes, or monolithic inputs.
 
-Cumulo is designed so coding assistants can compose accessible, themeable UI without hallucinating styles.
-
-When AI assistants generate code, they default to generic HTML tags (`<div>`), arbitrary utility classes, or monolithic inputs.
-
-Giving your assistant clear instructions on Cumulo components and design tokens helps it produce clean, accessible, on-system code on the first attempt.
+Giving your assistant explicit rules for Cumulo primitives and design tokens helps it produce accessible, on-system code on the first pass.
 
 ## Agent rules
 
@@ -20,14 +16,14 @@ Add this snippet to your project's `.cursorrules`, `AGENTS.md`, or custom instru
 
 RULES:
 
-1. Layout: Never use raw <div> for layout or flexbox. Use <HStack>, <VStack>, <Stack>, or <Container>. Because <Heading> and <Text> apply CSS text-box-trim, use at least gap="sm" (not 2xs/xs) when stacking text vertically in <VStack>.
+1. Layout & Responsive Props: Never use raw <div> for layout or flexbox/grid. Use <HStack>, <VStack>, <Stack>, <Grid.Root>/<Grid.Item>, <Container>, and <Flow>. Use responsive breakpoint objects (e.g. direction={{ initial: 'column', md: 'row' }}, columns={{ initial: 1, sm: 2, lg: 3 }}) instead of manual media-query CSS. Because <Heading> and <Text> apply CSS text-box-trim, use at least gap="sm" (not 2xs/xs) when stacking text vertically in <VStack>.
 2. Forms: Always use compound <Field.Root>, <Field.Label>, <Field.Input>, <Field.Error> slots.
-3. Styling: Never use Tailwind classes or arbitrary hex values. Use @cumulo/css style() or recipe() with tokens from vars.\* (@cumulo/core). Always look for available layout primitives before reaching for custom styles.
-4. Theming: Use data-theme for creating branded themes in CSS ([data-theme='<theme-name>'] { --color-primary-base: ... }). Import @cumulo/core/theme.css at your application root to supply base variables and resets, or provide a custom stylesheet defining the variables.
-5. Overrides: Cumulo styles live in @layer components, so any plain (unlayered) className or stylesheet rule overrides them without !important or specificity hacks.
+3. Styling & Responsive Recipes: Never use Tailwind classes or arbitrary hex values. Use @cumulo/css style() or recipe({ responsiveVariants }) with tokens from vars.\* (@cumulo/core), and defineBreakpoints() with recipe({ breakpoints }) for custom @media or @container queries. Always look for available layout primitives before reaching for custom styles.
+4. Theming & Breakpoints: Use data-theme for creating branded themes in CSS ([data-theme='<theme-name>'] { --color-primary-base: ... }) and --theme-breakpoint-\* for custom breakpoints (synced to vars.breakpoint via generate-theme or the bundler plugin theme option). Import @cumulo/core/theme.css at your application root to supply base variables and resets, or provide a custom stylesheet defining the variables.
+5. Overrides: Cumulo styles live in @layer components and responsive variants in @layer responsive.bp-\*, so any plain (unlayered) className or stylesheet rule overrides them without !important or specificity hacks.
 
 SELF-CHECK:
-Before completing your response, re-read your generated code and replace any unstyled <div> containers, raw hex colors, or inline styles with Cumulo primitives and vars.\* tokens, unless the user explicitly requests otherwise.`}
+Before completing your response, re-read your generated code and replace any unstyled <div> containers, raw hex colors, manual responsive media-query wrappers, or inline styles with Cumulo primitives, responsive props, and vars.\* tokens, unless the user explicitly requests otherwise.`}
 
 </CodeBlock>
 

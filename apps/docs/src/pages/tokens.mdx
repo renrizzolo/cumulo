@@ -5,19 +5,20 @@ export default Layout;
 
 Cumulo powers its design tokens with native CSS custom properties.
 
-### Prebuilt theme stylesheet
+## Prebuilt theme stylesheet
 
-`@cumulo/core` ships with a prebuilt stylesheet at `@cumulo/core/theme.css`. It declares `@layer reset, base, components, utilities;` and provides three layers:
+`@cumulo/core` ships with a prebuilt stylesheet at `@cumulo/core/theme.css`. It declares `@layer reset, base, components, responsive, utilities;` and provides:
 
 - **Reset styles (`@layer reset`)**: Box-sizing, margin resets, baseline body styling, and form element font inheritance.
-- **Theme variables (`@layer base`)**: CSS custom properties for colors, spacing, sizes, container widths, radii, typography, shadows, transitions, controls, and fields.
-- **Surface & component styles (`@layer components`)**: Contextual surface levels (`.surface-0`, `.surface-1`, `.surface-2`) and `@cumulo/core` component styles, so unlayered `className` overrides deterministically win.
+- **Theme variables (`@layer base`)**: CSS custom properties for colors, spacing, sizes, container widths, breakpoints, radii, typography, shadows, transitions, controls, and fields.
+- **Surface and component styles (`@layer components`)**: Contextual surface levels (`.surface-0`, `.surface-1`, `.surface-2`) and `@cumulo/core` component styles, so unlayered `className` overrides win.
+- **Responsive variants (`@layer responsive`)**: Ordered `@layer responsive.bp-*` sublayers for responsive recipe overrides above `@layer components` and below unlayered styles.
 
-### Load theme styles
+## Load theme styles
 
 To use Cumulo tokens in your app, choose one of two options:
 
-#### Option 1: Import the prebuilt stylesheet
+### Option 1: Import the prebuilt stylesheet
 
 Import `@cumulo/core/theme.css` in your root entry file (`main.tsx` or `App.tsx`):
 
@@ -33,7 +34,7 @@ Or import it directly in your CSS:
 @import '@cumulo/core/theme.css';
 ```
 
-#### Option 2: Provide a custom stylesheet
+### Option 2: Provide a custom stylesheet
 
 You can create your own stylesheet containing the required CSS variables. Define the tokens on `:root` or on scoped theme selectors (such as `[data-theme='brand']`). When you provide your own variables and reset, you do not need to import `@cumulo/core/theme.css`.
 
@@ -51,9 +52,9 @@ You can also import `@cumulo/core/theme.css` and selectively override specific t
 
 Use the [theme builder](/theme-builder) to test and generate theme overrides interactively.
 
-##### Sync `vars` with your stylesheet (optional)
+#### Sync `vars` with your stylesheet (optional)
 
-The typed `vars` contract (and its hover doc comments showing each token's value) is generated from `@cumulo/core/theme.css`. When you override tokens in a custom stylesheet, generate a standalone contract file in your project so editor tooltips match your values — the bundler plugins automatically inline `vars.*` accesses from it with zero client bundle overhead:
+The typed `vars` contract and its hover tooltips are generated from `@cumulo/core/theme.css`. When you override tokens in a custom stylesheet (including `--theme-breakpoint-*`), generate a standalone contract file in your project so editor tooltips and responsive breakpoint types match your values. The bundler plugins inline `vars.*` accesses from it with zero client bundle overhead:
 
 ```bash
 npx @cumulo/core generate-theme --css ./src/styles.css --out ./src/vars.ts
@@ -75,7 +76,7 @@ cumulo({
 });
 ```
 
-### Consume tokens in code
+## Consume tokens in code
 
 Import `vars` from `@cumulo/core` to access typed CSS variable references in your component styles:
 
@@ -90,65 +91,71 @@ export const card = style({
 });
 ```
 
-### Surfaces
+## Surfaces
 
-Surfaces define contextual styles. Nested interactive elements, such as inputs and buttons, are surface-aware.
+Surfaces define contextual styles. Nested interactive elements, such as inputs and buttons, adapt to their parent surface.
 
 <TokenTable category="surface" />
 
-### Color seeds
+## Color seeds
 
 Cumulo generates color palettes from six CSS custom properties: `--color-grey-base`, `--color-primary-base`, `--color-success-base`, `--color-warning-base`, `--color-error-base`, and `--color-info-base`. Cumulo's theme stylesheet computes each full 50–900 palette using relative color syntax, trigonometric chroma curves (`sin(t * pi)`), and `light-dark()`.
 
 <TokenTable category="seed" />
 
-### Color palettes
+## Color palettes
 
 Each intent generates a 10-step shade scale (50–900) with contrast that adapts to light and dark modes.
 
 <ColorTokens />
 
-### Spacing
+## Spacing
 
 <TokenTable category="spacing" />
 
-### Sizes
+## Sizes
 
 Common component heights and square icon dimensions.
 
 <TokenTable category="size" />
 
-### Container widths
+## Container widths
 
 Maximum widths used by `<Container>`.
 
 <TokenTable category="container" />
 
-### Border radius
+## Breakpoints
+
+Responsive breakpoints match container widths. Unlike other tokens, `vars.breakpoint.*` resolves directly to raw pixel or query strings (such as `'768px'`) so you can pass them directly to `recipe({ breakpoints })`, bundler configs, or `window.matchMedia()`. See [responsive variants](/responsive) for usage and custom container queries.
+
+<TokenTable category="breakpoint" />
+
+## Border radius
 
 <TokenTable category="radius" />
 
-### Typography
+## Typography
 
 <TokenTable category="typography" />
 
-### Shadows
+## Shadows
 
 <TokenTable category="shadow" />
 
-### Transitions
+## Transitions
 
 Motion durations and easing curves used across interactive components and overlays.
 
 <TokenTable category="transition" />
 
-### Controls
+## Controls
 
 Flat-default tokens controlling the depth, sheen, border width, and press feedback of buttons and selection controls. Set `data-control-style="raised"` or `data-control-style="3d"` on `<html>` (or any ancestor) to opt into built-in tactile presets.
 
 <TokenTable category="control" />
 
-### Fields
+## Fields
 
 Appearance tokens for form inputs, textareas, and selects.
 

@@ -15,25 +15,25 @@ Accessible compound form field coordinating labels, inputs, selects, textareas, 
 import * as Field from '@cumulo/core/components/Field';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Compound Form Fields">
+<ComponentPreview title="Compound form fields">
   <Container size="sm" padding="none">
     <VStack gap="lg">
       <Field.Root intent="primary">
-        <Field.Label>Work Email</Field.Label>
+        <Field.Label>Work email</Field.Label>
         <Field.Input placeholder="you@company.com" />
         <Field.Description>
-          We'll only use this for critical workspace notifications.
+          Used only for critical workspace notifications.
         </Field.Description>
       </Field.Root>
 
       <Field.Root>
-        <Field.Label>Workspace Role</Field.Label>
+        <Field.Label>Workspace role</Field.Label>
         <Field.Select defaultValue="developer">
           <option value="developer">Developer</option>
           <option value="admin">Administrator</option>
-          <option value="viewer">Read-Only Viewer</option>
+          <option value="viewer">Read-only viewer</option>
         </Field.Select>
         <Field.Description>
           Controls default repository and deployment permissions.
@@ -46,9 +46,9 @@ import * as Field from '@cumulo/core/components/Field';
 
 ## Adornments
 
-`Field.Input` supports `leading` and `trailing` adornments, allowing you to add icons, prefixes, keyboard shortcut indicators (`<Kbd>`), and action controls while maintaining full accessibility associations (`aria-labelledby` with `Field.Label`, `aria-describedby` with `Field.Description` and `Field.Error`).
+`Field.Input` supports `leading` and `trailing` adornments for icons, prefixes, keyboard shortcut indicators (`<Kbd>`), and action controls while maintaining accessibility associations (`aria-labelledby` with `Field.Label`, `aria-describedby` with `Field.Description` and `Field.Error`).
 
-<ComponentPreview title="Field with Adornments">
+<ComponentPreview title="Field with adornments">
   <Container size="sm" padding="none">
     <VStack gap="lg">
       <Field.Root>
@@ -70,15 +70,15 @@ import * as Field from '@cumulo/core/components/Field';
             </svg>
           }
           trailing={<Kbd size="xs">⌘K</Kbd>}
-          placeholder="Filter components..."
+          placeholder="Filter components…"
         />
         <Field.Description>
-          Quickly filter components, primitives, and headless hooks.
+          Filter components, primitives, and headless hooks.
         </Field.Description>
       </Field.Root>
 
       <Field.Root>
-        <Field.Label>Custom Domain</Field.Label>
+        <Field.Label>Custom domain</Field.Label>
         <Field.Input
           leading={
             <Text size="xs" color="muted">
@@ -93,7 +93,7 @@ import * as Field from '@cumulo/core/components/Field';
           placeholder="my-workspace"
         />
         <Field.Description>
-          Enter the subdomain you wish to configure for your workspace.
+          Enter a subdomain for your workspace.
         </Field.Description>
       </Field.Root>
     </VStack>
@@ -108,11 +108,11 @@ import * as Field from '@cumulo/core/components/Field';
     <Field.Root isInvalid>
       <Field.Label>Username</Field.Label>
       <Field.Input value="invalid_user@" readOnly />
-      <Field.Error>Username cannot contain special symbols.</Field.Error>
+      <Field.Error>Use only letters, numbers, and underscores for your username.</Field.Error>
     </Field.Root>
   </Container>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={fieldDoc} />

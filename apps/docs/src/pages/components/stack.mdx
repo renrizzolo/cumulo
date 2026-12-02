@@ -13,7 +13,7 @@ Flexbox layout primitive providing horizontal (`HStack`) and vertical (`VStack`)
 import { Stack, HStack, VStack } from '@cumulo/core/components/Stack';
 ```
 
-### Examples
+## Examples
 
 <ComponentPreview>
   <VStack gap="md">
@@ -23,12 +23,24 @@ import { Stack, HStack, VStack } from '@cumulo/core/components/Stack';
       <Button variant="outline">Item 3</Button>
     </HStack>
     <HStack gap="lg" align="center">
-      <Badge variant="primary">Wide Gap 1</Badge>
-      <Badge variant="secondary">Wide Gap 2</Badge>
+      <Badge variant="primary">Wide gap 1</Badge>
+      <Badge variant="secondary">Wide gap 2</Badge>
     </HStack>
   </VStack>
 </ComponentPreview>
 
-### Component API
+## Responsive props
+
+`direction`, `gap`, `align`, `justify`, and `wrap` accept responsive breakpoint objects (`{ initial, sm, md, lg, xl, '2xl' }`). `HStack` and `VStack` preserve their implicit `'row'` or `'column'` base direction when `initial` is omitted. See [responsive variants](/responsive) for full usage.
+
+<ComponentPreview title="Responsive direction and gap">
+  <Stack direction={{ initial: 'column', md: 'row' }} gap={{ initial: 'sm', md: 'lg' }}>
+    <Button variant="primary">Primary action</Button>
+    <Button variant="secondary">Secondary action</Button>
+    <Button variant="outline">Tertiary action</Button>
+  </Stack>
+</ComponentPreview>
+
+## Component API
 
 <PropsTable data={stackDoc} />

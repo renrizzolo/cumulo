@@ -15,15 +15,15 @@ Cards group related content and actions into a distinct, elevated surface contai
 import * as Card from '@cumulo/core/components/Card';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Compound Card Structure & Elevation">
+<ComponentPreview title="Compound card structure and elevation">
   <HStack gap="md" align="stretch" wrap="wrap">
     <Card.Root level={1}>
     <VStack gap="md">
       <Card.Header
         size="md"
-        title="Compound Card"
+        title="Compound card"
         description="Structured with Header, Body, and Footer"
       />
       <Card.Body>
@@ -41,7 +41,7 @@ import * as Card from '@cumulo/core/components/Card';
     <Card.Root level={2} padding="lg">
       <VStack gap="sm">
         <Heading as="h4" size="md">
-          Elevated Card (Level 2)
+          Elevated card (level 2)
         </Heading>
         <Text type="body" size="sm" color="muted">
           Elevated surface for popovers, dialogs, and highlighted panels.
@@ -52,6 +52,6 @@ import * as Card from '@cumulo/core/components/Card';
   </HStack>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={cardDoc} />

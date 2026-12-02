@@ -71,7 +71,7 @@
       "type": {
         "name": "Ref<HTMLHRElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "spacing": {
       "defaultValue": {

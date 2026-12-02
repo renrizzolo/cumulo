@@ -12,9 +12,9 @@ A lightweight hint built on the native HTML [Popover API](https://developer.mozi
 import * as Tooltip from '@cumulo/core/components/Tooltip';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Native Tooltip">
+<ComponentPreview title="Native tooltip">
   <HStack gap="md" align="center">
     <Tooltip.Root>
       <Tooltip.Trigger variant="secondary">Hover for details</Tooltip.Trigger>
@@ -24,18 +24,18 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
     </Tooltip.Root>
 
     <Tooltip.Root delay={200}>
-      <Tooltip.Trigger variant="outline">Delayed Tooltip</Tooltip.Trigger>
+      <Tooltip.Trigger variant="outline">Delayed tooltip</Tooltip.Trigger>
       <Tooltip.Content placement="bottom">
-        Opens with a 200ms delay
+        Opens with a 200 ms delay
       </Tooltip.Content>
     </Tooltip.Root>
 
   </HStack>
 </ComponentPreview>
 
-### Placements
+## Placements
 
-<ComponentPreview title="Tooltip Placements">
+<ComponentPreview title="Tooltip placements">
   <HStack gap="sm" wrap="wrap">
     <Tooltip.Root>
       <Tooltip.Trigger size="sm" variant="ghost">
@@ -64,6 +64,6 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
   </HStack>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={tooltipDoc} />

@@ -11,12 +11,10 @@ export interface DiscreteTransitionOptions {
   openSelector: string;
   /**
    * Transition duration CSS value (typically a `vars.duration.*` token or theme contract variable).
-   * @default vars.duration.fast
    */
   duration?: string;
   /**
    * Transition easing function.
-   * @default vars.ease.default
    */
   ease?: string;
   /**
@@ -122,8 +120,8 @@ export function discreteFade({
  */
 export function discreteFadeScale({
   openSelector,
-  duration = vars.duration.fast,
-  ease = vars.ease.default,
+  duration = vars.duration.normal,
+  ease = vars.ease.snap,
   topLayer = true,
   scale = 0.96,
 }: DiscreteFadeScaleOptions): StyleRule {
@@ -158,7 +156,7 @@ export function discreteSlide({
   openSelector,
   from,
   duration = vars.duration.normal,
-  ease = vars.ease.default,
+  ease = vars.ease.snap,
   topLayer = true,
 }: DiscreteSlideOptions): StyleRule {
   const closedTransform = getSlideTransform(from);

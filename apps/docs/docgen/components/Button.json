@@ -176,7 +176,7 @@
       "type": {
         "name": "Ref<HTMLButtonElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "shape": {
       "defaultValue": {

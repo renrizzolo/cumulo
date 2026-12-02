@@ -108,7 +108,7 @@
       "type": {
         "name": "Ref<SVGSVGElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "size": {
       "defaultValue": {

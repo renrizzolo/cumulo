@@ -13,16 +13,18 @@ Centers content horizontally with maximum width boundaries and standard padding.
 import { Container } from '@cumulo/core/components/Container';
 ```
 
-### Examples
+## Examples
 
 <ComponentPreview>
   <Container size="md" padding="md">
     <Surface level={1} padding="md">
-      <Text>Container size="md" with Surface Level 1</Text>
+      <Text>Container size="md" with Surface level 1</Text>
     </Surface>
   </Container>
 </ComponentPreview>
 
-### Component API
+Both `size` and `padding` accept responsive breakpoint objects (for example, `padding={{ initial: 'sm', md: 'lg' }}`). See [responsive variants](/responsive) for details.
+
+## Component API
 
 <PropsTable data={containerDoc} />

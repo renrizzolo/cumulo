@@ -21,7 +21,7 @@
       ],
       "required": false,
       "type": {
-        "name": "| \"false\" \n|  \"true\" \n|  boolean \n|  undefined\n"
+        "name": "\"false\" | \"true\" | boolean | undefined"
       },
       "shortPropTypeName": "Union"
     },
@@ -85,7 +85,7 @@
       "type": {
         "name": "\"0px\" | (string & {}) | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "defaultCollapsed": {
       "defaultValue": {
@@ -192,7 +192,7 @@
     },
     "level": {
       "defaultValue": null,
-      "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-next` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.\nSurface elevation level of the sidebar (`0 | 1 | 2`).\nDefaults to `0` when `variant=\"inset\"`.\nIf omitted, uses level from SidebarProvider.",
+      "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.\nSurface elevation level of the sidebar (`0 | 1 | 2`).\nDefaults to `0` when `variant=\"inset\"`.\nIf omitted, uses level from SidebarProvider.",
       "name": "level",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -301,7 +301,7 @@
       "type": {
         "name": "Ref<HTMLDivElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "type": {
       "defaultValue": {
@@ -510,7 +510,7 @@
         },
         "level": {
           "defaultValue": null,
-          "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-next` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.",
+          "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.",
           "name": "level",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -842,7 +842,7 @@
           "type": {
             "name": "Ref<HTMLButtonElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "shape": {
           "defaultValue": null,
@@ -1055,7 +1055,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "title": {
           "defaultValue": null,
@@ -1180,7 +1180,7 @@
           "type": {
             "name": "\"true\" | boolean | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "ref": {
           "defaultValue": null,
@@ -1196,7 +1196,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -1237,7 +1237,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
     },
@@ -1313,7 +1313,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "variant": {
           "defaultValue": {
@@ -1373,11 +1373,6 @@
           "shortPropTypeName": null
         }
       }
-    },
-    "useSidebar": {
-      "name": "Sidebar.useSidebar",
-      "description": "Accesses the active sidebar state and controls.",
-      "props": {}
     },
     "Context": {
       "name": "Sidebar.Context",

@@ -112,7 +112,7 @@
       "type": {
         "name": "Ref<HTMLUListElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     },
     "variant": {
       "defaultValue": {
@@ -314,7 +314,7 @@
           "type": {
             "name": "Ref<HTMLLIElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "variant": {
           "defaultValue": null,
@@ -397,7 +397,7 @@
           "type": {
             "name": "Ref<HTMLSpanElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "size": {
           "defaultValue": {
@@ -475,19 +475,9 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         }
       }
-    },
-    "markerIconBase": {
-      "name": "List.markerIconBase",
-      "description": "Shared base styles for inline marker icons (list bullets, description list term icons).",
-      "props": {}
-    },
-    "markerIconSizes": {
-      "name": "List.markerIconSizes",
-      "description": "Shared `size` variant styles for inline marker icons.",
-      "props": {}
     }
   }
 }

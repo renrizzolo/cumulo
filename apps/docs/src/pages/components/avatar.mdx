@@ -13,15 +13,15 @@ import * as Avatar from '@cumulo/core/components/Avatar';
 import { AvatarGroup } from '@cumulo/core/components/Avatar';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Basic Avatars & Initials">
+<ComponentPreview title="Basic avatars and initials">
   <HStack gap="md" align="center" wrap="wrap">
     <Avatar.Root name="Grace Hopper" />
     <Avatar.Root name="Ada Lovelace" />
     <Avatar.Root name="Alan Turing" />
     <Avatar.Root fallback="CT" />
-    <Avatar.Root aria-label="Anonymous User" />
+    <Avatar.Root aria-label="Anonymous user" />
   </HStack>
 </ComponentPreview>
 
@@ -36,7 +36,7 @@ import { AvatarGroup } from '@cumulo/core/components/Avatar';
   </HStack>
 </ComponentPreview>
 
-<ComponentPreview title="Shapes & Colors">
+<ComponentPreview title="Shapes and colors">
   <HStack gap="md" align="center" wrap="wrap">
     <Avatar.Root shape="circle" color="blue" name="Blue Ocean" />
     <Avatar.Root shape="squircle" color="green" name="Green Field" />
@@ -46,7 +46,7 @@ import { AvatarGroup } from '@cumulo/core/components/Avatar';
   </HStack>
 </ComponentPreview>
 
-<ComponentPreview title="Status Badges">
+<ComponentPreview title="Status badges">
   <HStack gap="lg" align="center" wrap="wrap">
     <Avatar.Root size="md" name="Alice Walker">
       <Avatar.Badge status="online" />
@@ -67,7 +67,7 @@ import { AvatarGroup } from '@cumulo/core/components/Avatar';
   </HStack>
 </ComponentPreview>
 
-<ComponentPreview title="Avatar Group">
+<ComponentPreview title="Avatar group">
   <VStack gap="md" align="start">
     <Avatar.Group size="md">
       <Avatar.Root name="Alice Adams" color="blue" />
@@ -87,6 +87,6 @@ import { AvatarGroup } from '@cumulo/core/components/Avatar';
   </VStack>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={avatarDoc} />

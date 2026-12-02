@@ -57,6 +57,18 @@ export const vars = {
     /** 1440px */
     '2xl': 'var(--theme-container-2xl)',
   },
+  breakpoint: {
+    /** @media (min-width: 640px) */
+    sm: '640px',
+    /** @media (min-width: 768px) */
+    md: '768px',
+    /** @media (min-width: 1024px) */
+    lg: '1024px',
+    /** @media (min-width: 1280px) */
+    xl: '1280px',
+    /** @media (min-width: 1440px) */
+    '2xl': '1440px',
+  },
   spacing: {
     /** 0px */
     none: 'var(--theme-spacing-none)',
@@ -88,8 +100,10 @@ export const vars = {
     slow: 'var(--theme-duration-slow)',
   },
   ease: {
-    /** cubic-bezier(0.4, 0, 0.2, 1) */
+    /** ease-out */
     default: 'var(--theme-ease-default)',
+    /** cubic-bezier(0.72, 0.08, 0.05, 0.9) */
+    snap: 'var(--theme-ease-snap)',
   },
   font: {
     /** system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif */
@@ -146,13 +160,13 @@ export const vars = {
   bg: {
     /** light-dark(#ffffff, #030712) */
     '0': 'var(--theme-bg-0)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 1.2%), color-mix(in oklch, var(--theme-bg-0), white 8%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 2%), color-mix(in oklch, var(--theme-bg-0), white 10%) ) */
     '1': 'var(--theme-bg-1)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 3.5%), color-mix(in oklch, var(--theme-bg-0), white 12%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 4%), color-mix(in oklch, var(--theme-bg-0), white 14%) ) */
     '2': 'var(--theme-bg-2)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 10%), color-mix(in oklch, var(--theme-bg-0), white 23%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 6%), color-mix(in oklch, var(--theme-bg-0), white 18%) ) */
     '3': 'var(--theme-bg-3)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 14%), color-mix(in oklch, var(--theme-bg-0), white 30%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 11%), color-mix(in oklch, var(--theme-bg-0), white 24%) ) */
     '4': 'var(--theme-bg-4)',
   },
   /** light-dark(#0f172a, #f8fafc) */
@@ -620,7 +634,9 @@ export const vars = {
       /** var(--theme-bg-0) */
       DEFAULT: 'var(--surface-bg)',
       /** var(--theme-bg-1) */
-      next: 'var(--surface-bg-next)',
+      x1: 'var(--surface-bg-x1)',
+      /** var(--theme-bg-2) */
+      x2: 'var(--surface-bg-x2)',
       /** none */
       image: 'var(--surface-bg-image)',
     },
@@ -633,9 +649,9 @@ export const vars = {
     /** var(--theme-border) */
     border: 'var(--surface-border)',
     secondary: {
-      /** light-dark(var(--theme-grey-50), var(--theme-grey-200)) */
+      /** var(--surface-bg-x1) */
       DEFAULT: 'var(--surface-secondary)',
-      /** light-dark(var(--theme-grey-100), var(--theme-grey-300)) */
+      /** var(--surface-bg-x2) */
       hover: 'var(--surface-secondary-hover)',
       /** var(--theme-fg) */
       fg: 'var(--surface-secondary-fg)',
@@ -748,9 +764,10 @@ Object.defineProperty(vars, Symbol.for('__CUMULO_META__'), {
 });
 
 export type ThemeVars = typeof vars;
+export type ThemeBreakpoints = ThemeVars['breakpoint'];
 
 // union of all the var values ("var(--surface-primary-hover)")
-export type VarValue<T = ThemeVars> = T extends string
+export type VarValue<T = ThemeVars> = T extends `var(--${string})`
   ? T
   : T extends Record<string, unknown>
     ? VarValue<T[keyof T]>

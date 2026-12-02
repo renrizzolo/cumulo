@@ -20,7 +20,7 @@ const textareaRecipe = recipe(
       borderStyle: 'solid',
       borderRadius: `min(${vars.radius.control}, ${vars.spacing.md})`,
       boxSizing: 'border-box',
-      transition: `border-color ${vars.duration.fast} ${vars.ease.default}, box-shadow ${vars.duration.fast} ${vars.ease.default}`,
+      transition: `border-color ${vars.duration.fast} ${vars.ease.default}, box-shadow ${vars.duration.fast} ${vars.ease.default}, background-color ${vars.duration.fast} ${vars.ease.default}`,
       minHeight: '5rem',
       '::placeholder': {
         color: vars.surface.subtle,

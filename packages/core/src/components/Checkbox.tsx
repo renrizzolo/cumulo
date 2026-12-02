@@ -23,7 +23,7 @@ export const checkboxRecipe = recipe(
       selectors: {
         '&:has(input:hover)': {
           borderColor: vars.primary['600'],
-          backgroundColor: vars.surface.bg.next,
+          backgroundColor: vars.surface.bg.x1,
         },
       },
     },

@@ -406,7 +406,7 @@ const popoverRecipe = recipe(
           boxShadow: vars.shadow['2'],
           padding: vars.spacing.md,
           zIndex: 50,
-          maxWidth: 'min(90vw, 360px)',
+          maxWidth: '90vw',
         },
         tooltip: {
           width: 'max-content',
@@ -486,6 +486,7 @@ const popoverRecipe = recipe(
         },
       },
       size: {
+        auto: { width: 'max-content', padding: vars.spacing.md },
         sm: { width: 'min(90vw, 240px)', padding: vars.spacing.sm },
         md: { width: 'min(90vw, 320px)', padding: vars.spacing.md },
         lg: { width: 'min(90vw, 420px)', padding: vars.spacing.lg },

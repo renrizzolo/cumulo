@@ -8,7 +8,7 @@ import { style } from '@cumulo/css';
 import React, { useEffect, useState } from 'react';
 
 export type TokenName = VarPath;
-export type TokenVariable = VarValue;
+export type TokenVariable = VarValue | `--theme-breakpoint-${string}`;
 
 export type TokenPreview =
   | 'spacing'
@@ -36,6 +36,7 @@ export type TokenCategory =
   | 'space'
   | 'size'
   | 'container'
+  | 'breakpoint'
   | 'radius'
   | 'radii'
   | 'typography'
@@ -185,6 +186,38 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
       name: 'vars.container["2xl"]',
       variable: 'var(--theme-container-2xl)',
       value: '1440px',
+    },
+  ],
+  breakpoint: [
+    {
+      name: 'vars.breakpoint.sm',
+      variable: '--theme-breakpoint-sm',
+      value: "'640px'",
+      description: '@media (min-width: 640px)',
+    },
+    {
+      name: 'vars.breakpoint.md',
+      variable: '--theme-breakpoint-md',
+      value: "'768px'",
+      description: '@media (min-width: 768px)',
+    },
+    {
+      name: 'vars.breakpoint.lg',
+      variable: '--theme-breakpoint-lg',
+      value: "'1024px'",
+      description: '@media (min-width: 1024px)',
+    },
+    {
+      name: 'vars.breakpoint.xl',
+      variable: '--theme-breakpoint-xl',
+      value: "'1280px'",
+      description: '@media (min-width: 1280px)',
+    },
+    {
+      name: 'vars.breakpoint["2xl"]',
+      variable: '--theme-breakpoint-2xl',
+      value: "'1440px'",
+      description: '@media (min-width: 1440px)',
     },
   ],
   radius: [
@@ -377,9 +410,15 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
       preview: 'color',
     },
     {
-      name: 'vars.surface.bg.next',
-      variable: 'var(--surface-bg-next)',
+      name: 'vars.surface.bg.x1',
+      variable: 'var(--surface-bg-x1)',
       description: 'Next nested surface background for inputs & hovers',
+      preview: 'color',
+    },
+    {
+      name: 'vars.surface.bg.x2',
+      variable: 'var(--surface-bg-x2)',
+      description: 'second level nested surface background',
       preview: 'color',
     },
     {
@@ -525,8 +564,15 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
     {
       name: 'vars.ease.default',
       variable: 'var(--theme-ease-default)',
-      value: 'cubic-bezier(0.4, 0, 0.2, 1)',
+      value: 'ease-out',
       description: 'Standard UI easing curve',
+      preview: 'easing',
+    },
+    {
+      name: 'vars.ease.snap',
+      variable: 'var(--theme-ease-snap)',
+      value: 'cubic-bezier(0.72, 0.08, 0.05, 0.98)',
+      description: 'Snap easing curve for quick interactions',
       preview: 'easing',
     },
   ],

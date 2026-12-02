@@ -87,7 +87,7 @@ export type StyleDefinitions<Keys extends string = string> = Record<Keys, StyleR
  * Cascade layer name. The canonical Cumulo layers (see {@link LAYER_ORDER}) autocomplete,
  * while custom layer names remain allowed.
  */
-export type CssLayer = 'reset' | 'base' | 'components' | 'utilities' | (string & {});
+export type CssLayer = 'reset' | 'base' | 'components' | 'responsive' | 'utilities' | (string & {});
 
 export interface StyleOptions {
   /** Class name prefix (default `'c'`). */
@@ -169,7 +169,7 @@ export type ThemeContract<T extends NullableTokens = NullableTokens> = MapTokens
    * ```ts
    * bordered: {
    *   ...tableContract.$set({
-   *     bg: vars.surface.bg.next,
+   *     bg: vars.surface.bg.x1,
    *   }),
    * }
    * ```

@@ -5,14 +5,16 @@ use std::hash::{Hash, Hasher};
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
-use std::sync::Mutex;
+use std::sync::{Condvar, LazyLock, Mutex};
 use std::time::SystemTime;
 
 use parcel_plugin::{
-  Asset, AssetFlags, BuildMode, Config, DependencyFlags, DependencyOptions, Diagnostic, ImportType,
-  LogLevel, Options, Plugin, SpecifierType, register_plugin,
+  Asset, AssetFlags, BuildMode, Bundle, BundleGraph, Config, ContentBuffer, DependencyFlags,
+  DependencyOptions, Diagnostic, ImportType, LogLevel, OptimizeResult, Options, Plugin,
+  SpecifierType, register_plugin,
 };
-use serde::{Deserialize, Serialize};
+use serde::de::{self, MapAccess, Visitor};
+use serde::{Deserialize, Deserializer, Serialize};
 
 const PACKAGE_NAME: &str = "@cumulo/parcel-plugin";
 const CSS_PIPELINE: &str = "cumulo-css";
@@ -33,6 +35,74 @@ const CUMULO_CONTRACT_SPECIFIERS: &[&str] = &[
 ];
 const CUMULO_CORE_SPECIFIERS: &[&str] = &["'@cumulo/core'", "\"@cumulo/core\""];
 
+fn deserialize_ordered_breakpoints<'de, D>(
+  deserializer: D,
+) -> Result<Option<Vec<(String, String)>>, D::Error>
+where
+  D: Deserializer<'de>,
+{
+  struct OrderedMapVisitor;
+
+  impl<'de> Visitor<'de> for OrderedMapVisitor {
+    type Value = Vec<(String, String)>;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+      formatter.write_str("a JSON object mapping breakpoint names to query strings")
+    }
+
+    fn visit_map<M>(self, mut access: M) -> Result<Self::Value, M::Error>
+    where
+      M: MapAccess<'de>,
+    {
+      let mut entries = Vec::with_capacity(access.size_hint().unwrap_or(0));
+      while let Some((key, value)) = access.next_entry::<String, String>()? {
+        entries.push((key, value));
+      }
+      Ok(entries)
+    }
+  }
+
+  struct OptionVisitor;
+
+  impl<'de> Visitor<'de> for OptionVisitor {
+    type Value = Option<Vec<(String, String)>>;
+
+    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+      formatter.write_str("an optional breakpoint map")
+    }
+
+    fn visit_none<E>(self) -> Result<Self::Value, E>
+    where
+      E: de::Error,
+    {
+      Ok(None)
+    }
+
+    fn visit_unit<E>(self) -> Result<Self::Value, E>
+    where
+      E: de::Error,
+    {
+      Ok(None)
+    }
+
+    fn visit_some<D2>(self, deserializer: D2) -> Result<Self::Value, D2::Error>
+    where
+      D2: Deserializer<'de>,
+    {
+      deserializer.deserialize_map(OrderedMapVisitor).map(Some)
+    }
+
+    fn visit_map<M>(self, access: M) -> Result<Self::Value, M::Error>
+    where
+      M: MapAccess<'de>,
+    {
+      OrderedMapVisitor.visit_map(access).map(Some)
+    }
+  }
+
+  deserializer.deserialize_option(OptionVisitor)
+}
+
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 struct ThemeConfig {
@@ -44,7 +114,17 @@ struct ThemeConfig {
   base_css: Option<String>,
 }
 
+#[derive(Debug, Default, Clone, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+struct ResponsiveSafelistConfig {
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  breakpoints: Vec<String>,
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  variants: Vec<String>,
+}
+
 #[derive(Debug, Default, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct PluginConfig {
   #[serde(default)]
   include: Vec<String>,
@@ -52,6 +132,12 @@ struct PluginConfig {
   exclude: Vec<String>,
   #[serde(default)]
   theme: Option<ThemeConfig>,
+  #[serde(default, deserialize_with = "deserialize_ordered_breakpoints")]
+  breakpoints: Option<Vec<(String, String)>>,
+  #[serde(default)]
+  prune_responsive: Option<bool>,
+  #[serde(default)]
+  responsive_safelist: Option<ResponsiveSafelistConfig>,
 }
 
 #[derive(Debug, Default, Clone, Deserialize)]
@@ -66,6 +152,8 @@ struct ExtractRequest<'a> {
   file_path: &'a str,
   code: &'a str,
   project_root: &'a str,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  breakpoints: Option<&'a [(String, String)]>,
 }
 
 #[derive(Debug, Serialize)]
@@ -81,6 +169,35 @@ struct SyncThemeRequest<'a> {
   project_root: &'a str,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct JsSourcePayload {
+  file_path: String,
+  code: String,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ComputeDeadResponsiveRequest<'a> {
+  #[serde(rename = "type")]
+  request_type: &'static str,
+  recipe_sources: &'a [JsSourcePayload],
+  user_sources: &'a [JsSourcePayload],
+  #[serde(skip_serializing_if = "Option::is_none")]
+  breakpoint_keys: Option<Vec<&'a str>>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  safelist: Option<&'a ResponsiveSafelistConfig>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PruneCssRequest<'a> {
+  #[serde(rename = "type")]
+  request_type: &'static str,
+  css: &'a str,
+  dead_classes: &'a [String],
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ExtractResponse {
@@ -88,6 +205,8 @@ struct ExtractResponse {
   code: Option<String>,
   #[serde(default)]
   dependencies: Vec<String>,
+  #[serde(default)]
+  dead_classes: Vec<String>,
   warning: Option<String>,
 }
 
@@ -172,6 +291,7 @@ impl ExtractorWorker {
     file_path: &Path,
     code: &str,
     project_root: &Path,
+    breakpoints: Option<&[(String, String)]>,
   ) -> Result<ExtractResponse, String> {
     let file_path_str = file_path.to_string_lossy();
     let project_root_str = project_root.to_string_lossy();
@@ -180,6 +300,7 @@ impl ExtractorWorker {
       file_path: &file_path_str,
       code,
       project_root: &project_root_str,
+      breakpoints,
     };
 
     let payload = serde_json::to_string(&request)
@@ -213,6 +334,38 @@ impl ExtractorWorker {
       .map_err(|err| format!("Failed to serialize theme sync request: {err}"))?;
     self.send_and_read(&payload)
   }
+
+  fn compute_dead_responsive(
+    &mut self,
+    recipe_sources: &[JsSourcePayload],
+    user_sources: &[JsSourcePayload],
+    breakpoint_keys: Option<Vec<&str>>,
+    safelist: Option<&ResponsiveSafelistConfig>,
+  ) -> Result<ExtractResponse, String> {
+    let request = ComputeDeadResponsiveRequest {
+      request_type: "computeDeadResponsive",
+      recipe_sources,
+      user_sources,
+      breakpoint_keys,
+      safelist,
+    };
+
+    let payload = serde_json::to_string(&request)
+      .map_err(|err| format!("Failed to serialize computeDeadResponsive request: {err}"))?;
+    self.send_and_read(&payload)
+  }
+
+  fn prune_css(&mut self, css: &str, dead_classes: &[String]) -> Result<ExtractResponse, String> {
+    let request = PruneCssRequest {
+      request_type: "pruneCss",
+      css,
+      dead_classes,
+    };
+
+    let payload = serde_json::to_string(&request)
+      .map_err(|err| format!("Failed to serialize pruneCss request: {err}"))?;
+    self.send_and_read(&payload)
+  }
 }
 
 impl Drop for ExtractorWorker {
@@ -222,13 +375,156 @@ impl Drop for ExtractorWorker {
   }
 }
 
+type WorkerKey = (PathBuf, PathBuf);
+
+struct WorkerPoolState {
+  idle: Vec<(WorkerKey, ExtractorWorker)>,
+  active: usize,
+  max_workers: usize,
+}
+
+struct WorkerPool {
+  state: Mutex<WorkerPoolState>,
+  available: Condvar,
+}
+
+impl WorkerPool {
+  fn new(max_workers: usize) -> Self {
+    Self {
+      state: Mutex::new(WorkerPoolState {
+        idle: Vec::new(),
+        active: 0,
+        max_workers: max_workers.max(1),
+      }),
+      available: Condvar::new(),
+    }
+  }
+
+  fn acquire(&self, worker_path: &Path, project_root: &Path) -> Result<WorkerLease<'_>, String> {
+    let key: WorkerKey = (worker_path.to_path_buf(), project_root.to_path_buf());
+
+    let existing = {
+      let mut state = self
+        .state
+        .lock()
+        .map_err(|_| format!("Failed to acquire {PACKAGE_NAME} worker pool lock"))?;
+
+      loop {
+        if let Some(idx) = state.idle.iter().position(|(k, _)| k == &key) {
+          let (_, worker) = state.idle.swap_remove(idx);
+          break Some(worker);
+        }
+
+        if state.active < state.max_workers {
+          state.active += 1;
+          break None;
+        }
+
+        // If all slots are occupied by idle workers for a different key, evict one before blocking.
+        if let Some((_, evicted)) = state.idle.pop() {
+          drop(evicted);
+          break None;
+        }
+
+        state = self
+          .available
+          .wait(state)
+          .map_err(|_| format!("Failed to wait on {PACKAGE_NAME} worker pool"))?;
+      }
+    };
+
+    let worker = match existing {
+      Some(worker) => worker,
+      None => match ExtractorWorker::spawn(worker_path, project_root) {
+        Ok(spawned) => spawned,
+        Err(err) => {
+          self.release_slot();
+          return Err(err);
+        }
+      },
+    };
+
+    Ok(WorkerLease {
+      pool: self,
+      key,
+      worker: Some(worker),
+    })
+  }
+
+  fn release_slot(&self) {
+    if let Ok(mut state) = self.state.lock() {
+      state.active = state.active.saturating_sub(1);
+      self.available.notify_one();
+    }
+  }
+
+  fn return_worker(&self, key: WorkerKey, worker: ExtractorWorker) {
+    if let Ok(mut state) = self.state.lock() {
+      state.idle.push((key, worker));
+      self.available.notify_one();
+    }
+  }
+}
+
+struct WorkerLease<'a> {
+  pool: &'a WorkerPool,
+  key: WorkerKey,
+  worker: Option<ExtractorWorker>,
+}
+
+impl WorkerLease<'_> {
+  fn worker_mut(&mut self) -> Option<&mut ExtractorWorker> {
+    self.worker.as_mut()
+  }
+
+  fn discard(&mut self) {
+    if let Some(worker) = self.worker.take() {
+      drop(worker);
+      self.pool.release_slot();
+    }
+  }
+}
+
+impl Drop for WorkerLease<'_> {
+  fn drop(&mut self) {
+    if let Some(worker) = self.worker.take() {
+      self.pool.return_worker(std::mem::take(&mut self.key), worker);
+    }
+  }
+}
+
+fn default_worker_pool_size() -> usize {
+  std::thread::available_parallelism()
+    .map(|n| n.get())
+    .unwrap_or(2)
+    .clamp(1, 4)
+}
+
+/// Process-wide extraction cache shared across all `.parcelrc` pipeline instances
+/// (Pass 1a pre-JS, Pass 1b post-JS, and Pass 2 `cumulo-css:*`).
+static SHARED_CACHE: LazyLock<Mutex<HashMap<PathBuf, (u64, CachedExtraction)>>> =
+  LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Process-wide theme sync stamps keyed by output path so repeated pipeline passes
+/// do not re-sync unchanged theme CSS files.
+static SHARED_THEME_STAMPS: LazyLock<Mutex<HashMap<PathBuf, ThemeStamp>>> =
+  LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// Process-wide dead responsive class cache shared across CSS optimizer invocations.
+/// Keyed by bundle graph fingerprint so multiple instances/graphs do not evict each other.
+static SHARED_DEAD_RESPONSIVE_CACHE: LazyLock<Mutex<HashMap<u64, Vec<String>>>> =
+  LazyLock::new(|| Mutex::new(HashMap::new()));
+
+const MAX_DEAD_RESPONSIVE_CACHE_ENTRIES: usize = 16;
+
+/// Process-wide bounded pool of Node extractor workers shared across all plugin instances.
+static WORKER_POOL: LazyLock<WorkerPool> =
+  LazyLock::new(|| WorkerPool::new(default_worker_pool_size()));
+
 pub struct CumuloPlugin {
   config: PluginConfig,
   project_root: PathBuf,
   config_dir: Option<PathBuf>,
-  worker: Mutex<Option<ExtractorWorker>>,
-  cache: Mutex<HashMap<PathBuf, (u64, CachedExtraction)>>,
-  theme_stamp: Mutex<Option<ThemeStamp>>,
 }
 
 impl CumuloPlugin {
@@ -267,16 +563,37 @@ impl CumuloPlugin {
         pkg_config.exclude
       },
       theme: inline.theme.or(pkg_config.theme),
+      breakpoints: inline.breakpoints.or(pkg_config.breakpoints),
+      prune_responsive: inline.prune_responsive.or(pkg_config.prune_responsive),
+      responsive_safelist: inline.responsive_safelist.or(pkg_config.responsive_safelist),
     };
 
     Ok(Self {
       config: merged,
       project_root,
       config_dir,
-      worker: Mutex::new(None),
-      cache: Mutex::new(HashMap::new()),
-      theme_stamp: Mutex::new(None),
     })
+  }
+
+  fn cache_key_hash(&self, code: &str) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    code.hash(&mut hasher);
+    self.project_root.hash(&mut hasher);
+    self.config.include.hash(&mut hasher);
+    self.config.exclude.hash(&mut hasher);
+    if let Some(ref theme) = self.config.theme {
+      theme.css.hash(&mut hasher);
+      theme.out.hash(&mut hasher);
+      theme.include_custom_vars.hash(&mut hasher);
+      theme.base_css.hash(&mut hasher);
+    }
+    if let Some(ref bps) = self.config.breakpoints {
+      for (k, v) in bps {
+        k.hash(&mut hasher);
+        v.hash(&mut hasher);
+      }
+    }
+    hasher.finish()
   }
 
   fn maybe_sync_theme(&self, file_path: &Path, options: &Options) -> Result<(), Diagnostic> {
@@ -303,8 +620,8 @@ impl CumuloPlugin {
       base_css_path.as_deref().and_then(file_stamp),
     );
 
-    if let Ok(guard) = self.theme_stamp.lock()
-      && guard.as_ref() == Some(&current_stamp)
+    if let Ok(guard) = SHARED_THEME_STAMPS.lock()
+      && guard.get(&out_path) == Some(&current_stamp)
       && out_path.is_file()
     {
       return Ok(());
@@ -327,19 +644,12 @@ impl CumuloPlugin {
       ))
     })?;
 
-    let mut worker_guard = self
-      .worker
-      .lock()
-      .map_err(|_| Diagnostic::new(format!("Failed to acquire {PACKAGE_NAME} worker lock")))?;
-
     for attempt in 0..2 {
-      if worker_guard.is_none() {
-        let spawned = ExtractorWorker::spawn(&worker_path, &self.project_root)
-          .map_err(Diagnostic::new)?;
-        *worker_guard = Some(spawned);
-      }
+      let mut lease = WORKER_POOL
+        .acquire(&worker_path, &self.project_root)
+        .map_err(Diagnostic::new)?;
 
-      if let Some(worker) = worker_guard.as_mut() {
+      if let Some(worker) = lease.worker_mut() {
         match worker.sync_theme(
           &css_path,
           &out_path,
@@ -349,13 +659,13 @@ impl CumuloPlugin {
         ) {
           Ok(response) => {
             maybe_log_warning(response.warning.as_deref(), options);
-            if let Ok(mut stamp_guard) = self.theme_stamp.lock() {
-              *stamp_guard = Some(current_stamp);
+            if let Ok(mut stamp_guard) = SHARED_THEME_STAMPS.lock() {
+              stamp_guard.insert(out_path, current_stamp);
             }
             return Ok(());
           }
           Err(err) => {
-            *worker_guard = None;
+            lease.discard();
             if attempt == 1 {
               return Err(Diagnostic::new(err));
             }
@@ -392,23 +702,21 @@ impl CumuloPlugin {
       ))
     })?;
 
-    let mut guard = self
-      .worker
-      .lock()
-      .map_err(|_| Diagnostic::new(format!("Failed to acquire {PACKAGE_NAME} worker lock")))?;
-
     for attempt in 0..2 {
-      if guard.is_none() {
-        let spawned = ExtractorWorker::spawn(&worker_path, &self.project_root)
-          .map_err(Diagnostic::new)?;
-        *guard = Some(spawned);
-      }
+      let mut lease = WORKER_POOL
+        .acquire(&worker_path, &self.project_root)
+        .map_err(Diagnostic::new)?;
 
-      if let Some(worker) = guard.as_mut() {
-        match worker.extract(file_path, code, &self.project_root) {
+      if let Some(worker) = lease.worker_mut() {
+        match worker.extract(
+          file_path,
+          code,
+          &self.project_root,
+          self.config.breakpoints.as_deref(),
+        ) {
           Ok(response) => return Ok(response),
           Err(err) => {
-            *guard = None;
+            lease.discard();
             if attempt == 1 {
               return Err(Diagnostic::new(err));
             }
@@ -430,9 +738,9 @@ impl CumuloPlugin {
   ) -> Result<ExtractResponse, Diagnostic> {
     let response = self.run_extraction(file_path, code, options)?;
     let dep_stamps = collect_dep_stamps(&response.dependencies);
-    let content_hash = hash_str(code);
+    let content_hash = self.cache_key_hash(code);
 
-    if let Ok(mut cache) = self.cache.lock() {
+    if let Ok(mut cache) = SHARED_CACHE.lock() {
       cache.insert(
         file_path.to_path_buf(),
         (
@@ -454,9 +762,9 @@ impl CumuloPlugin {
     code: &str,
     options: &Options,
   ) -> Result<ExtractResponse, Diagnostic> {
-    let content_hash = hash_str(code);
+    let content_hash = self.cache_key_hash(code);
 
-    if let Ok(cache) = self.cache.lock()
+    if let Ok(cache) = SHARED_CACHE.lock()
       && let Some((cached_hash, entry)) = cache.get(file_path)
       && *cached_hash == content_hash
       && dep_stamps_match(&entry.dep_stamps)
@@ -567,6 +875,249 @@ impl Plugin for CumuloPlugin {
 
     add_css_dependency(asset, file_name)?;
     Ok(())
+  }
+
+  fn optimize(
+    &self,
+    bundle_graph: &BundleGraph,
+    bundle: &Bundle,
+    contents: &[u8],
+    source_map: Option<&[u8]>,
+    options: &Options,
+  ) -> Result<OptimizeResult, Diagnostic> {
+    let passthrough = || {
+      let mut res = OptimizeResult::new(ContentBuffer::Bytes(contents.to_vec()));
+      if let Some(sm) = source_map {
+        res = res.with_source_map(sm.to_vec());
+      }
+      res
+    };
+
+    if self.config.prune_responsive == Some(false)
+      || options.mode() == BuildMode::Development
+      || options.hmr()
+      || bundle.asset_type() != "css"
+      || !contents.windows(4).any(|w| w == b".rv-")
+    {
+      return Ok(passthrough());
+    }
+
+    let css_str = match std::str::from_utf8(contents) {
+      Ok(s) => s,
+      Err(_) => return Ok(passthrough()),
+    };
+
+    let dead_classes = self.compute_or_get_dead_responsive_classes(bundle_graph, options)?;
+    if dead_classes.is_empty() {
+      return Ok(passthrough());
+    }
+
+    let pruned = self.run_prune_css(css_str, &dead_classes, options)?;
+    if pruned == css_str {
+      return Ok(passthrough());
+    }
+
+    Ok(OptimizeResult::new(ContentBuffer::Bytes(pruned.into_bytes())))
+  }
+}
+
+impl CumuloPlugin {
+  fn compute_or_get_dead_responsive_classes(
+    &self,
+    bundle_graph: &BundleGraph,
+    options: &Options,
+  ) -> Result<Vec<String>, Diagnostic> {
+    let mut recipe_sources: Vec<JsSourcePayload> = Vec::new();
+    let mut user_sources: Vec<JsSourcePayload> = Vec::new();
+    let mut seen_recipe_paths: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut seen_user_paths: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut hasher = DefaultHasher::new();
+
+    for asset in bundle_graph.assets() {
+      if asset.asset_type() != "js" {
+        continue;
+      }
+      let file_path = asset.file_path();
+      let path_str = file_path.to_string_lossy().replace('\\', "/");
+      let is_user_source = is_scannable_user_js_path(&path_str);
+
+      let Ok(compiled_code) = asset.content() else {
+        continue;
+      };
+
+      let has_recipe_meta = compiled_code.contains("rv-") && compiled_code.contains("responsive");
+      if has_recipe_meta && seen_recipe_paths.insert(path_str.clone()) {
+        path_str.hash(&mut hasher);
+        compiled_code.len().hash(&mut hasher);
+        hash_str(&compiled_code).hash(&mut hasher);
+        recipe_sources.push(JsSourcePayload {
+          file_path: to_compiled_js_virtual_path(&path_str),
+          code: compiled_code.clone(),
+        });
+      }
+
+      if is_user_source && seen_user_paths.insert(path_str.clone()) {
+        let (scan_path, scan_code) = if is_js_ts_source_path(&file_path) {
+          match options.read_to_string(&file_path) {
+            Ok(disk_code) => (path_str.clone(), disk_code),
+            Err(_) => (to_compiled_js_virtual_path(&path_str), compiled_code),
+          }
+        } else {
+          (to_compiled_js_virtual_path(&path_str), compiled_code)
+        };
+
+        if scan_code.contains('{') {
+          scan_path.hash(&mut hasher);
+          scan_code.len().hash(&mut hasher);
+          hash_str(&scan_code).hash(&mut hasher);
+          user_sources.push(JsSourcePayload {
+            file_path: scan_path,
+            code: scan_code,
+          });
+        }
+      }
+    }
+
+    if recipe_sources.is_empty() {
+      return Ok(Vec::new());
+    }
+
+    let graph_fingerprint = hasher.finish();
+    if let Ok(guard) = SHARED_DEAD_RESPONSIVE_CACHE.lock()
+      && let Some(cached_dead) = guard.get(&graph_fingerprint)
+    {
+      return Ok(cached_dead.clone());
+    }
+
+    let worker_path = find_worker_script(
+      &self.project_root,
+      self.config_dir.as_deref(),
+      &self.project_root,
+      options,
+    )
+    .ok_or_else(|| {
+      Diagnostic::new(format!(
+        "Could not locate {PACKAGE_NAME} extractor worker (dist/worker.mjs) from \"{}\".",
+        self.project_root.display()
+      ))
+    })?;
+
+    let breakpoint_keys: Option<Vec<&str>> = self
+      .config
+      .breakpoints
+      .as_ref()
+      .map(|bps| bps.iter().map(|(k, _)| k.as_str()).collect());
+
+    for attempt in 0..2 {
+      let mut lease = WORKER_POOL
+        .acquire(&worker_path, &self.project_root)
+        .map_err(Diagnostic::new)?;
+
+      if let Some(worker) = lease.worker_mut() {
+        match worker.compute_dead_responsive(
+          &recipe_sources,
+          &user_sources,
+          breakpoint_keys.clone(),
+          self.config.responsive_safelist.as_ref(),
+        ) {
+          Ok(response) => {
+            maybe_log_warning(response.warning.as_deref(), options);
+            if let Ok(mut cache_guard) = SHARED_DEAD_RESPONSIVE_CACHE.lock() {
+              if cache_guard.len() >= MAX_DEAD_RESPONSIVE_CACHE_ENTRIES {
+                cache_guard.clear();
+              }
+              cache_guard.insert(graph_fingerprint, response.dead_classes.clone());
+            }
+            return Ok(response.dead_classes);
+          }
+          Err(err) => {
+            lease.discard();
+            if attempt == 1 {
+              return Err(Diagnostic::new(err));
+            }
+          }
+        }
+      }
+    }
+
+    Err(Diagnostic::new(format!(
+      "{PACKAGE_NAME} responsive optimizer failed after restarting worker"
+    )))
+  }
+
+  fn run_prune_css(
+    &self,
+    css: &str,
+    dead_classes: &[String],
+    options: &Options,
+  ) -> Result<String, Diagnostic> {
+    let worker_path = find_worker_script(
+      &self.project_root,
+      self.config_dir.as_deref(),
+      &self.project_root,
+      options,
+    )
+    .ok_or_else(|| {
+      Diagnostic::new(format!(
+        "Could not locate {PACKAGE_NAME} extractor worker (dist/worker.mjs) from \"{}\".",
+        self.project_root.display()
+      ))
+    })?;
+
+    for attempt in 0..2 {
+      let mut lease = WORKER_POOL
+        .acquire(&worker_path, &self.project_root)
+        .map_err(Diagnostic::new)?;
+
+      if let Some(worker) = lease.worker_mut() {
+        match worker.prune_css(css, dead_classes) {
+          Ok(response) => {
+            maybe_log_warning(response.warning.as_deref(), options);
+            return Ok(response.css);
+          }
+          Err(err) => {
+            lease.discard();
+            if attempt == 1 {
+              return Err(Diagnostic::new(err));
+            }
+          }
+        }
+      }
+    }
+
+    Err(Diagnostic::new(format!(
+      "{PACKAGE_NAME} CSS pruner failed after restarting worker"
+    )))
+  }
+}
+
+fn is_scannable_user_js_path(normalized_path: &str) -> bool {
+  if normalized_path.contains("/node_modules/")
+    || normalized_path.contains("/packages/core/src/")
+    || normalized_path.contains("/packages/core/dist/")
+    || normalized_path.contains("/packages/css/src/")
+    || normalized_path.contains("/packages/css/dist/")
+  {
+    return false;
+  }
+  true
+}
+
+fn is_js_ts_source_path(path: &Path) -> bool {
+  matches!(
+    path.extension().and_then(|e| e.to_str()),
+    Some("js" | "jsx" | "mjs" | "cjs" | "ts" | "tsx" | "mts" | "cts")
+  )
+}
+
+fn to_compiled_js_virtual_path(normalized_path: &str) -> String {
+  if normalized_path.ends_with(".js")
+    || normalized_path.ends_with(".mjs")
+    || normalized_path.ends_with(".cjs")
+  {
+    normalized_path.to_owned()
+  } else {
+    format!("{normalized_path}.js")
   }
 }
 
@@ -1007,6 +1558,9 @@ mod tests {
       include: vec!["custom-styles".to_owned()],
       exclude: vec!["ignored.tsx".to_owned()],
       theme: None,
+      breakpoints: None,
+      prune_responsive: None,
+      responsive_safelist: None,
     };
 
     assert!(!should_process_file(
@@ -1079,6 +1633,105 @@ mod tests {
     assert_eq!(theme.out, "./src/vars.ts");
     assert!(theme.include_custom_vars);
     assert_eq!(theme.base_css, None);
+  }
+
+  #[test]
+  fn test_deserialize_ordered_breakpoints() {
+    let pkg: PackageJson = serde_json::from_str(
+      r#"{
+        "@cumulo/parcel-plugin": {
+          "breakpoints": {
+            "sm": "@media (min-width: 640px)",
+            "md": "768px",
+            "lg": "@media (min-width: 1024px)",
+            "cardWide": "@container card (min-width: 600px)"
+          }
+        }
+      }"#,
+    )
+    .expect("valid package.json breakpoints config");
+
+    let breakpoints = pkg
+      .plugin_config
+      .and_then(|cfg| cfg.breakpoints)
+      .expect("breakpoints config");
+    assert_eq!(
+      breakpoints,
+      vec![
+        ("sm".to_owned(), "@media (min-width: 640px)".to_owned()),
+        ("md".to_owned(), "768px".to_owned()),
+        ("lg".to_owned(), "@media (min-width: 1024px)".to_owned()),
+        (
+          "cardWide".to_owned(),
+          "@container card (min-width: 600px)".to_owned()
+        ),
+      ]
+    );
+  }
+
+  #[test]
+  fn test_default_worker_pool_size_is_bounded() {
+    let size = default_worker_pool_size();
+    assert!((1..=4).contains(&size));
+  }
+
+  #[test]
+  fn test_cache_key_hash_varies_with_config_and_project_root() {
+    let base = CumuloPlugin {
+      config: PluginConfig {
+        breakpoints: Some(vec![("sm".to_owned(), "640px".to_owned())]),
+        ..PluginConfig::default()
+      },
+      project_root: PathBuf::from("/app-a"),
+      config_dir: None,
+    };
+    let diff_bp = CumuloPlugin {
+      config: PluginConfig {
+        breakpoints: Some(vec![("sm".to_owned(), "768px".to_owned())]),
+        ..PluginConfig::default()
+      },
+      project_root: PathBuf::from("/app-a"),
+      config_dir: None,
+    };
+    let diff_theme = CumuloPlugin {
+      config: PluginConfig {
+        breakpoints: Some(vec![("sm".to_owned(), "640px".to_owned())]),
+        theme: Some(ThemeConfig {
+          css: "./theme.css".to_owned(),
+          out: "./vars.ts".to_owned(),
+          include_custom_vars: true,
+          base_css: None,
+        }),
+        ..PluginConfig::default()
+      },
+      project_root: PathBuf::from("/app-a"),
+      config_dir: None,
+    };
+    let diff_root = CumuloPlugin {
+      config: PluginConfig {
+        breakpoints: Some(vec![("sm".to_owned(), "640px".to_owned())]),
+        ..PluginConfig::default()
+      },
+      project_root: PathBuf::from("/app-b"),
+      config_dir: None,
+    };
+
+    let code = "export const x = style({ padding: 8 });";
+    assert_eq!(base.cache_key_hash(code), base.cache_key_hash(code));
+    assert_ne!(base.cache_key_hash(code), diff_bp.cache_key_hash(code));
+    assert_ne!(base.cache_key_hash(code), diff_theme.cache_key_hash(code));
+    assert_ne!(base.cache_key_hash(code), diff_root.cache_key_hash(code));
+  }
+
+  #[test]
+  fn test_shared_dead_responsive_cache_retains_multiple_graphs() {
+    let mut guard = SHARED_DEAD_RESPONSIVE_CACHE.lock().unwrap();
+    guard.insert(101, vec!["rv-sm-a".to_owned()]);
+    guard.insert(202, vec!["rv-md-b".to_owned()]);
+    assert_eq!(guard.get(&101), Some(&vec!["rv-sm-a".to_owned()]));
+    assert_eq!(guard.get(&202), Some(&vec!["rv-md-b".to_owned()]));
+    guard.remove(&101);
+    guard.remove(&202);
   }
 }
 

@@ -101,24 +101,17 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"lg\" | \"md\" | \"xl\" | undefined",
-        "value": [
-          {
-            "value": "\"lg\""
-          },
-          {
-            "value": "\"md\""
-          },
-          {
-            "value": "\"xl\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"lg\" | \"md\" | \"xl\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": ["\"lg\"", "\"md\"", "\"xl\""],
+          "valueType": "\"lg\" | \"md\" | \"xl\"",
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"lg\" | \"md\" | \"xl\";\n  sm?: \"lg\" | \"md\" | \"xl\";\n  md?: \"lg\" | \"md\" | \"xl\";\n  lg?: \"lg\" | \"md\" | \"xl\";\n  xl?: \"lg\" | \"md\" | \"xl\";\n  \"2xl\"?: \"lg\" | \"md\" | \"xl\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     }
   }
 }

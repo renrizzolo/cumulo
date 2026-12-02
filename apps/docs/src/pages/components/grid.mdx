@@ -14,9 +14,9 @@ CSS Grid layout primitive supporting fixed column counts, responsive auto-fit (`
 import * as Grid from '@cumulo/core/components/Grid';
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="Fixed Column Grid & Spanning">
+<ComponentPreview title="Fixed column grid and spanning">
   <Grid.Root columns={3} gap="md">
     <Surface level={1} padding="md" radius="lg">
       <Text type="label" size="sm">
@@ -36,7 +36,7 @@ import * as Grid from '@cumulo/core/components/Grid';
     <Grid.Item colSpan={2}>
       <Surface level={2} padding="md" radius="lg">
         <Text type="label" size="sm">
-          Spanning 2 Columns (colSpan=2)
+          Spanning 2 columns (colSpan=2)
         </Text>
       </Surface>
     </Grid.Item>
@@ -52,7 +52,7 @@ import * as Grid from '@cumulo/core/components/Grid';
 
 Use `columns="auto-fit"` with `minColumnWidth` to create responsive card grids without media query breakpoints.
 
-<ComponentPreview title="Responsive Auto-Fit">
+<ComponentPreview title="Responsive auto-fit">
   <Grid.Root columns="auto-fit" minColumnWidth="180px" gap="md">
     <Surface level={1} padding="md" radius="lg">
       <VStack gap="sm">
@@ -64,15 +64,15 @@ Use `columns="auto-fit"` with `minColumnWidth` to create responsive card grids w
     </Surface>
     <Surface level={1} padding="md" radius="lg">
       <VStack gap="sm">
-        <Text type="label">P99 Latency</Text>
+        <Text type="label">P99 latency</Text>
         <Text size="md" weight="semibold">
-          18ms
+          18 ms
         </Text>
       </VStack>
     </Surface>
     <Surface level={1} padding="md" radius="lg">
       <VStack gap="sm">
-        <Text type="label">Error Rate</Text>
+        <Text type="label">Error rate</Text>
         <Text size="md" weight="semibold">
           0.01%
         </Text>
@@ -81,6 +81,27 @@ Use `columns="auto-fit"` with `minColumnWidth` to create responsive card grids w
   </Grid.Root>
 </ComponentPreview>
 
-### Component API
+## Responsive breakpoint columns
+
+`columns`, `gap`, `padding`, `align`, and `justify` on `<Grid.Root>`, plus `colSpan` and `rowSpan` on `<Grid.Item>`, also accept responsive breakpoint objects. See [responsive variants](/responsive) for details.
+
+<ComponentPreview title="Responsive breakpoint grid">
+  <Grid.Root columns={{ initial: 1, sm: 2, lg: 3 }} gap={{ initial: 'sm', md: 'md' }}>
+    <Grid.Item colSpan={{ initial: 1, lg: 2 }}>
+      <Surface level={2} padding="md" radius="lg">
+        <Text type="label" size="sm">
+          Spans 2 columns at lg
+        </Text>
+      </Surface>
+    </Grid.Item>
+    <Surface level={1} padding="md" radius="lg">
+      <Text type="label" size="sm">
+        Item 2
+      </Text>
+    </Surface>
+  </Grid.Root>
+</ComponentPreview>
+
+## Component API
 
 <PropsTable data={gridDoc} />

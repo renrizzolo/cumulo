@@ -3,10 +3,11 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { LAYER_ORDER_STATEMENT } from '@cumulo/css';
+import { LAYER_ORDER_STATEMENT, type BreakpointMap, type ResponsiveRuleEntry } from '@cumulo/css';
 import { createJiti, type Jiti } from 'jiti';
 
 import type { CumuloPluginOptions } from '../types.js';
+import { pruneSourceForEval } from './pruneForEval.js';
 import { createRewritePlan, type RecordedCall } from './rewriter.js';
 
 export interface ExtractCssRequest {
@@ -24,10 +25,17 @@ export interface ExtractCssRequest {
    * Defaults to `true`.
    */
   rewrite?: boolean;
+  /**
+   * Optional breakpoint map to register in `@cumulo/css` prior to evaluating this module.
+   */
+  breakpoints?: BreakpointMap;
 }
 
 export interface ExtractCssResult {
   css: string;
+  baseCss?: string;
+  responsiveRules?: ResponsiveRuleEntry[];
+  conditionOrder?: readonly string[];
   code?: string;
   dependencies: string[];
   warning?: string;
@@ -35,6 +43,9 @@ export interface ExtractCssResult {
 
 export interface ExtractAndRewriteResult {
   css: string;
+  baseCss?: string;
+  responsiveRules?: ResponsiveRuleEntry[];
+  conditionOrder?: readonly string[];
   code?: string;
 }
 
@@ -46,11 +57,17 @@ declare global {
 interface CumuloSheet {
   clear: () => void;
   getCss: () => string;
+  getBaseCss?: () => string;
+  getResponsiveRules?: () => ResponsiveRuleEntry[];
+  getConditionOrder?: () => readonly string[];
   insertRule?: (rule: string) => void;
+  insertResponsiveRule?: (input: unknown) => void;
 }
 
 interface CumuloCssModule {
   sheet: CumuloSheet;
+  configureBreakpoints?: (breakpoints: BreakpointMap) => void;
+  resetBreakpoints?: () => void;
 }
 
 function isCumuloCssModule(value: unknown): value is CumuloCssModule {
@@ -169,11 +186,18 @@ function safeRealpath(filePath: string): string {
   }
 }
 
+interface CachedTransform {
+  source: string;
+  code: string;
+}
+
 interface JitiContext {
   jiti: Jiti;
   dependencies: Set<string>;
   currentTarget: string;
   currentTargetRealpath: string;
+  cumuloCss?: CumuloCssModule;
+  transformCache: Map<string, CachedTransform>;
 }
 
 const jitiCache = new Map<string, JitiContext>();
@@ -213,10 +237,13 @@ function getJitiContext(projectRoot?: string): JitiContext {
     alias,
   });
 
+  const transformCache = new Map<string, CachedTransform>();
+
   const ctx: JitiContext = {
     dependencies: new Set<string>(),
     currentTarget: '',
     currentTargetRealpath: '',
+    transformCache,
     jiti: createJiti(baseUrl, {
       interopDefault: true,
       moduleCache: false,
@@ -244,6 +271,13 @@ function getJitiContext(projectRoot?: string): JitiContext {
           return { code: 'module.exports = "";' };
         }
 
+        if (!isTarget && filename && typeof opts.source === 'string') {
+          const cached = transformCache.get(filename);
+          if (cached && cached.source === opts.source) {
+            return { code: cached.code };
+          }
+        }
+
         const cleanSource = opts.source ? cleanSourceCode(opts.source) : opts.source;
         const code = baseJiti.transform({ ...opts, source: cleanSource });
 
@@ -251,9 +285,11 @@ function getJitiContext(projectRoot?: string): JitiContext {
         // extraction when `isolateDependencies` is true) only record rules authored by the
         // target module itself.
         if (!isTarget) {
-          return {
-            code: `globalThis.__cumuloExtractorDepDepth = (globalThis.__cumuloExtractorDepDepth ?? 0) + 1;\ntry {\n${code}\n} finally {\nglobalThis.__cumuloExtractorDepDepth = (globalThis.__cumuloExtractorDepDepth ?? 1) - 1;\n}`,
-          };
+          const wrapped = `globalThis.__cumuloExtractorDepDepth = (globalThis.__cumuloExtractorDepDepth ?? 0) + 1;\ntry {\n${code}\n} finally {\nglobalThis.__cumuloExtractorDepDepth = (globalThis.__cumuloExtractorDepDepth ?? 1) - 1;\n}`;
+          if (filename && typeof opts.source === 'string') {
+            transformCache.set(filename, { source: opts.source, code: wrapped });
+          }
+          return { code: wrapped };
         }
 
         return { code };
@@ -369,6 +405,22 @@ export function extractCss(request: ExtractCssRequest): Promise<ExtractCssResult
   return result;
 }
 
+function collectSheetSnapshot(sheet: CumuloSheet): {
+  css: string;
+  baseCss: string;
+  responsiveRules: ResponsiveRuleEntry[];
+  conditionOrder: readonly string[];
+} {
+  const css = ensureLayerOrder(sheet.getCss());
+  const baseCss =
+    typeof sheet.getBaseCss === 'function' ? ensureLayerOrder(sheet.getBaseCss()) : css;
+  const responsiveRules =
+    typeof sheet.getResponsiveRules === 'function' ? sheet.getResponsiveRules() : [];
+  const conditionOrder =
+    typeof sheet.getConditionOrder === 'function' ? [...sheet.getConditionOrder()] : [];
+  return { css, baseCss, responsiveRules, conditionOrder };
+}
+
 async function extractCssInternal(request: ExtractCssRequest): Promise<ExtractCssResult> {
   const absolutePath = path.isAbsolute(request.filePath)
     ? path.resolve(request.filePath)
@@ -379,38 +431,57 @@ async function extractCssInternal(request: ExtractCssRequest): Promise<ExtractCs
   ctx.currentTarget = absolutePath;
   ctx.currentTargetRealpath = safeRealpath(absolutePath);
 
-  let cumuloCss: CumuloCssModule;
-  try {
-    const loaded: unknown = await ctx.jiti.import('@cumulo/css');
-    if (!isCumuloCssModule(loaded)) {
+  let cumuloCss = ctx.cumuloCss;
+  if (!cumuloCss) {
+    try {
+      const loaded: unknown = await ctx.jiti.import('@cumulo/css');
+      if (!isCumuloCssModule(loaded)) {
+        return {
+          css: '',
+          dependencies: [],
+          warning: `Loaded @cumulo/css from "${absolutePath}" without a valid sheet export.`,
+        };
+      }
+      cumuloCss = loaded;
+      ctx.cumuloCss = loaded;
+    } catch (err: unknown) {
       return {
         css: '',
         dependencies: [],
-        warning: `Loaded @cumulo/css from "${absolutePath}" without a valid sheet export.`,
+        warning: `Failed to load @cumulo/css while processing "${absolutePath}": ${formatError(err)}`,
       };
     }
-    cumuloCss = loaded;
-  } catch (err: unknown) {
-    return {
-      css: '',
-      dependencies: [],
-      warning: `Failed to load @cumulo/css while processing "${absolutePath}": ${formatError(err)}`,
-    };
   }
 
   const sheet = cumuloCss.sheet;
   const originalInsertRule = sheet.insertRule;
+  const originalInsertResponsiveRule = sheet.insertResponsiveRule;
   const isolateDependencies = request.isolateDependencies === true;
   const shouldRewrite = request.rewrite !== false;
+  const hasCustomBreakpoints =
+    request.breakpoints !== undefined && typeof cumuloCss.configureBreakpoints === 'function';
 
   globalThis.__cumuloExtractorDepDepth = 0;
 
-  if (isolateDependencies && typeof originalInsertRule === 'function') {
-    sheet.insertRule = (rule: string): void => {
-      if ((globalThis.__cumuloExtractorDepDepth ?? 0) === 0) {
-        originalInsertRule.call(sheet, rule);
-      }
-    };
+  if (hasCustomBreakpoints && request.breakpoints) {
+    cumuloCss.configureBreakpoints?.(request.breakpoints);
+  }
+
+  if (isolateDependencies) {
+    if (typeof originalInsertRule === 'function') {
+      sheet.insertRule = (rule: string): void => {
+        if ((globalThis.__cumuloExtractorDepDepth ?? 0) === 0) {
+          originalInsertRule.call(sheet, rule);
+        }
+      };
+    }
+    if (typeof originalInsertResponsiveRule === 'function') {
+      sheet.insertResponsiveRule = (input: unknown): void => {
+        if ((globalThis.__cumuloExtractorDepDepth ?? 0) === 0) {
+          originalInsertResponsiveRule.call(sheet, input);
+        }
+      };
+    }
   }
 
   let evalError: unknown;
@@ -437,24 +508,50 @@ async function extractCssInternal(request: ExtractCssRequest): Promise<ExtractCs
         };
       }
 
-      const codeToEval = cleanSourceCode(rewritePlan ? rewritePlan.instrumentedSource : sourceText);
-      try {
+      const rawEvalSource = rewritePlan ? rewritePlan.instrumentedSource : sourceText;
+      const prunedSource = isolateDependencies
+        ? pruneSourceForEval(rawEvalSource, absolutePath)
+        : null;
+
+      const evalCandidate = async (codeToEval: string): Promise<void> => {
+        ctx.dependencies.clear();
+        recorded.clear();
         sheet.clear();
         globalThis.__cumuloExtractorDepDepth = 0;
         await ctx.jiti.evalModule(codeToEval, {
           filename: absolutePath,
         });
-        const css = ensureLayerOrder(sheet.getCss());
-        const rewrittenCode = rewritePlan ? rewritePlan.applyRewrites(recorded) : null;
-        if (css || rewrittenCode) {
-          return {
-            css,
-            ...(rewrittenCode ? { code: rewrittenCode } : {}),
-            dependencies: Array.from(ctx.dependencies),
-          };
+      };
+
+      try {
+        try {
+          await evalCandidate(cleanSourceCode(prunedSource ?? rawEvalSource));
+        } catch (err: unknown) {
+          if (prunedSource !== null) {
+            try {
+              await evalCandidate(cleanSourceCode(rawEvalSource));
+            } catch (fallbackErr: unknown) {
+              evalError = fallbackErr;
+            }
+          } else {
+            evalError = err;
+          }
         }
-      } catch (err: unknown) {
-        evalError = err;
+
+        if (evalError === undefined) {
+          const snapshot = collectSheetSnapshot(sheet);
+          const rewrittenCode = rewritePlan ? rewritePlan.applyRewrites(recorded) : null;
+          if (snapshot.css || rewrittenCode) {
+            return {
+              css: snapshot.css,
+              baseCss: snapshot.baseCss,
+              responsiveRules: snapshot.responsiveRules,
+              conditionOrder: snapshot.conditionOrder,
+              ...(rewrittenCode ? { code: rewrittenCode } : {}),
+              dependencies: Array.from(ctx.dependencies),
+            };
+          }
+        }
       } finally {
         globalThis.__cumuloRecord = undefined;
       }
@@ -468,9 +565,12 @@ async function extractCssInternal(request: ExtractCssRequest): Promise<ExtractCs
         sheet.clear();
         globalThis.__cumuloExtractorDepDepth = 0;
         await ctx.jiti.import(absolutePath);
-        const css = ensureLayerOrder(sheet.getCss());
+        const snapshot = collectSheetSnapshot(sheet);
         return {
-          css,
+          css: snapshot.css,
+          baseCss: snapshot.baseCss,
+          responsiveRules: snapshot.responsiveRules,
+          conditionOrder: snapshot.conditionOrder,
           dependencies: Array.from(ctx.dependencies),
         };
       } catch (fileErr: unknown) {
@@ -487,8 +587,16 @@ async function extractCssInternal(request: ExtractCssRequest): Promise<ExtractCs
       dependencies: Array.from(ctx.dependencies),
     };
   } finally {
-    if (isolateDependencies && typeof originalInsertRule === 'function') {
-      sheet.insertRule = originalInsertRule;
+    if (isolateDependencies) {
+      if (typeof originalInsertRule === 'function') {
+        sheet.insertRule = originalInsertRule;
+      }
+      if (typeof originalInsertResponsiveRule === 'function') {
+        sheet.insertResponsiveRule = originalInsertResponsiveRule;
+      }
+    }
+    if (hasCustomBreakpoints) {
+      cumuloCss.resetBreakpoints?.();
     }
     globalThis.__cumuloExtractorDepDepth = 0;
     globalThis.__cumuloRecord = undefined;
@@ -498,8 +606,11 @@ async function extractCssInternal(request: ExtractCssRequest): Promise<ExtractCs
 /**
  * Evaluates a file and extracts all CSS rules generated by `@cumulo/css`.
  */
-export async function extractCssFromFile(filePath: string): Promise<string> {
-  const result = await extractCss({ filePath, rewrite: false });
+export async function extractCssFromFile(
+  filePath: string,
+  breakpoints?: BreakpointMap,
+): Promise<string> {
+  const result = await extractCss({ filePath, rewrite: false, breakpoints });
   if (result.warning) {
     logExtractionWarning(filePath, result.warning);
   }
@@ -509,8 +620,12 @@ export async function extractCssFromFile(filePath: string): Promise<string> {
 /**
  * Evaluates an in-memory code string and extracts all CSS rules generated.
  */
-export async function extractCssFromCode(code: string, id: string): Promise<string> {
-  const result = await extractCss({ filePath: id, code, rewrite: false });
+export async function extractCssFromCode(
+  code: string,
+  id: string,
+  breakpoints?: BreakpointMap,
+): Promise<string> {
+  const result = await extractCss({ filePath: id, code, rewrite: false, breakpoints });
   if (result.warning) {
     logExtractionWarning(id, result.warning);
   }
@@ -526,13 +641,17 @@ export async function extractCssFromCode(code: string, id: string): Promise<stri
 export async function extractAndRewrite(
   code: string,
   id: string,
+  breakpoints?: BreakpointMap,
 ): Promise<ExtractAndRewriteResult> {
-  const result = await extractCss({ filePath: id, code, rewrite: true });
+  const result = await extractCss({ filePath: id, code, rewrite: true, breakpoints });
   if (result.warning) {
     logExtractionWarning(id, result.warning);
   }
   return {
     css: result.css,
+    baseCss: result.baseCss,
+    responsiveRules: result.responsiveRules,
+    conditionOrder: result.conditionOrder,
     ...(result.code ? { code: result.code } : {}),
   };
 }

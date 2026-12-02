@@ -19,30 +19,17 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\" | undefined",
-        "value": [
-          {
-            "value": "\"baseline\""
-          },
-          {
-            "value": "\"center\""
-          },
-          {
-            "value": "\"end\""
-          },
-          {
-            "value": "\"start\""
-          },
-          {
-            "value": "\"stretch\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": ["\"baseline\"", "\"center\"", "\"end\"", "\"start\"", "\"stretch\""],
+          "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "as": {
       "defaultValue": null,
@@ -110,7 +97,7 @@
       ],
       "required": false,
       "type": {
-        "name": "| \"false\" \n|  \"true\" \n|  boolean \n|  undefined\n"
+        "name": "\"false\" | \"true\" | boolean | undefined"
       },
       "shortPropTypeName": "Union"
     },
@@ -150,27 +137,17 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\" | undefined",
-        "value": [
-          {
-            "value": "\"column-reverse\""
-          },
-          {
-            "value": "\"column\""
-          },
-          {
-            "value": "\"row-reverse\""
-          },
-          {
-            "value": "\"row\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": ["\"column\"", "\"column-reverse\"", "\"row\"", "\"row-reverse\""],
+          "valueType": "\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\"",
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  sm?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  md?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  lg?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  xl?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  \"2xl\"?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "flex": {
       "defaultValue": null,
@@ -226,42 +203,27 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
-        "value": [
-          {
-            "value": "\"2xl\""
-          },
-          {
-            "value": "\"2xs\""
-          },
-          {
-            "value": "\"3xs\""
-          },
-          {
-            "value": "\"lg\""
-          },
-          {
-            "value": "\"md\""
-          },
-          {
-            "value": "\"none\""
-          },
-          {
-            "value": "\"sm\""
-          },
-          {
-            "value": "\"xl\""
-          },
-          {
-            "value": "\"xs\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"2xl\"",
+            "\"2xs\"",
+            "\"3xs\"",
+            "\"lg\"",
+            "\"md\"",
+            "\"none\"",
+            "\"sm\"",
+            "\"xl\"",
+            "\"xs\""
+          ],
+          "valueType": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "inline": {
       "defaultValue": null,
@@ -279,7 +241,7 @@
       ],
       "required": false,
       "type": {
-        "name": "| \"false\" \n|  \"true\" \n|  boolean \n|  undefined\n"
+        "name": "\"false\" | \"true\" | boolean | undefined"
       },
       "shortPropTypeName": "Union"
     },
@@ -299,33 +261,24 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\" | undefined",
-        "value": [
-          {
-            "value": "\"around\""
-          },
-          {
-            "value": "\"between\""
-          },
-          {
-            "value": "\"center\""
-          },
-          {
-            "value": "\"end\""
-          },
-          {
-            "value": "\"evenly\""
-          },
-          {
-            "value": "\"start\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"around\"",
+            "\"between\"",
+            "\"center\"",
+            "\"end\"",
+            "\"evenly\"",
+            "\"start\""
+          ],
+          "valueType": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\"",
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  sm?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  md?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  lg?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  xl?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  \"2xl\"?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "level": {
       "defaultValue": {
@@ -600,24 +553,17 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"nowrap\" | \"wrap\" | \"wrap-reverse\" | undefined",
-        "value": [
-          {
-            "value": "\"nowrap\""
-          },
-          {
-            "value": "\"wrap-reverse\""
-          },
-          {
-            "value": "\"wrap\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"nowrap\" | \"wrap\" | \"wrap-reverse\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": ["\"nowrap\"", "\"wrap\"", "\"wrap-reverse\""],
+          "valueType": "\"nowrap\" | \"wrap\" | \"wrap-reverse\"",
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  sm?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  md?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  lg?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  xl?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  \"2xl\"?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     }
   },
   "subcomponents": {
@@ -640,30 +586,17 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\" | undefined",
-            "value": [
-              {
-                "value": "\"baseline\""
-              },
-              {
-                "value": "\"center\""
-              },
-              {
-                "value": "\"end\""
-              },
-              {
-                "value": "\"start\""
-              },
-              {
-                "value": "\"stretch\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": ["\"baseline\"", "\"center\"", "\"end\"", "\"start\"", "\"stretch\""],
+              "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "as": {
           "defaultValue": null,
@@ -763,27 +696,17 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\" | undefined",
-            "value": [
-              {
-                "value": "\"column-reverse\""
-              },
-              {
-                "value": "\"column\""
-              },
-              {
-                "value": "\"row-reverse\""
-              },
-              {
-                "value": "\"row\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": ["\"column\"", "\"column-reverse\"", "\"row\"", "\"row-reverse\""],
+              "valueType": "\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  sm?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  md?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  lg?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  xl?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  \"2xl\"?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "flex": {
           "defaultValue": {
@@ -843,42 +766,27 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
-            "value": [
-              {
-                "value": "\"2xl\""
-              },
-              {
-                "value": "\"2xs\""
-              },
-              {
-                "value": "\"3xs\""
-              },
-              {
-                "value": "\"lg\""
-              },
-              {
-                "value": "\"md\""
-              },
-              {
-                "value": "\"none\""
-              },
-              {
-                "value": "\"sm\""
-              },
-              {
-                "value": "\"xl\""
-              },
-              {
-                "value": "\"xs\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": [
+                "\"2xl\"",
+                "\"2xs\"",
+                "\"3xs\"",
+                "\"lg\"",
+                "\"md\"",
+                "\"none\"",
+                "\"sm\"",
+                "\"xl\"",
+                "\"xs\""
+              ],
+              "valueType": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "inline": {
           "defaultValue": null,
@@ -896,7 +804,7 @@
           ],
           "required": false,
           "type": {
-            "name": "| \"false\" \n|  \"true\" \n|  boolean \n|  undefined\n"
+            "name": "\"false\" | \"true\" | boolean | undefined"
           },
           "shortPropTypeName": "Union"
         },
@@ -916,33 +824,24 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\" | undefined",
-            "value": [
-              {
-                "value": "\"around\""
-              },
-              {
-                "value": "\"between\""
-              },
-              {
-                "value": "\"center\""
-              },
-              {
-                "value": "\"end\""
-              },
-              {
-                "value": "\"evenly\""
-              },
-              {
-                "value": "\"start\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": [
+                "\"around\"",
+                "\"between\"",
+                "\"center\"",
+                "\"end\"",
+                "\"evenly\"",
+                "\"start\""
+              ],
+              "valueType": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  sm?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  md?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  lg?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  xl?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  \"2xl\"?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "ref": {
           "defaultValue": null,
@@ -1005,24 +904,17 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"nowrap\" | \"wrap\" | \"wrap-reverse\" | undefined",
-            "value": [
-              {
-                "value": "\"nowrap\""
-              },
-              {
-                "value": "\"wrap-reverse\""
-              },
-              {
-                "value": "\"wrap\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"nowrap\" | \"wrap\" | \"wrap-reverse\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": ["\"nowrap\"", "\"wrap\"", "\"wrap-reverse\""],
+              "valueType": "\"nowrap\" | \"wrap\" | \"wrap-reverse\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  sm?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  md?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  lg?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  xl?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  \"2xl\"?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         }
       }
     },
@@ -1047,30 +939,17 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\" | undefined",
-            "value": [
-              {
-                "value": "\"baseline\""
-              },
-              {
-                "value": "\"center\""
-              },
-              {
-                "value": "\"end\""
-              },
-              {
-                "value": "\"start\""
-              },
-              {
-                "value": "\"stretch\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": ["\"baseline\"", "\"center\"", "\"end\"", "\"start\"", "\"stretch\""],
+              "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "as": {
           "defaultValue": null,
@@ -1170,27 +1049,17 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\" | undefined",
-            "value": [
-              {
-                "value": "\"column-reverse\""
-              },
-              {
-                "value": "\"column\""
-              },
-              {
-                "value": "\"row-reverse\""
-              },
-              {
-                "value": "\"row\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": ["\"column\"", "\"column-reverse\"", "\"row\"", "\"row-reverse\""],
+              "valueType": "\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  sm?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  md?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  lg?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  xl?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  \"2xl\"?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "flex": {
           "defaultValue": null,
@@ -1248,42 +1117,27 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
-            "value": [
-              {
-                "value": "\"2xl\""
-              },
-              {
-                "value": "\"2xs\""
-              },
-              {
-                "value": "\"3xs\""
-              },
-              {
-                "value": "\"lg\""
-              },
-              {
-                "value": "\"md\""
-              },
-              {
-                "value": "\"none\""
-              },
-              {
-                "value": "\"sm\""
-              },
-              {
-                "value": "\"xl\""
-              },
-              {
-                "value": "\"xs\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": [
+                "\"2xl\"",
+                "\"2xs\"",
+                "\"3xs\"",
+                "\"lg\"",
+                "\"md\"",
+                "\"none\"",
+                "\"sm\"",
+                "\"xl\"",
+                "\"xs\""
+              ],
+              "valueType": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "inline": {
           "defaultValue": null,
@@ -1301,7 +1155,7 @@
           ],
           "required": false,
           "type": {
-            "name": "| \"false\" \n|  \"true\" \n|  boolean \n|  undefined\n"
+            "name": "\"false\" | \"true\" | boolean | undefined"
           },
           "shortPropTypeName": "Union"
         },
@@ -1323,33 +1177,24 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\" | undefined",
-            "value": [
-              {
-                "value": "\"around\""
-              },
-              {
-                "value": "\"between\""
-              },
-              {
-                "value": "\"center\""
-              },
-              {
-                "value": "\"end\""
-              },
-              {
-                "value": "\"evenly\""
-              },
-              {
-                "value": "\"start\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": [
+                "\"around\"",
+                "\"between\"",
+                "\"center\"",
+                "\"end\"",
+                "\"evenly\"",
+                "\"start\""
+              ],
+              "valueType": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  sm?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  md?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  lg?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  xl?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  \"2xl\"?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "ref": {
           "defaultValue": null,
@@ -1412,24 +1257,17 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"nowrap\" | \"wrap\" | \"wrap-reverse\" | undefined",
-            "value": [
-              {
-                "value": "\"nowrap\""
-              },
-              {
-                "value": "\"wrap-reverse\""
-              },
-              {
-                "value": "\"wrap\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"nowrap\" | \"wrap\" | \"wrap-reverse\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": ["\"nowrap\"", "\"wrap\"", "\"wrap-reverse\""],
+              "valueType": "\"nowrap\" | \"wrap\" | \"wrap-reverse\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  sm?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  md?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  lg?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  xl?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  \"2xl\"?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         }
       }
     },
@@ -1474,30 +1312,17 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\" | undefined",
-            "value": [
-              {
-                "value": "\"baseline\""
-              },
-              {
-                "value": "\"center\""
-              },
-              {
-                "value": "\"end\""
-              },
-              {
-                "value": "\"start\""
-              },
-              {
-                "value": "\"stretch\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": ["\"baseline\"", "\"center\"", "\"end\"", "\"start\"", "\"stretch\""],
+              "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "className": {
           "defaultValue": null,
@@ -1557,42 +1382,27 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
-            "value": [
-              {
-                "value": "\"2xl\""
-              },
-              {
-                "value": "\"2xs\""
-              },
-              {
-                "value": "\"3xs\""
-              },
-              {
-                "value": "\"lg\""
-              },
-              {
-                "value": "\"md\""
-              },
-              {
-                "value": "\"none\""
-              },
-              {
-                "value": "\"sm\""
-              },
-              {
-                "value": "\"xl\""
-              },
-              {
-                "value": "\"xs\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": [
+                "\"2xl\"",
+                "\"2xs\"",
+                "\"3xs\"",
+                "\"lg\"",
+                "\"md\"",
+                "\"none\"",
+                "\"sm\"",
+                "\"xl\"",
+                "\"xs\""
+              ],
+              "valueType": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
+              "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+              "formatted": "{\n  initial?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "headingAs": {
           "defaultValue": {
@@ -1660,7 +1470,7 @@
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
           },
-          "shortPropTypeName": "Union"
+          "shortPropTypeName": null
         },
         "size": {
           "defaultValue": null,

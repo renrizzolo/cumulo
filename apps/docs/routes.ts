@@ -268,6 +268,12 @@ declare module "@renr/parcel-rsc-router" {
         html: "/components/tooltip.html";
       };
       "/css": { slug: "css"; path: "/css"; rsc: "/css.rsc"; html: "/css.html" };
+      "/responsive": {
+        slug: "responsive";
+        path: "/responsive";
+        rsc: "/responsive.rsc";
+        html: "/responsive.html";
+      };
       "/theme-builder": {
         slug: "theme-builder";
         path: "/theme-builder";
@@ -548,6 +554,12 @@ export const flatRoutes = [
     slug: "css",
     rsc: "/css.rsc",
     html: "/css.html",
+  },
+  {
+    path: "/responsive",
+    slug: "responsive",
+    rsc: "/responsive.rsc",
+    html: "/responsive.html",
   },
   {
     path: "/theme-builder",
@@ -871,6 +883,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/responsive",
+      slug: "responsive",
+      html: "/responsive.html",
+      rsc: "/responsive.rsc",
+      children: [],
+    },
+    {
       path: "/theme-builder",
       slug: "theme-builder",
       html: "/theme-builder.html",
@@ -1152,6 +1171,12 @@ export const routesByPage = {
     slug: "css",
     rsc: "/css.rsc",
     html: "/css.html",
+  },
+  "/responsive.html": {
+    path: "/responsive",
+    slug: "responsive",
+    rsc: "/responsive.rsc",
+    html: "/responsive.html",
   },
   "/theme-builder.html": {
     path: "/theme-builder",

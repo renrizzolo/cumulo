@@ -17,9 +17,9 @@ import { createButtonGroup } from '@cumulo/core/components/ButtonGroup';
 const PeriodButtonGroup = createButtonGroup<'daily' | 'weekly' | 'monthly' | 'yearly'>();
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview title="ButtonGroup Control">
+<ComponentPreview title="ButtonGroup control">
   <VStack gap="md" align="start">
     <ButtonGroup.Root defaultValue="daily" size="sm">
       <ButtonGroup.Item value="daily">Daily</ButtonGroup.Item>
@@ -34,8 +34,7 @@ const PeriodButtonGroup = createButtonGroup<'daily' | 'weekly' | 'monthly' | 'ye
 
 Button groups can be oriented horizontally or vertically. Arrow keys automatically follow the orientation.
 
-<ComponentPreview
-  title="Horizontal and Vertical Orientation">
+<ComponentPreview title="Horizontal and vertical orientation">
   <HStack gap="xl" align="start">
     <VStack gap="sm" align="start">
       <Text type="label" size="xs" color="muted">Horizontal</Text>
@@ -62,22 +61,22 @@ Button groups can be oriented horizontally or vertically. Arrow keys automatical
 
 Because `ButtonGroup.Root` renders `Flex`, you can pass standard layout props like `gap`, `wrap`, `justify`, and `align` to customize spacing and wrapping behavior.
 
-<ComponentPreview title="Custom Gap & Wrap">
+<ComponentPreview title="Custom gap and wrap">
   <ButtonGroup.Root defaultValue="tag1" wrap="wrap" gap="sm">
-    <ButtonGroup.Item value="tag1">Design Systems</ButtonGroup.Item>
+    <ButtonGroup.Item value="tag1">Design systems</ButtonGroup.Item>
     <ButtonGroup.Item value="tag2">Accessibility</ButtonGroup.Item>
     <ButtonGroup.Item value="tag3">Typography</ButtonGroup.Item>
-    <ButtonGroup.Item value="tag4">Color Palettes</ButtonGroup.Item>
+    <ButtonGroup.Item value="tag4">Color palettes</ButtonGroup.Item>
     <ButtonGroup.Item value="tag5">Performance</ButtonGroup.Item>
-    <ButtonGroup.Item value="tag6">Responsive Layouts</ButtonGroup.Item>
+    <ButtonGroup.Item value="tag6">Responsive layouts</ButtonGroup.Item>
   </ButtonGroup.Root>
 </ComponentPreview>
 
-## Active & Inactive Variants
+## Active and inactive variants
 
-Configure `activeVariant`, `inactiveVariant`, `intent`, and `attached` on `ButtonGroup.Root` (or override `activeVariant` / `inactiveVariant` per `ButtonGroup.Item`) without breaking the selection state.
+Configure `activeVariant`, `inactiveVariant`, `intent`, and `attached` on `ButtonGroup.Root` (or override `activeVariant` and `inactiveVariant` per `ButtonGroup.Item`) without breaking the selection state.
 
-<ComponentPreview title="Active & Inactive Variants">
+<ComponentPreview title="Active and inactive variants">
   <VStack gap="md" align="start">
     <ButtonGroup.Root
       defaultValue="month"
@@ -111,24 +110,24 @@ Supports all standard button sizes: `xs`, `sm`, `md`, `lg`.
 <ComponentPreview title="Sizes">
   <VStack gap="md" align="start">
     <ButtonGroup.Root defaultValue="1" size="xs">
-      <ButtonGroup.Item value="1">Extra Small</ButtonGroup.Item>
-      <ButtonGroup.Item value="2">XS Item</ButtonGroup.Item>
+      <ButtonGroup.Item value="1">Extra small</ButtonGroup.Item>
+      <ButtonGroup.Item value="2">XS item</ButtonGroup.Item>
     </ButtonGroup.Root>
     <ButtonGroup.Root defaultValue="1" size="sm">
       <ButtonGroup.Item value="1">Small</ButtonGroup.Item>
-      <ButtonGroup.Item value="2">SM Item</ButtonGroup.Item>
+      <ButtonGroup.Item value="2">SM item</ButtonGroup.Item>
     </ButtonGroup.Root>
     <ButtonGroup.Root defaultValue="1" size="md">
       <ButtonGroup.Item value="1">Medium</ButtonGroup.Item>
-      <ButtonGroup.Item value="2">MD Item</ButtonGroup.Item>
+      <ButtonGroup.Item value="2">MD item</ButtonGroup.Item>
     </ButtonGroup.Root>
     <ButtonGroup.Root defaultValue="1" size="lg">
       <ButtonGroup.Item value="1">Large</ButtonGroup.Item>
-      <ButtonGroup.Item value="2">LG Item</ButtonGroup.Item>
+      <ButtonGroup.Item value="2">LG item</ButtonGroup.Item>
     </ButtonGroup.Root>
   </VStack>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={buttonGroupDoc} />

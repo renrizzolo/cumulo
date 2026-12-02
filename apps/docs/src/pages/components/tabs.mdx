@@ -17,11 +17,9 @@ import { createTabs } from '@cumulo/core/components/Tabs';
 const SettingsTabs = createTabs<'account' | 'password' | 'notifications'>();
 ```
 
-### Examples
+## Examples
 
-<ComponentPreview
-  title="Horizontal Tabs"
->
+<ComponentPreview title="Horizontal tabs">
   <VStack gap="xl" width="full">
     <Tabs.Root defaultValue="account" variant="line">
       <Tabs.List>
@@ -76,9 +74,7 @@ const SettingsTabs = createTabs<'account' | 'password' | 'notifications'>();
 
 </ComponentPreview>
 
-<ComponentPreview
-  title="Vertical Tabs"
->
+<ComponentPreview title="Vertical tabs">
   <VStack gap="xl" width="full">
     <Tabs.Root defaultValue="account" orientation="vertical" variant="line">
       <Tabs.List>
@@ -137,11 +133,11 @@ const SettingsTabs = createTabs<'account' | 'password' | 'notifications'>();
 
 Pass `keepMounted` on `Tabs.Content` to keep inactive panels mounted in the DOM (hidden via `hidden`) so stateful children retain their state across tab switches.
 
-<ComponentPreview title="Keep Mounted Panels">
+<ComponentPreview title="Keep mounted panels">
   <Tabs.Root defaultValue="first" variant="line">
     <Tabs.List>
-      <Tabs.Trigger value="first">First Panel</Tabs.Trigger>
-      <Tabs.Trigger value="second">Second Panel (keepMounted)</Tabs.Trigger>
+      <Tabs.Trigger value="first">First panel</Tabs.Trigger>
+      <Tabs.Trigger value="second">Second panel (keepMounted)</Tabs.Trigger>
     </Tabs.List>
     <Tabs.Content value="first" keepMounted>
       <Text size="sm">This panel stays mounted in the DOM even when switching tabs.</Text>
@@ -152,6 +148,6 @@ Pass `keepMounted` on `Tabs.Content` to keep inactive panels mounted in the DOM 
   </Tabs.Root>
 </ComponentPreview>
 
-### Component API
+## Component API
 
 <PropsTable data={tabsDoc} />

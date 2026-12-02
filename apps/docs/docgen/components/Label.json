@@ -57,7 +57,7 @@
       "type": {
         "name": "Ref<HTMLLabelElement> | undefined"
       },
-      "shortPropTypeName": "Union"
+      "shortPropTypeName": null
     }
   }
 }

@@ -96,6 +96,53 @@ buttonRecipe();
 buttonRecipe({ variant: 'outline', size: 'lg' });
 ```
 
+### Responsive Variants & Breakpoints
+
+Opt specific variant dimensions into responsive breakpoint objects using `responsiveVariants` (either an array of variant names or a per-variant breakpoint subset map), with support for theme breakpoints, custom `@media` queries, and `@container` / `@container style(...)` queries:
+
+```ts
+import { defineBreakpoints, recipe } from '@cumulo/css';
+
+// Using default or bundler-registered global breakpoints (sm, md, lg, xl, 2xl):
+export const stackRecipe = recipe({
+  layer: 'components',
+  responsiveVariants: ['direction', 'gap'],
+  base: { display: 'flex' },
+  variants: {
+    direction: {
+      column: { flexDirection: 'column' },
+      row: { flexDirection: 'row' },
+    },
+    gap: {
+      sm: { gap: '8px' },
+      lg: { gap: '24px' },
+    },
+  },
+  defaultVariants: { direction: 'column', gap: 'sm' },
+});
+
+stackRecipe({ direction: { initial: 'column', md: 'row' }, gap: { md: 'lg' } });
+
+// Component-scoped container queries with defineBreakpoints() + recipe({ breakpoints }):
+export const cardBreakpoints = defineBreakpoints({
+  cardMd: '@container card (min-width: 480px)',
+  dense: '@container style(--density: compact)',
+});
+
+export const cardRecipe = recipe({
+  breakpoints: cardBreakpoints,
+  responsiveVariants: ['layout'],
+  variants: {
+    layout: {
+      stacked: { flexDirection: 'column' },
+      inline: { flexDirection: 'row' },
+    },
+  },
+});
+```
+
+Responsive rules use prefix-independent content-hashed classes (`rv-<bp>-<hash>`) for cross-recipe deduplication, emit into ordered `@layer responsive.bp-*` sublayers above `@layer components`, and are pruned automatically in production builds by `@cumulo/unplugin` and `@cumulo/parcel-plugin`.
+
 ### `createThemeContract()` & `createTheme()`
 
 Define type-safe CSS custom property contracts, implement themes, and override scoped variables via `.$set()`:
