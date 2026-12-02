@@ -128,7 +128,11 @@ export function isFullWidthLayout(
   currentPage?: PageProps['currentPage'],
   layout?: DocsLayoutMode,
 ): boolean {
-  return layout === 'full' || currentPage?.url === '/theme-builder.html';
+  return (
+    layout === 'full' ||
+    currentPage?.url === '/theme-builder.html' ||
+    currentPage?.url === '/generative-ui.html'
+  );
 }
 
 export interface LayoutProps {
