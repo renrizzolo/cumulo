@@ -112,13 +112,13 @@ const emptyStateStyle = style(
   'genui-empty-state',
 );
 
+const promptInputStyle = style({
+  minHeight: '80px',
+});
+
 const previewDisabledStyle = style({
   pointerEvents: 'none',
   opacity: 0.7,
-});
-
-const mutedTextStyle = style({
-  color: vars.surface.muted,
 });
 
 const tabBodyStyle = style({
@@ -325,103 +325,106 @@ export function GenerativeUiPlayground(): React.JSX.Element {
     <div className={layoutTheme.className}>
       <div className={workbenchGridStyle.className}>
         {/* Left Control Rail */}
-        <VStack gap="md" className={controlRailStyle.className}>
-          <Card.Root>
-            <Card.Header>
-              <VStack gap="sm" width="full">
+        <VStack gap="lg" className={controlRailStyle.className}>
+          <Card.Root gap="md" padding="lg" level={1} flex="none">
+            <Card.Header
+              gap="sm"
+              title={
                 <Heading as="h1" size="lg">
                   Generative UI Playground
                 </Heading>
-                <Text type="caption" className={mutedTextStyle.className}>
+              }
+              description={
+                <Text type="caption" color="muted">
                   Describe an interface and iterate on it with Cumulo components.
                 </Text>
-              </VStack>
-            </Card.Header>
+              }
+            />
 
-            <Card.Body>
-              <VStack gap="md" width="full">
-                <Field.Root>
-                  <Field.Label>Prompt</Field.Label>
-                  <Field.Textarea
-                    value={prompt}
-                    placeholder={
-                      selectedVersion
-                        ? 'Describe a change, e.g. "Remove the Reset button"...'
-                        : 'Describe the UI you want to build...'
-                    }
-                    onValueChange={setPrompt}
-                  />
-                </Field.Root>
+            <Card.Body gap="md" width="full">
+              <Field.Root>
+                <Field.Label>Prompt</Field.Label>
+                <Field.Textarea
+                  className={promptInputStyle.className}
+                  value={prompt}
+                  placeholder={
+                    selectedVersion
+                      ? 'Describe a change, e.g. "Remove the Reset button"...'
+                      : 'Describe the UI you want to build...'
+                  }
+                  onValueChange={setPrompt}
+                />
+              </Field.Root>
 
-                <HStack gap="sm" align="center" wrap="wrap">
-                  <Button
-                    type="button"
-                    variant="primary"
-                    loading={isComposing}
-                    onClick={() => void runCompose(prompt, selectedVersion?.spec)}
-                  >
-                    {selectedVersion ? 'Update UI' : 'Generate UI'}
+              <HStack gap="sm" align="center" wrap="wrap">
+                <Button
+                  type="button"
+                  variant="primary"
+                  loading={isComposing}
+                  onClick={() => void runCompose(prompt, selectedVersion?.spec)}
+                >
+                  {selectedVersion ? 'Update UI' : 'Generate UI'}
+                </Button>
+
+                {selectedVersion || versions.length > 0 ? (
+                  <Button type="button" variant="outline" onClick={handleClear}>
+                    Start over
                   </Button>
+                ) : null}
+              </HStack>
 
-                  {selectedVersion || versions.length > 0 ? (
-                    <Button type="button" variant="outline" onClick={handleClear}>
-                      Start over
+              <Divider />
+
+              <VStack gap="sm" width="full">
+                <Text type="caption" color="muted">
+                  Examples
+                </Text>
+                <HStack gap="xs" wrap="wrap">
+                  {EXAMPLE_PROMPTS.map((example) => (
+                    <Button
+                      key={example.id}
+                      type="button"
+                      size="xs"
+                      variant={prompt === example.prompt ? 'secondary' : 'outline'}
+                      onClick={() => {
+                        setPrompt(example.prompt);
+                        void runCompose(example.prompt);
+                      }}
+                    >
+                      {example.label}
                     </Button>
-                  ) : null}
+                  ))}
                 </HStack>
-
-                <Divider />
-
-                <VStack gap="sm" width="full">
-                  <Text type="caption" className={mutedTextStyle.className}>
-                    Examples
-                  </Text>
-                  <HStack gap="xs" wrap="wrap">
-                    {EXAMPLE_PROMPTS.map((example) => (
-                      <Button
-                        key={example.id}
-                        type="button"
-                        size="xs"
-                        variant={prompt === example.prompt ? 'secondary' : 'outline'}
-                        onClick={() => {
-                          setPrompt(example.prompt);
-                          void runCompose(example.prompt);
-                        }}
-                      >
-                        {example.label}
-                      </Button>
-                    ))}
-                  </HStack>
-                </VStack>
               </VStack>
             </Card.Body>
           </Card.Root>
 
           {versions.length > 0 ? (
-            <Card.Root>
-              <Card.Header>
-                <Heading as="h2" size="sm">
-                  Versions
-                </Heading>
-              </Card.Header>
-              <Card.Body>
-                <VStack gap="xs" width="full">
-                  {versions.map((version, index) => (
-                    <Button
-                      key={version.id}
-                      type="button"
-                      size="sm"
-                      variant={version.id === selectedVersionId ? 'secondary' : 'ghost'}
-                      className={historyItemStyle.className}
-                      onClick={() => {
-                        setSelectedVersionId(version.id);
-                        setActionNotice(null);
-                      }}
-                    >
-                      v{versions.length - index}: {version.prompt}
-                    </Button>
-                  ))}
-                </VStack>
+            <Card.Root padding="lg" level={1} gap="md" flex="none">
+              <Card.Header
+                title={
+                  <Heading as="h2" size="sm">
+                    Versions
+                  </Heading>
+                }
+              />
+
+              <Card.Body gap="xs" width="full">
+                {versions.map((version, index) => (
+                  <Button
+                    key={version.id}
+                    type="button"
+                    size="sm"
+                    variant={version.id === selectedVersionId ? 'secondary' : 'ghost'}
+                    className={historyItemStyle.className}
+                    onClick={() => {
+                      setSelectedVersionId(version.id);
+                      setActionNotice(null);
+                    }}
+                  >
+                    v{versions.length - index}: {version.prompt}
+                  </Button>
+                ))}
               </Card.Body>
             </Card.Root>
           ) : null}
@@ -477,9 +480,8 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                     <Heading as="h2" size="lg">
                       Ready to compose
                     </Heading>
-                    <Text type="body" className={mutedTextStyle.className}>
-                      Enter a prompt or pick an example on the left to generate a live Cumulo
-                      interface.
+                    <Text type="body" color="muted">
+                      Enter a prompt or pick an example to generate a live Cumulo interface.
                     </Text>
                   </VStack>
                 )}

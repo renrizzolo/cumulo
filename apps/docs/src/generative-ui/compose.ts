@@ -75,13 +75,12 @@ export function createGeminiDecisionEvaluator(
 }
 
 export function resolveServerEvaluator(): Experimental_CompositionEvaluator | null {
-  const geminiKey = process.env.GEMINI_API_KEY?.trim();
+  const geminiKey = process.env.GEMINI_API_KEY;
   if (geminiKey) {
     return createGeminiDecisionEvaluator(geminiKey);
   }
 
-  const gatewayKey =
-    process.env.JEV_AI_GATEWAY_API_KEY?.trim() || process.env.AI_GATEWAY_API_KEY?.trim();
+  const gatewayKey = process.env.JEV_AI_GATEWAY_API_KEY || process.env.AI_GATEWAY_API_KEY;
   if (gatewayKey) {
     return experimental_createEvaluator({
       model: 'typesafe-ai/jev',
