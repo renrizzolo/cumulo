@@ -1,0 +1,499 @@
+'use client';
+
+import * as Alert from '@cumulo/core/components/Alert';
+import { Button } from '@cumulo/core/components/Button';
+import * as Card from '@cumulo/core/components/Card';
+import { Divider } from '@cumulo/core/components/Divider';
+import * as Field from '@cumulo/core/components/Field';
+import * as Grid from '@cumulo/core/components/Grid';
+import { Heading } from '@cumulo/core/components/Heading';
+import { Skeleton } from '@cumulo/core/components/Skeleton';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+import { Surface } from '@cumulo/core/components/Surface';
+import * as Tabs from '@cumulo/core/components/Tabs';
+import { Text } from '@cumulo/core/components/Text';
+import { vars } from '@cumulo/core/contract';
+import { createTheme, createThemeContract, style } from '@cumulo/css';
+import {
+  JSONUIProvider,
+  Renderer,
+  createStateStore,
+  type Spec,
+  type StateModel,
+} from '@json-render/react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+
+import { EXAMPLE_PROMPTS, INITIAL_STATE } from '../generative-ui/candidates';
+import { createCumuloRegistry } from '../generative-ui/registry';
+
+type WorkspaceTab = 'preview' | 'json';
+
+interface SpecVersion {
+  id: string;
+  prompt: string;
+  spec: Spec;
+}
+
+const WorkspaceTabs = Tabs.create<WorkspaceTab>();
+
+const layoutContract = createThemeContract({
+  railWidth: null,
+});
+
+const layoutTheme = createTheme(layoutContract, {
+  railWidth: '380px',
+});
+
+const workbenchGridStyle = style(
+  {
+    display: 'grid',
+    gridTemplateColumns: '1fr',
+    gap: vars.spacing.lg,
+    width: '100%',
+    alignItems: 'start',
+    '@media': {
+      '(min-width: 1280px)': {
+        gridTemplateColumns: `${layoutContract.railWidth} minmax(0, 1fr)`,
+      },
+    },
+  },
+  'genui-workbench-grid',
+);
+
+const controlRailStyle = style(
+  {
+    width: '100%',
+    minWidth: 0,
+    '@media': {
+      '(min-width: 1280px)': {
+        position: 'sticky',
+        top: `calc(53px + ${vars.spacing.md})`,
+        maxHeight: `calc(100vh - 53px - (${vars.spacing.md} * 2))`,
+        overflowY: 'auto',
+      },
+    },
+  },
+  'genui-control-rail',
+);
+
+const canvasColumnStyle = style(
+  {
+    minWidth: 0,
+    width: '100%',
+  },
+  'genui-canvas-column',
+);
+
+const previewSurfaceStyle = style(
+  {
+    padding: vars.spacing.lg,
+    borderRadius: vars.radius.lg,
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: vars.surface.border,
+    minHeight: '420px',
+    '@media': {
+      '(max-width: 768px)': {
+        padding: vars.spacing.md,
+      },
+    },
+  },
+  'genui-preview-surface',
+);
+
+const emptyStateStyle = style(
+  {
+    minHeight: '340px',
+    justifyContent: 'center',
+    alignItems: 'center',
+    textAlign: 'center',
+    padding: vars.spacing.xl,
+  },
+  'genui-empty-state',
+);
+
+const previewDisabledStyle = style({
+  pointerEvents: 'none',
+  opacity: 0.7,
+});
+
+const mutedTextStyle = style({
+  color: vars.surface.muted,
+});
+
+const tabBodyStyle = style({
+  paddingTop: vars.spacing.md,
+});
+
+const jsonPreStyle = style({
+  margin: 0,
+  padding: vars.spacing.md,
+  borderRadius: vars.radius.lg,
+  backgroundColor: vars.surface.bg.x1,
+  borderWidth: 1,
+  borderStyle: 'solid',
+  borderColor: vars.surface.border,
+  fontFamily: vars.font.mono,
+  fontSize: vars.font.size.xs,
+  lineHeight: vars.line.height.normal,
+  overflowX: 'auto',
+  maxHeight: '36rem',
+});
+
+const historyItemStyle = style({
+  width: '100%',
+  justifyContent: 'flex-start',
+  textAlign: 'left',
+});
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isSpecLike(value: unknown): value is Spec {
+  return isRecord(value) && typeof value.root === 'string' && isRecord(value.elements);
+}
+
+function LoadingCanvas(): React.JSX.Element {
+  return (
+    <VStack gap="md">
+      <Skeleton variant="text" size="xl" width="38%" />
+      <Grid.Root columns={{ initial: 1, sm: 3 }} gap="md">
+        <Skeleton variant="rect" height="6rem" radius="lg" />
+        <Skeleton variant="rect" height="6rem" radius="lg" />
+        <Skeleton variant="rect" height="6rem" radius="lg" />
+      </Grid.Root>
+      <Card.Root>
+        <Card.Body>
+          <Skeleton variant="text" lines={4} size="md" />
+        </Card.Body>
+      </Card.Root>
+    </VStack>
+  );
+}
+
+export function GenerativeUiPlayground(): React.JSX.Element {
+  const [prompt, setPrompt] = useState(EXAMPLE_PROMPTS[0].prompt);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('preview');
+  const [isComposing, setIsComposing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [streamingSpec, setStreamingSpec] = useState<Spec | null>(null);
+  const [versions, setVersions] = useState<SpecVersion[]>([]);
+  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const selectedVersion = useMemo(
+    () => versions.find((v) => v.id === selectedVersionId) ?? null,
+    [versions, selectedVersionId],
+  );
+
+  const displaySpec = streamingSpec ?? selectedVersion?.spec ?? null;
+
+  const registryResult = useMemo(
+    () => createCumuloRegistry((message) => setActionNotice(message)),
+    [],
+  );
+
+  const store = useMemo(() => createStateStore(displaySpec?.state ?? INITIAL_STATE), [displaySpec]);
+
+  const setState = useCallback(
+    (updater: (prev: StateModel) => StateModel): void => {
+      const next = updater(store.getSnapshot());
+      const updates: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(next)) {
+        updates[`/${key}`] = value;
+      }
+      store.update(updates);
+    },
+    [store],
+  );
+
+  const actionHandlers = useMemo(
+    () =>
+      registryResult.handlers(
+        () => setState,
+        () => store.getSnapshot(),
+      ),
+    [registryResult, setState, store],
+  );
+
+  const runCompose = useCallback(async (rawPrompt: string, baseSpec?: Spec): Promise<void> => {
+    const trimmed = rawPrompt.trim();
+    if (!trimmed) return;
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    setIsComposing(true);
+    setErrorMessage(null);
+    setActionNotice(null);
+    setStreamingSpec(null);
+
+    let latestSpec: Spec | null = null;
+
+    try {
+      const response = await fetch('/api/compose', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: trimmed,
+          ...(baseSpec ? { initialSpec: baseSpec } : {}),
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok || !response.body) {
+        setErrorMessage('Unable to generate UI right now. Please try again.');
+        return;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      const processLine = (rawLine: string): void => {
+        const trimmedLine = rawLine.trim();
+        if (!trimmedLine) return;
+        const event: unknown = JSON.parse(trimmedLine);
+        if (!isRecord(event)) return;
+
+        if (event.type === 'step' && isSpecLike(event.spec)) {
+          latestSpec = event.spec;
+          setStreamingSpec(event.spec);
+        } else if (event.type === 'complete') {
+          if (isSpecLike(event.spec)) {
+            latestSpec = event.spec;
+          }
+          if (event.stopReason === 'unavailable' && !latestSpec) {
+            setErrorMessage('Unable to generate UI for this prompt. Try rephrasing.');
+          }
+        } else if (event.type === 'error') {
+          setErrorMessage('Unable to generate UI right now. Please try again.');
+        }
+      };
+
+      const readNext = async (): Promise<void> => {
+        const { done, value } = await reader.read();
+        if (done) {
+          if (buffer.trim()) {
+            processLine(buffer);
+          }
+          return;
+        }
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+        for (const line of lines) {
+          processLine(line);
+        }
+        await readNext();
+      };
+
+      await readNext();
+
+      if (latestSpec) {
+        const version: SpecVersion = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          prompt: trimmed,
+          spec: latestSpec,
+        };
+        setVersions((prev) => [version, ...prev]);
+        setSelectedVersionId(version.id);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return;
+      setErrorMessage('Unable to generate UI right now. Please try again.');
+    } finally {
+      setStreamingSpec(null);
+      setIsComposing(false);
+    }
+  }, []);
+
+  const handleClear = useCallback((): void => {
+    abortRef.current?.abort();
+    setIsComposing(false);
+    setStreamingSpec(null);
+    setVersions([]);
+    setSelectedVersionId(null);
+    setErrorMessage(null);
+    setActionNotice(null);
+  }, []);
+
+  return (
+    <div className={layoutTheme.className}>
+      <div className={workbenchGridStyle.className}>
+        {/* Left Control Rail */}
+        <VStack gap="md" className={controlRailStyle.className}>
+          <Card.Root>
+            <Card.Header>
+              <VStack gap="sm" width="full">
+                <Heading as="h1" size="lg">
+                  Generative UI Playground
+                </Heading>
+                <Text type="caption" className={mutedTextStyle.className}>
+                  Describe an interface and iterate on it with Cumulo components.
+                </Text>
+              </VStack>
+            </Card.Header>
+
+            <Card.Body>
+              <VStack gap="md" width="full">
+                <Field.Root>
+                  <Field.Label>Prompt</Field.Label>
+                  <Field.Textarea
+                    value={prompt}
+                    placeholder={
+                      selectedVersion
+                        ? 'Describe a change, e.g. "Remove the Reset button"...'
+                        : 'Describe the UI you want to build...'
+                    }
+                    onValueChange={setPrompt}
+                  />
+                </Field.Root>
+
+                <HStack gap="sm" align="center" wrap="wrap">
+                  <Button
+                    type="button"
+                    variant="primary"
+                    loading={isComposing}
+                    onClick={() => void runCompose(prompt, selectedVersion?.spec)}
+                  >
+                    {selectedVersion ? 'Update UI' : 'Generate UI'}
+                  </Button>
+
+                  {selectedVersion || versions.length > 0 ? (
+                    <Button type="button" variant="outline" onClick={handleClear}>
+                      Start over
+                    </Button>
+                  ) : null}
+                </HStack>
+
+                <Divider />
+
+                <VStack gap="sm" width="full">
+                  <Text type="caption" className={mutedTextStyle.className}>
+                    Examples
+                  </Text>
+                  <HStack gap="xs" wrap="wrap">
+                    {EXAMPLE_PROMPTS.map((example) => (
+                      <Button
+                        key={example.id}
+                        type="button"
+                        size="xs"
+                        variant={prompt === example.prompt ? 'secondary' : 'outline'}
+                        onClick={() => {
+                          setPrompt(example.prompt);
+                          void runCompose(example.prompt);
+                        }}
+                      >
+                        {example.label}
+                      </Button>
+                    ))}
+                  </HStack>
+                </VStack>
+              </VStack>
+            </Card.Body>
+          </Card.Root>
+
+          {versions.length > 0 ? (
+            <Card.Root>
+              <Card.Header>
+                <Heading as="h2" size="sm">
+                  Versions
+                </Heading>
+              </Card.Header>
+              <Card.Body>
+                <VStack gap="xs" width="full">
+                  {versions.map((version, index) => (
+                    <Button
+                      key={version.id}
+                      type="button"
+                      size="sm"
+                      variant={version.id === selectedVersionId ? 'secondary' : 'ghost'}
+                      className={historyItemStyle.className}
+                      onClick={() => {
+                        setSelectedVersionId(version.id);
+                        setActionNotice(null);
+                      }}
+                    >
+                      v{versions.length - index}: {version.prompt}
+                    </Button>
+                  ))}
+                </VStack>
+              </Card.Body>
+            </Card.Root>
+          ) : null}
+        </VStack>
+
+        {/* Right Preview Canvas */}
+        <VStack gap="md" className={canvasColumnStyle.className}>
+          {errorMessage ? (
+            <Alert.Root intent="error">
+              <Alert.Icon />
+              <Alert.Content>
+                <Alert.Title>Generation error</Alert.Title>
+                <Alert.Description>{errorMessage}</Alert.Description>
+              </Alert.Content>
+            </Alert.Root>
+          ) : null}
+
+          {actionNotice ? (
+            <Alert.Root intent="success">
+              <Alert.Icon />
+              <Alert.Content>
+                <Alert.Title>{actionNotice}</Alert.Title>
+              </Alert.Content>
+            </Alert.Root>
+          ) : null}
+
+          <WorkspaceTabs.Root value={activeTab} onValueChange={setActiveTab}>
+            <WorkspaceTabs.List>
+              <WorkspaceTabs.Trigger value="preview">Preview</WorkspaceTabs.Trigger>
+              <WorkspaceTabs.Trigger value="json">Spec JSON</WorkspaceTabs.Trigger>
+            </WorkspaceTabs.List>
+
+            <WorkspaceTabs.Content value="preview" className={tabBodyStyle.className}>
+              <Surface level={0} className={previewSurfaceStyle.className}>
+                {isComposing && !displaySpec ? (
+                  <LoadingCanvas />
+                ) : displaySpec ? (
+                  <div className={isComposing ? previewDisabledStyle.className : undefined}>
+                    <JSONUIProvider
+                      registry={registryResult.registry}
+                      store={store}
+                      handlers={actionHandlers}
+                    >
+                      <Renderer
+                        spec={displaySpec}
+                        registry={registryResult.registry}
+                        loading={isComposing}
+                      />
+                    </JSONUIProvider>
+                  </div>
+                ) : (
+                  <VStack gap="sm" className={emptyStateStyle.className}>
+                    <Heading as="h2" size="lg">
+                      Ready to compose
+                    </Heading>
+                    <Text type="body" className={mutedTextStyle.className}>
+                      Enter a prompt or pick an example on the left to generate a live Cumulo
+                      interface.
+                    </Text>
+                  </VStack>
+                )}
+              </Surface>
+            </WorkspaceTabs.Content>
+
+            <WorkspaceTabs.Content value="json" className={tabBodyStyle.className}>
+              <pre className={jsonPreStyle.className}>
+                {displaySpec ? JSON.stringify(displaySpec, null, 2) : '// No UI generated yet'}
+              </pre>
+            </WorkspaceTabs.Content>
+          </WorkspaceTabs.Root>
+        </VStack>
+      </div>
+    </div>
+  );
+}
