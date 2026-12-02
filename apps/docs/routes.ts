@@ -177,6 +177,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/popover.rsc";
         html: "/components/popover.html";
       };
+      "/components/progress": {
+        slug: "progress";
+        path: "/components/progress";
+        rsc: "/components/progress.rsc";
+        html: "/components/progress.html";
+      };
       "/components/radio": {
         slug: "radio";
         path: "/components/radio";
@@ -200,6 +206,12 @@ declare module "@renr/parcel-rsc-router" {
         path: "/components/sidebar";
         rsc: "/components/sidebar.rsc";
         html: "/components/sidebar.html";
+      };
+      "/components/skeleton": {
+        slug: "skeleton";
+        path: "/components/skeleton";
+        rsc: "/components/skeleton.rsc";
+        html: "/components/skeleton.html";
       };
       "/components/slider": {
         slug: "slider";
@@ -460,6 +472,12 @@ export const flatRoutes = [
     html: "/components/popover.html",
   },
   {
+    path: "/components/progress",
+    slug: "progress",
+    rsc: "/components/progress.rsc",
+    html: "/components/progress.html",
+  },
+  {
     path: "/components/radio",
     slug: "radio",
     rsc: "/components/radio.rsc",
@@ -482,6 +500,12 @@ export const flatRoutes = [
     slug: "sidebar",
     rsc: "/components/sidebar.rsc",
     html: "/components/sidebar.html",
+  },
+  {
+    path: "/components/skeleton",
+    slug: "skeleton",
+    rsc: "/components/skeleton.rsc",
+    html: "/components/skeleton.html",
   },
   {
     path: "/components/slider",
@@ -771,6 +795,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/components/progress",
+      slug: "progress",
+      html: "/components/progress.html",
+      rsc: "/components/progress.rsc",
+      children: [],
+    },
+    {
       path: "/components/radio",
       slug: "radio",
       html: "/components/radio.html",
@@ -796,6 +827,13 @@ export const routeTree = {
       slug: "sidebar",
       html: "/components/sidebar.html",
       rsc: "/components/sidebar.rsc",
+      children: [],
+    },
+    {
+      path: "/components/skeleton",
+      slug: "skeleton",
+      html: "/components/skeleton.html",
+      rsc: "/components/skeleton.rsc",
       children: [],
     },
     {
@@ -1076,6 +1114,12 @@ export const routesByPage = {
     rsc: "/components/popover.rsc",
     html: "/components/popover.html",
   },
+  "/components/progress.html": {
+    path: "/components/progress",
+    slug: "progress",
+    rsc: "/components/progress.rsc",
+    html: "/components/progress.html",
+  },
   "/components/radio.html": {
     path: "/components/radio",
     slug: "radio",
@@ -1099,6 +1143,12 @@ export const routesByPage = {
     slug: "sidebar",
     rsc: "/components/sidebar.rsc",
     html: "/components/sidebar.html",
+  },
+  "/components/skeleton.html": {
+    path: "/components/skeleton",
+    slug: "skeleton",
+    rsc: "/components/skeleton.rsc",
+    html: "/components/skeleton.html",
   },
   "/components/slider.html": {
     path: "/components/slider",

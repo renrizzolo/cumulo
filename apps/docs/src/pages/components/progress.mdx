@@ -1,0 +1,84 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { Container } from '@cumulo/core/components/Container';
+import { Progress } from '@cumulo/core/components/Progress';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+import progressDoc from '../../../docgen/components/Progress.json';
+export default Layout;
+
+# Progress
+
+Accessible horizontal progress indicator (`role="progressbar"`) supporting determinate values, indeterminate loading animations, track height scales, and semantic color intents.
+
+```tsx
+import { Progress } from '@cumulo/core/components/Progress';
+```
+
+## Examples
+
+<ComponentPreview title="Determinate and indeterminate progress">
+  <Container size="sm" padding="none">
+    <VStack gap="lg">
+      <VStack gap="sm">
+        <HStack justify="between" align="center">
+          <Text size="sm">Uploading assets</Text>
+          <Text size="sm" color="muted">
+            68%
+          </Text>
+        </HStack>
+        <Progress value={68} label="Uploading assets" valueText="68% complete" />
+      </VStack>
+
+      <VStack gap="sm">
+        <HStack justify="between" align="center">
+          <Text size="sm">Deployment complete</Text>
+          <Text size="sm" color="muted">
+            100%
+          </Text>
+        </HStack>
+        <Progress value={100} intent="success" label="Deployment complete" />
+      </VStack>
+
+      <VStack gap="sm">
+        <Text size="sm">Streaming response…</Text>
+        <Progress label="Streaming response" />
+      </VStack>
+    </VStack>
+
+  </Container>
+</ComponentPreview>
+
+## Sizes
+
+Supports `xs`, `sm`, `md` (default), and `lg` track heights.
+
+<ComponentPreview title="Progress sizes">
+  <Container size="sm" padding="none">
+    <VStack gap="md">
+      <Progress size="xs" value={35} label="Extra small progress" />
+      <Progress size="sm" value={50} label="Small progress" />
+      <Progress size="md" value={65} label="Medium progress" />
+      <Progress size="lg" value={80} label="Large progress" />
+    </VStack>
+  </Container>
+</ComponentPreview>
+
+## Intents
+
+Use `intent` to communicate semantic progress status across `primary`, `success`, `warning`, `error`, and `info`.
+
+<ComponentPreview title="Progress intents">
+  <Container size="sm" padding="none">
+    <VStack gap="md">
+      <Progress intent="primary" value={70} label="Primary progress" />
+      <Progress intent="success" value={100} label="Success progress" />
+      <Progress intent="warning" value={78} label="Warning progress" />
+      <Progress intent="error" value={92} label="Error progress" />
+      <Progress intent="info" value={45} label="Info progress" />
+    </VStack>
+  </Container>
+</ComponentPreview>
+
+## Component API
+
+<PropsTable data={progressDoc} />
