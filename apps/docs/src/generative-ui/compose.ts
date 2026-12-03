@@ -1,26 +1,38 @@
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 import {
   ActionBindingSchema,
   VisibilityConditionSchema,
-  experimental_composeSpec,
-  experimental_createEvaluator,
+  autoFixSpec,
+  buildUserPrompt,
+  createSpecStreamCompiler,
+  formatSpecIssues,
   validateSpec,
-  type Experimental_ChoiceQuestion,
-  type Experimental_CompositionEvaluation,
-  type Experimental_CompositionEvaluator,
-  type Experimental_CompositionEvent,
   type Spec,
+  type UIElement,
 } from '@json-render/core';
 import { z } from 'zod';
 
-import { MAX_ELEMENTS, buildCandidates, platformState } from './candidates';
 import { catalog } from './catalog';
 
-const GEMINI_DECISION_MODEL = 'gemini-decision-1';
+export const GEMINI_DECISION_MODEL = 'gemini-decision-1';
+export const DEFAULT_FAST_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_QUALITY_MODEL = 'gemini-3.8-flash';
+
+const ALLOWED_COMPONENT_TYPES: ReadonlySet<string> = new Set(catalog.componentNames);
 
 const actionBindingSchema = ActionBindingSchema.extend({
   params: z.record(z.string(), z.unknown()).optional(),
 });
+
+const actionMapSchema = z.record(
+  z.string(),
+  z.union([actionBindingSchema, z.array(actionBindingSchema)]),
+);
+
+const repeatStatePathSchema = z.union([
+  z.string().min(1),
+  z.object({ $item: z.string() }).strict(),
+]);
 
 const initialSpecSchema = z
   .object({
@@ -34,157 +46,87 @@ const initialSpecSchema = z
           children: z.array(z.string()).optional(),
           slots: z.record(z.string(), z.array(z.string())).optional(),
           visible: VisibilityConditionSchema.optional(),
-          on: z
-            .record(z.string(), z.union([actionBindingSchema, z.array(actionBindingSchema)]))
+          on: actionMapSchema.optional(),
+          repeat: z
+            .object({
+              statePath: repeatStatePathSchema,
+              key: z.string().optional(),
+            })
             .optional(),
+          watch: actionMapSchema.optional(),
         }),
       )
-      .refine((elements) => Object.keys(elements).length <= 100),
+      .refine((elements) => Object.keys(elements).length <= 150),
     state: z.record(z.string(), z.unknown()).optional(),
   })
   .strict();
 
-export interface DecisionsClient {
+const CUMULO_CUSTOM_RULES = [
+  'You are generating a live Cumulo Design System interface. Produce polished, realistic, production-quality UIs with rich domain-specific copy, numbers, dates, names, statuses, and options tailored to the user request. Never use "Lorem ipsum" or generic placeholders like "Item 1".',
+  'FORM & CARD FOOTER PLACEMENT: When a Card contains form buttons, dialog/card actions, footer links, or a save status, ALWAYS put those action elements in Card\'s named footer slot ("slots": { "footer": [...] }) and NEVER inside children (default slot). Place secondary/reset/cancel actions first and the primary CTA button last so Card.Footer aligns them cleanly at the bottom. Never put headings or form inputs in slots.footer.',
+  'STRICT CATALOG COMPLIANCE: Use ONLY the 28 listed Cumulo component types and ONLY valid enum values for every prop. Valid Badge colors: "yellow", "blue", "green", "beige", "pink", "purple", "sky". Valid Avatar colors: "yellow", "blue", "green", "beige", "pink", "purple", "sky", "neutral". Valid Avatar shapes: "circle", "square", "squircle", "rounded". Valid intents: "primary", "success", "warning", "error", "info" (Alert omits "primary").',
+  'INTERACTIVE FORMS: Seed realistic default values under /state and bind every Input, Textarea, Select, Checkbox, RadioGroup, Switch, Slider, and ButtonGroup with { "$bindState": "/..." }. Wire submit buttons to { "action": "formSubmit", "params": { "formName": "..." } } or "buttonClick" with a helpful confirmation message, and wire Reset buttons to "setState" restoring default values.',
+  'INTERACTIVE LISTS & APPS: For todo lists, carts, trackers, or dynamic collections, seed 3-5 realistic items in a /state array and use "repeat" on a Stack or Card container with "$item", "$bindItem", "$index", "pushState" (with "$id" and "clearStatePath"), and "removeState".',
+  'TABBED VIEWS: Bind Tabs "value" to { "$bindState": "/activeTab" }, seed "/activeTab" in /state to the first tab value, and control each tab panel container with visible: { "$state": "/activeTab", "eq": "<tabValue>" }.',
+  'LAYOUT DISCIPLINE: Use Grid (2-4 columns) for KPI Metric cards and pricing tier cards. Use horizontal Stack for compact header/avatar/badge rows and inline keycap/action rows. Use vertical Stack for multi-section pages and Card for cohesive form/profile/section containers.',
+  'SURGICAL EDITS: When CURRENT UI STATE is provided, output ONLY the minimal RFC 6902 JSON Patch lines needed to apply the requested change (replace, add, remove). Preserve existing element keys, slots, layout structure, and unrelated state. For color or style edits (e.g. "make the avatar yellow"), replace that element\'s props directly (e.g. /elements/<id>/props/color).',
+];
+
+const CUMULO_SYSTEM_PROMPT = catalog.prompt({
+  mode: 'standalone',
+  customRules: CUMULO_CUSTOM_RULES,
+});
+
+export type RouteComplexity = 'simple' | 'standard' | 'complex';
+export type RouteInteraction = 'static' | 'form' | 'app';
+
+export interface RouteDecision {
+  allow: boolean;
+  complexity: RouteComplexity;
+  interaction: RouteInteraction;
+}
+
+export interface GenerationTarget {
+  model: string;
+  thinkingLevel: ThinkingLevel;
+}
+
+export interface GeminiComposeClient {
   decisions: {
     create: GoogleGenAI['decisions']['create'];
   };
-}
-
-interface SanitizedQuestionSet {
-  questions: Record<string, Experimental_ChoiceQuestion>;
-  questionKeyMap: Map<string, string>;
-  reverseChoiceMaps: Map<string, Map<string, string>>;
-}
-
-function sanitizeKey(raw: string, used: Set<string>): string {
-  const base = raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 60) || 'opt';
-  if (!used.has(base)) {
-    used.add(base);
-    return base;
-  }
-  let suffix = 1;
-  while (used.has(`${base}_${suffix}`)) {
-    suffix += 1;
-  }
-  const unique = `${base}_${suffix}`;
-  used.add(unique);
-  return unique;
-}
-
-/**
- * Gemini Decisions API question and option keys must match `[A-Za-z0-9_-]{1,64}`.
- * `@json-render/core` emits criteria keys containing colons (e.g. `use:card`,
- * `node_0:default`, `remove:node_2`), so we map them reversibly per request.
- */
-function sanitizeQuestionsForGemini(
-  questions: Record<string, Experimental_ChoiceQuestion>,
-): SanitizedQuestionSet {
-  const sanitizedQuestions: Record<string, Experimental_ChoiceQuestion> = {};
-  const usedQuestionKeys = new Set<string>();
-  const questionKeyMap = new Map<string, string>();
-  const reverseChoiceMaps = new Map<string, Map<string, string>>();
-
-  for (const [questionKey, question] of Object.entries(questions)) {
-    const safeQuestionKey = sanitizeKey(questionKey, usedQuestionKeys);
-    const usedOptionKeys = new Set<string>();
-    const reverseMap = new Map<string, string>();
-    const sanitizedCriteria: Record<string, string> = {};
-
-    for (const [optionKey, description] of Object.entries(question.criteria)) {
-      const safeOptionKey = sanitizeKey(optionKey, usedOptionKeys);
-      sanitizedCriteria[safeOptionKey] = description;
-      reverseMap.set(safeOptionKey, optionKey);
-    }
-
-    sanitizedQuestions[safeQuestionKey] = {
-      type: 'choice',
-      instructions: question.instructions.trim() || 'Select the best matching option.',
-      criteria: sanitizedCriteria,
-    };
-    questionKeyMap.set(questionKey, safeQuestionKey);
-    reverseChoiceMaps.set(questionKey, reverseMap);
-  }
-
-  return { questions: sanitizedQuestions, questionKeyMap, reverseChoiceMaps };
-}
-
-export function createGeminiDecisionEvaluator(
-  apiKey: string,
-  client?: DecisionsClient,
-): Experimental_CompositionEvaluator {
-  const ai: DecisionsClient =
-    client ??
-    new GoogleGenAI({
-      apiKey,
-      apiVersion: 'v1beta',
-    });
-
-  return async ({ state, questions, signal }): Promise<Experimental_CompositionEvaluation> => {
-    const {
-      questions: safeQuestions,
-      questionKeyMap,
-      reverseChoiceMaps,
-    } = sanitizeQuestionsForGemini(questions);
-
-    const response = await ai.decisions.create(
-      {
-        model: GEMINI_DECISION_MODEL,
-        input: JSON.stringify(state),
-        questions: safeQuestions,
-      },
-      {
-        fetchOptions: { signal },
-      },
-    );
-
-    if (!response.answers) {
-      throw new Error('Decision model response is missing answers.');
-    }
-
-    const answers: Experimental_CompositionEvaluation['answers'] = {};
-    for (const [key, question] of Object.entries(questions)) {
-      const safeKey = questionKeyMap.get(key) ?? key;
-      const answer = response.answers[safeKey];
-      const reverseMap = reverseChoiceMaps.get(key);
-      if (!answer || answer.type !== 'choice') {
-        throw new Error(`Missing choice answer for "${key}".`);
-      }
-      const originalChoice = reverseMap?.get(answer.choice);
-      if (!originalChoice || !Object.hasOwn(question.criteria, originalChoice)) {
-        throw new Error(`Unexpected choice "${answer.choice}" for "${key}".`);
-      }
-      answers[key] = {
-        choice: originalChoice,
-        confidence: answer.confidence,
-      };
-    }
-
-    const inputTokens = response.usage?.total_input_tokens;
-    return {
-      answers,
-      ...(typeof inputTokens === 'number' ? { usage: { inputTokens } } : {}),
-    };
+  models: {
+    generateContentStream: (
+      params: Parameters<GoogleGenAI['models']['generateContentStream']>[0],
+    ) => Promise<AsyncIterable<{ text?: string }>>;
   };
 }
 
-export function resolveServerEvaluator(): Experimental_CompositionEvaluator | null {
-  const geminiKey = process.env.GEMINI_API_KEY;
-  if (geminiKey) {
-    return createGeminiDecisionEvaluator(geminiKey);
-  }
+export type ComposeStopReason = 'complete' | 'rejected' | 'empty';
 
-  const gatewayKey = process.env.JEV_AI_GATEWAY_API_KEY || process.env.AI_GATEWAY_API_KEY;
-  if (gatewayKey) {
-    return experimental_createEvaluator({
-      model: 'typesafe-ai/jev',
-      apiKey: gatewayKey,
-    });
-  }
-
-  return null;
-}
+export type ComposeEvent =
+  | { type: 'step'; spec: Spec }
+  | { type: 'complete'; spec: Spec | null; stopReason: ComposeStopReason };
 
 export type ComposeSpec = Spec;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'AbortError';
+}
+
+export function resolveServerClient(): GeminiComposeClient | null {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+
+  return new GoogleGenAI({
+    apiKey,
+    apiVersion: 'v1beta',
+  });
+}
 
 export function parseInitialSpec(value: unknown): Spec | undefined {
   const parsed = initialSpecSchema.safeParse(value);
@@ -192,62 +134,383 @@ export function parseInitialSpec(value: unknown): Spec | undefined {
   return validateSpec(parsed.data).valid ? parsed.data : undefined;
 }
 
-function buildElementDescriptions(initialSpec?: Spec): Record<string, string> | undefined {
-  if (!initialSpec) return undefined;
-  const entries: Array<[string, string]> = [];
-  for (const [id, element] of Object.entries(initialSpec.elements)) {
-    const labels: string[] = [];
-    for (const key of [
-      'title',
-      'text',
-      'label',
-      'name',
-      'direction',
-      'size',
-      'color',
-      'shape',
-      'intent',
-      'variant',
-    ]) {
-      const propVal = element.props[key];
-      if (typeof propVal === 'string') {
-        labels.push(`${key}: ${JSON.stringify(propVal)}`);
-      }
-    }
-    if (labels.length > 0) {
-      entries.push([id, [element.type, ...labels].join('; ')]);
-    }
+export function selectGenerationTarget(
+  complexity: RouteComplexity,
+  env: NodeJS.ProcessEnv = process.env,
+): GenerationTarget {
+  const fastModel = env.GEMINI_FAST_MODEL || DEFAULT_FAST_MODEL;
+  const qualityModel = env.GEMINI_QUALITY_MODEL || DEFAULT_QUALITY_MODEL;
+
+  if (complexity === 'simple') {
+    return { model: fastModel, thinkingLevel: ThinkingLevel.LOW };
   }
-  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+  if (complexity === 'complex') {
+    return { model: qualityModel, thinkingLevel: ThinkingLevel.MEDIUM };
+  }
+  return { model: qualityModel, thinkingLevel: ThinkingLevel.LOW };
 }
 
-export function composeCumuloUi(options: {
-  prompt: string;
-  initialSpec?: Spec;
-  evaluate: Experimental_CompositionEvaluator;
-  signal?: AbortSignal;
-}): AsyncGenerator<Experimental_CompositionEvent> {
-  return experimental_composeSpec({
-    catalog,
-    candidates: buildCandidates(options.prompt, options.initialSpec),
-    prompt: options.prompt,
-    initialSpec: options.initialSpec,
-    initialState: { ...platformState, ...options.initialSpec?.state },
-    elementDescriptions: buildElementDescriptions(options.initialSpec),
-    evaluate: options.evaluate,
-    maxSteps: options.initialSpec ? 6 : MAX_ELEMENTS,
-    maxElements: MAX_ELEMENTS,
-    maxDepth: 4,
-    signal: options.signal ?? AbortSignal.timeout(45_000),
-    context: {
-      platform:
-        'Cumulo UI catalog: user profile (avatar sizes/shapes/colors, name, role, bio, email, location, membership badge), forms (name, email, password, message, topic, plan, billing period, checkboxes, switches, slider, tabs, actions), metrics, tables, progress bars, alerts, lists, and quoted headings.',
-    },
-    instructions: {
-      root: 'Use Card for a compact form or profile card; vertical Stack for multi-section pages/dashboards; Grid only for a uniform grid of peers.',
-      next: 'Card has a built-in footer slot for buttons/links, so do not add a horizontal Stack just for Card buttons. Include only requested elements or conventional essentials. Keep trees compact.',
-      parent:
-        "Put main content in default slot; put form buttons (Save changes, Reset, Cancel, Submit, Sign in, Send message, Export), footer links, and status in Card's footer slot (or bottom action bar inside a vertical Stack). Never put headings or inputs in a footer or horizontal row.",
+/**
+ * Evaluates intent/safety, layout complexity, and interactivity in a single
+ * zero-output-token pass via `gemini-decision-1`.
+ */
+export async function routePromptWithDecisions(
+  client: GeminiComposeClient,
+  options: {
+    prompt: string;
+    isEdit: boolean;
+    signal?: AbortSignal;
+  },
+): Promise<RouteDecision> {
+  const defaultDecision: RouteDecision = {
+    allow: true,
+    complexity: options.isEdit ? 'simple' : 'standard',
+    interaction: 'static',
+  };
+
+  try {
+    const response = await client.decisions.create(
+      {
+        model: GEMINI_DECISION_MODEL,
+        input: JSON.stringify({
+          mode: options.isEdit ? 'edit' : 'generate',
+          prompt: options.prompt,
+        }),
+        questions: {
+          is_ui_request: {
+            type: 'noul',
+            instructions:
+              'Determine whether the user prompt is a safe, valid request to build, modify, style, or preview a user interface, component, form, card, page, table, dashboard, or widget.',
+            criteria: {
+              true_description:
+                'Requests a UI, screen, component, widget, form, card, dashboard, table, or edit/styling change to an interface — including terse phrases like "weather card", "pricing page", "invoice", "make it yellow", or "remove reset".',
+              false_description:
+                'Clearly unrelated to UI generation (e.g. general trivia, math homework, essays, poems, unrelated code debugging) or requests harmful, abusive, or unsafe content.',
+            },
+          },
+          complexity: {
+            type: 'choice',
+            instructions: 'Estimate the UI complexity of this request.',
+            criteria: {
+              simple:
+                'A single compact card, simple profile/login form, or small targeted edit (changing colors, labels, sizes, or adding/removing 1-2 elements).',
+              standard:
+                'A multi-section form, settings view, pricing comparison, status page, data table, or moderate multi-part edit.',
+              complex:
+                'A rich multi-panel dashboard, interactive tabbed workspace, dynamic todo/kanban/cart app with add/remove lists, checkout flow, or major redesign.',
+            },
+          },
+          interaction: {
+            type: 'choice',
+            instructions: 'Classify the primary interaction pattern needed.',
+            criteria: {
+              static:
+                'Mostly display-oriented UI (profile card, pricing cards, KPI overview, status page, metadata summary).',
+              form: 'Form or settings UI with bound inputs, selects, switches, checkboxes, sliders, and submit/reset actions.',
+              app: 'Interactive stateful UI with tabs switching views, dynamic add/remove lists, filters, or live toggles.',
+            },
+          },
+        },
+      },
+      options.signal ? { fetchOptions: { signal: options.signal } } : undefined,
+    );
+
+    const answers = response.answers;
+    if (!answers) return defaultDecision;
+
+    const uiAnswer = answers.is_ui_request;
+    const rejected =
+      uiAnswer?.type === 'noul' && uiAnswer.noul < 0.35 && uiAnswer.confidence >= 0.7;
+
+    const complexityAnswer = answers.complexity;
+    const complexity: RouteComplexity =
+      complexityAnswer?.type === 'choice' &&
+      (complexityAnswer.choice === 'simple' ||
+        complexityAnswer.choice === 'standard' ||
+        complexityAnswer.choice === 'complex')
+        ? complexityAnswer.choice
+        : defaultDecision.complexity;
+
+    const interactionAnswer = answers.interaction;
+    const interaction: RouteInteraction =
+      interactionAnswer?.type === 'choice' &&
+      (interactionAnswer.choice === 'static' ||
+        interactionAnswer.choice === 'form' ||
+        interactionAnswer.choice === 'app')
+        ? interactionAnswer.choice
+        : defaultDecision.interaction;
+
+    return {
+      allow: !rejected,
+      complexity,
+      interaction,
+    };
+  } catch (error) {
+    if (isAbortError(error) || options.signal?.aborted) {
+      throw error;
+    }
+    console.warn('[compose] Decision router fallback:', error);
+    return defaultDecision;
+  }
+}
+
+function sanitizeElement(raw: unknown): UIElement | null {
+  if (!isRecord(raw) || typeof raw.type !== 'string' || !ALLOWED_COMPONENT_TYPES.has(raw.type)) {
+    return null;
+  }
+
+  const props: Record<string, unknown> = isRecord(raw.props) ? { ...raw.props } : {};
+  const children = Array.isArray(raw.children)
+    ? raw.children.filter((id): id is string => typeof id === 'string')
+    : [];
+
+  const element: UIElement = {
+    type: raw.type,
+    props,
+    children,
+  };
+
+  if (isRecord(raw.slots)) {
+    const cleanSlots: Record<string, string[]> = {};
+    for (const [slotName, slotIds] of Object.entries(raw.slots)) {
+      if (slotName === 'default' || !Array.isArray(slotIds)) continue;
+      cleanSlots[slotName] = slotIds.filter((id): id is string => typeof id === 'string');
+    }
+    if (Object.keys(cleanSlots).length > 0) {
+      element.slots = cleanSlots;
+    }
+  }
+
+  if (raw.visible !== undefined) {
+    const parsedVisible = VisibilityConditionSchema.safeParse(raw.visible);
+    if (parsedVisible.success) {
+      element.visible = parsedVisible.data;
+    }
+  }
+
+  if (raw.on !== undefined) {
+    const parsedOn = actionMapSchema.safeParse(raw.on);
+    if (parsedOn.success) {
+      element.on = parsedOn.data;
+    }
+  }
+
+  if (isRecord(raw.repeat)) {
+    const parsedStatePath = repeatStatePathSchema.safeParse(raw.repeat.statePath);
+    if (parsedStatePath.success) {
+      element.repeat = {
+        statePath: parsedStatePath.data,
+        ...(typeof raw.repeat.key === 'string' ? { key: raw.repeat.key } : {}),
+      };
+    }
+  }
+
+  if (raw.watch !== undefined) {
+    const parsedWatch = actionMapSchema.safeParse(raw.watch);
+    if (parsedWatch.success) {
+      element.watch = parsedWatch.data;
+    }
+  }
+
+  return element;
+}
+
+function sanitizeSpec(raw: unknown, pruneMissingChildren: boolean): Spec | null {
+  if (!isRecord(raw) || typeof raw.root !== 'string' || !raw.root || !isRecord(raw.elements)) {
+    return null;
+  }
+
+  const cleanElements: Record<string, UIElement> = {};
+  for (const [id, value] of Object.entries(raw.elements)) {
+    const sanitized = sanitizeElement(value);
+    if (sanitized) {
+      cleanElements[id] = sanitized;
+    }
+  }
+
+  if (!cleanElements[raw.root]) {
+    return null;
+  }
+
+  if (pruneMissingChildren) {
+    for (const element of Object.values(cleanElements)) {
+      if (element.children) {
+        element.children = element.children.filter((childId) =>
+          Object.hasOwn(cleanElements, childId),
+        );
+      }
+      if (element.slots) {
+        for (const [slotName, slotIds] of Object.entries(element.slots)) {
+          element.slots[slotName] = slotIds.filter((childId) =>
+            Object.hasOwn(cleanElements, childId),
+          );
+        }
+      }
+    }
+  }
+
+  const spec: Spec = {
+    root: raw.root,
+    elements: cleanElements,
+    ...(isRecord(raw.state) ? { state: structuredClone(raw.state) } : {}),
+  };
+
+  return spec;
+}
+
+function buildGenerationPrompt(
+  prompt: string,
+  interaction: RouteInteraction,
+  initialSpec?: Spec,
+): string {
+  if (initialSpec) {
+    return buildUserPrompt({
+      prompt,
+      currentSpec: initialSpec,
+      serializer: (spec) => JSON.stringify(spec),
+    });
+  }
+
+  const hint =
+    interaction === 'app'
+      ? '\n\nGuidance: Include interactive /state with realistic seeded data, two-way bindings ($bindState / $bindItem), and working controls (Tabs with visible panels, or repeat + pushState/removeState where appropriate).'
+      : interaction === 'form'
+        ? '\n\nGuidance: Seed realistic default form values in /state with $bindState bindings, and put Save/Submit/Reset action buttons in Card slots.footer.'
+        : '\n\nGuidance: Include rich, realistic domain data and strong visual hierarchy using Cumulo layout and display components.';
+
+  return buildUserPrompt({
+    prompt: `${prompt}${hint}`,
+  });
+}
+
+async function* streamPatchesIntoCompiler(options: {
+  client: GeminiComposeClient;
+  target: GenerationTarget;
+  contents: string;
+  compiler: ReturnType<typeof createSpecStreamCompiler<Spec>>;
+  signal: AbortSignal;
+}): AsyncGenerator<Spec> {
+  const response = await options.client.models.generateContentStream({
+    model: options.target.model,
+    contents: options.contents,
+    config: {
+      systemInstruction: CUMULO_SYSTEM_PROMPT,
+      thinkingConfig: {
+        thinkingLevel: options.target.thinkingLevel,
+      },
+      maxOutputTokens: 16_384,
+      abortSignal: options.signal,
     },
   });
+
+  for await (const chunk of response) {
+    const text = chunk.text;
+    if (!text) continue;
+
+    const { result, newPatches } = options.compiler.push(text);
+    if (newPatches.length > 0) {
+      const preview = sanitizeSpec(result, false);
+      if (preview) {
+        yield preview;
+      }
+    }
+  }
+}
+
+export async function* composeCumuloUi(options: {
+  prompt: string;
+  initialSpec?: Spec;
+  client: GeminiComposeClient;
+  signal?: AbortSignal;
+}): AsyncGenerator<ComposeEvent> {
+  const signal = options.signal ?? AbortSignal.timeout(45_000);
+  const isEdit = Boolean(options.initialSpec);
+
+  const decision = await routePromptWithDecisions(options.client, {
+    prompt: options.prompt,
+    isEdit,
+    signal,
+  });
+
+  if (!decision.allow) {
+    yield { type: 'complete', spec: null, stopReason: 'rejected' };
+    return;
+  }
+
+  const target = selectGenerationTarget(decision.complexity);
+  const userPrompt = buildGenerationPrompt(
+    options.prompt,
+    decision.interaction,
+    options.initialSpec,
+  );
+
+  const compiler = createSpecStreamCompiler<Spec>(
+    options.initialSpec ? structuredClone(options.initialSpec) : undefined,
+  );
+
+  for await (const partialSpec of streamPatchesIntoCompiler({
+    client: options.client,
+    target,
+    contents: userPrompt,
+    compiler,
+    signal,
+  })) {
+    yield { type: 'step', spec: partialSpec };
+  }
+
+  let rawResult = compiler.getResult();
+  let candidate = sanitizeSpec(rawResult, false);
+  let fixed = candidate ? autoFixSpec(candidate, { lossy: false }).spec : null;
+  let validation = fixed ? validateSpec(fixed) : null;
+
+  const needsRepair =
+    !fixed || !validation?.valid || (!isEdit && compiler.getPatches().length === 0);
+
+  if (needsRepair && !signal.aborted) {
+    const repairPrompt =
+      fixed && validation && !validation.valid
+        ? [
+            buildUserPrompt({
+              prompt: `Fix these validation issues while preserving the requested UI (${options.prompt}):\n${formatSpecIssues(validation.issues)}`,
+              currentSpec: fixed,
+              serializer: (spec) => JSON.stringify(spec),
+            }),
+          ].join('\n')
+        : `${userPrompt}\n\nIMPORTANT: Output ONLY raw RFC 6902 JSONL patch lines starting with {"op":...} (no markdown fences, no commentary).`;
+
+    const repairCompiler = createSpecStreamCompiler<Spec>(
+      fixed
+        ? structuredClone(fixed)
+        : options.initialSpec
+          ? structuredClone(options.initialSpec)
+          : undefined,
+    );
+
+    const repairTarget = selectGenerationTarget('standard');
+    for await (const partialSpec of streamPatchesIntoCompiler({
+      client: options.client,
+      target: repairTarget,
+      contents: repairPrompt,
+      compiler: repairCompiler,
+      signal,
+    })) {
+      yield { type: 'step', spec: partialSpec };
+    }
+
+    rawResult = repairCompiler.getResult();
+    candidate = sanitizeSpec(rawResult, true);
+    fixed = candidate ? autoFixSpec(candidate, { lossy: true }).spec : null;
+    validation = fixed ? validateSpec(fixed) : null;
+  } else if (fixed) {
+    const pruned = sanitizeSpec(fixed, true);
+    fixed = pruned ? autoFixSpec(pruned, { lossy: true }).spec : null;
+    validation = fixed ? validateSpec(fixed) : null;
+  }
+
+  const finalSpec = fixed && validation?.valid ? fixed : null;
+  yield {
+    type: 'complete',
+    spec: finalSpec,
+    stopReason: finalSpec ? 'complete' : 'empty',
+  };
 }

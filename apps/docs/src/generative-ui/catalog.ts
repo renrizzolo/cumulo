@@ -13,10 +13,11 @@ export const catalog = defineCatalog(schema, {
         title: z.string().nullable(),
         description: z.string().nullable(),
         padding: z.enum(['sm', 'md', 'lg']).nullable(),
+        level: z.number().int().min(0).max(2).nullable(),
       }),
       slots: ['default', 'footer'],
       description:
-        'Container card for compact forms, profile cards, or grouped sections. Body content goes in the default slot; form action buttons, footer links, and status go in the footer slot at the bottom.',
+        'Container card for compact forms, profile cards, pricing tiers, or grouped sections. Body content goes in children (default slot); form action buttons, footer links, and status go in slots.footer at the bottom. Optional level (0, 1, or 2) controls surface elevation.',
     },
 
     Stack: {
@@ -32,11 +33,11 @@ export const catalog = defineCatalog(schema, {
 
     Grid: {
       props: z.object({
-        columns: z.number().nullable(),
+        columns: z.number().int().min(1).max(4).nullable(),
         gap: z.enum(['sm', 'md', 'lg']).nullable(),
       }),
       slots: ['default'],
-      description: 'Responsive CSS Grid layout (1-3 columns).',
+      description: 'Responsive CSS Grid layout (1-4 columns).',
     },
 
     Divider: {
@@ -57,7 +58,8 @@ export const catalog = defineCatalog(schema, {
         value: z.string().nullable(),
       }),
       events: ['change'],
-      description: 'Tab bar navigation. Use { $bindState } on value for active tab binding.',
+      description:
+        'Tab bar navigation. Use { $bindState } on value and control tab panels with visible conditions.',
     },
 
     Collapsible: {
@@ -82,8 +84,11 @@ export const catalog = defineCatalog(schema, {
       props: z.object({
         text: z.string(),
         variant: z.enum(['body', 'caption', 'muted', 'label', 'code']).nullable(),
+        size: z.enum(['xs', 'sm', 'base', 'md', 'lg', 'xl']).nullable(),
+        weight: z.enum(['normal', 'medium', 'semibold', 'bold']).nullable(),
       }),
-      description: 'Text block, caption, muted subtitle, label, or inline code.',
+      description:
+        'Text block, caption, muted subtitle, label, or inline code. Supports optional size and weight overrides.',
     },
 
     Badge: {
@@ -169,6 +174,23 @@ export const catalog = defineCatalog(schema, {
       description: 'Bulleted, numbered, or plain list of items.',
     },
 
+    Kbd: {
+      props: z.object({
+        keys: z.string(),
+        size: z.enum(['xs', 'sm', 'md']).nullable(),
+      }),
+      description: 'Keyboard shortcut keycap (e.g. "⌘K", "Ctrl+S", "Esc").',
+    },
+
+    Spinner: {
+      props: z.object({
+        size: z.enum(['xs', 'sm', 'md', 'lg']).nullable(),
+        intent: z.enum(['primary', 'muted', 'success', 'warning', 'error', 'info']).nullable(),
+        label: z.string().nullable(),
+      }),
+      description: 'Loading spinner indicator with optional accessible label.',
+    },
+
     // ── Form Inputs ─────────────────────────────────────────────────────
     Input: {
       props: z.object({
@@ -212,7 +234,7 @@ export const catalog = defineCatalog(schema, {
         checked: z.boolean().nullable(),
       }),
       events: ['change'],
-      description: 'Checkbox input. Use { $bindState } on checked for binding.',
+      description: 'Checkbox input. Use { $bindState } or { $bindItem } on checked for binding.',
     },
 
     RadioGroup: {
@@ -253,8 +275,10 @@ export const catalog = defineCatalog(schema, {
     Button: {
       props: z.object({
         label: z.string(),
-        variant: z.enum(['primary', 'secondary', 'outline']).nullable(),
+        variant: z.enum(['primary', 'secondary', 'outline', 'ghost']).nullable(),
         intent: intentSchema.nullable(),
+        size: z.enum(['xs', 'sm', 'md', 'lg']).nullable(),
+        width: z.enum(['auto', 'full']).nullable(),
         disabled: z.boolean().nullable(),
       }),
       events: ['press'],
@@ -286,33 +310,25 @@ export const catalog = defineCatalog(schema, {
   },
 
   actions: {
-    setState: {
-      params: z.object({
-        statePath: z.string(),
-        value: z.unknown(),
-      }),
-      description: 'Update a value in the state model at the given statePath.',
-    },
-
     formSubmit: {
       params: z.object({
         formName: z.string().nullable(),
       }),
-      description: 'Confirms form submission with a status message.',
+      description: 'Confirms form submission with a status banner.',
     },
 
     buttonClick: {
       params: z.object({
         message: z.string().nullable(),
       }),
-      description: 'Displays a status message for button clicks.',
+      description: 'Displays a status banner message for button actions.',
     },
 
     linkClick: {
       params: z.object({
         href: z.string(),
       }),
-      description: 'Displays a status message for link navigation.',
+      description: 'Displays a status banner for link navigation.',
     },
   },
 });

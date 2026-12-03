@@ -24,7 +24,7 @@ import {
 } from '@json-render/react';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 
-import { EXAMPLE_PROMPTS, platformState } from '../generative-ui/candidates';
+import { EXAMPLE_PROMPTS } from '../generative-ui/examples';
 import { createCumuloRegistry } from '../generative-ui/registry';
 import { specToCumuloTsx } from '../generative-ui/specToTsx';
 import { ComponentPreviewClient } from './ComponentPreviewClient';
@@ -304,7 +304,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
     [],
   );
 
-  const store = useMemo(() => createStateStore(displaySpec?.state ?? platformState), [displaySpec]);
+  const store = useMemo(() => createStateStore(displaySpec?.state ?? {}), [displaySpec]);
 
   const setState = useCallback(
     (updater: (prev: StateModel) => StateModel): void => {
@@ -403,7 +403,16 @@ export function GenerativeUiPlayground(): React.JSX.Element {
             if (typeof event.specHtml === 'string') {
               latestSpecHtml = event.specHtml;
             }
-            if (event.stopReason === 'unavailable' && !latestSpec && !baseSpec) {
+            if (event.stopReason === 'rejected') {
+              hadError = true;
+              setErrorMessage(
+                'Please describe a user interface, component, form, dashboard, or layout change to generate.',
+              );
+            } else if (
+              (event.stopReason === 'empty' || event.stopReason === 'unavailable') &&
+              !latestSpec &&
+              !baseSpec
+            ) {
               hadError = true;
               setErrorMessage('Unable to generate UI for this prompt. Try rephrasing.');
             }
