@@ -97,11 +97,14 @@ function createMockClient(options: {
 
 describe('Cumulo hybrid generative UI composition', () => {
   const originalGeminiKey = process.env.GEMINI_API_KEY;
+  const originalQualityModel = process.env.GEMINI_QUALITY_MODEL;
 
   afterEach(() => {
     vi.restoreAllMocks();
     if (originalGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = originalGeminiKey;
+    if (originalQualityModel === undefined) delete process.env.GEMINI_QUALITY_MODEL;
+    else process.env.GEMINI_QUALITY_MODEL = originalQualityModel;
   });
 
   it('rejects non-UI prompts via gemini-decision-1 without calling the generative model', async () => {
@@ -135,7 +138,7 @@ describe('Cumulo hybrid generative UI composition', () => {
     });
     expect(selectGenerationTarget('standard', {})).toEqual({
       model: DEFAULT_FAST_MODEL,
-      thinkingLevel: ThinkingLevel.LOW,
+      thinkingLevel: ThinkingLevel.MINIMAL,
     });
     expect(selectGenerationTarget('complex', {})).toEqual({
       model: DEFAULT_QUALITY_MODEL,
@@ -190,7 +193,8 @@ describe('Cumulo hybrid generative UI composition', () => {
     expect(callParams.config?.topK).toBeUndefined();
   });
 
-  it('automatically falls back to the fast model when the quality model returns 503', async () => {
+  it('automatically falls back to the fast model when an overridden quality model returns 503', async () => {
+    process.env.GEMINI_QUALITY_MODEL = 'gemini-3.6-flash';
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const fallbackChunks = [
       '{"op":"add","path":"/root","value":"dash"}\n',
@@ -226,7 +230,7 @@ describe('Cumulo hybrid generative UI composition', () => {
 
     expect(warnSpy).toHaveBeenCalledTimes(1);
     expect(generateMock).toHaveBeenCalledTimes(2);
-    expect(generateMock.mock.calls[0][0].model).toBe(DEFAULT_QUALITY_MODEL);
+    expect(generateMock.mock.calls[0][0].model).toBe('gemini-3.6-flash');
     expect(generateMock.mock.calls[1][0].model).toBe(DEFAULT_FAST_MODEL);
     expect(finalSpec?.elements.dash?.props).toMatchObject({ text: 'Sales Overview' });
   });
