@@ -201,6 +201,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/select.rsc";
         html: "/components/select.html";
       };
+      "/components/shimmer": {
+        slug: "shimmer";
+        path: "/components/shimmer";
+        rsc: "/components/shimmer.rsc";
+        html: "/components/shimmer.html";
+      };
       "/components/side-nav": {
         slug: "side-nav";
         path: "/components/side-nav";
@@ -500,6 +506,12 @@ export const flatRoutes = [
     slug: "select",
     rsc: "/components/select.rsc",
     html: "/components/select.html",
+  },
+  {
+    path: "/components/shimmer",
+    slug: "shimmer",
+    rsc: "/components/shimmer.rsc",
+    html: "/components/shimmer.html",
   },
   {
     path: "/components/side-nav",
@@ -835,6 +847,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/components/shimmer",
+      slug: "shimmer",
+      html: "/components/shimmer.html",
+      rsc: "/components/shimmer.rsc",
+      children: [],
+    },
+    {
       path: "/components/side-nav",
       slug: "side-nav",
       html: "/components/side-nav.html",
@@ -1156,6 +1175,12 @@ export const routesByPage = {
     slug: "select",
     rsc: "/components/select.rsc",
     html: "/components/select.html",
+  },
+  "/components/shimmer.html": {
+    path: "/components/shimmer",
+    slug: "shimmer",
+    rsc: "/components/shimmer.rsc",
+    html: "/components/shimmer.html",
   },
   "/components/side-nav.html": {
     path: "/components/side-nav",

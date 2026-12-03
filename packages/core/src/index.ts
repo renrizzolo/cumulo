@@ -29,6 +29,7 @@ export {
   type ProgressIndicatorVariants,
 } from './components/Progress.js';
 export { Skeleton, type SkeletonProps, type SkeletonVariants } from './components/Skeleton.js';
+export { Shimmer, type ShimmerProps, type ShimmerVariants } from './components/Shimmer.js';
 export { Spinner, type SpinnerProps, type SpinnerVariants } from './components/Spinner.js';
 export * as Card from './components/Card.js';
 export { type CardProps, type CardVariants } from './components/Card.js';
