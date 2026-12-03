@@ -488,9 +488,10 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
               }}
             >
               {keyedOptions.map(({ key, item: option }) => (
-                <Field.Radio key={key} value={option}>
-                  {option}
-                </Field.Radio>
+                <Field.Root key={key} direction="row" gap="xs" align="center">
+                  <Field.Radio value={option} />
+                  <Field.Label>{option}</Field.Label>
+                </Field.Root>
               ))}
             </Field.RadioGroup>
           </Field.Root>

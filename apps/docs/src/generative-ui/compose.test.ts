@@ -553,6 +553,30 @@ describe('Cumulo hybrid generative UI composition', () => {
     expect(finalSpec?.elements['orders-table']?.props.rows).toEqual({ $state: '/orders' });
   });
 
+  it('renders RadioGroup options as self-closing Field.Radio inputs paired with Field.Label', () => {
+    const radioSpec: Spec = {
+      root: 'delivery',
+      elements: {
+        delivery: {
+          type: 'RadioGroup',
+          props: {
+            label: 'Delivery speed',
+            name: 'deliverySpeed',
+            options: ['Standard (3-5 days)', 'Express ($15)'],
+            value: 'Standard (3-5 days)',
+          },
+          children: [],
+        },
+      },
+    };
+
+    const tsx = specToCumuloTsx(radioSpec);
+    expect(tsx).toContain('<Field.Root direction="row" gap="xs" align="center">');
+    expect(tsx).toContain('<Field.Radio value="Standard (3-5 days)" />');
+    expect(tsx).toContain('<Field.Label>Standard (3-5 days)</Field.Label>');
+    expect(tsx).not.toContain('</Field.Radio>');
+  });
+
   it('exposes /api/compose and returns detailed error messages for invalid requests and missing config', async () => {
     expect(config.path).toBe('/api/compose');
 
