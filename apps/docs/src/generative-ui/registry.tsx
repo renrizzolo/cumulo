@@ -138,9 +138,10 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       Divider: ({ props }) => <Divider orientation={props.orientation ?? 'horizontal'} />,
 
       Tabs: ({ props, bindings, emit }) => {
+        const tabs = Array.isArray(props.tabs) ? props.tabs : [];
         const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
-        const active = value ?? props.tabs[0]?.value;
-        const keyedTabs = withUniqueKeys(props.tabs, (tab) => tab.value);
+        const active = value ?? tabs[0]?.value;
+        const keyedTabs = withUniqueKeys(tabs, (tab) => tab.value);
         return (
           <Tabs.Root
             value={active}
@@ -198,12 +199,12 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
             </Text>
           );
         }
+        const textType =
+          props.variant === 'caption' || props.variant === 'label' || props.variant === 'body'
+            ? props.variant
+            : 'body';
         return (
-          <Text
-            type={props.variant ?? 'body'}
-            size={props.size ?? undefined}
-            weight={props.weight ?? undefined}
-          >
+          <Text type={textType} size={props.size ?? undefined} weight={props.weight ?? undefined}>
             {props.text}
           </Text>
         );
@@ -221,7 +222,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
 
       Avatar: ({ props }) => (
         <Avatar.Root
-          name={props.name}
+          name={props.name || 'User'}
           src={props.src ?? undefined}
           size={props.size ?? 'md'}
           color={props.color ?? undefined}
@@ -269,29 +270,34 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         );
       },
 
-      Progress: ({ props }) => (
-        <VStack gap="sm" width="full">
-          {props.label || props.value !== null ? (
-            <HStack justify="between" align="center" gap="sm">
-              {props.label ? <Text type="label">{props.label}</Text> : null}
-              {props.value !== null ? (
-                <Text type="caption" color="muted">
-                  {props.value}%
-                </Text>
-              ) : null}
-            </HStack>
-          ) : null}
-          <Progress
-            label={props.label ?? 'Progress'}
-            value={props.value}
-            intent={props.intent ?? 'primary'}
-          />
-        </VStack>
-      ),
+      Progress: ({ props }) => {
+        const numericValue = typeof props.value === 'number' ? props.value : null;
+        return (
+          <VStack gap="sm" width="full">
+            {props.label || numericValue !== null ? (
+              <HStack justify="between" align="center" gap="sm">
+                {props.label ? <Text type="label">{props.label}</Text> : null}
+                {numericValue !== null ? (
+                  <Text type="caption" color="muted">
+                    {numericValue}%
+                  </Text>
+                ) : null}
+              </HStack>
+            ) : null}
+            <Progress
+              label={props.label ?? 'Progress'}
+              value={numericValue}
+              intent={props.intent ?? 'primary'}
+            />
+          </VStack>
+        );
+      },
 
       Table: ({ props }) => {
-        const keyedColumns = withUniqueKeys(props.columns, (col) => col);
-        const keyedRows = withUniqueKeys(props.rows, (row) => row.join('|'));
+        const columns = Array.isArray(props.columns) ? props.columns : [];
+        const rows = Array.isArray(props.rows) ? props.rows.filter(Array.isArray) : [];
+        const keyedColumns = withUniqueKeys(columns, (col) => col);
+        const keyedRows = withUniqueKeys(rows, (row) => row.join('|'));
         return (
           <Table.Root interactive>
             {props.caption ? <Table.Caption>{props.caption}</Table.Caption> : null}
@@ -319,7 +325,8 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       },
 
       DescriptionList: ({ props }) => {
-        const keyedItems = withUniqueKeys(props.items, (item) => item.term);
+        const items = Array.isArray(props.items) ? props.items : [];
+        const keyedItems = withUniqueKeys(items, (item) => item.term);
         return (
           <DescriptionList.Root orientation={props.orientation ?? 'horizontal'}>
             {keyedItems.map(({ key, item }) => (
@@ -334,7 +341,8 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
 
       List: ({ props }) => {
         const variant = props.variant ?? 'bullet';
-        const keyedItems = withUniqueKeys(props.items, (item) => item);
+        const items = Array.isArray(props.items) ? props.items : [];
+        const keyedItems = withUniqueKeys(items, (item) => item);
         if (variant === 'ordered') {
           return (
             <List.Root variant="ordered">
@@ -407,14 +415,15 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       },
 
       Select: ({ props, bindings, emit }) => {
+        const options = Array.isArray(props.options) ? props.options : [];
         const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
-        const keyedOptions = withUniqueKeys(props.options, (option) => option);
+        const keyedOptions = withUniqueKeys(options, (option) => option);
         return (
           <Field.Root>
             <Field.Label>{props.label}</Field.Label>
             <Field.Select
               name={props.name}
-              value={value ?? props.options[0] ?? ''}
+              value={value ?? options[0] ?? ''}
               onValueChange={(next) => {
                 setValue(next);
                 emit('change');
@@ -453,14 +462,15 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       },
 
       RadioGroup: ({ props, bindings, emit }) => {
+        const options = Array.isArray(props.options) ? props.options : [];
         const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
-        const keyedOptions = withUniqueKeys(props.options, (option) => option);
+        const keyedOptions = withUniqueKeys(options, (option) => option);
         return (
           <Field.Root>
             <Field.Label>{props.label}</Field.Label>
             <Field.RadioGroup
               name={props.name}
-              value={value ?? props.options[0] ?? ''}
+              value={value ?? options[0] ?? ''}
               onValueChange={(next) => {
                 setValue(next);
                 emit('change');
@@ -546,11 +556,12 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       ),
 
       ButtonGroup: ({ props, bindings, emit }) => {
+        const buttons = Array.isArray(props.buttons) ? props.buttons : [];
         const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
-        const keyedButtons = withUniqueKeys(props.buttons, (button) => button.value);
+        const keyedButtons = withUniqueKeys(buttons, (button) => button.value);
         return (
           <ButtonGroup.Root
-            value={value ?? props.buttons[0]?.value}
+            value={value ?? buttons[0]?.value}
             onValueChange={(next) => {
               setValue(next);
               emit('change');
