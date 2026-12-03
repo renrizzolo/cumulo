@@ -18,6 +18,10 @@ import { catalog } from './catalog';
 
 const GEMINI_DECISION_MODEL = 'gemini-decision-1';
 
+const actionBindingSchema = ActionBindingSchema.extend({
+  params: z.record(z.string(), z.unknown()).optional(),
+});
+
 const initialSpecSchema = z
   .object({
     root: z.string().min(1),
@@ -28,9 +32,10 @@ const initialSpecSchema = z
           type: z.string().min(1),
           props: z.record(z.string(), z.unknown()),
           children: z.array(z.string()).optional(),
+          slots: z.record(z.string(), z.array(z.string())).optional(),
           visible: VisibilityConditionSchema.optional(),
           on: z
-            .record(z.string(), z.union([ActionBindingSchema, z.array(ActionBindingSchema)]))
+            .record(z.string(), z.union([actionBindingSchema, z.array(actionBindingSchema)]))
             .optional(),
         }),
       )
@@ -229,9 +234,9 @@ export function composeCumuloUi(options: {
     },
     instructions: {
       root: 'Use Card for a compact form or profile card. Use vertical Stack for a page with a heading and several sections, including dashboards with a metric grid followed by tables, alerts, or progress bars. Use Grid as root only when the entire page is one uniform grid of peers.',
-      next: 'Include a Grid or horizontal Stack for a requested side-by-side group. Include only requested content or conventional essentials (sign-in needs email, password, and Sign in; a profile card displays avatar, name, role, and bio; account settings includes fields and Save changes). Use display elements for viewing data and form fields when the user asks to enter or edit data. Prefer a compact tree. Do not add an extra vertical Stack inside a Card unless an explicit subgroup needs it.',
+      next: 'Card already has a built-in horizontal footer slot for action buttons (Save changes, Reset, Cancel, Sign in, Send message, Submit, Export) and footer links, so do NOT add a horizontal Stack or bottom action bar just to hold buttons inside a Card. Use horizontal Stack only for side-by-side content items (like an avatar beside a name). Use bottom action bar only for footer actions inside a vertical Stack page. Include only requested content or conventional essentials (sign-in needs email, password, and Sign in; a profile card displays avatar, name, role, and bio; account settings includes fields and Save changes). Use display elements for viewing data and form fields when the user asks to enter or edit data. Prefer a compact tree.',
       parent:
-        'Never put headings or form fields inside a horizontal button row. Choose the root for a new top-level section.',
+        "Put headings, form fields, metrics, tables, alerts, and main content in the default slot. Put action buttons (Save changes, Reset, Cancel, Submit, Sign in, Send message, Export), footer links (Forgot password?), and save status in Card's footer slot when inside a Card, or in the bottom action bar (placed last) when inside a vertical Stack. Never put headings or form fields inside a footer slot or horizontal row. Choose the root for a new top-level section.",
     },
   });
 }
