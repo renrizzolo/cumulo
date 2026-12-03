@@ -605,10 +605,12 @@ function renderElement(
         `${pad}<Field.Root>`,
         `${indent(depth + 1)}<Field.Label>${escapeJsxText(label)}</Field.Label>`,
         `${indent(depth + 1)}<Field.RadioGroup${jsxAttr('name', name)}${jsxAttr('defaultValue', defaultValue)}>`,
-        ...options.map(
-          (option) =>
-            `${indent(depth + 2)}<Field.Radio value=${JSON.stringify(option)}>${escapeJsxText(option)}</Field.Radio>`,
-        ),
+        ...options.flatMap((option) => [
+          `${indent(depth + 2)}<Field.Root direction="row" gap="xs" align="center">`,
+          `${indent(depth + 3)}<Field.Radio value=${JSON.stringify(option)} />`,
+          `${indent(depth + 3)}<Field.Label>${escapeJsxText(option)}</Field.Label>`,
+          `${indent(depth + 2)}</Field.Root>`,
+        ]),
         `${indent(depth + 1)}</Field.RadioGroup>`,
         `${pad}</Field.Root>`,
       ].join('\n');
