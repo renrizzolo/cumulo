@@ -1,804 +1,695 @@
+import { collectUsedComponents, serializeProps } from '@json-render/codegen';
 import {
   evaluateVisibility,
   getByPath,
-  resolvePropValue,
+  resolveElementProps,
   type PropResolutionContext,
   type Spec,
   type UIElement,
 } from '@json-render/core';
+import { z } from 'zod';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function asString(value: unknown): string | undefined {
+function toText(value: unknown): string {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-  return undefined;
+  return '';
 }
 
-function asNumber(value: unknown): number | undefined {
-  return typeof value === 'number' ? value : undefined;
+const labeledOptionSchema = z.object({ label: z.string(), value: z.string() });
+const descriptionItemSchema = z.object({ term: z.string(), description: z.string() });
+const stringArraySchema = z.array(z.string());
+const tableRowsSchema = z.array(
+  z.union([
+    z.array(z.unknown()).transform((row) => row.map(toText)),
+    z.record(z.string(), z.unknown()).transform((row) => Object.values(row).map(toText)),
+  ]),
+);
+
+const COMPONENT_IMPORTS: Readonly<Record<string, readonly string[]>> = {
+  Alert: ["import * as Alert from '@cumulo/core/components/Alert';"],
+  Avatar: ["import * as Avatar from '@cumulo/core/components/Avatar';"],
+  Badge: ["import { Badge } from '@cumulo/core/components/Badge';"],
+  Button: ["import { Button } from '@cumulo/core/components/Button';"],
+  ButtonGroup: ["import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';"],
+  Card: [
+    "import * as Card from '@cumulo/core/components/Card';",
+    "import { Heading } from '@cumulo/core/components/Heading';",
+    "import { Text } from '@cumulo/core/components/Text';",
+  ],
+  Checkbox: [
+    "import * as Field from '@cumulo/core/components/Field';",
+    "import { HStack } from '@cumulo/core/components/Stack';",
+  ],
+  Collapsible: [
+    "import * as Collapsible from '@cumulo/core/components/Collapsible';",
+    "import { VStack } from '@cumulo/core/components/Stack';",
+  ],
+  DescriptionList: ["import * as DescriptionList from '@cumulo/core/components/DescriptionList';"],
+  Divider: ["import { Divider } from '@cumulo/core/components/Divider';"],
+  Grid: ["import * as Grid from '@cumulo/core/components/Grid';"],
+  Header: [
+    "import { Header } from '@cumulo/core/components/Header';",
+    "import { HStack } from '@cumulo/core/components/Stack';",
+  ],
+  Heading: ["import { Heading } from '@cumulo/core/components/Heading';"],
+  Input: ["import * as Field from '@cumulo/core/components/Field';"],
+  Kbd: ["import { Kbd } from '@cumulo/core/components/Kbd';"],
+  Link: ["import { Link } from '@cumulo/core/components/Link';"],
+  List: ["import * as List from '@cumulo/core/components/List';"],
+  Metric: [
+    "import { Badge } from '@cumulo/core/components/Badge';",
+    "import * as Card from '@cumulo/core/components/Card';",
+    "import { Heading } from '@cumulo/core/components/Heading';",
+    "import { HStack } from '@cumulo/core/components/Stack';",
+    "import { Text } from '@cumulo/core/components/Text';",
+  ],
+  Progress: [
+    "import { Progress } from '@cumulo/core/components/Progress';",
+    "import { HStack, VStack } from '@cumulo/core/components/Stack';",
+    "import { Text } from '@cumulo/core/components/Text';",
+  ],
+  RadioGroup: ["import * as Field from '@cumulo/core/components/Field';"],
+  Select: [
+    "import * as Field from '@cumulo/core/components/Field';",
+    "import * as Select from '@cumulo/core/components/Select';",
+  ],
+  Slider: ["import * as Field from '@cumulo/core/components/Field';"],
+  Spinner: ["import { Spinner } from '@cumulo/core/components/Spinner';"],
+  Stack: ["import { HStack, VStack } from '@cumulo/core/components/Stack';"],
+  Switch: [
+    "import * as Field from '@cumulo/core/components/Field';",
+    "import { HStack, VStack } from '@cumulo/core/components/Stack';",
+  ],
+  Table: ["import * as Table from '@cumulo/core/components/Table';"],
+  Tabs: [
+    "import { VStack } from '@cumulo/core/components/Stack';",
+    "import * as Tabs from '@cumulo/core/components/Tabs';",
+  ],
+  Text: [
+    "import { Code } from '@cumulo/core/components/Code';",
+    "import { Text } from '@cumulo/core/components/Text';",
+  ],
+  Textarea: ["import * as Field from '@cumulo/core/components/Field';"],
+};
+
+const HEADING_SIZES: Readonly<Record<string, string>> = {
+  h1: '2xl',
+  h2: 'xl',
+  h3: 'lg',
+  h4: 'md',
+};
+
+function formatAttrs(props: Record<string, unknown>): string {
+  const serialized = serializeProps(props).replace(/=\{"([^"\\]*)"\}/g, '="$1"');
+  return serialized ? ` ${serialized}` : '';
 }
 
-function asBoolean(value: unknown): boolean | undefined {
-  return typeof value === 'boolean' ? value : undefined;
+function jsxText(value: unknown): string {
+  return toText(value).replace(/[{}<>]/g, (ch) => `{'${ch}'}`);
 }
 
-function asArray(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
+function pad(depth: number): string {
+  return '  '.repeat(depth);
 }
 
-function asStringArray(value: unknown): string[] {
-  return asArray(value)
-    .map((item) => asString(item))
-    .filter((item): item is string => item !== undefined);
-}
-
-function jsxAttr(name: string, value: string | number | boolean | undefined): string {
-  if (value === undefined) return '';
-  if (typeof value === 'boolean') return value ? ` ${name}` : ` ${name}={false}`;
-  if (typeof value === 'number') return ` ${name}={${value}}`;
-  return ` ${name}=${JSON.stringify(value)}`;
-}
-
-function escapeJsxText(text: string): string {
-  return text.replace(/[{}<>]/g, (ch) => `{'${ch}'}`);
-}
-
-function indent(level: number): string {
-  return '  '.repeat(level);
-}
-
-interface RenderContext {
-  spec: Spec;
-  imports: Map<string, Set<string>>;
-  namespaceImports: Map<string, string>;
-}
-
-function addNamedImport(ctx: RenderContext, pkg: string, symbol: string): void {
-  const existing = ctx.imports.get(pkg);
-  if (existing) {
-    existing.add(symbol);
-  } else {
-    ctx.imports.set(pkg, new Set([symbol]));
-  }
-}
-
-function addNamespaceImport(ctx: RenderContext, pkg: string, alias: string): void {
-  ctx.namespaceImports.set(pkg, alias);
-}
-
-function resolveRepeatItems(
+function resolveRepeatEntries(
   repeat: NonNullable<UIElement['repeat']>,
-  propCtx: PropResolutionContext,
+  ctx: PropResolutionContext,
 ): Array<{ item: unknown; index: number; basePath: string }> {
-  const rawStatePath = repeat.statePath;
-  let sourceArray: unknown;
-  let parentPath = '';
+  const { statePath } = repeat;
+  const source =
+    typeof statePath === 'string'
+      ? getByPath(ctx.stateModel, statePath)
+      : statePath.$item === ''
+        ? ctx.repeatItem
+        : getByPath(ctx.repeatItem, `/${statePath.$item}`);
 
-  if (typeof rawStatePath === 'string') {
-    sourceArray = getByPath(propCtx.stateModel, rawStatePath);
-    parentPath = rawStatePath;
-  } else if (isRecord(rawStatePath) && typeof rawStatePath.$item === 'string') {
-    const field = rawStatePath.$item;
-    sourceArray = field === '' ? propCtx.repeatItem : getByPath(propCtx.repeatItem, `/${field}`);
-    parentPath = propCtx.repeatBasePath
-      ? field === ''
-        ? propCtx.repeatBasePath
-        : `${propCtx.repeatBasePath}/${field}`
-      : `/${field}`;
-  }
+  if (!Array.isArray(source)) return [];
+  const prefix =
+    typeof statePath === 'string'
+      ? statePath
+      : ctx.repeatBasePath
+        ? statePath.$item === ''
+          ? ctx.repeatBasePath
+          : `${ctx.repeatBasePath}/${statePath.$item}`
+        : `/${statePath.$item}`;
 
-  if (!Array.isArray(sourceArray)) return [];
-  return sourceArray.map((item, index) => ({
-    item,
-    index,
-    basePath: `${parentPath}/${index}`,
-  }));
+  return source.map((item, index) => ({ item, index, basePath: `${prefix}/${index}` }));
 }
 
-function renderChildList(
+function renderIds(
+  spec: Spec,
   ids: readonly string[] | undefined,
-  ctx: RenderContext,
-  propCtx: PropResolutionContext,
+  ctx: PropResolutionContext,
   depth: number,
   visiting: ReadonlySet<string>,
 ): string[] {
-  if (!ids || ids.length === 0) return [];
-  const lines: string[] = [];
+  if (!ids?.length) return [];
+  const out: string[] = [];
   for (const id of ids) {
     if (visiting.has(id)) continue;
-    const child = ctx.spec.elements[id];
+    const child = spec.elements[id];
     if (!child) continue;
     const nextVisiting = new Set(visiting);
     nextVisiting.add(id);
-    const rendered = renderElement(child, ctx, propCtx, depth, nextVisiting);
-    if (rendered !== null) {
-      lines.push(rendered);
-    }
+    const rendered = renderElement(spec, child, ctx, depth, nextVisiting);
+    if (rendered !== null) out.push(rendered);
   }
-  return lines;
+  return out;
 }
 
-function renderChildrenForElement(
+function renderChildren(
+  spec: Spec,
   element: UIElement,
-  ctx: RenderContext,
-  propCtx: PropResolutionContext,
+  ctx: PropResolutionContext,
   depth: number,
   visiting: ReadonlySet<string>,
 ): string[] {
   if (!element.repeat) {
-    return renderChildList(element.children, ctx, propCtx, depth, visiting);
+    return renderIds(spec, element.children, ctx, depth, visiting);
   }
-
-  const repeated = resolveRepeatItems(element.repeat, propCtx);
-  const lines: string[] = [];
-  for (const entry of repeated) {
+  const out: string[] = [];
+  for (const entry of resolveRepeatEntries(element.repeat, ctx)) {
     const itemCtx: PropResolutionContext = {
-      ...propCtx,
+      ...ctx,
       repeatItem: entry.item,
       repeatIndex: entry.index,
       repeatBasePath: entry.basePath,
     };
-    if (element.visible !== undefined && !evaluateVisibility(element.visible, itemCtx)) {
-      continue;
-    }
-    lines.push(...renderChildList(element.children, ctx, itemCtx, depth, visiting));
+    if (element.visible !== undefined && !evaluateVisibility(element.visible, itemCtx)) continue;
+    out.push(...renderIds(spec, element.children, itemCtx, depth, visiting));
   }
-  return lines;
+  return out;
 }
 
 function renderElement(
+  spec: Spec,
   element: UIElement,
-  ctx: RenderContext,
-  propCtx: PropResolutionContext,
+  ctx: PropResolutionContext,
   depth: number,
   visiting: ReadonlySet<string>,
 ): string | null {
-  if (!element.repeat && element.visible !== undefined) {
-    if (!evaluateVisibility(element.visible, propCtx)) {
-      return null;
-    }
+  if (
+    !element.repeat &&
+    element.visible !== undefined &&
+    !evaluateVisibility(element.visible, ctx)
+  ) {
+    return null;
   }
 
-  const pad = indent(depth);
-  const prop = (key: string): unknown => resolvePropValue(element.props[key], propCtx);
+  const p = resolveElementProps(element.props, ctx);
+  const i = pad(depth);
 
   switch (element.type) {
     case 'Card': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Card', 'Card');
-      const padding = asString(prop('padding')) ?? 'lg';
-      const rawLevel = asNumber(prop('level'));
-      const level = rawLevel === 0 || rawLevel === 1 || rawLevel === 2 ? rawLevel : undefined;
-      const title = asString(prop('title'));
-      const description = asString(prop('description'));
-      const bodyLines = renderChildrenForElement(element, ctx, propCtx, depth + 2, visiting);
-      const footerIds = element.slots?.footer ?? [];
-      const footerLines = renderChildList(footerIds, ctx, propCtx, depth + 2, visiting);
-      const inner: string[] = [];
+      const title = typeof p.title === 'string' ? p.title : undefined;
+      const description = typeof p.description === 'string' ? p.description : undefined;
+      const body = renderChildren(spec, element, ctx, depth + 2, visiting);
+      const footer = renderIds(spec, element.slots?.footer, ctx, depth + 2, visiting);
+      const sections: string[] = [];
 
       if (title || description) {
-        if (title) addNamedImport(ctx, '@cumulo/core/components/Heading', 'Heading');
-        if (description) addNamedImport(ctx, '@cumulo/core/components/Text', 'Text');
-        const headerProps: string[] = [];
-        if (title) {
-          headerProps.push(
-            `${indent(depth + 2)}title={<Heading as="h3" size="md">${escapeJsxText(title)}</Heading>}`,
-          );
-        }
-        if (description) {
-          headerProps.push(
-            `${indent(depth + 2)}description={<Text type="caption" color="muted">${escapeJsxText(description)}</Text>}`,
-          );
-        }
-        inner.push(
-          `${indent(depth + 1)}<Card.Header\n${headerProps.join('\n')}\n${indent(depth + 1)}/>`,
+        const headerProps = [
+          ...(title
+            ? [`${pad(depth + 2)}title={<Heading as="h3" size="md">${jsxText(title)}</Heading>}`]
+            : []),
+          ...(description
+            ? [
+                `${pad(depth + 2)}description={<Text type="caption" color="muted">${jsxText(description)}</Text>}`,
+              ]
+            : []),
+        ];
+        sections.push(
+          `${pad(depth + 1)}<Card.Header\n${headerProps.join('\n')}\n${pad(depth + 1)}/>`,
+        );
+      }
+      if (body.length > 0) {
+        sections.push(
+          `${pad(depth + 1)}<Card.Body gap="md" width="full">\n${body.join('\n')}\n${pad(depth + 1)}</Card.Body>`,
+        );
+      }
+      if (footer.length > 0) {
+        const justify = footer.length === 1 ? 'end' : 'between';
+        sections.push(
+          `${pad(depth + 1)}<Card.Footer gap="sm" justify="${justify}" align="center" wrap="wrap" width="full">\n${footer.join('\n')}\n${pad(depth + 1)}</Card.Footer>`,
         );
       }
 
-      if (bodyLines.length > 0) {
-        inner.push(
-          `${indent(depth + 1)}<Card.Body gap="md" width="full">\n${bodyLines.join('\n')}\n${indent(depth + 1)}</Card.Body>`,
-        );
-      }
-
-      if (footerLines.length > 0) {
-        const justify = footerLines.length === 1 ? 'end' : 'between';
-        inner.push(
-          `${indent(depth + 1)}<Card.Footer gap="sm" justify="${justify}" align="center" wrap="wrap" width="full">\n${footerLines.join('\n')}\n${indent(depth + 1)}</Card.Footer>`,
-        );
-      }
-
-      const levelAttr = level !== undefined ? jsxAttr('level', level) : '';
-      if (inner.length === 0) {
-        return `${pad}<Card.Root padding=${JSON.stringify(padding)}${levelAttr} gap="md" />`;
-      }
-      return `${pad}<Card.Root padding=${JSON.stringify(padding)}${levelAttr} gap="md">\n${inner.join('\n')}\n${pad}</Card.Root>`;
+      const rootAttrs = formatAttrs({
+        padding: typeof p.padding === 'string' ? p.padding : 'lg',
+        level: p.level === 0 || p.level === 1 || p.level === 2 ? p.level : undefined,
+        gap: 'md',
+      });
+      return sections.length > 0
+        ? `${i}<Card.Root${rootAttrs}>\n${sections.join('\n')}\n${i}</Card.Root>`
+        : `${i}<Card.Root${rootAttrs} />`;
     }
 
     case 'Header': {
-      addNamedImport(ctx, '@cumulo/core/components/Header', 'Header');
-      const level = asString(prop('level')) ?? 'h2';
-      const size = level === 'h1' ? '2xl' : level === 'h2' ? 'xl' : level === 'h3' ? 'lg' : 'md';
-      const title = asString(prop('title')) ?? '';
-      const description = asString(prop('description'));
-      const actionIds = element.slots?.actions ?? [];
-      const actionLines = renderChildList(actionIds, ctx, propCtx, depth + 2, visiting);
-
+      const level = typeof p.level === 'string' && HEADING_SIZES[p.level] ? p.level : 'h2';
+      const actions = renderIds(spec, element.slots?.actions, ctx, depth + 2, visiting);
       const headerProps = [
-        `${indent(depth + 1)}headingAs=${JSON.stringify(level)}`,
-        `${indent(depth + 1)}size=${JSON.stringify(size)}`,
-        `${indent(depth + 1)}title=${JSON.stringify(title)}`,
-        ...(description ? [`${indent(depth + 1)}description=${JSON.stringify(description)}`] : []),
+        `${pad(depth + 1)}headingAs=${JSON.stringify(level)}`,
+        `${pad(depth + 1)}size=${JSON.stringify(HEADING_SIZES[level])}`,
+        `${pad(depth + 1)}title=${JSON.stringify(toText(p.title))}`,
+        ...(typeof p.description === 'string'
+          ? [`${pad(depth + 1)}description=${JSON.stringify(p.description)}`]
+          : []),
       ];
-
-      if (actionLines.length === 1) {
-        headerProps.push(`${indent(depth + 1)}actions={\n${actionLines[0]}\n${indent(depth + 1)}}`);
-      } else if (actionLines.length > 1) {
-        addNamedImport(ctx, '@cumulo/core/components/Stack', 'HStack');
+      if (actions.length === 1) {
+        headerProps.push(`${pad(depth + 1)}actions={\n${actions[0]}\n${pad(depth + 1)}}`);
+      } else if (actions.length > 1) {
         headerProps.push(
           [
-            `${indent(depth + 1)}actions={`,
-            `${indent(depth + 2)}<HStack gap="sm" align="center" wrap="wrap">`,
-            ...actionLines.map((line) => `  ${line}`),
-            `${indent(depth + 2)}</HStack>`,
-            `${indent(depth + 1)}}`,
+            `${pad(depth + 1)}actions={`,
+            `${pad(depth + 2)}<HStack gap="sm" align="center" wrap="wrap">`,
+            ...actions.map((line) => `  ${line}`),
+            `${pad(depth + 2)}</HStack>`,
+            `${pad(depth + 1)}}`,
           ].join('\n'),
         );
       }
-
-      return `${pad}<Header\n${headerProps.join('\n')}\n${pad}/>`;
+      return `${i}<Header\n${headerProps.join('\n')}\n${i}/>`;
     }
 
     case 'Stack': {
-      const isRow = asString(prop('direction')) === 'horizontal';
+      const isRow = p.direction === 'horizontal';
       const tag = isRow ? 'HStack' : 'VStack';
-      addNamedImport(ctx, '@cumulo/core/components/Stack', tag);
-      const rawGap = asString(prop('gap'));
-      const gap = rawGap === 'sm' || rawGap === 'md' || rawGap === 'lg' ? rawGap : 'sm';
-      const align = asString(prop('align')) ?? (isRow ? 'center' : 'stretch');
-      const justify = asString(prop('justify')) ?? 'start';
-      const attrs = [
-        jsxAttr('gap', gap),
-        align !== (isRow ? 'center' : 'stretch') ? jsxAttr('align', align) : '',
-        justify !== 'start' ? jsxAttr('justify', justify) : '',
-        isRow ? ' wrap="wrap"' : '',
-        ' width="full"',
-      ].join('');
-      const children = renderChildrenForElement(element, ctx, propCtx, depth + 1, visiting);
-      if (children.length === 0) return `${pad}<${tag}${attrs} />`;
-      return `${pad}<${tag}${attrs}>\n${children.join('\n')}\n${pad}</${tag}>`;
+      const gap = p.gap === 'sm' || p.gap === 'md' || p.gap === 'lg' ? p.gap : 'sm';
+      const attrs = formatAttrs({
+        gap,
+        align:
+          typeof p.align === 'string' && p.align !== (isRow ? 'center' : 'stretch')
+            ? p.align
+            : undefined,
+        justify: typeof p.justify === 'string' && p.justify !== 'start' ? p.justify : undefined,
+        wrap: isRow ? 'wrap' : undefined,
+        width: 'full',
+      });
+      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
+      return children.length > 0
+        ? `${i}<${tag}${attrs}>\n${children.join('\n')}\n${i}</${tag}>`
+        : `${i}<${tag}${attrs} />`;
     }
 
     case 'Grid': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Grid', 'Grid');
-      const cols = asNumber(prop('columns')) ?? 2;
-      const gap = asString(prop('gap')) ?? 'md';
-      const columnsAttr =
+      const cols = typeof p.columns === 'number' ? p.columns : 2;
+      const columns =
         cols >= 4
-          ? ' columns={{ initial: 1, sm: 2, lg: 4 }}'
+          ? { initial: 1, sm: 2, lg: 4 }
           : cols === 3
-            ? ' columns={{ initial: 1, sm: 2, lg: 3 }}'
+            ? { initial: 1, sm: 2, lg: 3 }
             : cols === 2
-              ? ' columns={{ initial: 1, md: 2 }}'
-              : ' columns={1}';
-      const children = renderChildrenForElement(element, ctx, propCtx, depth + 1, visiting);
-      if (children.length === 0) return `${pad}<Grid.Root${columnsAttr}${jsxAttr('gap', gap)} />`;
-      return `${pad}<Grid.Root${columnsAttr}${jsxAttr('gap', gap)}>\n${children.join('\n')}\n${pad}</Grid.Root>`;
+              ? { initial: 1, md: 2 }
+              : 1;
+      const attrs = formatAttrs({ columns, gap: typeof p.gap === 'string' ? p.gap : 'md' });
+      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
+      return children.length > 0
+        ? `${i}<Grid.Root${attrs}>\n${children.join('\n')}\n${i}</Grid.Root>`
+        : `${i}<Grid.Root${attrs} />`;
     }
 
-    case 'Divider': {
-      addNamedImport(ctx, '@cumulo/core/components/Divider', 'Divider');
-      const orientation = asString(prop('orientation'));
-      const attr =
-        orientation && orientation !== 'horizontal' ? jsxAttr('orientation', orientation) : '';
-      return `${pad}<Divider${attr} />`;
-    }
+    case 'Divider':
+      return `${i}<Divider${formatAttrs({ orientation: p.orientation === 'vertical' ? 'vertical' : undefined })} />`;
 
     case 'Tabs': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Tabs', 'Tabs');
-      const rawTabs = asArray(prop('tabs'));
-      const tabs = rawTabs.filter(
-        (item): item is { value: string; label: string } =>
-          isRecord(item) && typeof item.value === 'string' && typeof item.label === 'string',
-      );
-      const defaultValue = asString(prop('value')) ?? tabs[0]?.value;
-      const children = renderChildrenForElement(element, ctx, propCtx, depth + 1, visiting);
-      if (children.length === 0) {
-        const triggers = tabs
-          .map(
-            (tab) =>
-              `${indent(depth + 2)}<Tabs.Trigger value=${JSON.stringify(tab.value)}>${escapeJsxText(tab.label)}</Tabs.Trigger>`,
-          )
-          .join('\n');
-        return [
-          `${pad}<Tabs.Root${jsxAttr('defaultValue', defaultValue)}>`,
-          `${indent(depth + 1)}<Tabs.List>`,
-          triggers,
-          `${indent(depth + 1)}</Tabs.List>`,
-          `${pad}</Tabs.Root>`,
-        ].join('\n');
-      }
-
-      addNamedImport(ctx, '@cumulo/core/components/Stack', 'VStack');
-      const triggers = tabs
-        .map(
+      const tabs = z.array(labeledOptionSchema).catch([]).parse(p.tabs);
+      const defaultValue = typeof p.value === 'string' ? p.value : tabs[0]?.value;
+      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
+      const innerDepth = children.length > 0 ? depth + 1 : depth;
+      const tabsBlock = [
+        `${pad(innerDepth)}<Tabs.Root${formatAttrs({ defaultValue })}>`,
+        `${pad(innerDepth + 1)}<Tabs.List>`,
+        ...tabs.map(
           (tab) =>
-            `${indent(depth + 3)}<Tabs.Trigger value=${JSON.stringify(tab.value)}>${escapeJsxText(tab.label)}</Tabs.Trigger>`,
-        )
-        .join('\n');
-      return [
-        `${pad}<VStack gap="md" width="full">`,
-        `${indent(depth + 1)}<Tabs.Root${jsxAttr('defaultValue', defaultValue)}>`,
-        `${indent(depth + 2)}<Tabs.List>`,
-        triggers,
-        `${indent(depth + 2)}</Tabs.List>`,
-        `${indent(depth + 1)}</Tabs.Root>`,
-        ...children,
-        `${pad}</VStack>`,
-      ].join('\n');
+            `${pad(innerDepth + 2)}<Tabs.Trigger${formatAttrs({ value: tab.value })}>${jsxText(tab.label)}</Tabs.Trigger>`,
+        ),
+        `${pad(innerDepth + 1)}</Tabs.List>`,
+        `${pad(innerDepth)}</Tabs.Root>`,
+      ];
+      return children.length > 0
+        ? [`${i}<VStack gap="md" width="full">`, ...tabsBlock, ...children, `${i}</VStack>`].join(
+            '\n',
+          )
+        : tabsBlock.join('\n');
     }
 
     case 'Collapsible': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Collapsible', 'Collapsible');
-      addNamedImport(ctx, '@cumulo/core/components/Stack', 'VStack');
-      const title = asString(prop('title')) ?? 'Details';
-      const defaultOpen = asBoolean(prop('defaultOpen'));
-      const children = renderChildrenForElement(element, ctx, propCtx, depth + 2, visiting);
+      const children = renderChildren(spec, element, ctx, depth + 2, visiting);
       return [
-        `${pad}<Collapsible.Root${defaultOpen ? ' defaultOpen' : ''}>`,
-        `${indent(depth + 1)}<Collapsible.Trigger width="full">${escapeJsxText(title)}</Collapsible.Trigger>`,
-        `${indent(depth + 1)}<Collapsible.Content width="full">`,
-        `${indent(depth + 2)}<VStack gap="md" width="full">`,
+        `${i}<Collapsible.Root${formatAttrs({ defaultOpen: p.defaultOpen === true ? true : undefined })}>`,
+        `${pad(depth + 1)}<Collapsible.Trigger width="full">${jsxText(p.title ?? 'Details')}</Collapsible.Trigger>`,
+        `${pad(depth + 1)}<Collapsible.Content width="full">`,
+        `${pad(depth + 2)}<VStack gap="md" width="full">`,
         ...children,
-        `${indent(depth + 2)}</VStack>`,
-        `${indent(depth + 1)}</Collapsible.Content>`,
-        `${pad}</Collapsible.Root>`,
+        `${pad(depth + 2)}</VStack>`,
+        `${pad(depth + 1)}</Collapsible.Content>`,
+        `${i}</Collapsible.Root>`,
       ].join('\n');
     }
 
     case 'Heading': {
-      addNamedImport(ctx, '@cumulo/core/components/Heading', 'Heading');
-      const level = asString(prop('level')) ?? 'h2';
-      const size = level === 'h1' ? '2xl' : level === 'h2' ? 'xl' : level === 'h3' ? 'lg' : 'md';
-      const text = asString(prop('text')) ?? '';
-      return `${pad}<Heading as=${JSON.stringify(level)} size=${JSON.stringify(size)}>${escapeJsxText(text)}</Heading>`;
+      const level = typeof p.level === 'string' && HEADING_SIZES[p.level] ? p.level : 'h2';
+      return `${i}<Heading${formatAttrs({ as: level, size: HEADING_SIZES[level] })}>${jsxText(p.text)}</Heading>`;
     }
 
     case 'Text': {
-      const variant = asString(prop('variant')) ?? 'body';
-      const text = asString(prop('text')) ?? '';
-      if (variant === 'code') {
-        addNamedImport(ctx, '@cumulo/core/components/Code', 'Code');
-        return `${pad}<Code>${escapeJsxText(text)}</Code>`;
-      }
-      addNamedImport(ctx, '@cumulo/core/components/Text', 'Text');
-      const size = asString(prop('size'));
-      const weight = asString(prop('weight'));
-      const extraAttrs = `${jsxAttr('size', size)}${jsxAttr('weight', weight)}`;
-      if (variant === 'muted') {
-        return `${pad}<Text type="caption" color="muted"${extraAttrs}>${escapeJsxText(text)}</Text>`;
-      }
-      return `${pad}<Text type=${JSON.stringify(variant)}${extraAttrs}>${escapeJsxText(text)}</Text>`;
+      if (p.variant === 'code') return `${i}<Code>${jsxText(p.text)}</Code>`;
+      const attrs = formatAttrs({
+        type:
+          p.variant === 'muted' ? 'caption' : typeof p.variant === 'string' ? p.variant : 'body',
+        color: p.variant === 'muted' ? 'muted' : undefined,
+        size: p.size,
+        weight: p.weight,
+      });
+      return `${i}<Text${attrs}>${jsxText(p.text)}</Text>`;
     }
 
     case 'Badge': {
-      addNamedImport(ctx, '@cumulo/core/components/Badge', 'Badge');
-      const text = asString(prop('text')) ?? '';
-      const color = asString(prop('color'));
-      if (color) {
-        return `${pad}<Badge color=${JSON.stringify(color)}>${escapeJsxText(text)}</Badge>`;
-      }
-      const intent = asString(prop('intent')) ?? 'primary';
-      const variant = asString(prop('variant')) ?? 'secondary';
-      return `${pad}<Badge intent=${JSON.stringify(intent)} variant=${JSON.stringify(variant)}>${escapeJsxText(text)}</Badge>`;
+      const attrs =
+        typeof p.color === 'string'
+          ? formatAttrs({ color: p.color })
+          : formatAttrs({
+              intent: typeof p.intent === 'string' ? p.intent : 'primary',
+              variant: typeof p.variant === 'string' ? p.variant : 'secondary',
+            });
+      return `${i}<Badge${attrs}>${jsxText(p.text)}</Badge>`;
     }
 
-    case 'Avatar': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Avatar', 'Avatar');
-      const name = asString(prop('name')) ?? '';
-      const src = asString(prop('src'));
-      const size = asString(prop('size')) ?? 'md';
-      const color = asString(prop('color'));
-      const shape = asString(prop('shape'));
-      const attrs = [
-        jsxAttr('name', name),
-        jsxAttr('src', src),
-        jsxAttr('size', size),
-        color && color !== 'neutral' ? jsxAttr('color', color) : '',
-        shape && shape !== 'circle' ? jsxAttr('shape', shape) : '',
-      ].join('');
-      return `${pad}<Avatar.Root${attrs} />`;
-    }
+    case 'Avatar':
+      return `${i}<Avatar.Root${formatAttrs({
+        name: toText(p.name),
+        src: p.src,
+        size: typeof p.size === 'string' ? p.size : 'md',
+        color: p.color && p.color !== 'neutral' ? p.color : undefined,
+        shape: p.shape && p.shape !== 'circle' ? p.shape : undefined,
+      })} />`;
 
-    case 'Alert': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Alert', 'Alert');
-      const intent = asString(prop('intent')) ?? 'info';
-      const title = asString(prop('title')) ?? '';
-      const description = asString(prop('description'));
-      const lines = [
-        `${pad}<Alert.Root intent=${JSON.stringify(intent)}>`,
-        `${indent(depth + 1)}<Alert.Icon />`,
-        `${indent(depth + 1)}<Alert.Content>`,
-        `${indent(depth + 2)}<Alert.Title>${escapeJsxText(title)}</Alert.Title>`,
-      ];
-      if (description) {
-        lines.push(
-          `${indent(depth + 2)}<Alert.Description>${escapeJsxText(description)}</Alert.Description>`,
-        );
-      }
-      lines.push(`${indent(depth + 1)}</Alert.Content>`, `${pad}</Alert.Root>`);
-      return lines.join('\n');
-    }
+    case 'Alert':
+      return [
+        `${i}<Alert.Root${formatAttrs({ intent: typeof p.intent === 'string' ? p.intent : 'info' })}>`,
+        `${pad(depth + 1)}<Alert.Icon />`,
+        `${pad(depth + 1)}<Alert.Content>`,
+        `${pad(depth + 2)}<Alert.Title>${jsxText(p.title)}</Alert.Title>`,
+        ...(typeof p.description === 'string'
+          ? [`${pad(depth + 2)}<Alert.Description>${jsxText(p.description)}</Alert.Description>`]
+          : []),
+        `${pad(depth + 1)}</Alert.Content>`,
+        `${i}</Alert.Root>`,
+      ].join('\n');
 
     case 'Metric': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Card', 'Card');
-      addNamedImport(ctx, '@cumulo/core/components/Stack', 'HStack');
-      addNamedImport(ctx, '@cumulo/core/components/Text', 'Text');
-      addNamedImport(ctx, '@cumulo/core/components/Heading', 'Heading');
-      const label = asString(prop('label')) ?? '';
-      const value = `${asString(prop('prefix')) ?? ''}${asString(prop('value')) ?? ''}${asString(prop('suffix')) ?? ''}`;
-      const change = asString(prop('change'));
-      const changeType = asString(prop('changeType'));
-      const badgeIntent =
-        changeType === 'positive' ? 'success' : changeType === 'negative' ? 'error' : 'info';
-      const lines = [
-        `${pad}<Card.Root padding="md">`,
-        `${indent(depth + 1)}<Card.Body gap="sm" width="full">`,
-        `${indent(depth + 2)}<HStack justify="between" align="center" gap="sm" wrap="wrap">`,
-        `${indent(depth + 3)}<Text type="caption" color="muted">${escapeJsxText(label)}</Text>`,
-      ];
-      if (change) {
-        addNamedImport(ctx, '@cumulo/core/components/Badge', 'Badge');
-        lines.push(
-          `${indent(depth + 3)}<Badge intent=${JSON.stringify(badgeIntent)} variant="secondary">${escapeJsxText(change)}</Badge>`,
-        );
-      }
-      lines.push(
-        `${indent(depth + 2)}</HStack>`,
-        `${indent(depth + 2)}<Heading as="h3" size="2xl">${escapeJsxText(value)}</Heading>`,
-        `${indent(depth + 1)}</Card.Body>`,
-        `${pad}</Card.Root>`,
-      );
-      return lines.join('\n');
+      const intent =
+        p.changeType === 'positive' ? 'success' : p.changeType === 'negative' ? 'error' : 'info';
+      const displayValue = `${toText(p.prefix)}${toText(p.value)}${toText(p.suffix)}`;
+      return [
+        `${i}<Card.Root padding="md">`,
+        `${pad(depth + 1)}<Card.Body gap="sm" width="full">`,
+        `${pad(depth + 2)}<HStack justify="between" align="center" gap="sm" wrap="wrap">`,
+        `${pad(depth + 3)}<Text type="caption" color="muted">${jsxText(p.label)}</Text>`,
+        ...(typeof p.change === 'string'
+          ? [
+              `${pad(depth + 3)}<Badge${formatAttrs({ intent, variant: 'secondary' })}>${jsxText(p.change)}</Badge>`,
+            ]
+          : []),
+        `${pad(depth + 2)}</HStack>`,
+        `${pad(depth + 2)}<Heading as="h3" size="2xl">${jsxText(displayValue)}</Heading>`,
+        `${pad(depth + 1)}</Card.Body>`,
+        `${i}</Card.Root>`,
+      ].join('\n');
     }
 
     case 'Progress': {
-      addNamedImport(ctx, '@cumulo/core/components/Progress', 'Progress');
-      addNamedImport(ctx, '@cumulo/core/components/Stack', 'VStack');
-      addNamedImport(ctx, '@cumulo/core/components/Stack', 'HStack');
-      addNamedImport(ctx, '@cumulo/core/components/Text', 'Text');
-      const label = asString(prop('label')) ?? 'Progress';
-      const value = asNumber(prop('value'));
-      const intent = asString(prop('intent')) ?? 'primary';
+      const label = typeof p.label === 'string' ? p.label : 'Progress';
+      const value = typeof p.value === 'number' ? p.value : undefined;
       return [
-        `${pad}<VStack gap="sm" width="full">`,
-        `${indent(depth + 1)}<HStack justify="between" align="center" gap="sm">`,
-        `${indent(depth + 2)}<Text type="label">${escapeJsxText(label)}</Text>`,
+        `${i}<VStack gap="sm" width="full">`,
+        `${pad(depth + 1)}<HStack justify="between" align="center" gap="sm">`,
+        `${pad(depth + 2)}<Text type="label">${jsxText(label)}</Text>`,
         ...(value !== undefined
-          ? [`${indent(depth + 2)}<Text type="caption" color="muted">${value}%</Text>`]
+          ? [`${pad(depth + 2)}<Text type="caption" color="muted">${value}%</Text>`]
           : []),
-        `${indent(depth + 1)}</HStack>`,
-        `${indent(depth + 1)}<Progress${jsxAttr('label', label)}${jsxAttr('value', value)}${jsxAttr('intent', intent)} />`,
-        `${pad}</VStack>`,
+        `${pad(depth + 1)}</HStack>`,
+        `${pad(depth + 1)}<Progress${formatAttrs({ label, value, intent: typeof p.intent === 'string' ? p.intent : 'primary' })} />`,
+        `${i}</VStack>`,
       ].join('\n');
     }
 
     case 'Table': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Table', 'Table');
-      const columns = asStringArray(prop('columns'));
-      const rawRows = asArray(prop('rows'));
-      const rows = rawRows.map((row) => asStringArray(row));
-      const caption = asString(prop('caption'));
-      const lines = [`${pad}<Table.Root interactive>`];
-      if (caption) {
-        lines.push(`${indent(depth + 1)}<Table.Caption>${escapeJsxText(caption)}</Table.Caption>`);
-      }
-      lines.push(
-        `${indent(depth + 1)}<Table.Header>`,
-        `${indent(depth + 2)}<Table.Row>`,
-        ...columns.map(
-          (col) => `${indent(depth + 3)}<Table.Head>${escapeJsxText(col)}</Table.Head>`,
-        ),
-        `${indent(depth + 2)}</Table.Row>`,
-        `${indent(depth + 1)}</Table.Header>`,
-        `${indent(depth + 1)}<Table.Body>`,
-      );
+      const columns = stringArraySchema.catch([]).parse(p.columns);
+      const rows = tableRowsSchema.catch([]).parse(p.rows);
+      const bodyLines: string[] = [];
       for (const row of rows) {
-        lines.push(
-          `${indent(depth + 2)}<Table.Row>`,
-          ...row.map(
-            (cell) => `${indent(depth + 3)}<Table.Cell>${escapeJsxText(cell)}</Table.Cell>`,
-          ),
-          `${indent(depth + 2)}</Table.Row>`,
-        );
+        bodyLines.push(`${pad(depth + 2)}<Table.Row>`);
+        for (const cell of row) {
+          bodyLines.push(`${pad(depth + 3)}<Table.Cell>${jsxText(cell)}</Table.Cell>`);
+        }
+        bodyLines.push(`${pad(depth + 2)}</Table.Row>`);
       }
-      lines.push(`${indent(depth + 1)}</Table.Body>`, `${pad}</Table.Root>`);
-      return lines.join('\n');
+      return [
+        `${i}<Table.Root interactive>`,
+        ...(typeof p.caption === 'string'
+          ? [`${pad(depth + 1)}<Table.Caption>${jsxText(p.caption)}</Table.Caption>`]
+          : []),
+        `${pad(depth + 1)}<Table.Header>`,
+        `${pad(depth + 2)}<Table.Row>`,
+        ...columns.map((col) => `${pad(depth + 3)}<Table.Head>${jsxText(col)}</Table.Head>`),
+        `${pad(depth + 2)}</Table.Row>`,
+        `${pad(depth + 1)}</Table.Header>`,
+        `${pad(depth + 1)}<Table.Body>`,
+        ...bodyLines,
+        `${pad(depth + 1)}</Table.Body>`,
+        `${i}</Table.Root>`,
+      ].join('\n');
     }
 
     case 'DescriptionList': {
-      addNamespaceImport(ctx, '@cumulo/core/components/DescriptionList', 'DescriptionList');
-      const orientation = asString(prop('orientation')) ?? 'horizontal';
-      const rawItems = asArray(prop('items'));
-      const items = rawItems.filter(
-        (item): item is { term: string; description: string } =>
-          isRecord(item) && typeof item.term === 'string' && typeof item.description === 'string',
-      );
+      const items = z.array(descriptionItemSchema).catch([]).parse(p.items);
       return [
-        `${pad}<DescriptionList.Root orientation=${JSON.stringify(orientation)}>`,
+        `${i}<DescriptionList.Root${formatAttrs({ orientation: typeof p.orientation === 'string' ? p.orientation : 'horizontal' })}>`,
         ...items.flatMap((item) => [
-          `${indent(depth + 1)}<DescriptionList.Item>`,
-          `${indent(depth + 2)}<DescriptionList.Term>${escapeJsxText(item.term)}</DescriptionList.Term>`,
-          `${indent(depth + 2)}<DescriptionList.Description>${escapeJsxText(item.description)}</DescriptionList.Description>`,
-          `${indent(depth + 1)}</DescriptionList.Item>`,
+          `${pad(depth + 1)}<DescriptionList.Item>`,
+          `${pad(depth + 2)}<DescriptionList.Term>${jsxText(item.term)}</DescriptionList.Term>`,
+          `${pad(depth + 2)}<DescriptionList.Description>${jsxText(item.description)}</DescriptionList.Description>`,
+          `${pad(depth + 1)}</DescriptionList.Item>`,
         ]),
-        `${pad}</DescriptionList.Root>`,
+        `${i}</DescriptionList.Root>`,
       ].join('\n');
     }
 
     case 'List': {
-      addNamespaceImport(ctx, '@cumulo/core/components/List', 'List');
-      const variant = asString(prop('variant')) ?? 'bullet';
-      const items = asStringArray(prop('items'));
+      const variant = typeof p.variant === 'string' ? p.variant : 'bullet';
+      const items = stringArraySchema.catch([]).parse(p.items);
       return [
-        `${pad}<List.Root variant=${JSON.stringify(variant)}>`,
+        `${i}<List.Root${formatAttrs({ variant })}>`,
         ...items.map(
           (item) =>
-            `${indent(depth + 1)}<List.Item variant=${JSON.stringify(variant)}>${escapeJsxText(item)}</List.Item>`,
+            `${pad(depth + 1)}<List.Item${formatAttrs({ variant })}>${jsxText(item)}</List.Item>`,
         ),
-        `${pad}</List.Root>`,
+        `${i}</List.Root>`,
       ].join('\n');
     }
 
-    case 'Kbd': {
-      addNamedImport(ctx, '@cumulo/core/components/Kbd', 'Kbd');
-      const keys = asString(prop('keys')) ?? '';
-      const size = asString(prop('size'));
-      const attr = size && size !== 'sm' ? jsxAttr('size', size) : '';
-      return `${pad}<Kbd${attr}>${escapeJsxText(keys)}</Kbd>`;
-    }
+    case 'Kbd':
+      return `${i}<Kbd${formatAttrs({ size: p.size && p.size !== 'sm' ? p.size : undefined })}>${jsxText(p.keys)}</Kbd>`;
 
-    case 'Spinner': {
-      addNamedImport(ctx, '@cumulo/core/components/Spinner', 'Spinner');
-      const size = asString(prop('size'));
-      const intent = asString(prop('intent'));
-      const label = asString(prop('label'));
-      const attrs = [
-        size && size !== 'md' ? jsxAttr('size', size) : '',
-        intent && intent !== 'primary' ? jsxAttr('intent', intent) : '',
-        jsxAttr('label', label),
-      ].join('');
-      return `${pad}<Spinner${attrs} />`;
-    }
+    case 'Spinner':
+      return `${i}<Spinner${formatAttrs({
+        size: p.size && p.size !== 'md' ? p.size : undefined,
+        intent: p.intent && p.intent !== 'primary' ? p.intent : undefined,
+        label: p.label,
+      })} />`;
 
-    case 'Input': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Field', 'Field');
-      const label = asString(prop('label')) ?? '';
-      const name = asString(prop('name'));
-      const type = asString(prop('type'));
-      const placeholder = asString(prop('placeholder'));
-      const defaultValue = asString(prop('value'));
-      const attrs = [
-        jsxAttr('name', name),
-        type && type !== 'text' ? jsxAttr('type', type) : '',
-        jsxAttr('placeholder', placeholder),
-        defaultValue ? jsxAttr('defaultValue', defaultValue) : '',
-      ].join('');
+    case 'Input':
       return [
-        `${pad}<Field.Root>`,
-        `${indent(depth + 1)}<Field.Label>${escapeJsxText(label)}</Field.Label>`,
-        `${indent(depth + 1)}<Field.Input${attrs} />`,
-        `${pad}</Field.Root>`,
+        `${i}<Field.Root>`,
+        `${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
+        `${pad(depth + 1)}<Field.Input${formatAttrs({
+          name: p.name,
+          type: p.type && p.type !== 'text' ? p.type : undefined,
+          placeholder: p.placeholder,
+          defaultValue: typeof p.value === 'string' && p.value ? p.value : undefined,
+        })} />`,
+        `${i}</Field.Root>`,
       ].join('\n');
-    }
 
-    case 'Textarea': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Field', 'Field');
-      const label = asString(prop('label')) ?? '';
-      const name = asString(prop('name'));
-      const rows = asNumber(prop('rows'));
-      const placeholder = asString(prop('placeholder'));
-      const defaultValue = asString(prop('value'));
-      const attrs = [
-        jsxAttr('name', name),
-        jsxAttr('rows', rows),
-        jsxAttr('placeholder', placeholder),
-        defaultValue ? jsxAttr('defaultValue', defaultValue) : '',
-      ].join('');
+    case 'Textarea':
       return [
-        `${pad}<Field.Root>`,
-        `${indent(depth + 1)}<Field.Label>${escapeJsxText(label)}</Field.Label>`,
-        `${indent(depth + 1)}<Field.Textarea${attrs} />`,
-        `${pad}</Field.Root>`,
+        `${i}<Field.Root>`,
+        `${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
+        `${pad(depth + 1)}<Field.Textarea${formatAttrs({
+          name: p.name,
+          rows: p.rows,
+          placeholder: p.placeholder,
+          defaultValue: typeof p.value === 'string' && p.value ? p.value : undefined,
+        })} />`,
+        `${i}</Field.Root>`,
       ].join('\n');
-    }
 
     case 'Select': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Field', 'Field');
-      addNamespaceImport(ctx, '@cumulo/core/components/Select', 'Select');
-      const label = asString(prop('label')) ?? '';
-      const name = asString(prop('name'));
-      const options = asStringArray(prop('options'));
-      const defaultValue = asString(prop('value')) ?? options[0];
+      const options = stringArraySchema.catch([]).parse(p.options);
+      const defaultValue = typeof p.value === 'string' ? p.value : options[0];
       return [
-        `${pad}<Field.Root>`,
-        `${indent(depth + 1)}<Field.Label>${escapeJsxText(label)}</Field.Label>`,
-        `${indent(depth + 1)}<Field.Select${jsxAttr('name', name)}${jsxAttr('defaultValue', defaultValue)}>`,
+        `${i}<Field.Root>`,
+        `${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
+        `${pad(depth + 1)}<Field.Select${formatAttrs({ name: p.name, defaultValue })}>`,
         ...options.map(
-          (option) =>
-            `${indent(depth + 2)}<Select.Option value=${JSON.stringify(option)}>${escapeJsxText(option)}</Select.Option>`,
+          (opt) =>
+            `${pad(depth + 2)}<Select.Option${formatAttrs({ value: opt })}>${jsxText(opt)}</Select.Option>`,
         ),
-        `${indent(depth + 1)}</Field.Select>`,
-        `${pad}</Field.Root>`,
+        `${pad(depth + 1)}</Field.Select>`,
+        `${i}</Field.Root>`,
       ].join('\n');
     }
 
-    case 'Checkbox': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Field', 'Field');
-      addNamedImport(ctx, '@cumulo/core/components/Stack', 'HStack');
-      const label = asString(prop('label')) ?? '';
-      const name = asString(prop('name'));
-      const defaultChecked = asBoolean(prop('checked'));
+    case 'Checkbox':
       return [
-        `${pad}<Field.Root>`,
-        `${indent(depth + 1)}<HStack gap="sm" align="center">`,
-        `${indent(depth + 2)}<Field.Checkbox${jsxAttr('name', name)}${defaultChecked ? ' defaultChecked' : ''} />`,
-        `${indent(depth + 2)}<Field.Label>${escapeJsxText(label)}</Field.Label>`,
-        `${indent(depth + 1)}</HStack>`,
-        `${pad}</Field.Root>`,
+        `${i}<Field.Root>`,
+        `${pad(depth + 1)}<HStack gap="sm" align="center">`,
+        `${pad(depth + 2)}<Field.Checkbox${formatAttrs({ name: p.name, defaultChecked: p.checked === true ? true : undefined })} />`,
+        `${pad(depth + 2)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
+        `${pad(depth + 1)}</HStack>`,
+        `${i}</Field.Root>`,
       ].join('\n');
-    }
 
     case 'RadioGroup': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Field', 'Field');
-      const label = asString(prop('label')) ?? '';
-      const name = asString(prop('name'));
-      const options = asStringArray(prop('options'));
-      const defaultValue = asString(prop('value')) ?? options[0];
+      const options = stringArraySchema.catch([]).parse(p.options);
+      const defaultValue = typeof p.value === 'string' ? p.value : options[0];
       return [
-        `${pad}<Field.Root>`,
-        `${indent(depth + 1)}<Field.Label>${escapeJsxText(label)}</Field.Label>`,
-        `${indent(depth + 1)}<Field.RadioGroup${jsxAttr('name', name)}${jsxAttr('defaultValue', defaultValue)}>`,
-        ...options.flatMap((option) => [
-          `${indent(depth + 2)}<Field.Root direction="row" gap="xs" align="center">`,
-          `${indent(depth + 3)}<Field.Radio value=${JSON.stringify(option)} />`,
-          `${indent(depth + 3)}<Field.Label>${escapeJsxText(option)}</Field.Label>`,
-          `${indent(depth + 2)}</Field.Root>`,
+        `${i}<Field.Root>`,
+        `${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
+        `${pad(depth + 1)}<Field.RadioGroup${formatAttrs({ name: p.name, defaultValue })}>`,
+        ...options.flatMap((opt) => [
+          `${pad(depth + 2)}<Field.Root direction="row" gap="xs" align="center">`,
+          `${pad(depth + 3)}<Field.Radio${formatAttrs({ value: opt })} />`,
+          `${pad(depth + 3)}<Field.Label>${jsxText(opt)}</Field.Label>`,
+          `${pad(depth + 2)}</Field.Root>`,
         ]),
-        `${indent(depth + 1)}</Field.RadioGroup>`,
-        `${pad}</Field.Root>`,
+        `${pad(depth + 1)}</Field.RadioGroup>`,
+        `${i}</Field.Root>`,
       ].join('\n');
     }
 
-    case 'Switch': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Field', 'Field');
-      addNamedImport(ctx, '@cumulo/core/components/Stack', 'HStack');
-      addNamedImport(ctx, '@cumulo/core/components/Stack', 'VStack');
-      const label = asString(prop('label')) ?? '';
-      const description = asString(prop('description'));
-      const name = asString(prop('name'));
-      const defaultChecked = asBoolean(prop('checked'));
+    case 'Switch':
       return [
-        `${pad}<Field.Root>`,
-        `${indent(depth + 1)}<HStack justify="between" align="center" gap="md" width="full">`,
-        `${indent(depth + 2)}<VStack gap="sm">`,
-        `${indent(depth + 3)}<Field.Label>${escapeJsxText(label)}</Field.Label>`,
-        ...(description
-          ? [
-              `${indent(depth + 3)}<Field.Description>${escapeJsxText(description)}</Field.Description>`,
-            ]
+        `${i}<Field.Root>`,
+        `${pad(depth + 1)}<HStack justify="between" align="center" gap="md" width="full">`,
+        `${pad(depth + 2)}<VStack gap="sm">`,
+        `${pad(depth + 3)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
+        ...(typeof p.description === 'string'
+          ? [`${pad(depth + 3)}<Field.Description>${jsxText(p.description)}</Field.Description>`]
           : []),
-        `${indent(depth + 2)}</VStack>`,
-        `${indent(depth + 2)}<Field.Switch${jsxAttr('name', name)}${defaultChecked ? ' defaultChecked' : ''} />`,
-        `${indent(depth + 1)}</HStack>`,
-        `${pad}</Field.Root>`,
+        `${pad(depth + 2)}</VStack>`,
+        `${pad(depth + 2)}<Field.Switch${formatAttrs({ name: p.name, defaultChecked: p.checked === true ? true : undefined })} />`,
+        `${pad(depth + 1)}</HStack>`,
+        `${i}</Field.Root>`,
       ].join('\n');
-    }
 
     case 'Slider': {
-      addNamespaceImport(ctx, '@cumulo/core/components/Field', 'Field');
-      const label = asString(prop('label'));
-      const min = asNumber(prop('min')) ?? 0;
-      const max = asNumber(prop('max')) ?? 100;
-      const step = asNumber(prop('step')) ?? 1;
-      const defaultValue = asNumber(prop('value')) ?? min;
+      const min = typeof p.min === 'number' ? p.min : 0;
       return [
-        `${pad}<Field.Root>`,
-        ...(label
-          ? [`${indent(depth + 1)}<Field.Label>${escapeJsxText(label)}</Field.Label>`]
+        `${i}<Field.Root>`,
+        ...(typeof p.label === 'string'
+          ? [`${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`]
           : []),
-        `${indent(depth + 1)}<Field.Slider${jsxAttr('min', min)}${jsxAttr('max', max)}${jsxAttr('step', step)}${jsxAttr('defaultValue', defaultValue)} />`,
-        `${pad}</Field.Root>`,
+        `${pad(depth + 1)}<Field.Slider${formatAttrs({
+          min,
+          max: typeof p.max === 'number' ? p.max : 100,
+          step: typeof p.step === 'number' ? p.step : 1,
+          defaultValue: typeof p.value === 'number' ? p.value : min,
+        })} />`,
+        `${i}</Field.Root>`,
       ].join('\n');
     }
 
-    case 'Button': {
-      addNamedImport(ctx, '@cumulo/core/components/Button', 'Button');
-      const label = asString(prop('label')) ?? 'Button';
-      const variant = asString(prop('variant')) ?? 'primary';
-      const intent = asString(prop('intent'));
-      const size = asString(prop('size'));
-      const width = asString(prop('width'));
-      const disabled = asBoolean(prop('disabled'));
-      const attrs = [
-        jsxAttr('variant', variant),
-        intent && intent !== 'primary' ? jsxAttr('intent', intent) : '',
-        size && size !== 'md' ? jsxAttr('size', size) : '',
-        width && width !== 'auto' ? jsxAttr('width', width) : '',
-        disabled ? ' disabled' : '',
-      ].join('');
-      return `${pad}<Button${attrs}>${escapeJsxText(label)}</Button>`;
-    }
+    case 'Button':
+      return `${i}<Button${formatAttrs({
+        variant: typeof p.variant === 'string' ? p.variant : 'primary',
+        intent: p.intent && p.intent !== 'primary' ? p.intent : undefined,
+        size: p.size && p.size !== 'md' ? p.size : undefined,
+        width: p.width && p.width !== 'auto' ? p.width : undefined,
+        disabled: p.disabled === true ? true : undefined,
+      })}>${jsxText(p.label ?? 'Button')}</Button>`;
 
     case 'ButtonGroup': {
-      addNamespaceImport(ctx, '@cumulo/core/components/ButtonGroup', 'ButtonGroup');
-      const rawButtons = asArray(prop('buttons'));
-      const buttons = rawButtons.filter(
-        (item): item is { value: string; label: string } =>
-          isRecord(item) && typeof item.value === 'string' && typeof item.label === 'string',
-      );
-      const defaultValue = asString(prop('value')) ?? buttons[0]?.value;
+      const buttons = z.array(labeledOptionSchema).catch([]).parse(p.buttons);
+      const defaultValue = typeof p.value === 'string' ? p.value : buttons[0]?.value;
       return [
-        `${pad}<ButtonGroup.Root${jsxAttr('defaultValue', defaultValue)}>`,
+        `${i}<ButtonGroup.Root${formatAttrs({ defaultValue })}>`,
         ...buttons.map(
-          (button) =>
-            `${indent(depth + 1)}<ButtonGroup.Item value=${JSON.stringify(button.value)}>${escapeJsxText(button.label)}</ButtonGroup.Item>`,
+          (btn) =>
+            `${pad(depth + 1)}<ButtonGroup.Item${formatAttrs({ value: btn.value })}>${jsxText(btn.label)}</ButtonGroup.Item>`,
         ),
-        `${pad}</ButtonGroup.Root>`,
+        `${i}</ButtonGroup.Root>`,
       ].join('\n');
     }
 
-    case 'Link': {
-      addNamedImport(ctx, '@cumulo/core/components/Link', 'Link');
-      const label = asString(prop('label')) ?? 'Link';
-      const href = asString(prop('href')) ?? '#';
-      return `${pad}<Link href=${JSON.stringify(href)}>${escapeJsxText(label)}</Link>`;
-    }
+    case 'Link':
+      return `${i}<Link${formatAttrs({ href: typeof p.href === 'string' ? p.href : '#' })}>${jsxText(p.label ?? 'Link')}</Link>`;
 
     default:
-      return `${pad}{/* ${element.type} */}`;
+      return `${i}{/* ${element.type} */}`;
   }
 }
 
-/** Converts a composed `@json-render/core` Spec into clean, copy-pasteable Cumulo React TSX. */
+function buildImportLines(spec: Spec, jsxBody: string): string[] {
+  const usedTypes = collectUsedComponents(spec);
+  const byPackage = new Map<string, { ns?: string; named: Set<string> }>();
+
+  for (const type of usedTypes) {
+    for (const statement of COMPONENT_IMPORTS[type] ?? []) {
+      const nsMatch = /^import \* as (\w+) from '([^']+)';$/.exec(statement);
+      if (nsMatch) {
+        const [, alias, pkg] = nsMatch;
+        if (!jsxBody.includes(`<${alias}.`)) continue;
+        const entry = byPackage.get(pkg) ?? { named: new Set<string>() };
+        entry.ns = alias;
+        byPackage.set(pkg, entry);
+        continue;
+      }
+      const namedMatch = /^import \{ ([^}]+) \} from '([^']+)';$/.exec(statement);
+      if (namedMatch) {
+        const [, symbols, pkg] = namedMatch;
+        const entry = byPackage.get(pkg) ?? { named: new Set<string>() };
+        for (const sym of symbols.split(',').map((s) => s.trim())) {
+          if (jsxBody.includes(`<${sym}`)) entry.named.add(sym);
+        }
+        if (entry.named.size > 0 || entry.ns) byPackage.set(pkg, entry);
+      }
+    }
+  }
+
+  return Array.from(byPackage.keys())
+    .toSorted()
+    .flatMap((pkg) => {
+      const entry = byPackage.get(pkg);
+      if (!entry) return [];
+      const lines: string[] = [];
+      if (entry.ns) lines.push(`import * as ${entry.ns} from '${pkg}';`);
+      if (entry.named.size > 0) {
+        lines.push(`import { ${Array.from(entry.named).toSorted().join(', ')} } from '${pkg}';`);
+      }
+      return lines;
+    });
+}
+
+/** Converts a `@json-render/core` Spec into copy-pasteable Cumulo React TSX using `@json-render/codegen`. */
 export function specToCumuloTsx(spec: Spec): string {
   const rootElement = spec.elements[spec.root];
   if (!rootElement) return '';
 
-  const ctx: RenderContext = {
+  const jsxBody = renderElement(
     spec,
-    imports: new Map(),
-    namespaceImports: new Map(),
-  };
+    rootElement,
+    { stateModel: spec.state ?? {} },
+    2,
+    new Set([spec.root]),
+  );
+  if (!jsxBody) return '';
 
-  const propCtx: PropResolutionContext = {
-    stateModel: spec.state ?? {},
-  };
-
-  const jsxBody = renderElement(rootElement, ctx, propCtx, 2, new Set([spec.root]));
-  if (jsxBody === null) return '';
-
-  const importLines: string[] = [];
-  const allPackages = Array.from(
-    new Set([...ctx.imports.keys(), ...ctx.namespaceImports.keys()]),
-  ).toSorted();
-
-  for (const pkg of allPackages) {
-    const ns = ctx.namespaceImports.get(pkg);
-    const named = ctx.imports.get(pkg);
-    if (ns) {
-      importLines.push(`import * as ${ns} from '${pkg}';`);
-    }
-    if (named && named.size > 0) {
-      const sorted = Array.from(named).toSorted().join(', ');
-      importLines.push(`import { ${sorted} } from '${pkg}';`);
-    }
-  }
-
+  const imports = buildImportLines(spec, jsxBody);
   return [
-    ...importLines,
+    ...imports,
     '',
     'export function GeneratedView() {',
     '  return (',

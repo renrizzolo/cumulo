@@ -24,9 +24,11 @@
     "release": "pnpm build && changeset publish"
   },
   "dependencies": {
-    "@google/genai": "^3.6.1",
+    "@ai-sdk/google": "^4.0.130",
+    "@json-render/codegen": "0.23.2",
     "@json-render/core": "0.23.2",
     "@json-render/react": "0.23.2",
+    "ai": "^7.0.187",
     "shiki": "^4.4.3",
     "zod": "^4.6.7"
   },
