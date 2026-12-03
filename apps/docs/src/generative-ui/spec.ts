@@ -119,10 +119,20 @@ export function normalizeSpec(input: Spec): Spec {
     if (!ALLOWED_COMPONENT_TYPES.has(element.type)) continue;
 
     if (
-      element.type === 'Stack' &&
+      (element.type === 'Stack' || element.type === 'Surface') &&
       (element.props.gap === 'none' || element.props.gap === 'xs' || element.props.gap === '2xs')
     ) {
       element.props.gap = 'sm';
+    }
+
+    if (
+      (element.type === 'Stack' ||
+        element.type === 'Card' ||
+        element.type === 'Panel' ||
+        element.type === 'Surface') &&
+      element.props.flex === '1'
+    ) {
+      element.props.flex = 1;
     }
 
     if (element.repeat) {
