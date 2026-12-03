@@ -4,6 +4,7 @@ import { AppFrameContext } from '@cumulo/core/components/AppFrame';
 import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import * as Collapsible from '@cumulo/core/components/Collapsible';
 import { Panel } from '@cumulo/core/components/Panel';
+import { Shimmer } from '@cumulo/core/components/Shimmer';
 import { SidebarContext } from '@cumulo/core/components/Sidebar';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
@@ -16,6 +17,7 @@ export interface ComponentPreviewClientProps {
   title?: string;
   description?: string;
   frame?: boolean;
+  loading?: boolean;
   code: React.ReactNode;
   defaultLevel?: 0 | 1 | 2;
   children: React.ReactNode;
@@ -77,6 +79,7 @@ export function ComponentPreviewClient({
   code,
   defaultLevel = 0,
   frame,
+  loading = false,
   children,
 }: ComponentPreviewClientProps): React.JSX.Element {
   const [level, setLevel] = useState<0 | 1 | 2>(defaultLevel);
@@ -94,6 +97,7 @@ export function ComponentPreviewClient({
             flex={1}
             bordered={false}
             radius="lg"
+            aria-busy={loading || undefined}
             className={previewCanvasStyle.className}
           >
             <AppFrameContext value={null}>
@@ -107,6 +111,7 @@ export function ComponentPreviewClient({
                 )}
               </SidebarContext>
             </AppFrameContext>
+            <Shimmer active={loading} />
           </Surface>
 
           <Collapsible.Root open={showCode} onOpenChange={setShowCode}>

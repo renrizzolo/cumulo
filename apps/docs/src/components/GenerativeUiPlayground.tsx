@@ -8,6 +8,7 @@ import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
 import * as Grid from '@cumulo/core/components/Grid';
 import { Heading } from '@cumulo/core/components/Heading';
+import { Shimmer } from '@cumulo/core/components/Shimmer';
 import { Skeleton } from '@cumulo/core/components/Skeleton';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
@@ -117,6 +118,7 @@ const canvasColumnStyle = style(
 
 const previewSurfaceStyle = style(
   {
+    position: 'relative',
     padding: vars.spacing.lg,
     borderRadius: vars.radius.lg,
     borderWidth: 1,
@@ -149,7 +151,6 @@ const promptInputStyle = style({
 
 const previewDisabledStyle = style({
   pointerEvents: 'none',
-  opacity: 0.7,
 });
 
 const tabBodyStyle = style({
@@ -240,15 +241,15 @@ function HighlightedCodePanel({
 function LoadingCanvas(): React.JSX.Element {
   return (
     <VStack gap="md">
-      <Skeleton variant="text" size="xl" width="38%" />
+      <Skeleton variant="text" size="xl" width="38%" animated={false} />
       <Grid.Root columns={{ initial: 1, sm: 3 }} gap="md">
-        <Skeleton variant="rect" height="6rem" radius="lg" />
-        <Skeleton variant="rect" height="6rem" radius="lg" />
-        <Skeleton variant="rect" height="6rem" radius="lg" />
+        <Skeleton variant="rect" height="6rem" radius="lg" animated={false} />
+        <Skeleton variant="rect" height="6rem" radius="lg" animated={false} />
+        <Skeleton variant="rect" height="6rem" radius="lg" animated={false} />
       </Grid.Root>
       <Card.Root>
         <Card.Body>
-          <Skeleton variant="text" lines={4} size="md" />
+          <Skeleton variant="text" lines={4} size="md" animated={false} />
         </Card.Body>
       </Card.Root>
     </VStack>
@@ -746,11 +747,13 @@ export function GenerativeUiPlayground(): React.JSX.Element {
 
             <WorkspaceTabs.Content value="preview" className={tabBodyStyle.className}>
               {isStreaming && !displaySpec ? (
-                <Surface level={0} className={previewSurfaceStyle.className}>
+                <Surface level={0} aria-busy className={previewSurfaceStyle.className}>
                   <LoadingCanvas />
+                  <Shimmer active />
                 </Surface>
               ) : displaySpec ? (
                 <ComponentPreviewClient
+                  loading={isStreaming}
                   code={
                     <HighlightedCodePanel
                       code={
