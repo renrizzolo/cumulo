@@ -12,6 +12,7 @@ import * as DescriptionList from '@cumulo/core/components/DescriptionList';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
 import * as Grid from '@cumulo/core/components/Grid';
+import { Header } from '@cumulo/core/components/Header';
 import { Heading } from '@cumulo/core/components/Heading';
 import { Kbd } from '@cumulo/core/components/Kbd';
 import { Link } from '@cumulo/core/components/Link';
@@ -99,12 +100,39 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         );
       },
 
+      Header: ({ props, slots }) => {
+        const level = props.level ?? 'h2';
+        const size = level === 'h1' ? '2xl' : level === 'h2' ? 'xl' : level === 'h3' ? 'lg' : 'md';
+        const actionsCount = React.Children.count(slots?.actions);
+        const actions =
+          actionsCount > 1 ? (
+            <HStack gap="sm" align="center" wrap="wrap">
+              {slots?.actions}
+            </HStack>
+          ) : actionsCount === 1 ? (
+            slots?.actions
+          ) : undefined;
+
+        return (
+          <Header
+            title={props.title}
+            description={props.description ?? undefined}
+            headingAs={level}
+            size={size}
+            gap="sm"
+            actions={actions}
+          />
+        );
+      },
+
       Stack: ({ props, children }) => {
         const direction = props.direction === 'horizontal' ? 'row' : 'column';
+        const gap =
+          props.gap === 'sm' || props.gap === 'md' || props.gap === 'lg' ? props.gap : 'sm';
         return (
           <Stack
             direction={direction}
-            gap={props.gap ?? 'md'}
+            gap={gap}
             align={props.align ?? (direction === 'row' ? 'center' : 'stretch')}
             justify={props.justify ?? 'start'}
             wrap={direction === 'row' ? 'wrap' : 'nowrap'}

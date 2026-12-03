@@ -217,11 +217,46 @@ function renderElement(
       return `${pad}<Card.Root padding=${JSON.stringify(padding)}${levelAttr} gap="md">\n${inner.join('\n')}\n${pad}</Card.Root>`;
     }
 
+    case 'Header': {
+      addNamedImport(ctx, '@cumulo/core/components/Header', 'Header');
+      const level = asString(prop('level')) ?? 'h2';
+      const size = level === 'h1' ? '2xl' : level === 'h2' ? 'xl' : level === 'h3' ? 'lg' : 'md';
+      const title = asString(prop('title')) ?? '';
+      const description = asString(prop('description'));
+      const actionIds = element.slots?.actions ?? [];
+      const actionLines = renderChildList(actionIds, ctx, propCtx, depth + 2, visiting);
+
+      const headerProps = [
+        `${indent(depth + 1)}headingAs=${JSON.stringify(level)}`,
+        `${indent(depth + 1)}size=${JSON.stringify(size)}`,
+        `${indent(depth + 1)}title=${JSON.stringify(title)}`,
+        ...(description ? [`${indent(depth + 1)}description=${JSON.stringify(description)}`] : []),
+      ];
+
+      if (actionLines.length === 1) {
+        headerProps.push(`${indent(depth + 1)}actions={\n${actionLines[0]}\n${indent(depth + 1)}}`);
+      } else if (actionLines.length > 1) {
+        addNamedImport(ctx, '@cumulo/core/components/Stack', 'HStack');
+        headerProps.push(
+          [
+            `${indent(depth + 1)}actions={`,
+            `${indent(depth + 2)}<HStack gap="sm" align="center" wrap="wrap">`,
+            ...actionLines.map((line) => `  ${line}`),
+            `${indent(depth + 2)}</HStack>`,
+            `${indent(depth + 1)}}`,
+          ].join('\n'),
+        );
+      }
+
+      return `${pad}<Header\n${headerProps.join('\n')}\n${pad}/>`;
+    }
+
     case 'Stack': {
       const isRow = asString(prop('direction')) === 'horizontal';
       const tag = isRow ? 'HStack' : 'VStack';
       addNamedImport(ctx, '@cumulo/core/components/Stack', tag);
-      const gap = asString(prop('gap')) ?? 'md';
+      const rawGap = asString(prop('gap'));
+      const gap = rawGap === 'sm' || rawGap === 'md' || rawGap === 'lg' ? rawGap : 'sm';
       const align = asString(prop('align')) ?? (isRow ? 'center' : 'stretch');
       const justify = asString(prop('justify')) ?? 'start';
       const attrs = [
