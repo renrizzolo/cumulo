@@ -16,7 +16,7 @@ import { catalog } from './catalog';
 
 export const GEMINI_DECISION_MODEL = 'gemini-decision-1';
 export const DEFAULT_FAST_MODEL = 'gemini-3.5-flash-lite';
-export const DEFAULT_QUALITY_MODEL = 'gemini-3.6-flash';
+export const DEFAULT_QUALITY_MODEL = 'gemini-3.5-flash-lite';
 
 const ROUTER_TIMEOUT_MS = 4_000;
 const DEFAULT_TOTAL_TIMEOUT_MS = 25_000;
@@ -267,13 +267,10 @@ export function selectGenerationTarget(
   const fastModel = env.GEMINI_FAST_MODEL || DEFAULT_FAST_MODEL;
   const qualityModel = env.GEMINI_QUALITY_MODEL || DEFAULT_QUALITY_MODEL;
 
-  if (complexity === 'simple') {
-    return { model: fastModel, thinkingLevel: ThinkingLevel.MINIMAL };
-  }
   if (complexity === 'complex') {
     return { model: qualityModel, thinkingLevel: ThinkingLevel.LOW };
   }
-  return { model: fastModel, thinkingLevel: ThinkingLevel.LOW };
+  return { model: fastModel, thinkingLevel: ThinkingLevel.MINIMAL };
 }
 
 /**

@@ -33,22 +33,25 @@ function formatErrorPayload(
 ): { message: string; detail: ComposeErrorDetail } {
   const elapsedMs = Date.now() - startedAt;
 
+  if (timedOut) {
+    const baseDetail = error instanceof ComposeError ? error.detail : undefined;
+    return {
+      message: `Generation timed out after ${(elapsedMs / 1000).toFixed(1)}s.`,
+      detail: {
+        stage: baseDetail?.stage ?? 'generate',
+        ...(baseDetail?.model ? { model: baseDetail.model } : {}),
+        status: 504,
+        code: 'TIMEOUT',
+        elapsedMs,
+        ...(baseDetail?.patchCount !== undefined ? { patchCount: baseDetail.patchCount } : {}),
+      },
+    };
+  }
+
   if (error instanceof ComposeError) {
     return {
       message: error.message,
       detail: error.detail,
-    };
-  }
-
-  if (timedOut) {
-    return {
-      message: `Generation timed out after ${Math.round(elapsedMs / 1000)}s.`,
-      detail: {
-        stage: 'generate',
-        status: 504,
-        code: 'TIMEOUT',
-        elapsedMs,
-      },
     };
   }
 
