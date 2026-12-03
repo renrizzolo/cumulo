@@ -8,30 +8,71 @@ import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import * as Card from '@cumulo/core/components/Card';
 import { Code } from '@cumulo/core/components/Code';
 import * as Collapsible from '@cumulo/core/components/Collapsible';
+import { Container } from '@cumulo/core/components/Container';
 import * as DescriptionList from '@cumulo/core/components/DescriptionList';
+import * as Dialog from '@cumulo/core/components/Dialog';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
+import { Flow } from '@cumulo/core/components/Flow';
 import * as Grid from '@cumulo/core/components/Grid';
 import { Header } from '@cumulo/core/components/Header';
 import { Heading } from '@cumulo/core/components/Heading';
 import { Kbd } from '@cumulo/core/components/Kbd';
 import { Link } from '@cumulo/core/components/Link';
 import * as List from '@cumulo/core/components/List';
+import * as Menu from '@cumulo/core/components/Menu';
+import { Panel, type PanelDividerProp } from '@cumulo/core/components/Panel';
+import * as Popover from '@cumulo/core/components/Popover';
 import { Progress } from '@cumulo/core/components/Progress';
 import * as Select from '@cumulo/core/components/Select';
+import { Shimmer } from '@cumulo/core/components/Shimmer';
+import { Skeleton } from '@cumulo/core/components/Skeleton';
 import { Spinner } from '@cumulo/core/components/Spinner';
 import { HStack, Stack, VStack } from '@cumulo/core/components/Stack';
+import { Surface } from '@cumulo/core/components/Surface';
 import * as Table from '@cumulo/core/components/Table';
 import * as Tabs from '@cumulo/core/components/Tabs';
 import { Text } from '@cumulo/core/components/Text';
+import * as Tooltip from '@cumulo/core/components/Tooltip';
+import { style } from '@cumulo/css';
 import { defineRegistry, useBoundProp } from '@json-render/react';
 import React from 'react';
 
 import { catalog } from './catalog';
 
+const tooltipInlineTriggerStyle = style({ display: 'inline-flex' });
+const shimmerHostStyle = style({ position: 'relative', width: '100%' });
+
 function toSurfaceLevel(value: number | null | undefined): 0 | 1 | 2 | undefined {
   if (value === 0 || value === 1 || value === 2) return value;
   return undefined;
+}
+
+function toFlexProp(value: unknown): 1 | 'auto' | 'initial' | 'none' | undefined {
+  if (value === 1 || value === '1') return 1;
+  if (value === 'auto' || value === 'initial' || value === 'none') return value;
+  return undefined;
+}
+
+function toPanelDivider(value: string | null | undefined): PanelDividerProp | undefined {
+  switch (value) {
+    case 'all':
+      return true;
+    case 'bottom':
+      return 'bottom';
+    case 'top':
+      return ['top'];
+    case 'left':
+      return ['left'];
+    case 'right':
+      return ['right'];
+    case 'x':
+      return ['left', 'right'];
+    case 'y':
+      return ['top', 'bottom'];
+    default:
+      return undefined;
+  }
 }
 
 function withUniqueKeys<T>(
@@ -61,7 +102,12 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         const footerCount = React.Children.count(slots?.footer);
         const bodyCount = React.Children.count(children);
         return (
-          <Card.Root padding={props.padding ?? 'lg'} level={toSurfaceLevel(props.level)} gap="md">
+          <Card.Root
+            padding={props.padding ?? 'lg'}
+            level={toSurfaceLevel(props.level)}
+            flex={toFlexProp(props.flex)}
+            gap="md"
+          >
             {props.title || props.description ? (
               <Card.Header
                 title={
@@ -125,18 +171,61 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         );
       },
 
+      Panel: ({ props, children }) => (
+        <Panel
+          divider={toPanelDivider(props.divider)}
+          direction={props.direction ?? 'column'}
+          padding={props.padding ?? 'md'}
+          scrollbar={props.scrollbar ?? 'none'}
+          flex={toFlexProp(props.flex)}
+          width={props.width === 'full' ? 'full' : undefined}
+        >
+          {children}
+        </Panel>
+      ),
+
+      Surface: ({ props, children }) => {
+        const direction = props.direction === 'horizontal' ? 'row' : 'column';
+        const gap =
+          props.gap === 'sm' || props.gap === 'md' || props.gap === 'lg' ? props.gap : 'sm';
+        return (
+          <Surface
+            level={toSurfaceLevel(props.level) ?? 1}
+            bordered={props.bordered ?? true}
+            variant={props.variant ?? 'default'}
+            padding={props.padding ?? 'md'}
+            radius={props.radius ?? 'lg'}
+            direction={direction}
+            gap={gap}
+            flex={toFlexProp(props.flex)}
+          >
+            {children}
+          </Surface>
+        );
+      },
+
       Stack: ({ props, children }) => {
         const direction = props.direction === 'horizontal' ? 'row' : 'column';
         const gap =
           props.gap === 'sm' || props.gap === 'md' || props.gap === 'lg' ? props.gap : 'sm';
+        const flex = toFlexProp(props.flex);
+        const width =
+          props.width === 'auto'
+            ? undefined
+            : props.width === 'full'
+              ? 'full'
+              : flex !== undefined
+                ? undefined
+                : 'full';
         return (
           <Stack
             direction={direction}
             gap={gap}
             align={props.align ?? (direction === 'row' ? 'center' : 'stretch')}
             justify={props.justify ?? 'start'}
-            wrap={direction === 'row' ? 'wrap' : 'nowrap'}
-            width="full"
+            wrap={props.wrap ?? (direction === 'row' ? 'wrap' : 'nowrap')}
+            flex={flex}
+            width={width}
           >
             {children}
           </Stack>
@@ -162,6 +251,14 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           </Grid.Root>
         );
       },
+
+      Container: ({ props, children }) => (
+        <Container size={props.size ?? 'lg'} padding={props.padding ?? 'md'}>
+          {children}
+        </Container>
+      ),
+
+      Flow: ({ props, children }) => <Flow space={props.space ?? 'lg'}>{children}</Flow>,
 
       Divider: ({ props }) => <Divider orientation={props.orientation ?? 'horizontal'} />,
 
@@ -204,6 +301,113 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         </Collapsible.Root>
       ),
 
+      // ── Overlays ──────────────────────────────────────────────────────
+      Tooltip: ({ props, children }) => {
+        const hasChildren = React.Children.count(children) > 0;
+        return (
+          <Tooltip.Root delay={props.delay ?? 0}>
+            {hasChildren ? (
+              <Tooltip.Trigger
+                as="span"
+                tabIndex={0}
+                className={tooltipInlineTriggerStyle.className}
+              >
+                {children}
+              </Tooltip.Trigger>
+            ) : (
+              <Tooltip.Trigger
+                variant={props.triggerVariant ?? 'outline'}
+                size={props.triggerSize ?? 'sm'}
+              >
+                {props.triggerLabel ?? 'Info'}
+              </Tooltip.Trigger>
+            )}
+            <Tooltip.Content placement={props.placement ?? 'top'}>{props.content}</Tooltip.Content>
+          </Tooltip.Root>
+        );
+      },
+
+      Popover: ({ props, children }) => (
+        <Popover.Root>
+          <Popover.Trigger
+            variant={props.triggerVariant ?? 'outline'}
+            size={props.triggerSize ?? 'md'}
+          >
+            {props.triggerLabel}
+          </Popover.Trigger>
+          <Popover.Content placement={props.placement ?? 'bottom-start'} size={props.size ?? 'md'}>
+            <VStack gap="sm" width="full">
+              {children}
+            </VStack>
+          </Popover.Content>
+        </Popover.Root>
+      ),
+
+      Dialog: ({ props, children, slots }) => {
+        const placement = props.placement ?? 'center';
+        const footerCount = React.Children.count(slots?.footer);
+        return (
+          <Dialog.Root>
+            <Dialog.Trigger
+              variant={props.triggerVariant ?? 'primary'}
+              intent={props.triggerIntent ?? 'primary'}
+              size={props.triggerSize ?? 'md'}
+            >
+              {props.triggerLabel}
+            </Dialog.Trigger>
+            <Dialog.Content placement={placement} size={props.size ?? 'md'}>
+              {placement !== 'center' ? <Dialog.Handle /> : null}
+              <Dialog.Header>
+                <Dialog.Title>{props.title}</Dialog.Title>
+                {props.description ? (
+                  <Dialog.Description>{props.description}</Dialog.Description>
+                ) : null}
+              </Dialog.Header>
+              {React.Children.count(children) > 0 ? <Dialog.Body>{children}</Dialog.Body> : null}
+              <Dialog.Footer gap="sm">
+                <Dialog.Close variant="outline">Close</Dialog.Close>
+                {footerCount > 0 ? slots?.footer : null}
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog.Root>
+        );
+      },
+
+      Menu: ({ props, emit, on }) => {
+        const items = Array.isArray(props.items) ? props.items : [];
+        const keyedItems = withUniqueKeys(items, (item) => item.value || item.label);
+        const selectEvent = on('select');
+        return (
+          <Menu.Root>
+            <Menu.Trigger
+              variant={props.triggerVariant ?? 'outline'}
+              size={props.triggerSize ?? 'md'}
+            >
+              {props.triggerLabel}
+            </Menu.Trigger>
+            <Menu.Content placement={props.placement ?? 'bottom-start'}>
+              {keyedItems.map(({ key, item }) => (
+                <Menu.Item
+                  key={key}
+                  intent={item.intent ?? 'default'}
+                  shortcut={item.shortcut ?? undefined}
+                  disabled={item.disabled ?? false}
+                  onSelect={() => {
+                    if (selectEvent.bound) {
+                      emit('select');
+                    } else {
+                      onActionMessage(`Selected "${item.label}".`);
+                    }
+                  }}
+                >
+                  {item.label}
+                </Menu.Item>
+              ))}
+            </Menu.Content>
+          </Menu.Root>
+        );
+      },
+
       // ── Data Display & Feedback ───────────────────────────────────────
       Heading: ({ props }) => {
         const level = props.level ?? 'h2';
@@ -241,6 +445,8 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           </Text>
         );
       },
+
+      Code: ({ props }) => <Code variant={props.variant ?? 'subtle'}>{props.text}</Code>,
 
       Badge: ({ props }) => (
         <Badge
@@ -416,6 +622,24 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           intent={props.intent ?? 'primary'}
           label={props.label ?? undefined}
         />
+      ),
+
+      Skeleton: ({ props }) => (
+        <Skeleton
+          variant={props.variant ?? 'rect'}
+          size={props.size ?? 'md'}
+          lines={props.lines ?? undefined}
+          width={props.width ?? undefined}
+          height={props.height ?? undefined}
+          radius={props.radius ?? undefined}
+        />
+      ),
+
+      Shimmer: ({ props, children }) => (
+        <VStack gap="md" className={shimmerHostStyle.className}>
+          {children}
+          <Shimmer active={props.active ?? true} intensity={props.intensity ?? 'medium'} />
+        </VStack>
       ),
 
       // ── Form Inputs ───────────────────────────────────────────────────

@@ -7,7 +7,9 @@ import * as Card from '@cumulo/core/components/Card';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
 import * as Grid from '@cumulo/core/components/Grid';
+import { Header } from '@cumulo/core/components/Header';
 import { Heading } from '@cumulo/core/components/Heading';
+import { Panel } from '@cumulo/core/components/Panel';
 import { Shimmer } from '@cumulo/core/components/Shimmer';
 import { Skeleton } from '@cumulo/core/components/Skeleton';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
@@ -15,7 +17,7 @@ import { Surface } from '@cumulo/core/components/Surface';
 import * as Tabs from '@cumulo/core/components/Tabs';
 import { Text } from '@cumulo/core/components/Text';
 import { vars } from '@cumulo/core/contract';
-import { createTheme, createThemeContract, style } from '@cumulo/css';
+import { createTheme, createThemeContract, cx, style } from '@cumulo/css';
 import { validateSpec } from '@json-render/core';
 import {
   JSONUIProvider,
@@ -76,44 +78,111 @@ const layoutTheme = createTheme(layoutContract, {
   railWidth: '380px',
 });
 
-const workbenchGridStyle = style(
+const workbenchStyle = style(
   {
-    display: 'grid',
-    gridTemplateColumns: '1fr',
-    gap: vars.spacing.lg,
-    width: '100%',
-    alignItems: 'start',
+    minHeight: 0,
+    minWidth: 0,
+    flexDirection: 'column',
     '@media': {
-      '(min-width: 1280px)': {
-        gridTemplateColumns: `${layoutContract.railWidth} minmax(0, 1fr)`,
+      '(min-width: 1024px)': {
+        flexDirection: 'row',
+        height: '100%',
       },
     },
   },
-  'genui-workbench-grid',
+  'genui-workbench',
 );
 
 const controlRailStyle = style(
   {
     width: '100%',
     minWidth: 0,
+    minHeight: 0,
+    flexShrink: 0,
     '@media': {
-      '(min-width: 1280px)': {
-        position: 'sticky',
-        top: `calc(53px + ${vars.spacing.md})`,
-        maxHeight: `calc(100vh - 53px - (${vars.spacing.md} * 2))`,
-        overflowY: 'auto',
+      '(max-width: 1023px)': {
+        borderRightWidth: 0,
+        borderBottomWidth: 1,
+        borderBottomStyle: 'solid',
+        borderBottomColor: vars.surface.border,
+      },
+      '(min-width: 1024px)': {
+        width: layoutContract.railWidth,
+        height: '100%',
       },
     },
   },
   'genui-control-rail',
 );
 
-const canvasColumnStyle = style(
+const canvasPaneStyle = style(
   {
+    minWidth: 0,
+    minHeight: 0,
+    width: '100%',
+    '@media': {
+      '(min-width: 1024px)': {
+        height: '100%',
+      },
+    },
+  },
+  'genui-canvas-pane',
+);
+
+const workspaceTabsStyle = style(
+  {
+    flex: 1,
+    minHeight: 0,
     minWidth: 0,
     width: '100%',
   },
-  'genui-canvas-column',
+  'genui-workspace-tabs',
+);
+
+const canvasToolbarStyle = style(
+  {
+    alignItems: 'center',
+    paddingInline: vars.spacing.lg,
+    '@media': {
+      '(max-width: 768px)': {
+        paddingInline: vars.spacing.md,
+      },
+    },
+  },
+  'genui-canvas-toolbar',
+);
+
+const canvasBodyPanelStyle = style(
+  {
+    minHeight: 0,
+    minWidth: 0,
+    width: '100%',
+  },
+  'genui-canvas-body-panel',
+);
+
+const canvasBodyStackStyle = style(
+  {
+    minHeight: '100%',
+    minWidth: 0,
+  },
+  'genui-canvas-body-stack',
+);
+
+const tabPanelFillStyle = style(
+  {
+    display: 'flex',
+    flexDirection: 'column',
+    flex: 1,
+    minHeight: 0,
+    width: '100%',
+    selectors: {
+      '&[hidden]': {
+        display: 'none',
+      },
+    },
+  },
+  'genui-tab-panel-fill',
 );
 
 const previewSurfaceStyle = style(
@@ -124,7 +193,8 @@ const previewSurfaceStyle = style(
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: vars.surface.border,
-    minHeight: '420px',
+    minHeight: '360px',
+    width: '100%',
     '@media': {
       '(max-width: 768px)': {
         padding: vars.spacing.md,
@@ -136,7 +206,7 @@ const previewSurfaceStyle = style(
 
 const emptyStateStyle = style(
   {
-    minHeight: '340px',
+    minHeight: '320px',
     justifyContent: 'center',
     alignItems: 'center',
     textAlign: 'center',
@@ -153,10 +223,6 @@ const previewDisabledStyle = style({
   pointerEvents: 'none',
 });
 
-const tabBodyStyle = style({
-  paddingTop: vars.spacing.md,
-});
-
 const codeBlockContainerStyle = style({
   fontFamily: vars.font.mono,
   fontSize: vars.font.size.xs,
@@ -164,6 +230,12 @@ const codeBlockContainerStyle = style({
   overflowX: 'auto',
   position: 'relative',
   maxHeight: '36rem',
+  width: '100%',
+});
+
+const codeBlockFullHeightStyle = style({
+  maxHeight: 'none',
+  flex: 1,
 });
 
 const copyButtonStyle = style({
@@ -220,12 +292,19 @@ function areSpecsEqual(a: Spec, b: Spec): boolean {
 function HighlightedCodePanel({
   code,
   html,
+  stretch = false,
 }: {
   code: string;
   html: string | null | undefined;
+  stretch?: boolean;
 }): React.JSX.Element {
   return (
-    <Surface level={0} padding="md" className={codeBlockContainerStyle.className}>
+    <Surface
+      level={0}
+      padding="md"
+      flex={stretch ? 1 : undefined}
+      className={cx(codeBlockContainerStyle, stretch && codeBlockFullHeightStyle)}
+    >
       {html ? (
         <div dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
@@ -508,125 +587,117 @@ export function GenerativeUiPlayground(): React.JSX.Element {
   }, [clear]);
 
   return (
-    <div className={layoutTheme.className}>
-      <div className={workbenchGridStyle.className}>
-        {/* Left Control Rail */}
-        <VStack gap="lg" className={controlRailStyle.className}>
-          <Card.Root gap="md" padding="lg" level={1} flex="none">
-            <Card.Header
+    <Panel flex={1} width="full" className={cx(layoutTheme, workbenchStyle)}>
+      {/* Left Control Rail */}
+      <Panel divider={['right']} scrollbar="thin" className={controlRailStyle.className}>
+        <Panel divider="bottom" padding="lg" flex="none">
+          <VStack gap="md" width="full">
+            <Header
+              headingAs="h1"
+              size="lg"
               gap="sm"
-              title={
-                <Heading as="h1" size="lg">
-                  Generative UI Playground
-                </Heading>
-              }
-              description={
-                <Text type="caption" color="muted">
-                  Describe an interface and iterate on it with Cumulo components.
-                </Text>
-              }
+              title="Generative UI Playground"
+              description="Describe an interface and iterate on it with Cumulo components."
             />
 
-            <Card.Body gap="md" width="full">
-              {basePromptInfo ? (
-                <Surface level={2} padding="sm" radius="md">
-                  <VStack gap="sm" width="full">
-                    <HStack justify="between" align="center" gap="sm" width="full">
-                      <Text type="caption" color="muted">
-                        {basePromptInfo.label
-                          ? `Base prompt · ${basePromptInfo.label}`
-                          : 'Base prompt'}
-                      </Text>
-                      {activeGroup && activeGroup.versions.length > 1 ? (
-                        <Badge variant="secondary" intent="primary">
-                          v{activeVersionIndex + 1} of {activeGroup.versions.length}
-                        </Badge>
-                      ) : null}
-                    </HStack>
-                    <Text type="body" size="sm">
-                      {basePromptInfo.prompt}
+            {basePromptInfo ? (
+              <Surface level={1} bordered={false} padding="sm" radius="md">
+                <VStack gap="sm" width="full">
+                  <HStack justify="between" align="center" gap="sm" width="full">
+                    <Text type="caption" color="muted">
+                      {basePromptInfo.label
+                        ? `Base prompt · ${basePromptInfo.label}`
+                        : 'Base prompt'}
                     </Text>
-                  </VStack>
-                </Surface>
-              ) : null}
+                    {activeGroup && activeGroup.versions.length > 1 ? (
+                      <Badge variant="secondary" intent="primary">
+                        v{activeVersionIndex + 1} of {activeGroup.versions.length}
+                      </Badge>
+                    ) : null}
+                  </HStack>
+                  <Text type="body" size="sm">
+                    {basePromptInfo.prompt}
+                  </Text>
+                </VStack>
+              </Surface>
+            ) : null}
 
-              <Field.Root>
-                <Field.Label>{activeVersion ? 'Update prompt' : 'Prompt'}</Field.Label>
-                <Field.Textarea
-                  className={promptInputStyle.className}
-                  value={prompt}
-                  placeholder={
-                    activeVersion
-                      ? 'Describe a change, e.g. "Make the avatar yellow" or "Remove Reset"...'
-                      : 'Describe the UI you want to build...'
-                  }
-                  onValueChange={setPrompt}
-                />
-              </Field.Root>
-
-              <HStack gap="sm" align="center" wrap="wrap">
-                <Button
-                  type="button"
-                  variant="primary"
-                  loading={isStreaming}
-                  onClick={() =>
-                    runCompose(
-                      prompt,
-                      activeVersion && activeGroup
-                        ? { targetGroupId: activeGroup.id, baseSpec: activeVersion.spec }
-                        : undefined,
-                    )
-                  }
-                >
-                  {activeVersion ? 'Update UI' : 'Generate UI'}
-                </Button>
-
-                {activeVersion || isStreaming ? (
-                  <Button type="button" variant="outline" onClick={handleStartOver}>
-                    Start over
-                  </Button>
-                ) : null}
-              </HStack>
-
-              <Divider />
-
-              <VStack gap="sm" width="full">
-                <Text type="caption" color="muted">
-                  Examples
-                </Text>
-                <HStack gap="xs" wrap="wrap">
-                  {EXAMPLE_PROMPTS.map((example) => (
-                    <Button
-                      key={example.id}
-                      type="button"
-                      size="xs"
-                      variant={
-                        basePromptInfo?.label === example.label ||
-                        (!basePromptInfo && prompt === example.prompt)
-                          ? 'secondary'
-                          : 'outline'
-                      }
-                      onClick={() => {
-                        setPrompt('');
-                        runCompose(example.prompt, { label: example.label });
-                      }}
-                    >
-                      {example.label}
-                    </Button>
-                  ))}
-                </HStack>
-              </VStack>
-            </Card.Body>
-          </Card.Root>
-
-          {groups.length > 0 ? (
-            <Card.Root padding="lg" level={1} gap="md" flex="none">
-              <Card.Header
-                title={
-                  <Heading as="h2" size="sm">
-                    History
-                  </Heading>
+            <Field.Root>
+              <Field.Label>{activeVersion ? 'Update prompt' : 'Prompt'}</Field.Label>
+              <Field.Textarea
+                className={promptInputStyle.className}
+                value={prompt}
+                placeholder={
+                  activeVersion
+                    ? 'Describe a change, e.g. "Make the avatar yellow" or "Remove Reset"...'
+                    : 'Describe the UI you want to build...'
                 }
+                onValueChange={setPrompt}
+              />
+            </Field.Root>
+
+            <HStack gap="sm" align="center" wrap="wrap">
+              <Button
+                type="button"
+                variant="primary"
+                loading={isStreaming}
+                onClick={() =>
+                  runCompose(
+                    prompt,
+                    activeVersion && activeGroup
+                      ? { targetGroupId: activeGroup.id, baseSpec: activeVersion.spec }
+                      : undefined,
+                  )
+                }
+              >
+                {activeVersion ? 'Update UI' : 'Generate UI'}
+              </Button>
+
+              {activeVersion || isStreaming ? (
+                <Button type="button" variant="outline" onClick={handleStartOver}>
+                  Start over
+                </Button>
+              ) : null}
+            </HStack>
+          </VStack>
+        </Panel>
+
+        <Panel divider={groups.length > 0 ? 'bottom' : false} padding="lg" flex="none">
+          <VStack gap="sm" width="full">
+            <Text type="caption" color="muted">
+              Examples
+            </Text>
+            <HStack gap="xs" wrap="wrap">
+              {EXAMPLE_PROMPTS.map((example) => (
+                <Button
+                  key={example.id}
+                  type="button"
+                  size="xs"
+                  variant={
+                    basePromptInfo?.label === example.label ||
+                    (!basePromptInfo && prompt === example.prompt)
+                      ? 'secondary'
+                      : 'outline'
+                  }
+                  onClick={() => {
+                    setPrompt('');
+                    runCompose(example.prompt, { label: example.label });
+                  }}
+                >
+                  {example.label}
+                </Button>
+              ))}
+            </HStack>
+          </VStack>
+        </Panel>
+
+        {groups.length > 0 ? (
+          <Panel flex={1} padding="lg" className={minWidthZeroStyle.className}>
+            <VStack gap="md" width="full" className={minWidthZeroStyle.className}>
+              <Header
+                headingAs="h2"
+                size="sm"
+                title="History"
                 actions={
                   <Button type="button" size="xs" variant="ghost" onClick={handleClearHistory}>
                     Clear
@@ -634,7 +705,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                 }
               />
 
-              <Card.Body gap="md" width="full" className={minWidthZeroStyle.className}>
+              <VStack gap="md" width="full" className={minWidthZeroStyle.className}>
                 {groups.map((group, groupIndex) => {
                   const groupHeader = group.label ?? group.initialPrompt;
                   return (
@@ -703,119 +774,143 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                     </React.Fragment>
                   );
                 })}
-              </Card.Body>
-            </Card.Root>
-          ) : null}
-        </VStack>
+              </VStack>
+            </VStack>
+          </Panel>
+        ) : null}
+      </Panel>
 
-        {/* Right Preview Canvas */}
-        <VStack gap="md" className={canvasColumnStyle.className}>
-          {errorMessage ? (
-            <Alert.Root intent="error">
-              <Alert.Icon />
-              <Alert.Content>
-                <Alert.Title>Generation error</Alert.Title>
-                <Alert.Description>{errorMessage}</Alert.Description>
-              </Alert.Content>
-            </Alert.Root>
-          ) : null}
-
-          {unchangedNotice ? (
-            <Alert.Root intent="info">
-              <Alert.Icon />
-              <Alert.Content>
-                <Alert.Title>No changes applied</Alert.Title>
-                <Alert.Description>{unchangedNotice}</Alert.Description>
-              </Alert.Content>
-            </Alert.Root>
-          ) : null}
-
-          {actionNotice ? (
-            <Alert.Root intent="success">
-              <Alert.Icon />
-              <Alert.Content>
-                <Alert.Title>{actionNotice}</Alert.Title>
-              </Alert.Content>
-            </Alert.Root>
-          ) : null}
-
-          <WorkspaceTabs.Root value={activeTab} onValueChange={setActiveTab}>
+      {/* Right Preview Canvas */}
+      <Panel flex={1} className={canvasPaneStyle.className}>
+        <WorkspaceTabs.Root
+          value={activeTab}
+          onValueChange={setActiveTab}
+          variant="pill"
+          className={workspaceTabsStyle.className}
+        >
+          <Panel
+            direction="row"
+            divider="bottom"
+            padding="sm"
+            flex="none"
+            className={canvasToolbarStyle.className}
+          >
             <WorkspaceTabs.List>
               <WorkspaceTabs.Trigger value="preview">Preview</WorkspaceTabs.Trigger>
               <WorkspaceTabs.Trigger value="json">Spec JSON</WorkspaceTabs.Trigger>
             </WorkspaceTabs.List>
+          </Panel>
 
-            <WorkspaceTabs.Content value="preview" className={tabBodyStyle.className}>
-              {isStreaming && !displaySpec ? (
-                <Surface level={0} aria-busy className={previewSurfaceStyle.className}>
-                  <LoadingCanvas />
-                  <Shimmer active />
-                </Surface>
-              ) : displaySpec ? (
-                <ComponentPreviewClient
-                  loading={isStreaming}
-                  code={
-                    <HighlightedCodePanel
-                      code={
-                        streamingPreviewSpec !== null
-                          ? specToCumuloTsx(streamingPreviewSpec)
-                          : (activeVersion?.code ?? specToCumuloTsx(displaySpec))
-                      }
-                      html={streamingPreviewSpec !== null ? null : activeVersion?.codeHtml}
-                    />
-                  }
-                >
-                  <div
-                    className={
-                      isStreaming
-                        ? `${previewContentStyle.className} ${previewDisabledStyle.className}`
-                        : previewContentStyle.className
+          <Panel flex={1} scrollbar="thin" padding="lg" className={canvasBodyPanelStyle.className}>
+            <VStack gap="md" flex={1} width="full" className={canvasBodyStackStyle.className}>
+              {errorMessage ? (
+                <Alert.Root intent="error">
+                  <Alert.Icon />
+                  <Alert.Content>
+                    <Alert.Title>Generation error</Alert.Title>
+                    <Alert.Description>{errorMessage}</Alert.Description>
+                  </Alert.Content>
+                </Alert.Root>
+              ) : null}
+
+              {unchangedNotice ? (
+                <Alert.Root intent="info">
+                  <Alert.Icon />
+                  <Alert.Content>
+                    <Alert.Title>No changes applied</Alert.Title>
+                    <Alert.Description>{unchangedNotice}</Alert.Description>
+                  </Alert.Content>
+                </Alert.Root>
+              ) : null}
+
+              {actionNotice ? (
+                <Alert.Root intent="success">
+                  <Alert.Icon />
+                  <Alert.Content>
+                    <Alert.Title>{actionNotice}</Alert.Title>
+                  </Alert.Content>
+                </Alert.Root>
+              ) : null}
+
+              <WorkspaceTabs.Content value="preview" className={tabPanelFillStyle.className}>
+                {isStreaming && !displaySpec ? (
+                  <Surface level={0} flex={1} aria-busy className={previewSurfaceStyle.className}>
+                    <LoadingCanvas />
+                    <Shimmer active />
+                  </Surface>
+                ) : displaySpec ? (
+                  <ComponentPreviewClient
+                    stretch
+                    loading={isStreaming}
+                    code={
+                      <HighlightedCodePanel
+                        code={
+                          streamingPreviewSpec !== null
+                            ? specToCumuloTsx(streamingPreviewSpec)
+                            : (activeVersion?.code ?? specToCumuloTsx(displaySpec))
+                        }
+                        html={streamingPreviewSpec !== null ? null : activeVersion?.codeHtml}
+                      />
                     }
                   >
-                    <JSONUIProvider
-                      registry={registryResult.registry}
-                      store={store}
-                      handlers={actionHandlers}
+                    <div
+                      className={
+                        isStreaming
+                          ? `${previewContentStyle.className} ${previewDisabledStyle.className}`
+                          : previewContentStyle.className
+                      }
                     >
-                      <Renderer
-                        spec={displaySpec}
+                      <JSONUIProvider
                         registry={registryResult.registry}
-                        loading={isStreaming}
-                      />
-                    </JSONUIProvider>
-                  </div>
-                </ComponentPreviewClient>
-              ) : (
-                <Surface level={0} className={previewSurfaceStyle.className}>
-                  <VStack gap="sm" className={emptyStateStyle.className}>
-                    <Heading as="h2" size="lg">
-                      Ready to compose
-                    </Heading>
-                    <Text type="body" color="muted">
-                      Enter a prompt or pick an example to generate a live Cumulo interface.
-                    </Text>
-                  </VStack>
-                </Surface>
-              )}
-            </WorkspaceTabs.Content>
+                        store={store}
+                        handlers={actionHandlers}
+                      >
+                        <Renderer
+                          spec={displaySpec}
+                          registry={registryResult.registry}
+                          loading={isStreaming}
+                        />
+                      </JSONUIProvider>
+                    </div>
+                  </ComponentPreviewClient>
+                ) : (
+                  <Surface level={0} flex={1} className={previewSurfaceStyle.className}>
+                    <VStack gap="sm" flex={1} className={emptyStateStyle.className}>
+                      <Heading as="h2" size="lg">
+                        Ready to compose
+                      </Heading>
+                      <Text type="body" color="muted">
+                        Enter a prompt or pick an example to generate a live Cumulo interface.
+                      </Text>
+                    </VStack>
+                  </Surface>
+                )}
+              </WorkspaceTabs.Content>
 
-            <WorkspaceTabs.Content value="json" className={tabBodyStyle.className}>
-              {displaySpec ? (
-                <HighlightedCodePanel
-                  code={JSON.stringify(displaySpec, null, 2)}
-                  html={streamingPreviewSpec !== null ? null : activeVersion?.specHtml}
-                />
-              ) : (
-                <Surface level={0} padding="md" className={codeBlockContainerStyle.className}>
-                  <pre className={fallbackPreStyle.className}>
-                    <code>{'// No UI generated yet'}</code>
-                  </pre>
-                </Surface>
-              )}
-            </WorkspaceTabs.Content>
-          </WorkspaceTabs.Root>
-        </VStack>
-      </div>
-    </div>
+              <WorkspaceTabs.Content value="json" className={tabPanelFillStyle.className}>
+                {displaySpec ? (
+                  <HighlightedCodePanel
+                    stretch
+                    code={JSON.stringify(displaySpec, null, 2)}
+                    html={streamingPreviewSpec !== null ? null : activeVersion?.specHtml}
+                  />
+                ) : (
+                  <Surface
+                    level={0}
+                    padding="md"
+                    flex={1}
+                    className={cx(codeBlockContainerStyle, codeBlockFullHeightStyle)}
+                  >
+                    <pre className={fallbackPreStyle.className}>
+                      <code>{'// No UI generated yet'}</code>
+                    </pre>
+                  </Surface>
+                )}
+              </WorkspaceTabs.Content>
+            </VStack>
+          </Panel>
+        </WorkspaceTabs.Root>
+      </Panel>
+    </Panel>
   );
 }
