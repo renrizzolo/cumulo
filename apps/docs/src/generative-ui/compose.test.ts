@@ -8,6 +8,7 @@ import highlightHandler, {
   config as highlightConfig,
 } from '../../../../netlify/functions/highlight.mts';
 import {
+  CUMULO_SYSTEM_PROMPT,
   DEFAULT_FAST_MODEL,
   DEFAULT_QUALITY_MODEL,
   createComposeStream,
@@ -365,5 +366,151 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
       codeHtml: expect.stringContaining('shiki'),
       specHtml: expect.stringContaining('shiki'),
     });
+  });
+
+  it('supports Panel, Surface, Tooltip, Popover, Dialog, Menu, Skeleton, Shimmer, Code, Container, Flow, and flex prop', () => {
+    expect(CUMULO_SYSTEM_PROMPT).toContain('Panel');
+    expect(CUMULO_SYSTEM_PROMPT).toContain('Tooltip');
+    expect(CUMULO_SYSTEM_PROMPT).toContain('flex');
+
+    const rawSpec: Spec = {
+      root: 'shell',
+      elements: {
+        shell: {
+          type: 'Container',
+          props: { size: 'xl', padding: 'md' },
+          children: ['split'],
+        },
+        split: {
+          type: 'Panel',
+          props: { direction: 'row', divider: 'all', padding: 'none' },
+          children: ['sidebar', 'main'],
+        },
+        sidebar: {
+          type: 'Panel',
+          props: { divider: 'right', scrollbar: 'thin', padding: 'md', flex: 'none' },
+          children: ['callout', 'tip-wrap'],
+        },
+        callout: {
+          type: 'Surface',
+          props: { level: 1, bordered: false, gap: 'none', padding: 'sm', radius: 'md' },
+          children: ['cmd'],
+        },
+        cmd: {
+          type: 'Code',
+          props: { text: 'pnpm check', variant: 'primary' },
+          children: [],
+        },
+        'tip-wrap': {
+          type: 'Tooltip',
+          props: { content: 'Run full workspace validation', placement: 'right' },
+          children: ['tip-badge'],
+        },
+        'tip-badge': {
+          type: 'Badge',
+          props: { text: 'CI', intent: 'info', variant: 'secondary' },
+          children: [],
+        },
+        main: {
+          type: 'Panel',
+          props: { padding: 'lg', flex: '1' },
+          children: ['toolbar', 'prose', 'loading-box'],
+        },
+        toolbar: {
+          type: 'Stack',
+          props: { direction: 'horizontal', gap: 'sm', wrap: 'nowrap', flex: 'none' },
+          children: ['info-pop', 'actions-menu', 'drawer'],
+        },
+        'info-pop': {
+          type: 'Popover',
+          props: { triggerLabel: 'Details', placement: 'bottom-start', size: 'sm' },
+          children: ['pop-text'],
+        },
+        'pop-text': {
+          type: 'Text',
+          props: { text: 'Live telemetry enabled.' },
+          children: [],
+        },
+        'actions-menu': {
+          type: 'Menu',
+          props: {
+            triggerLabel: 'Actions',
+            items: [
+              { label: 'Duplicate', value: 'duplicate', shortcut: '⌘D' },
+              { label: 'Delete', value: 'delete', intent: 'error' },
+            ],
+          },
+          children: [],
+        },
+        drawer: {
+          type: 'Dialog',
+          props: {
+            triggerLabel: 'Inspect',
+            title: 'Deployment Inspector',
+            description: 'Review edge rollout details.',
+            placement: 'right',
+          },
+          children: ['drawer-note'],
+          slots: { footer: ['confirm-btn'] },
+        },
+        'drawer-note': {
+          type: 'Text',
+          props: { text: 'All regions healthy.' },
+          children: [],
+        },
+        'confirm-btn': {
+          type: 'Button',
+          props: { label: 'Promote', variant: 'primary' },
+          children: [],
+        },
+        prose: {
+          type: 'Flow',
+          props: { space: 'md' },
+          children: ['prose-text'],
+        },
+        'prose-text': {
+          type: 'Text',
+          props: { text: 'Release notes summary.' },
+          children: [],
+        },
+        'loading-box': {
+          type: 'Shimmer',
+          props: { active: true, intensity: 'subtle' },
+          children: ['skel'],
+        },
+        skel: {
+          type: 'Skeleton',
+          props: { variant: 'text', lines: 3, size: 'sm' },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(rawSpec);
+    expect(normalized.elements.callout?.props.gap).toBe('sm');
+    expect(normalized.elements.main?.props.flex).toBe(1);
+
+    const validated = parseAndValidateSpec(normalized);
+    expect('spec' in validated).toBe(true);
+
+    const tsx = specToCumuloTsx(normalized);
+    expect(tsx).toContain("import { Panel } from '@cumulo/core/components/Panel';");
+    expect(tsx).toContain("import { Surface } from '@cumulo/core/components/Surface';");
+    expect(tsx).toContain("import * as Tooltip from '@cumulo/core/components/Tooltip';");
+    expect(tsx).toContain("import * as Popover from '@cumulo/core/components/Popover';");
+    expect(tsx).toContain("import * as Dialog from '@cumulo/core/components/Dialog';");
+    expect(tsx).toContain("import * as Menu from '@cumulo/core/components/Menu';");
+    expect(tsx).toContain("import { Skeleton } from '@cumulo/core/components/Skeleton';");
+    expect(tsx).toContain("import { Shimmer } from '@cumulo/core/components/Shimmer';");
+    expect(tsx).toContain("import { Container } from '@cumulo/core/components/Container';");
+    expect(tsx).toContain("import { Flow } from '@cumulo/core/components/Flow';");
+    expect(tsx).toContain('flex={1}');
+    expect(tsx).toContain('flex="none"');
+    expect(tsx).toContain('bordered={false}');
+    expect(tsx).toContain('divider={["right"]}');
+    expect(tsx).toContain('<Dialog.Handle />');
+    expect(tsx).toContain('<Tooltip.Trigger as="span" tabIndex={0}>');
+    expect(tsx).toContain('<Menu.Item intent="error">Delete</Menu.Item>');
+    expect(tsx).toContain('<Shimmer intensity="subtle" />');
   });
 });

@@ -8,7 +8,7 @@ import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
 import { Text } from '@cumulo/core/components/Text';
 import { vars } from '@cumulo/core/contract';
-import { style } from '@cumulo/css';
+import { cx, style } from '@cumulo/css';
 import React, { useState } from 'react';
 
 export interface ComponentPreviewClientProps {
@@ -16,6 +16,7 @@ export interface ComponentPreviewClientProps {
   description?: string;
   frame?: boolean;
   loading?: boolean;
+  stretch?: boolean;
   code: React.ReactNode;
   defaultLevel?: 0 | 1 | 2;
   children: React.ReactNode;
@@ -68,6 +69,11 @@ const surfaceStyle = style({
   },
 });
 
+const stretchSurfaceStyle = style({
+  minHeight: 0,
+  width: '100%',
+});
+
 const SurfaceLevelGroup = ButtonGroup.create<'0' | '1' | '2'>();
 const LEVEL_TO_VALUE: Record<0 | 1 | 2, '0' | '1' | '2'> = { 0: '0', 1: '1', 2: '2' };
 const VALUE_TO_LEVEL: Record<'0' | '1' | '2', 0 | 1 | 2> = { '0': 0, '1': 1, '2': 2 };
@@ -78,6 +84,7 @@ export function ComponentPreviewClient({
   defaultLevel = 0,
   frame,
   loading = false,
+  stretch = false,
   children,
 }: ComponentPreviewClientProps): React.JSX.Element {
   const [level, setLevel] = useState<0 | 1 | 2>(defaultLevel);
@@ -85,9 +92,15 @@ export function ComponentPreviewClient({
 
   return (
     <>
-      <Surface level={0} overflow="hidden" radius="2xl" className={surfaceStyle.className}>
+      <Surface
+        level={0}
+        overflow="hidden"
+        radius="2xl"
+        flex={stretch ? 1 : undefined}
+        className={cx(surfaceStyle, stretch && stretchSurfaceStyle)}
+      >
         {/* Preview Canvas Area */}
-        <VStack gap="md">
+        <VStack gap="md" flex={stretch ? 1 : undefined}>
           {title ? <Text type="body">{title}</Text> : null}
 
           <Surface

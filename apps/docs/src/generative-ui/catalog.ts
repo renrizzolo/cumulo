@@ -4,6 +4,9 @@ import { z } from 'zod';
 
 const intentSchema = z.enum(['primary', 'success', 'warning', 'error', 'info']);
 const alertIntentSchema = z.enum(['info', 'success', 'warning', 'error']);
+const flexSchema = z.union([z.literal(1), z.enum(['auto', 'initial', 'none'])]);
+const triggerVariantSchema = z.enum(['primary', 'secondary', 'outline', 'ghost']);
+const buttonSizeSchema = z.enum(['xs', 'sm', 'md', 'lg']);
 
 export const catalog = defineCatalog(schema, {
   components: {
@@ -14,10 +17,11 @@ export const catalog = defineCatalog(schema, {
         description: z.string().nullable(),
         padding: z.enum(['sm', 'md', 'lg']).nullable(),
         level: z.number().int().min(0).max(2).nullable(),
+        flex: flexSchema.nullable(),
       }),
       slots: ['default', 'footer'],
       description:
-        'Container card for compact forms, profile cards, pricing tiers, or grouped sections. Body content goes in children (default slot); form action buttons, footer links, and status go in slots.footer at the bottom. Optional level (0, 1, or 2) controls surface elevation.',
+        'Container card for compact forms, profile cards, pricing tiers, or grouped sections. Body content goes in children (default slot); form action buttons, footer links, and status go in slots.footer at the bottom. Optional level (0, 1, or 2) controls surface elevation and flex (1 | "auto" | "initial" | "none") controls flex distribution.',
     },
 
     Header: {
@@ -31,16 +35,49 @@ export const catalog = defineCatalog(schema, {
         'Page or section header with a properly spaced title + optional description pair, and an optional slots.actions slot for right-aligned buttons or badges. Prefer Header over wrapping Heading + Text in a Stack.',
     },
 
+    Panel: {
+      props: z.object({
+        divider: z.enum(['none', 'all', 'top', 'bottom', 'left', 'right', 'x', 'y']).nullable(),
+        direction: z.enum(['column', 'row']).nullable(),
+        padding: z.enum(['none', 'sm', 'md', 'lg']).nullable(),
+        scrollbar: z.enum(['none', 'default', 'thin']).nullable(),
+        flex: flexSchema.nullable(),
+        width: z.enum(['auto', 'full']).nullable(),
+      }),
+      slots: ['default'],
+      description:
+        'Structural layout panel with optional 1px edge dividers ("bottom", "right", "left", "top", "x", "y", "all"), direction, padding, flex (1 | "auto" | "initial" | "none"), and optional thin/default scrollbar. Use Panel to divide split-pane workspaces, sidebars, toolbars, and stacked sections cleanly without Card chrome.',
+    },
+
+    Surface: {
+      props: z.object({
+        level: z.number().int().min(0).max(2).nullable(),
+        bordered: z.boolean().nullable(),
+        variant: z.enum(['default', 'primary']).nullable(),
+        padding: z.enum(['none', 'sm', 'md', 'lg']).nullable(),
+        radius: z.enum(['none', 'md', 'lg', 'xl']).nullable(),
+        direction: z.enum(['vertical', 'horizontal']).nullable(),
+        gap: z.enum(['sm', 'md', 'lg']).nullable(),
+        flex: flexSchema.nullable(),
+      }),
+      slots: ['default'],
+      description:
+        'Elevated background container (level 0, 1, or 2) with optional border (set bordered: false for borderless tinted insets), primary accent variant, padding, radius, stack spacing, and flex (1 | "auto" | "initial" | "none").',
+    },
+
     Stack: {
       props: z.object({
         direction: z.enum(['horizontal', 'vertical']).nullable(),
         gap: z.enum(['sm', 'md', 'lg']).nullable(),
         align: z.enum(['start', 'center', 'end', 'stretch']).nullable(),
         justify: z.enum(['start', 'center', 'end', 'between']).nullable(),
+        wrap: z.enum(['nowrap', 'wrap']).nullable(),
+        flex: flexSchema.nullable(),
+        width: z.enum(['auto', 'full']).nullable(),
       }),
       slots: ['default'],
       description:
-        'Flex container for vertical page/section layouts or horizontal rows. Always uses at least "sm" gap so typography never collides.',
+        'Flex container for vertical page/section layouts or horizontal rows. Supports flex (1 | "auto" | "initial" | "none") for proportional or fixed panes, wrap, and width. Always uses at least "sm" gap so typography never collides.',
     },
 
     Grid: {
@@ -50,6 +87,25 @@ export const catalog = defineCatalog(schema, {
       }),
       slots: ['default'],
       description: 'Responsive CSS Grid layout (1-4 columns).',
+    },
+
+    Container: {
+      props: z.object({
+        size: z.enum(['sm', 'md', 'lg', 'xl', '2xl', 'full']).nullable(),
+        padding: z.enum(['none', 'sm', 'md', 'lg']).nullable(),
+      }),
+      slots: ['default'],
+      description:
+        'Centered max-width wrapper (sm, md, lg, xl, 2xl, full) with horizontal padding.',
+    },
+
+    Flow: {
+      props: z.object({
+        space: z.enum(['md', 'lg', 'xl']).nullable(),
+      }),
+      slots: ['default'],
+      description:
+        'Document/article vertical rhythm container for headings, paragraphs, and rich prose blocks.',
     },
 
     Divider: {
@@ -84,6 +140,75 @@ export const catalog = defineCatalog(schema, {
       description: 'Expandable disclosure section with a trigger button. Children render inside.',
     },
 
+    // ── Overlays ────────────────────────────────────────────────────────
+    Tooltip: {
+      props: z.object({
+        content: z.string(),
+        triggerLabel: z.string().nullable(),
+        triggerVariant: triggerVariantSchema.nullable(),
+        triggerSize: buttonSizeSchema.nullable(),
+        placement: z.enum(['top', 'bottom', 'left', 'right']).nullable(),
+        delay: z.number().int().min(0).max(1000).nullable(),
+      }),
+      slots: ['default'],
+      description:
+        'Top-layer hover/focus tooltip. Either pass triggerLabel to render a trigger button, OR wrap a child element (e.g. Badge, Button, Kbd, or Text) in children so hovering/focusing it reveals props.content.',
+    },
+
+    Popover: {
+      props: z.object({
+        triggerLabel: z.string(),
+        triggerVariant: triggerVariantSchema.nullable(),
+        triggerSize: buttonSizeSchema.nullable(),
+        placement: z
+          .enum(['bottom-start', 'bottom', 'bottom-end', 'top', 'left', 'right'])
+          .nullable(),
+        size: z.enum(['auto', 'sm', 'md', 'lg']).nullable(),
+      }),
+      slots: ['default'],
+      description:
+        'Click-triggered anchored overlay popover. Trigger button displays triggerLabel; children render inside Popover.Content.',
+    },
+
+    Dialog: {
+      props: z.object({
+        triggerLabel: z.string(),
+        triggerVariant: triggerVariantSchema.nullable(),
+        triggerIntent: intentSchema.nullable(),
+        triggerSize: buttonSizeSchema.nullable(),
+        title: z.string(),
+        description: z.string().nullable(),
+        placement: z.enum(['center', 'bottom', 'left', 'right']).nullable(),
+        size: z.enum(['sm', 'md', 'lg']).nullable(),
+      }),
+      slots: ['default', 'footer'],
+      description:
+        'Native modal dialog or slide-over sheet (placement: "center" | "bottom" | "left" | "right"). Renders a trigger button (triggerLabel) that opens the dialog with title, optional description, children inside Dialog.Body, and optional slots.footer buttons alongside a Close button.',
+    },
+
+    Menu: {
+      props: z.object({
+        triggerLabel: z.string(),
+        triggerVariant: triggerVariantSchema.nullable(),
+        triggerSize: buttonSizeSchema.nullable(),
+        placement: z
+          .enum(['bottom-start', 'bottom', 'bottom-end', 'top-start', 'top-end'])
+          .nullable(),
+        items: z.array(
+          z.object({
+            label: z.string(),
+            value: z.string(),
+            shortcut: z.string().nullable(),
+            intent: z.enum(['default', 'error']).nullable(),
+            disabled: z.boolean().nullable(),
+          }),
+        ),
+      }),
+      events: ['select'],
+      description:
+        'Dropdown action menu with keyboard navigation. Pass items array (label, value, optional shortcut like "⌘D", optional intent "error" for destructive items).',
+    },
+
     // ── Data Display & Feedback ─────────────────────────────────────────
     Heading: {
       props: z.object({
@@ -102,6 +227,14 @@ export const catalog = defineCatalog(schema, {
       }),
       description:
         'Text block, caption, muted subtitle, label, or inline code. Supports optional size and weight overrides.',
+    },
+
+    Code: {
+      props: z.object({
+        text: z.string(),
+        variant: z.enum(['base', 'subtle', 'primary']).nullable(),
+      }),
+      description: 'Inline monospace code badge for commands, API keys, endpoints, or tokens.',
     },
 
     Badge: {
@@ -205,6 +338,29 @@ export const catalog = defineCatalog(schema, {
         label: z.string().nullable(),
       }),
       description: 'Loading spinner indicator with optional accessible label.',
+    },
+
+    Skeleton: {
+      props: z.object({
+        variant: z.enum(['rect', 'text', 'circle']).nullable(),
+        size: z.enum(['xs', 'sm', 'md', 'lg', 'xl']).nullable(),
+        lines: z.number().int().min(1).max(8).nullable(),
+        width: z.string().nullable(),
+        height: z.string().nullable(),
+        radius: z.enum(['none', 'md', 'lg', 'xl', 'full']).nullable(),
+      }),
+      description:
+        'Animated loading placeholder skeleton ("rect", "text" with lines, or "circle" for avatar placeholders).',
+    },
+
+    Shimmer: {
+      props: z.object({
+        active: z.boolean().nullable(),
+        intensity: z.enum(['subtle', 'medium', 'strong']).nullable(),
+      }),
+      slots: ['default'],
+      description:
+        'Wraps children with a sweeping shimmer loading overlay (set active: true to display the shimmer over loading content or skeletons).',
     },
 
     // ── Form Inputs ─────────────────────────────────────────────────────
