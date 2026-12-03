@@ -4,7 +4,7 @@ import {
   resolveServerEvaluator,
 } from '../../apps/docs/src/generative-ui/compose';
 
-const MAX_PROMPT_CHARS = 2_000;
+const MAX_PROMPT_CHARS = 1_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -25,11 +25,6 @@ export default async function handler(request: Request): Promise<Response> {
     return jsonError('Method not allowed.', 405);
   }
 
-  const evaluate = resolveServerEvaluator();
-  if (!evaluate) {
-    return jsonError('Composition service unavailable.', 503);
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -48,12 +43,23 @@ export default async function handler(request: Request): Promise<Response> {
 
   const initialSpec =
     body.initialSpec !== undefined ? parseInitialSpec(body.initialSpec) : undefined;
+  if (body.initialSpec !== undefined && !initialSpec) {
+    return jsonError('Invalid initial spec.', 400);
+  }
+
+  const evaluate = resolveServerEvaluator();
+  if (!evaluate) {
+    return jsonError('Composition service unavailable.', 503);
+  }
 
   const encoder = new TextEncoder();
+  const controller = new AbortController();
+  const signal = AbortSignal.any([request.signal, controller.signal, AbortSignal.timeout(50_000)]);
+
   const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
+    async start(output) {
       const send = (payload: unknown): void => {
-        controller.enqueue(encoder.encode(`${JSON.stringify(payload)}\n`));
+        output.enqueue(encoder.encode(`${JSON.stringify(payload)}\n`));
       };
 
       try {
@@ -61,7 +67,7 @@ export default async function handler(request: Request): Promise<Response> {
           prompt,
           initialSpec,
           evaluate,
-          signal: AbortSignal.timeout(45_000),
+          signal,
         })) {
           if (event.type === 'step') {
             send({ type: 'step', spec: event.spec });
@@ -73,11 +79,19 @@ export default async function handler(request: Request): Promise<Response> {
             });
           }
         }
-      } catch {
-        send({ type: 'error', message: 'Unable to generate UI right now.' });
+      } catch (error) {
+        if (!controller.signal.aborted && !request.signal.aborted) {
+          console.error('[compose]', error);
+          send({ type: 'error', message: 'Unable to generate UI right now.' });
+        }
       } finally {
-        controller.close();
+        if (!controller.signal.aborted) {
+          output.close();
+        }
       }
+    },
+    cancel() {
+      controller.abort();
     },
   });
 

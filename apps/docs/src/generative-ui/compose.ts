@@ -1,26 +1,106 @@
 import { GoogleGenAI } from '@google/genai';
 import {
+  ActionBindingSchema,
+  VisibilityConditionSchema,
   experimental_composeSpec,
   experimental_createEvaluator,
+  validateSpec,
+  type Experimental_ChoiceQuestion,
   type Experimental_CompositionEvaluation,
   type Experimental_CompositionEvaluator,
   type Experimental_CompositionEvent,
   type Spec,
 } from '@json-render/core';
+import { z } from 'zod';
 
-import { INITIAL_STATE, candidates } from './candidates';
+import { MAX_ELEMENTS, buildCandidates, platformState } from './candidates';
 import { catalog } from './catalog';
 
 const GEMINI_DECISION_MODEL = 'gemini-decision-1';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+const initialSpecSchema = z
+  .object({
+    root: z.string().min(1),
+    elements: z
+      .record(
+        z.string(),
+        z.object({
+          type: z.string().min(1),
+          props: z.record(z.string(), z.unknown()),
+          children: z.array(z.string()).optional(),
+          visible: VisibilityConditionSchema.optional(),
+          on: z
+            .record(z.string(), z.union([ActionBindingSchema, z.array(ActionBindingSchema)]))
+            .optional(),
+        }),
+      )
+      .refine((elements) => Object.keys(elements).length <= 100),
+    state: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict();
 
 export interface DecisionsClient {
   decisions: {
     create: GoogleGenAI['decisions']['create'];
   };
+}
+
+interface SanitizedQuestionSet {
+  questions: Record<string, Experimental_ChoiceQuestion>;
+  questionKeyMap: Map<string, string>;
+  reverseChoiceMaps: Map<string, Map<string, string>>;
+}
+
+function sanitizeKey(raw: string, used: Set<string>): string {
+  const base = raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 60) || 'opt';
+  if (!used.has(base)) {
+    used.add(base);
+    return base;
+  }
+  let suffix = 1;
+  while (used.has(`${base}_${suffix}`)) {
+    suffix += 1;
+  }
+  const unique = `${base}_${suffix}`;
+  used.add(unique);
+  return unique;
+}
+
+/**
+ * Gemini Decisions API question and option keys must match `[A-Za-z0-9_-]{1,64}`.
+ * `@json-render/core` emits criteria keys containing colons (e.g. `use:card`,
+ * `node_0:default`, `remove:node_2`), so we map them reversibly per request.
+ */
+function sanitizeQuestionsForGemini(
+  questions: Record<string, Experimental_ChoiceQuestion>,
+): SanitizedQuestionSet {
+  const sanitizedQuestions: Record<string, Experimental_ChoiceQuestion> = {};
+  const usedQuestionKeys = new Set<string>();
+  const questionKeyMap = new Map<string, string>();
+  const reverseChoiceMaps = new Map<string, Map<string, string>>();
+
+  for (const [questionKey, question] of Object.entries(questions)) {
+    const safeQuestionKey = sanitizeKey(questionKey, usedQuestionKeys);
+    const usedOptionKeys = new Set<string>();
+    const reverseMap = new Map<string, string>();
+    const sanitizedCriteria: Record<string, string> = {};
+
+    for (const [optionKey, description] of Object.entries(question.criteria)) {
+      const safeOptionKey = sanitizeKey(optionKey, usedOptionKeys);
+      sanitizedCriteria[safeOptionKey] = description;
+      reverseMap.set(safeOptionKey, optionKey);
+    }
+
+    sanitizedQuestions[safeQuestionKey] = {
+      type: 'choice',
+      instructions: question.instructions.trim() || 'Select the best matching option.',
+      criteria: sanitizedCriteria,
+    };
+    questionKeyMap.set(questionKey, safeQuestionKey);
+    reverseChoiceMaps.set(questionKey, reverseMap);
+  }
+
+  return { questions: sanitizedQuestions, questionKeyMap, reverseChoiceMaps };
 }
 
 export function createGeminiDecisionEvaluator(
@@ -35,11 +115,17 @@ export function createGeminiDecisionEvaluator(
     });
 
   return async ({ state, questions, signal }): Promise<Experimental_CompositionEvaluation> => {
+    const {
+      questions: safeQuestions,
+      questionKeyMap,
+      reverseChoiceMaps,
+    } = sanitizeQuestionsForGemini(questions);
+
     const response = await ai.decisions.create(
       {
         model: GEMINI_DECISION_MODEL,
-        input: JSON.stringify(state),
-        questions,
+        input: JSON.stringify(state, null, 2),
+        questions: safeQuestions,
       },
       {
         fetchOptions: { signal },
@@ -52,16 +138,18 @@ export function createGeminiDecisionEvaluator(
 
     const answers: Experimental_CompositionEvaluation['answers'] = {};
     for (const [key, question] of Object.entries(questions)) {
-      const answer = response.answers[key];
-      const allowedKeys = Object.keys(question.criteria);
+      const safeKey = questionKeyMap.get(key) ?? key;
+      const answer = response.answers[safeKey];
+      const reverseMap = reverseChoiceMaps.get(key);
       if (!answer || answer.type !== 'choice') {
         throw new Error(`Missing choice answer for "${key}".`);
       }
-      if (!allowedKeys.includes(answer.choice)) {
+      const originalChoice = reverseMap?.get(answer.choice);
+      if (!originalChoice || !Object.hasOwn(question.criteria, originalChoice)) {
         throw new Error(`Unexpected choice "${answer.choice}" for "${key}".`);
       }
       answers[key] = {
-        choice: answer.choice,
+        choice: originalChoice,
         confidence: answer.confidence,
       };
     }
@@ -94,14 +182,27 @@ export function resolveServerEvaluator(): Experimental_CompositionEvaluator | nu
 export type ComposeSpec = Spec;
 
 export function parseInitialSpec(value: unknown): Spec | undefined {
-  if (!isRecord(value) || typeof value.root !== 'string' || !isRecord(value.elements)) {
-    return undefined;
+  const parsed = initialSpecSchema.safeParse(value);
+  if (!parsed.success) return undefined;
+  return validateSpec(parsed.data).valid ? parsed.data : undefined;
+}
+
+function buildElementDescriptions(initialSpec?: Spec): Record<string, string> | undefined {
+  if (!initialSpec) return undefined;
+  const entries: Array<[string, string]> = [];
+  for (const [id, element] of Object.entries(initialSpec.elements)) {
+    const labels: string[] = [];
+    for (const key of ['title', 'text', 'label', 'name', 'direction']) {
+      const propVal = element.props[key];
+      if (typeof propVal === 'string') {
+        labels.push(`${key}: ${JSON.stringify(propVal)}`);
+      }
+    }
+    if (labels.length > 0) {
+      entries.push([id, [element.type, ...labels].join('; ')]);
+    }
   }
-  const validated = catalog.validate(value);
-  if (!validated.success) {
-    return undefined;
-  }
-  return validated.data;
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 export function composeCumuloUi(options: {
@@ -112,14 +213,25 @@ export function composeCumuloUi(options: {
 }): AsyncGenerator<Experimental_CompositionEvent> {
   return experimental_composeSpec({
     catalog,
-    candidates,
+    candidates: buildCandidates(options.prompt),
     prompt: options.prompt,
     initialSpec: options.initialSpec,
-    initialState: options.initialSpec ? undefined : INITIAL_STATE,
+    initialState: { ...platformState, ...options.initialSpec?.state },
+    elementDescriptions: buildElementDescriptions(options.initialSpec),
     evaluate: options.evaluate,
-    maxSteps: 14,
-    maxElements: 16,
+    maxSteps: MAX_ELEMENTS,
+    maxElements: MAX_ELEMENTS,
     maxDepth: 4,
-    signal: options.signal ?? AbortSignal.timeout(30_000),
+    signal: options.signal ?? AbortSignal.timeout(45_000),
+    context: {
+      platform:
+        'Available: a user profile (avatar in lg/md/sm, display name, role, biography, email, location, membership badge); account, billing, sign-in, and contact fields (name, email, password, message, topic, plan select or radio group, billing period button group, remember-me, email notifications switch or checkbox, product updates switch, rate-limit slider, view tabs); form submit, save, reset, export, cancel actions and links; sales and workspace metrics (revenue, orders, new customers, uptime), orders and team tables, API quota and setup progress bars, status alerts (operational, warning, error, info), account details description list, checklist, collapsible details, and dividers. Quoted titles may be copied from the request.',
+    },
+    instructions: {
+      root: 'Use Card for a compact form or profile card. Use vertical Stack for a page with a heading and several sections, including dashboards with a metric grid followed by tables, alerts, or progress bars. Use Grid as root only when the entire page is one uniform grid of peers.',
+      next: 'Include a Grid or horizontal Stack for a requested side-by-side group. Include only requested content or conventional essentials (sign-in needs email, password, and Sign in; a profile card displays avatar, name, role, and bio; account settings includes fields and Save changes). Use display elements for viewing data and form fields when the user asks to enter or edit data. Prefer a compact tree. Do not add an extra vertical Stack inside a Card unless an explicit subgroup needs it.',
+      parent:
+        'Never put headings or form fields inside a horizontal button row. Choose the root for a new top-level section.',
+    },
   });
 }
