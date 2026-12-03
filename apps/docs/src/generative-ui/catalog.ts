@@ -20,15 +20,27 @@ export const catalog = defineCatalog(schema, {
         'Container card for compact forms, profile cards, pricing tiers, or grouped sections. Body content goes in children (default slot); form action buttons, footer links, and status go in slots.footer at the bottom. Optional level (0, 1, or 2) controls surface elevation.',
     },
 
+    Header: {
+      props: z.object({
+        title: z.string(),
+        description: z.string().nullable(),
+        level: z.enum(['h1', 'h2', 'h3', 'h4']).nullable(),
+      }),
+      slots: ['actions'],
+      description:
+        'Page or section header with a properly spaced title + optional description pair, and an optional slots.actions slot for right-aligned buttons or badges. Prefer Header over wrapping Heading + Text in a Stack.',
+    },
+
     Stack: {
       props: z.object({
         direction: z.enum(['horizontal', 'vertical']).nullable(),
-        gap: z.enum(['none', 'sm', 'md', 'lg']).nullable(),
+        gap: z.enum(['sm', 'md', 'lg']).nullable(),
         align: z.enum(['start', 'center', 'end', 'stretch']).nullable(),
         justify: z.enum(['start', 'center', 'end', 'between']).nullable(),
       }),
       slots: ['default'],
-      description: 'Flex container for vertical page/section layouts or horizontal rows.',
+      description:
+        'Flex container for vertical page/section layouts or horizontal rows. Always uses at least "sm" gap so typography never collides.',
     },
 
     Grid: {

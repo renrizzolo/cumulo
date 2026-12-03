@@ -67,7 +67,8 @@ const initialSpecSchema = z
 const CUMULO_CUSTOM_RULES = [
   'You are generating a live Cumulo Design System interface. Produce polished, realistic, production-quality UIs with rich domain-specific copy, numbers, dates, names, statuses, and options tailored to the user request. Never use "Lorem ipsum" or generic placeholders like "Item 1".',
   'FORM & CARD FOOTER PLACEMENT: When a Card contains form buttons, dialog/card actions, footer links, or a save status, ALWAYS put those action elements in Card\'s named footer slot ("slots": { "footer": [...] }) and NEVER inside children (default slot). Place secondary/reset/cancel actions first and the primary CTA button last so Card.Footer aligns them cleanly at the bottom. Never put headings or form inputs in slots.footer.',
-  'STRICT CATALOG COMPLIANCE: Use ONLY the 28 listed Cumulo component types and ONLY valid enum values for every prop. Valid Badge colors: "yellow", "blue", "green", "beige", "pink", "purple", "sky". Valid Avatar colors: "yellow", "blue", "green", "beige", "pink", "purple", "sky", "neutral". Valid Avatar shapes: "circle", "square", "squircle", "rounded". Valid intents: "primary", "success", "warning", "error", "info" (Alert omits "primary").',
+  'STRICT CATALOG COMPLIANCE: Use ONLY the 29 listed Cumulo component types and ONLY valid enum values for every prop. Valid Badge colors: "yellow", "blue", "green", "beige", "pink", "purple", "sky". Valid Avatar colors: "yellow", "blue", "green", "beige", "pink", "purple", "sky", "neutral". Valid Avatar shapes: "circle", "square", "squircle", "rounded". Valid intents: "primary", "success", "warning", "error", "info" (Alert omits "primary").',
+  'HEADERS & TYPOGRAPHY SPACING: Always use the Header component (with title, optional description, level, and optional slots.actions for right-aligned buttons/badges) for page or section title/description pairs instead of wrapping Heading + Text in a Stack. Never use gap "none" or "xs" on Stack — always use at least "sm" so Cumulo\'s trimmed typography never collides.',
   'INTERACTIVE FORMS: Seed realistic default values under /state and bind every Input, Textarea, Select, Checkbox, RadioGroup, Switch, Slider, and ButtonGroup with { "$bindState": "/..." }. Wire submit buttons to { "action": "formSubmit", "params": { "formName": "..." } } or "buttonClick" with a helpful confirmation message, and wire Reset buttons to "setState" restoring default values.',
   'INTERACTIVE LISTS & APPS: For todo lists, carts, trackers, or dynamic collections, seed 3-5 realistic items in a /state array and use "repeat" on a Stack or Card container with "$item", "$bindItem", "$index", "pushState" (with "$id" and "clearStatePath"), and "removeState".',
   'TABBED VIEWS: Bind Tabs "value" to { "$bindState": "/activeTab" }, seed "/activeTab" in /state to the first tab value, and control each tab panel container with visible: { "$state": "/activeTab", "eq": "<tabValue>" }.',
@@ -387,6 +388,9 @@ function sanitizeElement(raw: unknown): UIElement | null {
   }
 
   const props: Record<string, unknown> = isRecord(raw.props) ? { ...raw.props } : {};
+  if (raw.type === 'Stack' && (props.gap === 'none' || props.gap === 'xs' || props.gap === '2xs')) {
+    props.gap = 'sm';
+  }
   const children = Array.isArray(raw.children)
     ? raw.children.filter((id): id is string => typeof id === 'string')
     : [];
