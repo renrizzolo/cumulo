@@ -9,6 +9,7 @@ import {
   parseInitialSpec,
   type DecisionsClient,
 } from './compose';
+import { highlightComposeOutputs } from './highlightServer';
 
 function createFreshMockEvaluator(wantedIds: string[]): Experimental_CompositionEvaluator {
   const remaining = new Set(wantedIds);
@@ -228,6 +229,40 @@ describe('Cumulo @json-render/core composition', () => {
 
     expect(avatar?.props).toMatchObject({ size: 'md', color: 'yellow' });
     expect(badge?.props).toMatchObject({ color: 'yellow' });
+
+    if (!editedSpec) throw new Error('Expected editedSpec');
+    const highlighted = await highlightComposeOutputs(editedSpec);
+    expect(highlighted.code).toContain("import * as Avatar from '@cumulo/core/components/Avatar';");
+    expect(highlighted.code).toContain('<Avatar.Root');
+    expect(highlighted.code).toContain('color="yellow"');
+    expect(highlighted.code).toContain('<Badge color="yellow">');
+    expect(highlighted.codeHtml).toContain('class="shiki cumulo-theme"');
+    expect(highlighted.codeHtml).toContain('--shiki-');
+    expect(highlighted.specHtml).toContain('class="shiki cumulo-theme"');
+  });
+
+  it('prunes unrelated colors and default titles during edits to minimize input tokens', () => {
+    const dummySpec: Spec = {
+      root: 'node_0',
+      elements: {
+        node_0: {
+          type: 'Card',
+          props: { title: null, description: null, padding: 'lg' },
+          children: [],
+        },
+      },
+    };
+    const editCandidates = buildCandidates('Remove the Reset button', dummySpec);
+    const ids = editCandidates.map((c) => c.id);
+    expect(ids).not.toContain('profile_avatar_yellow');
+    expect(ids).not.toContain('profile_membership_yellow');
+    expect(ids).not.toContain('heading_0');
+
+    const yellowEditCandidates = buildCandidates('Make the badge yellow', dummySpec);
+    const yellowIds = yellowEditCandidates.map((c) => c.id);
+    expect(yellowIds).toContain('profile_avatar_yellow');
+    expect(yellowIds).toContain('profile_membership_yellow');
+    expect(yellowIds).not.toContain('profile_avatar_purple');
   });
 
   it('reversibly sanitizes colon-containing criteria keys for gemini-decision-1', async () => {
@@ -282,7 +317,7 @@ describe('Cumulo @json-render/core composition', () => {
     expect(createMock).toHaveBeenCalledWith(
       {
         model: 'gemini-decision-1',
-        input: JSON.stringify({ prompt: 'Account settings' }, null, 2),
+        input: JSON.stringify({ prompt: 'Account settings' }),
         questions: {
           next: {
             type: 'choice',

@@ -26,6 +26,9 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 
 import { EXAMPLE_PROMPTS, platformState } from '../generative-ui/candidates';
 import { createCumuloRegistry } from '../generative-ui/registry';
+import { specToCumuloTsx } from '../generative-ui/specToTsx';
+import { ComponentPreviewClient } from './ComponentPreviewClient';
+import { CopyButton } from './CopyButton';
 
 type WorkspaceTab = 'preview' | 'json';
 
@@ -33,6 +36,9 @@ interface SpecVersion {
   id: string;
   prompt: string;
   spec: Spec;
+  code: string;
+  codeHtml: string | null;
+  specHtml: string | null;
 }
 
 interface GenerationGroup {
@@ -139,19 +145,30 @@ const tabBodyStyle = style({
   paddingTop: vars.spacing.md,
 });
 
-const jsonPreStyle = style({
-  margin: 0,
-  padding: vars.spacing.md,
-  borderRadius: vars.radius.lg,
-  backgroundColor: vars.surface.bg.x1,
-  borderWidth: 1,
-  borderStyle: 'solid',
-  borderColor: vars.surface.border,
+const codeBlockContainerStyle = style({
   fontFamily: vars.font.mono,
   fontSize: vars.font.size.xs,
-  lineHeight: vars.line.height.normal,
+  lineHeight: vars.line.height.relaxed,
   overflowX: 'auto',
+  position: 'relative',
   maxHeight: '36rem',
+});
+
+const copyButtonStyle = style({
+  position: 'absolute',
+  top: vars.spacing.sm,
+  right: vars.spacing.sm,
+});
+
+const fallbackPreStyle = style({
+  margin: 0,
+  fontFamily: 'inherit',
+  fontSize: 'inherit',
+  lineHeight: 'inherit',
+});
+
+const previewContentStyle = style({
+  width: '100%',
 });
 
 const historyItemStyle = style({
@@ -197,6 +214,27 @@ function areSpecsEqual(a: Spec, b: Spec): boolean {
   return (
     canonicalize({ root: a.root, elements: a.elements, state: a.state ?? {} }) ===
     canonicalize({ root: b.root, elements: b.elements, state: b.state ?? {} })
+  );
+}
+
+function HighlightedCodePanel({
+  code,
+  html,
+}: {
+  code: string;
+  html: string | null | undefined;
+}): React.JSX.Element {
+  return (
+    <Surface level={0} padding="md" className={codeBlockContainerStyle.className}>
+      {html ? (
+        <div dangerouslySetInnerHTML={{ __html: html }} />
+      ) : (
+        <pre className={fallbackPreStyle.className}>
+          <code>{code}</code>
+        </pre>
+      )}
+      <CopyButton text={code} className={copyButtonStyle.className} />
+    </Surface>
   );
 }
 
@@ -317,6 +355,9 @@ export function GenerativeUiPlayground(): React.JSX.Element {
       setStreamingSpec(null);
 
       let latestSpec: Spec | null = null;
+      let latestCode: string | null = null;
+      let latestCodeHtml: string | null = null;
+      let latestSpecHtml: string | null = null;
       let hadError = false;
 
       try {
@@ -352,6 +393,15 @@ export function GenerativeUiPlayground(): React.JSX.Element {
           } else if (event.type === 'complete') {
             if (isSpecLike(event.spec)) {
               latestSpec = event.spec;
+            }
+            if (typeof event.code === 'string') {
+              latestCode = event.code;
+            }
+            if (typeof event.codeHtml === 'string') {
+              latestCodeHtml = event.codeHtml;
+            }
+            if (typeof event.specHtml === 'string') {
+              latestSpecHtml = event.specHtml;
             }
             if (event.stopReason === 'unavailable' && !latestSpec && !baseSpec) {
               hadError = true;
@@ -394,6 +444,9 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
               prompt: trimmed,
               spec: latestSpec,
+              code: latestCode ?? specToCumuloTsx(latestSpec),
+              codeHtml: latestCodeHtml,
+              specHtml: latestSpecHtml,
             };
             setGroups((prev) =>
               prev.map((group) =>
@@ -411,6 +464,9 @@ export function GenerativeUiPlayground(): React.JSX.Element {
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
             prompt: trimmed,
             spec: latestSpec,
+            code: latestCode ?? specToCumuloTsx(latestSpec),
+            codeHtml: latestCodeHtml,
+            specHtml: latestSpecHtml,
           };
           const groupId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
           const newGroup: GenerationGroup = {
@@ -618,37 +674,40 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                         </HStack>
 
                         <VStack gap="xs" width="full" className={minWidthZeroStyle.className}>
-                          {group.versions.map((version, versionIndex) => {
-                            const isSelected =
-                              group.id === activeGroupId && version.id === activeVersionId;
-                            const label = `v${versionIndex + 1}: ${version.prompt}`;
-                            return (
-                              <Button
-                                key={version.id}
-                                type="button"
-                                size="sm"
-                                width="full"
-                                variant={isSelected ? 'secondary' : 'ghost'}
-                                className={historyItemStyle.className}
-                                onClick={() => {
-                                  setActiveGroupId(group.id);
-                                  setActiveVersionId(version.id);
-                                  setUnchangedNotice(null);
-                                  setActionNotice(null);
-                                }}
-                              >
-                                <Text
-                                  as="span"
+                          {group.versions
+                            .map((version, index) => ({ version, number: index + 1 }))
+                            .toReversed()
+                            .map(({ version, number }) => {
+                              const isSelected =
+                                group.id === activeGroupId && version.id === activeVersionId;
+                              const label = `v${number}: ${version.prompt}`;
+                              return (
+                                <Button
+                                  key={version.id}
+                                  type="button"
                                   size="sm"
-                                  color="inherit"
-                                  truncate
-                                  className={truncateFlexStyle.className}
+                                  width="full"
+                                  variant={isSelected ? 'secondary' : 'ghost'}
+                                  className={historyItemStyle.className}
+                                  onClick={() => {
+                                    setActiveGroupId(group.id);
+                                    setActiveVersionId(version.id);
+                                    setUnchangedNotice(null);
+                                    setActionNotice(null);
+                                  }}
                                 >
-                                  {label}
-                                </Text>
-                              </Button>
-                            );
-                          })}
+                                  <Text
+                                    as="span"
+                                    size="sm"
+                                    color="inherit"
+                                    truncate
+                                    className={truncateFlexStyle.className}
+                                  >
+                                    {label}
+                                  </Text>
+                                </Button>
+                              );
+                            })}
                         </VStack>
                       </VStack>
                     </React.Fragment>
@@ -697,11 +756,30 @@ export function GenerativeUiPlayground(): React.JSX.Element {
             </WorkspaceTabs.List>
 
             <WorkspaceTabs.Content value="preview" className={tabBodyStyle.className}>
-              <Surface level={0} className={previewSurfaceStyle.className}>
-                {isComposing && !displaySpec ? (
+              {isComposing && !displaySpec ? (
+                <Surface level={0} className={previewSurfaceStyle.className}>
                   <LoadingCanvas />
-                ) : displaySpec ? (
-                  <div className={isComposing ? previewDisabledStyle.className : undefined}>
+                </Surface>
+              ) : displaySpec ? (
+                <ComponentPreviewClient
+                  code={
+                    <HighlightedCodePanel
+                      code={
+                        streamingSpec !== null
+                          ? specToCumuloTsx(streamingSpec)
+                          : (activeVersion?.code ?? specToCumuloTsx(displaySpec))
+                      }
+                      html={streamingSpec !== null ? null : activeVersion?.codeHtml}
+                    />
+                  }
+                >
+                  <div
+                    className={
+                      isComposing
+                        ? `${previewContentStyle.className} ${previewDisabledStyle.className}`
+                        : previewContentStyle.className
+                    }
+                  >
                     <JSONUIProvider
                       registry={registryResult.registry}
                       store={store}
@@ -714,7 +792,9 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                       />
                     </JSONUIProvider>
                   </div>
-                ) : (
+                </ComponentPreviewClient>
+              ) : (
+                <Surface level={0} className={previewSurfaceStyle.className}>
                   <VStack gap="sm" className={emptyStateStyle.className}>
                     <Heading as="h2" size="lg">
                       Ready to compose
@@ -723,14 +803,23 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                       Enter a prompt or pick an example to generate a live Cumulo interface.
                     </Text>
                   </VStack>
-                )}
-              </Surface>
+                </Surface>
+              )}
             </WorkspaceTabs.Content>
 
             <WorkspaceTabs.Content value="json" className={tabBodyStyle.className}>
-              <pre className={jsonPreStyle.className}>
-                {displaySpec ? JSON.stringify(displaySpec, null, 2) : '// No UI generated yet'}
-              </pre>
+              {displaySpec ? (
+                <HighlightedCodePanel
+                  code={JSON.stringify(displaySpec, null, 2)}
+                  html={streamingSpec !== null ? null : activeVersion?.specHtml}
+                />
+              ) : (
+                <Surface level={0} padding="md" className={codeBlockContainerStyle.className}>
+                  <pre className={fallbackPreStyle.className}>
+                    <code>{'// No UI generated yet'}</code>
+                  </pre>
+                </Surface>
+              )}
             </WorkspaceTabs.Content>
           </WorkspaceTabs.Root>
         </VStack>

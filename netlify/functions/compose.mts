@@ -3,6 +3,7 @@ import {
   parseInitialSpec,
   resolveServerEvaluator,
 } from '../../apps/docs/src/generative-ui/compose';
+import { highlightComposeOutputs } from '../../apps/docs/src/generative-ui/highlightServer';
 
 const MAX_PROMPT_CHARS = 1_000;
 
@@ -72,10 +73,12 @@ export default async function handler(request: Request): Promise<Response> {
           if (event.type === 'step') {
             send({ type: 'step', spec: event.spec });
           } else {
+            const highlighted = event.spec ? await highlightComposeOutputs(event.spec) : null;
             send({
               type: 'complete',
               spec: event.spec,
               stopReason: event.stopReason,
+              ...(highlighted ? highlighted : {}),
             });
           }
         }

@@ -7,29 +7,38 @@ type AvatarSize = 'sm' | 'md' | 'lg';
 type AvatarColor = 'yellow' | 'blue' | 'green' | 'beige' | 'pink' | 'purple' | 'sky' | 'neutral';
 type AvatarShape = 'circle' | 'square' | 'squircle' | 'rounded';
 
-const AVATAR_COLOR_OPTIONS: readonly { color: AvatarColor; label: string }[] = [
-  { color: 'yellow', label: 'yellow / amber' },
-  { color: 'blue', label: 'blue' },
-  { color: 'green', label: 'green' },
-  { color: 'beige', label: 'beige / warm neutral' },
-  { color: 'pink', label: 'pink' },
-  { color: 'purple', label: 'purple' },
-  { color: 'sky', label: 'sky blue' },
-  { color: 'neutral', label: 'neutral grey' },
+const AVATAR_COLOR_OPTIONS: readonly {
+  color: AvatarColor;
+  label: string;
+  pattern: RegExp;
+}[] = [
+  { color: 'yellow', label: 'yellow / amber', pattern: /\b(yellow|amber|gold|warning)\b/i },
+  { color: 'blue', label: 'blue', pattern: /\b(blue|primary|info)\b/i },
+  { color: 'green', label: 'green', pattern: /\b(green|emerald|lime|success)\b/i },
+  { color: 'beige', label: 'beige / warm neutral', pattern: /\b(beige|tan|sand|warm)\b/i },
+  { color: 'pink', label: 'pink', pattern: /\b(pink|rose|magenta)\b/i },
+  { color: 'purple', label: 'purple', pattern: /\b(purple|violet|indigo)\b/i },
+  { color: 'sky', label: 'sky blue', pattern: /\b(sky|cyan|teal|aqua)\b/i },
+  { color: 'neutral', label: 'neutral grey', pattern: /\b(neutral|grey|gray|default)\b/i },
 ];
 
 const BADGE_COLOR_OPTIONS: readonly {
   color: Exclude<AvatarColor, 'neutral'>;
   label: string;
+  pattern: RegExp;
 }[] = [
-  { color: 'yellow', label: 'yellow / amber' },
-  { color: 'blue', label: 'blue' },
-  { color: 'green', label: 'green' },
-  { color: 'beige', label: 'beige / warm neutral' },
-  { color: 'pink', label: 'pink' },
-  { color: 'purple', label: 'purple' },
-  { color: 'sky', label: 'sky blue' },
+  { color: 'yellow', label: 'yellow / amber', pattern: /\b(yellow|amber|gold|warning)\b/i },
+  { color: 'blue', label: 'blue', pattern: /\b(blue|info)\b/i },
+  { color: 'green', label: 'green', pattern: /\b(green|emerald|lime|success)\b/i },
+  { color: 'beige', label: 'beige / warm neutral', pattern: /\b(beige|tan|sand|warm)\b/i },
+  { color: 'pink', label: 'pink', pattern: /\b(pink|rose|magenta)\b/i },
+  { color: 'purple', label: 'purple', pattern: /\b(purple|violet|indigo)\b/i },
+  { color: 'sky', label: 'sky blue', pattern: /\b(sky|cyan|teal|aqua)\b/i },
 ];
+
+const SHAPE_REQUEST_PATTERN = /\b(square|rounded|squircle|circle|circular)\b/i;
+const RED_REQUEST_PATTERN = /\b(red|crimson|danger|error|destructive)\b/i;
+const TITLE_REQUEST_PATTERN = /\b(title|heading|header)\b/i;
 
 function readExistingAvatarProps(initialSpec?: Spec): {
   size: AvatarSize;
@@ -152,6 +161,7 @@ const REUSABLE_CONTAINER_TYPES = new Set(['Card', 'Stack', 'Grid', 'Divider']);
 export function buildCandidates(prompt: string, initialSpec?: Spec): Candidate[] {
   const candidates: Candidate[] = [];
   const existingAvatar = readExistingAvatarProps(initialSpec);
+  const isEditing = initialSpec !== undefined;
 
   function add(
     id: string,
@@ -174,7 +184,7 @@ export function buildCandidates(prompt: string, initialSpec?: Spec): Candidate[]
   // ── Reusable Layout Containers ────────────────────────────────────────
   add(
     'card',
-    'Card: bordered container for a compact form, profile card, or grouped section, with a default body slot and a bottom footer slot for action buttons.',
+    'Card: container with default body slot and bottom footer slot for actions.',
     'Card',
     { title: null, description: null, padding: 'lg' },
   );
@@ -186,36 +196,39 @@ export function buildCandidates(prompt: string, initialSpec?: Spec): Candidate[]
   });
   add(
     'stack_horizontal',
-    'Stack: horizontal row for side-by-side header or content items (such as an avatar beside a name or badge). Do NOT use for form action buttons inside a Card (use Card footer slot instead).',
+    'Stack: horizontal row for side-by-side content (e.g. avatar beside name). Not for Card footer buttons.',
     'Stack',
     { direction: 'horizontal', gap: 'sm', align: 'center', justify: 'start' },
   );
-  add('grid_two', 'Grid: two equal columns for side-by-side content.', 'Grid', {
+  add('grid_two', 'Grid: two equal columns.', 'Grid', {
     columns: 2,
     gap: 'md',
   });
-  add('grid_three', 'Grid: three equal columns, e.g. a row of metrics.', 'Grid', {
+  add('grid_three', 'Grid: three equal columns (e.g. metric row).', 'Grid', {
     columns: 3,
     gap: 'md',
   });
   add(
     'collapsible_details',
-    'Collapsible: expandable "Additional details" disclosure section for secondary content.',
+    'Collapsible: expandable "Additional details" disclosure section.',
     'Collapsible',
     { title: 'Additional details', defaultOpen: false },
     'layout:collapsible_details',
   );
 
-  // ── Headings (defaults + any quoted text copied from user prompt) ────
+  // ── Headings (quoted prompt headings + defaults when creating/re-titling) ─
   const quoted = Array.from(
     prompt.matchAll(/["“]([^"”\n]{1,80})["”]/g),
     (match) => match[1],
   ).filter((text): text is string => typeof text === 'string' && text.trim().length > 0);
-  const headingTexts = Array.from(new Set([...quoted, ...DEFAULT_TITLES])).slice(0, 14);
+  const includeDefaults = !isEditing || (quoted.length === 0 && TITLE_REQUEST_PATTERN.test(prompt));
+  const headingTexts = Array.from(
+    new Set(includeDefaults ? [...quoted, ...DEFAULT_TITLES] : quoted),
+  ).slice(0, 14);
   for (const [index, text] of headingTexts.entries()) {
     add(
       `heading_${index}`,
-      `Heading with the exact text ${JSON.stringify(text)}. Include only when this is the requested title or heading; quoted field values and biography text are not headings.`,
+      `Heading: ${JSON.stringify(text)}. Only when requested as a title.`,
       'Heading',
       { text, level: 'h2' },
       `text:${text}`,
@@ -226,7 +239,7 @@ export function buildCandidates(prompt: string, initialSpec?: Spec): Candidate[]
   for (const size of ['lg', 'md', 'sm'] as const) {
     add(
       `profile_avatar_${size}`,
-      `Avatar: ${size === 'lg' ? 'large' : size === 'md' ? 'medium' : 'small'} ${existingAvatar.color} profile avatar with initials from the user's name. Use large for a profile card unless another size or color is requested.`,
+      `Avatar: ${size} ${existingAvatar.color} profile avatar with initials.`,
       'Avatar',
       {
         src: null,
@@ -238,11 +251,11 @@ export function buildCandidates(prompt: string, initialSpec?: Spec): Candidate[]
       'data:profile_avatar',
     );
   }
-  for (const { color, label } of AVATAR_COLOR_OPTIONS) {
-    if (color === existingAvatar.color) continue;
+  for (const { color, label, pattern } of AVATAR_COLOR_OPTIONS) {
+    if (color === existingAvatar.color || !pattern.test(prompt)) continue;
     add(
       `profile_avatar_${color}`,
-      `Avatar: ${label} profile avatar with initials from the user's name.`,
+      `Avatar: ${label} profile avatar with initials.`,
       'Avatar',
       {
         src: null,
@@ -254,51 +267,53 @@ export function buildCandidates(prompt: string, initialSpec?: Spec): Candidate[]
       'data:profile_avatar',
     );
   }
-  if (existingAvatar.shape !== 'rounded') {
-    add(
-      'profile_avatar_rounded',
-      "Avatar: rounded-square profile avatar with initials from the user's name.",
-      'Avatar',
-      {
-        src: null,
-        name: { $state: '/profile/name' },
-        size: existingAvatar.size,
-        color: existingAvatar.color,
-        shape: 'rounded',
-      },
-      'data:profile_avatar',
-    );
-  } else {
-    add(
-      'profile_avatar_circle',
-      "Avatar: circular profile avatar with initials from the user's name.",
-      'Avatar',
-      {
-        src: null,
-        name: { $state: '/profile/name' },
-        size: existingAvatar.size,
-        color: existingAvatar.color,
-        shape: 'circle',
-      },
-      'data:profile_avatar',
-    );
+  if (SHAPE_REQUEST_PATTERN.test(prompt)) {
+    if (existingAvatar.shape !== 'rounded') {
+      add(
+        'profile_avatar_rounded',
+        'Avatar: rounded-square profile avatar with initials.',
+        'Avatar',
+        {
+          src: null,
+          name: { $state: '/profile/name' },
+          size: existingAvatar.size,
+          color: existingAvatar.color,
+          shape: 'rounded',
+        },
+        'data:profile_avatar',
+      );
+    } else {
+      add(
+        'profile_avatar_circle',
+        'Avatar: circular profile avatar with initials.',
+        'Avatar',
+        {
+          src: null,
+          name: { $state: '/profile/name' },
+          size: existingAvatar.size,
+          color: existingAvatar.color,
+          shape: 'circle',
+        },
+        'data:profile_avatar',
+      );
+    }
   }
   add(
     'profile_name',
-    "Heading: display the user's profile name as read-only text.",
+    "Heading: user's profile name.",
     'Heading',
     { text: { $state: '/profile/name' }, level: 'h2' },
     'data:profile_name',
   );
   for (const [field, desc, variant] of [
     ['role', 'job title or role', 'label'],
-    ['bio', 'short biography or about text', 'body'],
+    ['bio', 'biography', 'body'],
     ['email', 'email address', 'muted'],
     ['location', 'location', 'muted'],
   ] as const) {
     add(
       `profile_${field}`,
-      `Text: display the user's profile ${desc} as read-only text.`,
+      `Text: user's profile ${desc} (read-only).`,
       'Text',
       { text: { $state: `/profile/${field}` }, variant },
       `data:profile_${field}`,
@@ -306,7 +321,7 @@ export function buildCandidates(prompt: string, initialSpec?: Spec): Candidate[]
   }
   add(
     'profile_membership',
-    "Badge: default membership status badge displaying the user's membership tier.",
+    'Badge: default membership status badge.',
     'Badge',
     {
       text: { $state: '/profile/membership' },
@@ -316,10 +331,11 @@ export function buildCandidates(prompt: string, initialSpec?: Spec): Candidate[]
     },
     'data:profile_membership',
   );
-  for (const { color, label } of BADGE_COLOR_OPTIONS) {
+  for (const { color, label, pattern } of BADGE_COLOR_OPTIONS) {
+    if (!pattern.test(prompt)) continue;
     add(
       `profile_membership_${color}`,
-      `Badge: ${label} membership status badge displaying the user's membership tier.`,
+      `Badge: ${label} membership status badge.`,
       'Badge',
       {
         text: { $state: '/profile/membership' },
@@ -330,18 +346,20 @@ export function buildCandidates(prompt: string, initialSpec?: Spec): Candidate[]
       'data:profile_membership',
     );
   }
-  add(
-    'profile_membership_red',
-    "Badge: red / error membership status badge displaying the user's membership tier.",
-    'Badge',
-    {
-      text: { $state: '/profile/membership' },
-      intent: 'error',
-      variant: 'secondary',
-      color: null,
-    },
-    'data:profile_membership',
-  );
+  if (RED_REQUEST_PATTERN.test(prompt)) {
+    add(
+      'profile_membership_red',
+      'Badge: red / error membership status badge.',
+      'Badge',
+      {
+        text: { $state: '/profile/membership' },
+        intent: 'error',
+        variant: 'secondary',
+        color: null,
+      },
+      'data:profile_membership',
+    );
+  }
 
   // ── Form Inputs & Controls ────────────────────────────────────────────
   for (const [name, label, type] of [

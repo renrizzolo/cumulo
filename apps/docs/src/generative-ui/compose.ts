@@ -129,7 +129,7 @@ export function createGeminiDecisionEvaluator(
     const response = await ai.decisions.create(
       {
         model: GEMINI_DECISION_MODEL,
-        input: JSON.stringify(state, null, 2),
+        input: JSON.stringify(state),
         questions: safeQuestions,
       },
       {
@@ -235,19 +235,19 @@ export function composeCumuloUi(options: {
     initialState: { ...platformState, ...options.initialSpec?.state },
     elementDescriptions: buildElementDescriptions(options.initialSpec),
     evaluate: options.evaluate,
-    maxSteps: MAX_ELEMENTS,
+    maxSteps: options.initialSpec ? 6 : MAX_ELEMENTS,
     maxElements: MAX_ELEMENTS,
     maxDepth: 4,
     signal: options.signal ?? AbortSignal.timeout(45_000),
     context: {
       platform:
-        'Available: a user profile (avatar in lg/md/sm, circle or rounded-square shape, and colors yellow/blue/green/beige/pink/purple/sky/neutral; display name, role, biography, email, location; membership badge in default or yellow/blue/green/beige/pink/purple/sky/red); account, billing, sign-in, and contact fields (name, email, password, message, topic, plan select or radio group, billing period button group, remember-me, email notifications switch or checkbox, product updates switch, rate-limit slider, view tabs); form submit, save, reset, export, cancel actions and links; sales and workspace metrics (revenue, orders, new customers, uptime), orders and team tables, API quota and setup progress bars, status alerts (operational, warning, error, info), account details description list, checklist, collapsible details, and dividers. Quoted titles may be copied from the request.',
+        'Cumulo UI catalog: user profile (avatar sizes/shapes/colors, name, role, bio, email, location, membership badge), forms (name, email, password, message, topic, plan, billing period, checkboxes, switches, slider, tabs, actions), metrics, tables, progress bars, alerts, lists, and quoted headings.',
     },
     instructions: {
-      root: 'Use Card for a compact form or profile card. Use vertical Stack for a page with a heading and several sections, including dashboards with a metric grid followed by tables, alerts, or progress bars. Use Grid as root only when the entire page is one uniform grid of peers.',
-      next: 'Card already has a built-in horizontal footer slot for action buttons (Save changes, Reset, Cancel, Sign in, Send message, Submit, Export) and footer links, so do NOT add a horizontal Stack or bottom action bar just to hold buttons inside a Card. Use horizontal Stack only for side-by-side content items (like an avatar beside a name). Use bottom action bar only for footer actions inside a vertical Stack page. Include only requested content or conventional essentials (sign-in needs email, password, and Sign in; a profile card displays avatar, name, role, and bio; account settings includes fields and Save changes). Use display elements for viewing data and form fields when the user asks to enter or edit data. Prefer a compact tree.',
+      root: 'Use Card for a compact form or profile card; vertical Stack for multi-section pages/dashboards; Grid only for a uniform grid of peers.',
+      next: 'Card has a built-in footer slot for buttons/links, so do not add a horizontal Stack just for Card buttons. Include only requested elements or conventional essentials. Keep trees compact.',
       parent:
-        "Put headings, form fields, metrics, tables, alerts, and main content in the default slot. Put action buttons (Save changes, Reset, Cancel, Submit, Sign in, Send message, Export), footer links (Forgot password?), and save status in Card's footer slot when inside a Card, or in the bottom action bar (placed last) when inside a vertical Stack. Never put headings or form fields inside a footer slot or horizontal row. Choose the root for a new top-level section.",
+        "Put main content in default slot; put form buttons (Save changes, Reset, Cancel, Submit, Sign in, Send message, Export), footer links, and status in Card's footer slot (or bottom action bar inside a vertical Stack). Never put headings or inputs in a footer or horizontal row.",
     },
   });
 }
