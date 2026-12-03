@@ -577,6 +577,47 @@ describe('Cumulo hybrid generative UI composition', () => {
     expect(tsx).not.toContain('</Field.Radio>');
   });
 
+  it('renders Header with actions slot and clamps Stack gap "none" to "sm"', () => {
+    const headerAndStackSpec: Spec = {
+      root: 'page',
+      elements: {
+        page: {
+          type: 'Stack',
+          props: { direction: 'vertical', gap: 'none' },
+          children: ['top-header'],
+        },
+        'top-header': {
+          type: 'Header',
+          props: {
+            title: 'Sales Overview',
+            description: 'Real-time quarterly analytics.',
+            level: 'h1',
+          },
+          children: [],
+          slots: {
+            actions: ['export-btn'],
+          },
+        },
+        'export-btn': {
+          type: 'Button',
+          props: { label: 'Export', variant: 'outline' },
+          children: [],
+        },
+      },
+    };
+
+    const parsed = parseInitialSpec(headerAndStackSpec);
+    expect(parsed?.elements.page?.props.gap).toBe('sm');
+
+    if (!parsed) throw new Error('Expected parsed spec');
+    const tsx = specToCumuloTsx(parsed);
+    expect(tsx).toContain("import { Header } from '@cumulo/core/components/Header';");
+    expect(tsx).toContain('<VStack gap="sm" width="full">');
+    expect(tsx).toContain('title="Sales Overview"');
+    expect(tsx).toContain('description="Real-time quarterly analytics."');
+    expect(tsx).toContain('<Button variant="outline">Export</Button>');
+  });
+
   it('exposes /api/compose and returns detailed error messages for invalid requests and missing config', async () => {
     expect(config.path).toBe('/api/compose');
 
