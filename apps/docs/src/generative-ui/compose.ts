@@ -197,7 +197,18 @@ function buildElementDescriptions(initialSpec?: Spec): Record<string, string> | 
   const entries: Array<[string, string]> = [];
   for (const [id, element] of Object.entries(initialSpec.elements)) {
     const labels: string[] = [];
-    for (const key of ['title', 'text', 'label', 'name', 'direction']) {
+    for (const key of [
+      'title',
+      'text',
+      'label',
+      'name',
+      'direction',
+      'size',
+      'color',
+      'shape',
+      'intent',
+      'variant',
+    ]) {
       const propVal = element.props[key];
       if (typeof propVal === 'string') {
         labels.push(`${key}: ${JSON.stringify(propVal)}`);
@@ -218,7 +229,7 @@ export function composeCumuloUi(options: {
 }): AsyncGenerator<Experimental_CompositionEvent> {
   return experimental_composeSpec({
     catalog,
-    candidates: buildCandidates(options.prompt),
+    candidates: buildCandidates(options.prompt, options.initialSpec),
     prompt: options.prompt,
     initialSpec: options.initialSpec,
     initialState: { ...platformState, ...options.initialSpec?.state },
@@ -230,7 +241,7 @@ export function composeCumuloUi(options: {
     signal: options.signal ?? AbortSignal.timeout(45_000),
     context: {
       platform:
-        'Available: a user profile (avatar in lg/md/sm, display name, role, biography, email, location, membership badge); account, billing, sign-in, and contact fields (name, email, password, message, topic, plan select or radio group, billing period button group, remember-me, email notifications switch or checkbox, product updates switch, rate-limit slider, view tabs); form submit, save, reset, export, cancel actions and links; sales and workspace metrics (revenue, orders, new customers, uptime), orders and team tables, API quota and setup progress bars, status alerts (operational, warning, error, info), account details description list, checklist, collapsible details, and dividers. Quoted titles may be copied from the request.',
+        'Available: a user profile (avatar in lg/md/sm, circle or rounded-square shape, and colors yellow/blue/green/beige/pink/purple/sky/neutral; display name, role, biography, email, location; membership badge in default or yellow/blue/green/beige/pink/purple/sky/red); account, billing, sign-in, and contact fields (name, email, password, message, topic, plan select or radio group, billing period button group, remember-me, email notifications switch or checkbox, product updates switch, rate-limit slider, view tabs); form submit, save, reset, export, cancel actions and links; sales and workspace metrics (revenue, orders, new customers, uptime), orders and team tables, API quota and setup progress bars, status alerts (operational, warning, error, info), account details description list, checklist, collapsible details, and dividers. Quoted titles may be copied from the request.',
     },
     instructions: {
       root: 'Use Card for a compact form or profile card. Use vertical Stack for a page with a heading and several sections, including dashboards with a metric grid followed by tables, alerts, or progress bars. Use Grid as root only when the entire page is one uniform grid of peers.',

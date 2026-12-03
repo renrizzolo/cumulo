@@ -68,6 +68,45 @@ function createEditMockEvaluator(addCandidateId: string): Experimental_Compositi
   };
 }
 
+function createColorReplaceEvaluator(
+  replacements: Array<{ targetMatch: string; candidateId: string }>,
+): Experimental_CompositionEvaluator {
+  let stepIndex = 0;
+  let awaitingReplacementFor: string | null = null;
+
+  return async ({ questions }) => {
+    const answers: Record<string, { choice: string; confidence: number }> = {};
+    for (const [key, question] of Object.entries(questions)) {
+      const optionKeys = Object.keys(question.criteria);
+      if (awaitingReplacementFor && optionKeys.includes(awaitingReplacementFor)) {
+        answers[key] = { choice: awaitingReplacementFor, confidence: 0.96 };
+        awaitingReplacementFor = null;
+        stepIndex += 1;
+        continue;
+      }
+
+      const nextTask = replacements[stepIndex];
+      if (nextTask) {
+        const replaceKey = Object.entries(question.criteria).find(
+          ([opt, desc]) => opt.startsWith('replace:') && desc.includes(nextTask.targetMatch),
+        )?.[0];
+        if (replaceKey) {
+          awaitingReplacementFor = nextTask.candidateId;
+          answers[key] = { choice: replaceKey, confidence: 0.95 };
+          continue;
+        }
+      }
+
+      if (optionKeys.includes('finish')) {
+        answers[key] = { choice: 'finish', confidence: 0.94 };
+      } else {
+        answers[key] = { choice: optionKeys[0], confidence: 0.9 };
+      }
+    }
+    return { answers, usage: { inputTokens: 115 } };
+  };
+}
+
 describe('Cumulo @json-render/core composition', () => {
   const originalGeminiKey = process.env.GEMINI_API_KEY;
   const originalGatewayKey = process.env.AI_GATEWAY_API_KEY;
@@ -152,6 +191,43 @@ describe('Cumulo @json-render/core composition', () => {
     expect(elementTypes).toContain('Heading');
     expect(elementTypes).toContain('Input');
     expect(elementTypes.filter((type) => type === 'Button')).toHaveLength(2);
+  });
+
+  it('supports replacing avatar and badge colors via iterative edits while preserving avatar size', async () => {
+    let initialSpec: Spec | null = null;
+    for await (const event of composeCumuloUi({
+      prompt: 'Design a user profile card with medium avatar and membership badge',
+      evaluate: createFreshMockEvaluator(['profile_avatar_md', 'profile_membership']),
+    })) {
+      if (event.type === 'complete') {
+        initialSpec = event.spec;
+      }
+    }
+
+    expect(initialSpec).not.toBeNull();
+    const parsed = parseInitialSpec(initialSpec);
+    expect(parsed).toEqual(initialSpec);
+
+    let editedSpec: Spec | null = null;
+    for await (const event of composeCumuloUi({
+      prompt: 'Make the avatar and badge yellow',
+      initialSpec: parsed,
+      evaluate: createColorReplaceEvaluator([
+        { targetMatch: 'Avatar; size: "md"', candidateId: 'profile_avatar_yellow' },
+        { targetMatch: 'Badge; intent: "primary"', candidateId: 'profile_membership_yellow' },
+      ]),
+    })) {
+      if (event.type === 'complete') {
+        editedSpec = event.spec;
+      }
+    }
+
+    const elements = Object.values(editedSpec?.elements ?? {});
+    const avatar = elements.find((el) => el.type === 'Avatar');
+    const badge = elements.find((el) => el.type === 'Badge');
+
+    expect(avatar?.props).toMatchObject({ size: 'md', color: 'yellow' });
+    expect(badge?.props).toMatchObject({ color: 'yellow' });
   });
 
   it('reversibly sanitizes colon-containing criteria keys for gemini-decision-1', async () => {
