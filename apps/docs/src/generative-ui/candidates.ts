@@ -100,7 +100,7 @@ export function buildCandidates(prompt: string): Candidate[] {
       description,
       resource,
       root: ROOT_CANDIDATE_IDS.has(id),
-      maxUses: REUSABLE_CONTAINER_TYPES.has(type) ? MAX_ELEMENTS : 1,
+      maxUses: !resource && REUSABLE_CONTAINER_TYPES.has(type) ? MAX_ELEMENTS : 1,
       element: { type, props, ...(on ? { on } : {}) },
     });
   }
@@ -108,7 +108,7 @@ export function buildCandidates(prompt: string): Candidate[] {
   // ── Reusable Layout Containers ────────────────────────────────────────
   add(
     'card',
-    'Card: a bordered container for a compact form, profile card, or grouped section.',
+    'Card: bordered container for a compact form, profile card, or grouped section, with a default body slot and a bottom footer slot for action buttons.',
     'Card',
     { title: null, description: null, padding: 'lg' },
   );
@@ -120,7 +120,7 @@ export function buildCandidates(prompt: string): Candidate[] {
   });
   add(
     'stack_horizontal',
-    'Stack: horizontal row for two or more explicitly requested side-by-side elements, such as Save and Reset buttons or an avatar beside a name. Not needed for a single button or an ordinary vertical form.',
+    'Stack: horizontal row for side-by-side header or content items (such as an avatar beside a name or badge). Do NOT use for form action buttons inside a Card (use Card footer slot instead).',
     'Stack',
     { direction: 'horizontal', gap: 'sm', align: 'center', justify: 'start' },
   );
@@ -535,45 +535,36 @@ export function buildCandidates(prompt: string): Candidate[] {
     },
     'data:checklist',
   );
-  add(
-    'status',
-    'Text: live save status bound to /status. Include alongside Save changes.',
-    'Text',
-    { text: { $state: '/status' }, variant: 'muted' },
-    'data:status',
-  );
   add('divider', 'Divider: horizontal dividing line, only when requested.', 'Divider', {
     orientation: 'horizontal',
   });
 
-  // ── Actions & Links ───────────────────────────────────────────────────
-  const submitLabels = ['Sign in', 'Create account', 'Send message', 'Submit'];
-  for (const [index, label] of submitLabels.entries()) {
-    add(
-      `submit_${index}`,
-      `Button labeled ${JSON.stringify(label)}. Submits the form.`,
-      'Button',
-      { label, variant: 'primary', intent: 'primary', disabled: false },
-      'action:submit',
-      { press: { action: 'formSubmit', params: { formName: label } } },
-    );
-  }
+  // ── Footer Action Bar & Actions / Links ───────────────────────────────
   add(
-    'save',
-    'Button: Save changes primary button. Updates the visible saved-status text.',
-    'Button',
-    { label: 'Save changes', variant: 'primary', intent: 'primary', disabled: false },
-    'action:save',
-    {
-      press: {
-        action: 'setState',
-        params: { statePath: '/status', value: 'Changes saved.' },
-      },
-    },
+    'actions_row',
+    'Stack: bottom action bar with space-between alignment, placed last at the bottom of a vertical Stack page when holding footer actions. Not needed inside a Card (Card already has a footer slot).',
+    'Stack',
+    { direction: 'horizontal', gap: 'sm', align: 'center', justify: 'between' },
+    'layout:actions_row',
+  );
+  add(
+    'status',
+    'Text: inline save status feedback bound to /status. Include only when the user asks to show save status text; place in the footer.',
+    'Text',
+    { text: { $state: '/status' }, variant: 'muted' },
+    'data:status',
+  );
+  add(
+    'forgot_password',
+    'Link: "Forgot password?" secondary footer link for sign-in forms.',
+    'Link',
+    { label: 'Forgot password?', href: '#reset-password' },
+    'link:forgot_password',
+    { press: { action: 'linkClick', params: { href: '#reset-password' } } },
   );
   add(
     'reset',
-    'Button: Reset outline button. Restores form fields to their initial values.',
+    'Button: Reset secondary outline button in the form footer. Restores form fields to their initial values.',
     'Button',
     { label: 'Reset', variant: 'outline', intent: 'primary', disabled: false },
     'action:reset',
@@ -585,6 +576,14 @@ export function buildCandidates(prompt: string): Candidate[] {
     },
   );
   add(
+    'cancel',
+    'Button: Cancel secondary outline button in the form footer.',
+    'Button',
+    { label: 'Cancel', variant: 'outline', intent: 'primary', disabled: false },
+    'action:cancel',
+    { press: { action: 'buttonClick', params: { message: 'Cancelled.' } } },
+  );
+  add(
     'export_report',
     'Button: Export report secondary button.',
     'Button',
@@ -592,21 +591,29 @@ export function buildCandidates(prompt: string): Candidate[] {
     'action:export',
     { press: { action: 'buttonClick', params: { message: 'Report exported.' } } },
   );
+  const submitLabels = ['Sign in', 'Create account', 'Send message', 'Submit'];
+  for (const [index, label] of submitLabels.entries()) {
+    add(
+      `submit_${index}`,
+      `Button labeled ${JSON.stringify(label)}. Primary submit button placed in the form footer.`,
+      'Button',
+      { label, variant: 'primary', intent: 'primary', disabled: false },
+      'action:submit',
+      { press: { action: 'formSubmit', params: { formName: label } } },
+    );
+  }
   add(
-    'cancel',
-    'Button: Cancel outline button.',
+    'save',
+    'Button: Save changes primary button placed in the form footer. Updates the saved-status state.',
     'Button',
-    { label: 'Cancel', variant: 'outline', intent: 'primary', disabled: false },
-    'action:cancel',
-    { press: { action: 'buttonClick', params: { message: 'Cancelled.' } } },
-  );
-  add(
-    'forgot_password',
-    'Link: "Forgot password?" link for sign-in forms.',
-    'Link',
-    { label: 'Forgot password?', href: '#reset-password' },
-    'link:forgot_password',
-    { press: { action: 'linkClick', params: { href: '#reset-password' } } },
+    { label: 'Save changes', variant: 'primary', intent: 'primary', disabled: false },
+    'action:save',
+    {
+      press: {
+        action: 'setState',
+        params: { statePath: '/status', value: 'Changes saved.' },
+      },
+    },
   );
 
   return candidates;

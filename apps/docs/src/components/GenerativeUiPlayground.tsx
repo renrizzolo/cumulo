@@ -1,6 +1,7 @@
 'use client';
 
 import * as Alert from '@cumulo/core/components/Alert';
+import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
 import * as Card from '@cumulo/core/components/Card';
 import { Divider } from '@cumulo/core/components/Divider';
@@ -32,6 +33,19 @@ interface SpecVersion {
   id: string;
   prompt: string;
   spec: Spec;
+}
+
+interface GenerationGroup {
+  id: string;
+  initialPrompt: string;
+  label?: string;
+  versions: SpecVersion[];
+}
+
+interface RunComposeOptions {
+  targetGroupId?: string;
+  baseSpec?: Spec;
+  label?: string;
 }
 
 const WorkspaceTabs = Tabs.create<WorkspaceTab>();
@@ -179,16 +193,22 @@ export function GenerativeUiPlayground(): React.JSX.Element {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
   const [streamingSpec, setStreamingSpec] = useState<Spec | null>(null);
-  const [versions, setVersions] = useState<SpecVersion[]>([]);
-  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
+  const [groups, setGroups] = useState<GenerationGroup[]>([]);
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
+  const [activeVersionId, setActiveVersionId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const selectedVersion = useMemo(
-    () => versions.find((v) => v.id === selectedVersionId) ?? null,
-    [versions, selectedVersionId],
+  const activeGroup = useMemo(
+    () => groups.find((group) => group.id === activeGroupId) ?? null,
+    [groups, activeGroupId],
   );
 
-  const displaySpec = streamingSpec ?? selectedVersion?.spec ?? null;
+  const activeVersion = useMemo(
+    () => activeGroup?.versions.find((version) => version.id === activeVersionId) ?? null,
+    [activeGroup, activeVersionId],
+  );
+
+  const displaySpec = streamingSpec ?? activeVersion?.spec ?? null;
 
   const registryResult = useMemo(
     () => createCumuloRegistry((message) => setActionNotice(message)),
@@ -218,105 +238,148 @@ export function GenerativeUiPlayground(): React.JSX.Element {
     [registryResult, setState, store],
   );
 
-  const runCompose = useCallback(async (rawPrompt: string, baseSpec?: Spec): Promise<void> => {
-    const trimmed = rawPrompt.trim();
-    if (!trimmed) return;
+  const runCompose = useCallback(
+    async (rawPrompt: string, options?: RunComposeOptions): Promise<void> => {
+      const trimmed = rawPrompt.trim();
+      if (!trimmed) return;
 
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
 
-    setIsComposing(true);
-    setErrorMessage(null);
-    setActionNotice(null);
-    setStreamingSpec(null);
+      const baseSpec = options?.baseSpec;
+      const targetGroupId = options?.targetGroupId;
 
-    let latestSpec: Spec | null = null;
-
-    try {
-      const response = await fetch('/api/compose', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: trimmed,
-          ...(baseSpec ? { initialSpec: baseSpec } : {}),
-        }),
-        signal: controller.signal,
-      });
-
-      if (!response.ok || !response.body) {
-        setErrorMessage('Unable to generate UI right now. Please try again.');
-        return;
+      if (!baseSpec) {
+        setActiveGroupId(null);
+        setActiveVersionId(null);
       }
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
+      setIsComposing(true);
+      setErrorMessage(null);
+      setActionNotice(null);
+      setStreamingSpec(null);
 
-      const processLine = (rawLine: string): void => {
-        const trimmedLine = rawLine.trim();
-        if (!trimmedLine) return;
-        const event: unknown = JSON.parse(trimmedLine);
-        if (!isRecord(event)) return;
+      let latestSpec: Spec | null = null;
 
-        if (event.type === 'step' && isSpecLike(event.spec)) {
-          latestSpec = event.spec;
-          setStreamingSpec(event.spec);
-        } else if (event.type === 'complete') {
-          if (isSpecLike(event.spec)) {
-            latestSpec = event.spec;
-          }
-          if (event.stopReason === 'unavailable' && !latestSpec) {
-            setErrorMessage('Unable to generate UI for this prompt. Try rephrasing.');
-          }
-        } else if (event.type === 'error') {
+      try {
+        const response = await fetch('/api/compose', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: trimmed,
+            ...(baseSpec ? { initialSpec: baseSpec } : {}),
+          }),
+          signal: controller.signal,
+        });
+
+        if (!response.ok || !response.body) {
           setErrorMessage('Unable to generate UI right now. Please try again.');
-        }
-      };
-
-      const readNext = async (): Promise<void> => {
-        const { done, value } = await reader.read();
-        if (done) {
-          if (buffer.trim()) {
-            processLine(buffer);
-          }
           return;
         }
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
-        for (const line of lines) {
-          processLine(line);
-        }
-        await readNext();
-      };
 
-      await readNext();
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
 
-      if (latestSpec) {
-        const version: SpecVersion = {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          prompt: trimmed,
-          spec: latestSpec,
+        const processLine = (rawLine: string): void => {
+          const trimmedLine = rawLine.trim();
+          if (!trimmedLine) return;
+          const event: unknown = JSON.parse(trimmedLine);
+          if (!isRecord(event)) return;
+
+          if (event.type === 'step' && isSpecLike(event.spec)) {
+            latestSpec = event.spec;
+            setStreamingSpec(event.spec);
+          } else if (event.type === 'complete') {
+            if (isSpecLike(event.spec)) {
+              latestSpec = event.spec;
+            }
+            if (event.stopReason === 'unavailable' && !latestSpec) {
+              setErrorMessage('Unable to generate UI for this prompt. Try rephrasing.');
+            }
+          } else if (event.type === 'error') {
+            setErrorMessage('Unable to generate UI right now. Please try again.');
+          }
         };
-        setVersions((prev) => [version, ...prev]);
-        setSelectedVersionId(version.id);
-      }
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return;
-      setErrorMessage('Unable to generate UI right now. Please try again.');
-    } finally {
-      setStreamingSpec(null);
-      setIsComposing(false);
-    }
-  }, []);
 
-  const handleClear = useCallback((): void => {
+        const readNext = async (): Promise<void> => {
+          const { done, value } = await reader.read();
+          if (done) {
+            if (buffer.trim()) {
+              processLine(buffer);
+            }
+            return;
+          }
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() ?? '';
+          for (const line of lines) {
+            processLine(line);
+          }
+          await readNext();
+        };
+
+        await readNext();
+
+        if (latestSpec) {
+          const version: SpecVersion = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            prompt: trimmed,
+            spec: latestSpec,
+          };
+
+          if (baseSpec && targetGroupId) {
+            setGroups((prev) =>
+              prev.map((group) =>
+                group.id === targetGroupId
+                  ? { ...group, versions: [...group.versions, version] }
+                  : group,
+              ),
+            );
+            setActiveGroupId(targetGroupId);
+            setActiveVersionId(version.id);
+          } else {
+            const groupId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+            const newGroup: GenerationGroup = {
+              id: groupId,
+              initialPrompt: trimmed,
+              ...(options?.label ? { label: options.label } : {}),
+              versions: [version],
+            };
+            setGroups((prev) => [newGroup, ...prev]);
+            setActiveGroupId(groupId);
+            setActiveVersionId(version.id);
+          }
+        }
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return;
+        setErrorMessage('Unable to generate UI right now. Please try again.');
+      } finally {
+        setStreamingSpec(null);
+        setIsComposing(false);
+      }
+    },
+    [],
+  );
+
+  const handleStartOver = useCallback((): void => {
     abortRef.current?.abort();
     setIsComposing(false);
     setStreamingSpec(null);
-    setVersions([]);
-    setSelectedVersionId(null);
+    setActiveGroupId(null);
+    setActiveVersionId(null);
+    setErrorMessage(null);
+    setActionNotice(null);
+  }, []);
+
+  const handleClearHistory = useCallback((): void => {
+    abortRef.current?.abort();
+    setIsComposing(false);
+    setStreamingSpec(null);
+    setGroups([]);
+    setActiveGroupId(null);
+    setActiveVersionId(null);
     setErrorMessage(null);
     setActionNotice(null);
   }, []);
@@ -348,7 +411,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                   className={promptInputStyle.className}
                   value={prompt}
                   placeholder={
-                    selectedVersion
+                    activeVersion
                       ? 'Describe a change, e.g. "Remove the Reset button"...'
                       : 'Describe the UI you want to build...'
                   }
@@ -361,13 +424,20 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                   type="button"
                   variant="primary"
                   loading={isComposing}
-                  onClick={() => void runCompose(prompt, selectedVersion?.spec)}
+                  onClick={() =>
+                    void runCompose(
+                      prompt,
+                      activeVersion && activeGroup
+                        ? { targetGroupId: activeGroup.id, baseSpec: activeVersion.spec }
+                        : undefined,
+                    )
+                  }
                 >
-                  {selectedVersion ? 'Update UI' : 'Generate UI'}
+                  {activeVersion ? 'Update UI' : 'Generate UI'}
                 </Button>
 
-                {selectedVersion || versions.length > 0 ? (
-                  <Button type="button" variant="outline" onClick={handleClear}>
+                {activeVersion || isComposing ? (
+                  <Button type="button" variant="outline" onClick={handleStartOver}>
                     Start over
                   </Button>
                 ) : null}
@@ -385,10 +455,15 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                       key={example.id}
                       type="button"
                       size="xs"
-                      variant={prompt === example.prompt ? 'secondary' : 'outline'}
+                      variant={
+                        activeGroup?.label === example.label ||
+                        (!activeGroup && prompt === example.prompt)
+                          ? 'secondary'
+                          : 'outline'
+                      }
                       onClick={() => {
                         setPrompt(example.prompt);
-                        void runCompose(example.prompt);
+                        void runCompose(example.prompt, { label: example.label });
                       }}
                     >
                       {example.label}
@@ -399,31 +474,61 @@ export function GenerativeUiPlayground(): React.JSX.Element {
             </Card.Body>
           </Card.Root>
 
-          {versions.length > 0 ? (
+          {groups.length > 0 ? (
             <Card.Root padding="lg" level={1} gap="md" flex="none">
               <Card.Header
                 title={
                   <Heading as="h2" size="sm">
-                    Versions
+                    History
                   </Heading>
+                }
+                actions={
+                  <Button type="button" size="xs" variant="ghost" onClick={handleClearHistory}>
+                    Clear
+                  </Button>
                 }
               />
 
-              <Card.Body gap="xs" width="full">
-                {versions.map((version, index) => (
-                  <Button
-                    key={version.id}
-                    type="button"
-                    size="sm"
-                    variant={version.id === selectedVersionId ? 'secondary' : 'ghost'}
-                    className={historyItemStyle.className}
-                    onClick={() => {
-                      setSelectedVersionId(version.id);
-                      setActionNotice(null);
-                    }}
-                  >
-                    v{versions.length - index}: {version.prompt}
-                  </Button>
+              <Card.Body gap="md" width="full">
+                {groups.map((group, groupIndex) => (
+                  <React.Fragment key={group.id}>
+                    {groupIndex > 0 ? <Divider /> : null}
+                    <VStack gap="sm" width="full">
+                      <HStack justify="between" align="center" gap="sm" width="full">
+                        <Text type="caption" color="muted">
+                          {group.label ?? group.initialPrompt}
+                        </Text>
+                        {group.versions.length > 1 ? (
+                          <Badge variant="secondary" intent="primary">
+                            {group.versions.length} versions
+                          </Badge>
+                        ) : null}
+                      </HStack>
+
+                      <VStack gap="xs" width="full">
+                        {group.versions.map((version, versionIndex) => {
+                          const isSelected =
+                            group.id === activeGroupId && version.id === activeVersionId;
+                          return (
+                            <Button
+                              key={version.id}
+                              type="button"
+                              size="sm"
+                              variant={isSelected ? 'secondary' : 'ghost'}
+                              className={historyItemStyle.className}
+                              onClick={() => {
+                                setActiveGroupId(group.id);
+                                setActiveVersionId(version.id);
+                                setActionNotice(null);
+                              }}
+                            >
+                              v{versionIndex + 1}: {version.prompt}
+                            </Button>
+                          );
+                        })}
+                      </VStack>
+                    </VStack>
+                  </React.Fragment>
                 ))}
               </Card.Body>
             </Card.Root>
