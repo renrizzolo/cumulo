@@ -91,8 +91,9 @@ export const catalog = defineCatalog(schema, {
         text: z.string(),
         intent: intentSchema.nullable(),
         variant: z.enum(['primary', 'secondary', 'outline']).nullable(),
+        color: z.enum(['yellow', 'blue', 'green', 'beige', 'pink', 'purple', 'sky']).nullable(),
       }),
-      description: 'Status or category pill badge.',
+      description: 'Status or category pill badge supporting semantic intents and palette colors.',
     },
 
     Avatar: {
@@ -100,8 +101,12 @@ export const catalog = defineCatalog(schema, {
         src: z.string().nullable(),
         name: z.string(),
         size: z.enum(['sm', 'md', 'lg']).nullable(),
+        color: z
+          .enum(['yellow', 'blue', 'green', 'beige', 'pink', 'purple', 'sky', 'neutral'])
+          .nullable(),
+        shape: z.enum(['circle', 'square', 'squircle', 'rounded']).nullable(),
       }),
-      description: 'User avatar with automatic initials fallback.',
+      description: 'User avatar with automatic initials fallback, size, shape, and color.',
     },
 
     Alert: {

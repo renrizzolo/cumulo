@@ -186,13 +186,23 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       },
 
       Badge: ({ props }) => (
-        <Badge intent={props.intent ?? 'primary'} variant={props.variant ?? 'secondary'}>
+        <Badge
+          color={props.color ?? undefined}
+          intent={props.color ? undefined : (props.intent ?? 'primary')}
+          variant={props.color ? undefined : (props.variant ?? 'secondary')}
+        >
           {props.text}
         </Badge>
       ),
 
       Avatar: ({ props }) => (
-        <Avatar.Root name={props.name} src={props.src ?? undefined} size={props.size ?? 'md'} />
+        <Avatar.Root
+          name={props.name}
+          src={props.src ?? undefined}
+          size={props.size ?? 'md'}
+          color={props.color ?? undefined}
+          shape={props.shape ?? undefined}
+        />
       ),
 
       Alert: ({ props }) => (
