@@ -1,4 +1,4 @@
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { ApiError, GoogleGenAI, ThinkingLevel } from '@google/genai';
 import {
   ActionBindingSchema,
   VisibilityConditionSchema,
@@ -16,8 +16,11 @@ import { catalog } from './catalog';
 
 export const GEMINI_DECISION_MODEL = 'gemini-decision-1';
 export const DEFAULT_FAST_MODEL = 'gemini-3.5-flash-lite';
-export const DEFAULT_QUALITY_MODEL = 'gemini-3.8-flash';
+export const DEFAULT_QUALITY_MODEL = 'gemini-3.6-flash';
 
+const ROUTER_TIMEOUT_MS = 4_000;
+const DEFAULT_TOTAL_TIMEOUT_MS = 25_000;
+const MIN_REPAIR_BUDGET_MS = 7_000;
 const ALLOWED_COMPONENT_TYPES: ReadonlySet<string> = new Set(catalog.componentNames);
 
 const actionBindingSchema = ActionBindingSchema.extend({
@@ -102,11 +105,39 @@ export interface GeminiComposeClient {
   };
 }
 
+export type ComposeStage = 'router' | 'generate' | 'fallback' | 'repair' | 'highlight';
+
+export interface ComposeErrorDetail {
+  stage: ComposeStage;
+  model?: string;
+  status?: number;
+  code?: string;
+  elapsedMs: number;
+  patchCount?: number;
+  issues?: string[];
+}
+
+export class ComposeError extends Error {
+  readonly detail: ComposeErrorDetail;
+
+  constructor(message: string, detail: ComposeErrorDetail, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'ComposeError';
+    this.detail = detail;
+  }
+}
+
 export type ComposeStopReason = 'complete' | 'rejected' | 'empty';
 
 export type ComposeEvent =
   | { type: 'step'; spec: Spec }
-  | { type: 'complete'; spec: Spec | null; stopReason: ComposeStopReason };
+  | {
+      type: 'complete';
+      spec: Spec | null;
+      stopReason: ComposeStopReason;
+      message?: string;
+      detail?: ComposeErrorDetail;
+    };
 
 export type ComposeSpec = Spec;
 
@@ -115,7 +146,72 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === 'AbortError';
+  return error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
+}
+
+function redactSecrets(text: string): string {
+  return text.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[redacted-key]');
+}
+
+/**
+ * Extracts a concise, user-actionable diagnostic message, HTTP status, and
+ * upstream code from `@google/genai` `ApiError`s and generic errors.
+ */
+export function describeUpstreamError(error: unknown): {
+  message: string;
+  status?: number;
+  code?: string;
+} {
+  if (error instanceof ComposeError) {
+    return {
+      message: error.message,
+      status: error.detail.status,
+      code: error.detail.code,
+    };
+  }
+
+  let status: number | undefined;
+  let code: string | undefined;
+  let rawMessage = error instanceof Error ? error.message : String(error);
+
+  if (error instanceof ApiError) {
+    status = error.status;
+  } else if (isRecord(error) && typeof error.status === 'number') {
+    status = error.status;
+  }
+
+  if (error instanceof Error && error.name === 'TimeoutError') {
+    return {
+      message: 'Generation timed out before completing.',
+      status: 504,
+      code: 'TIMEOUT',
+    };
+  }
+
+  // @google/genai ApiError often embeds raw JSON in error.message
+  const jsonStart = rawMessage.indexOf('{');
+  if (jsonStart >= 0) {
+    try {
+      const parsed: unknown = JSON.parse(rawMessage.slice(jsonStart));
+      if (isRecord(parsed)) {
+        const inner = isRecord(parsed.error) ? parsed.error : parsed;
+        if (typeof inner.code === 'number' && status === undefined) {
+          status = inner.code;
+        }
+        if (typeof inner.status === 'string') {
+          code = inner.status;
+        }
+        if (typeof inner.message === 'string' && inner.message.trim().length > 0) {
+          rawMessage = inner.message.trim();
+        }
+      }
+    } catch {
+      // Keep original message if not valid JSON
+    }
+  }
+
+  const cleaned = redactSecrets(rawMessage).trim() || 'Unexpected generation error.';
+  return { message: cleaned, status, code };
 }
 
 export function resolveServerClient(): GeminiComposeClient | null {
@@ -125,6 +221,12 @@ export function resolveServerClient(): GeminiComposeClient | null {
   return new GoogleGenAI({
     apiKey,
     apiVersion: 'v1beta',
+    httpOptions: {
+      // Fail fast on transient 429/503 so our own fallback runs well inside serverless timeouts
+      retryOptions: {
+        attempts: 1,
+      },
+    },
   });
 }
 
@@ -142,12 +244,12 @@ export function selectGenerationTarget(
   const qualityModel = env.GEMINI_QUALITY_MODEL || DEFAULT_QUALITY_MODEL;
 
   if (complexity === 'simple') {
-    return { model: fastModel, thinkingLevel: ThinkingLevel.LOW };
+    return { model: fastModel, thinkingLevel: ThinkingLevel.MINIMAL };
   }
   if (complexity === 'complex') {
-    return { model: qualityModel, thinkingLevel: ThinkingLevel.MEDIUM };
+    return { model: qualityModel, thinkingLevel: ThinkingLevel.LOW };
   }
-  return { model: qualityModel, thinkingLevel: ThinkingLevel.LOW };
+  return { model: fastModel, thinkingLevel: ThinkingLevel.LOW };
 }
 
 /**
@@ -167,6 +269,10 @@ export async function routePromptWithDecisions(
     complexity: options.isEdit ? 'simple' : 'standard',
     interaction: 'static',
   };
+
+  const routerSignal = options.signal
+    ? AbortSignal.any([options.signal, AbortSignal.timeout(ROUTER_TIMEOUT_MS)])
+    : AbortSignal.timeout(ROUTER_TIMEOUT_MS);
 
   try {
     const response = await client.decisions.create(
@@ -212,7 +318,7 @@ export async function routePromptWithDecisions(
           },
         },
       },
-      options.signal ? { fetchOptions: { signal: options.signal } } : undefined,
+      { fetchOptions: { signal: routerSignal } },
     );
 
     const answers = response.answers;
@@ -246,10 +352,10 @@ export async function routePromptWithDecisions(
       interaction,
     };
   } catch (error) {
-    if (isAbortError(error) || options.signal?.aborted) {
+    if (options.signal?.aborted) {
       throw error;
     }
-    console.warn('[compose] Decision router fallback:', error);
+    console.warn('[compose] Decision router fallback:', describeUpstreamError(error).message);
     return defaultDecision;
   }
 }
@@ -358,6 +464,28 @@ function sanitizeSpec(raw: unknown, pruneMissingChildren: boolean): Spec | null 
   return spec;
 }
 
+/**
+ * Fallback parser when a model outputs a single complete JSON spec object
+ * instead of line-delimited JSON Patch operations.
+ */
+function tryParseFullSpecJson(rawText: string): unknown {
+  const stripped = rawText
+    .trim()
+    .replace(/^```(?:json|jsonl)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  if (!stripped.startsWith('{') || !stripped.endsWith('}')) return null;
+  try {
+    const parsed: unknown = JSON.parse(stripped);
+    if (isRecord(parsed) && typeof parsed.root === 'string' && isRecord(parsed.elements)) {
+      return parsed;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 function buildGenerationPrompt(
   prompt: string,
   interaction: RouteInteraction,
@@ -389,31 +517,67 @@ async function* streamPatchesIntoCompiler(options: {
   contents: string;
   compiler: ReturnType<typeof createSpecStreamCompiler<Spec>>;
   signal: AbortSignal;
+  stage: ComposeStage;
+  startedAt: number;
+  rawTextRef: { value: string };
 }): AsyncGenerator<Spec> {
-  const response = await options.client.models.generateContentStream({
-    model: options.target.model,
-    contents: options.contents,
-    config: {
-      systemInstruction: CUMULO_SYSTEM_PROMPT,
-      thinkingConfig: {
-        thinkingLevel: options.target.thinkingLevel,
+  let response: AsyncIterable<{ text?: string }>;
+  try {
+    response = await options.client.models.generateContentStream({
+      model: options.target.model,
+      contents: options.contents,
+      config: {
+        systemInstruction: CUMULO_SYSTEM_PROMPT,
+        thinkingConfig: {
+          thinkingLevel: options.target.thinkingLevel,
+        },
+        maxOutputTokens: 16_384,
+        abortSignal: options.signal,
       },
-      maxOutputTokens: 16_384,
-      abortSignal: options.signal,
-    },
-  });
+    });
+  } catch (error) {
+    const info = describeUpstreamError(error);
+    throw new ComposeError(
+      info.message,
+      {
+        stage: options.stage,
+        model: options.target.model,
+        status: info.status,
+        code: info.code,
+        elapsedMs: Date.now() - options.startedAt,
+      },
+      { cause: error },
+    );
+  }
 
-  for await (const chunk of response) {
-    const text = chunk.text;
-    if (!text) continue;
+  try {
+    for await (const chunk of response) {
+      const text = chunk.text;
+      if (!text) continue;
+      options.rawTextRef.value += text;
 
-    const { result, newPatches } = options.compiler.push(text);
-    if (newPatches.length > 0) {
-      const preview = sanitizeSpec(result, false);
-      if (preview) {
-        yield preview;
+      const { result, newPatches } = options.compiler.push(text);
+      if (newPatches.length > 0) {
+        const preview = sanitizeSpec(result, false);
+        if (preview) {
+          yield preview;
+        }
       }
     }
+  } catch (error) {
+    const info = describeUpstreamError(error);
+    throw new ComposeError(
+      info.message,
+      {
+        stage: options.stage,
+        model: options.target.model,
+        status: info.status,
+        code: info.code,
+        elapsedMs: Date.now() - options.startedAt,
+        patchCount: options.compiler.getPatches().length,
+      },
+      { cause: error },
+    );
   }
 }
 
@@ -422,8 +586,12 @@ export async function* composeCumuloUi(options: {
   initialSpec?: Spec;
   client: GeminiComposeClient;
   signal?: AbortSignal;
+  timeoutMs?: number;
 }): AsyncGenerator<ComposeEvent> {
-  const signal = options.signal ?? AbortSignal.timeout(45_000);
+  const startedAt = Date.now();
+  const timeoutMs = options.timeoutMs ?? DEFAULT_TOTAL_TIMEOUT_MS;
+  const deadlineAt = startedAt + timeoutMs;
+  const signal = options.signal ?? AbortSignal.timeout(timeoutMs);
   const isEdit = Boolean(options.initialSpec);
 
   const decision = await routePromptWithDecisions(options.client, {
@@ -433,84 +601,207 @@ export async function* composeCumuloUi(options: {
   });
 
   if (!decision.allow) {
-    yield { type: 'complete', spec: null, stopReason: 'rejected' };
+    yield {
+      type: 'complete',
+      spec: null,
+      stopReason: 'rejected',
+      message:
+        'Please describe a user interface, component, form, dashboard, or layout change to generate.',
+      detail: {
+        stage: 'router',
+        model: GEMINI_DECISION_MODEL,
+        elapsedMs: Date.now() - startedAt,
+      },
+    };
     return;
   }
 
   const target = selectGenerationTarget(decision.complexity);
+  const fallbackModel = process.env.GEMINI_FAST_MODEL || DEFAULT_FAST_MODEL;
   const userPrompt = buildGenerationPrompt(
     options.prompt,
     decision.interaction,
     options.initialSpec,
   );
 
-  const compiler = createSpecStreamCompiler<Spec>(
+  let activeModel = target.model;
+  let compiler = createSpecStreamCompiler<Spec>(
     options.initialSpec ? structuredClone(options.initialSpec) : undefined,
   );
+  const rawTextRef = { value: '' };
 
-  for await (const partialSpec of streamPatchesIntoCompiler({
-    client: options.client,
-    target,
-    contents: userPrompt,
-    compiler,
-    signal,
-  })) {
-    yield { type: 'step', spec: partialSpec };
+  try {
+    for await (const partialSpec of streamPatchesIntoCompiler({
+      client: options.client,
+      target,
+      contents: userPrompt,
+      compiler,
+      signal,
+      stage: 'generate',
+      startedAt,
+      rawTextRef,
+    })) {
+      yield { type: 'step', spec: partialSpec };
+    }
+  } catch (error) {
+    const canFallback =
+      target.model !== fallbackModel &&
+      !signal.aborted &&
+      !isAbortError(error) &&
+      deadlineAt - Date.now() >= MIN_REPAIR_BUDGET_MS;
+
+    if (!canFallback) {
+      throw error;
+    }
+
+    console.warn(
+      `[compose] Primary model ${target.model} failed (${describeUpstreamError(error).message}); falling back to ${fallbackModel}`,
+    );
+
+    activeModel = fallbackModel;
+    compiler = createSpecStreamCompiler<Spec>(
+      options.initialSpec ? structuredClone(options.initialSpec) : undefined,
+    );
+    rawTextRef.value = '';
+
+    for await (const partialSpec of streamPatchesIntoCompiler({
+      client: options.client,
+      target: { model: fallbackModel, thinkingLevel: ThinkingLevel.LOW },
+      contents: userPrompt,
+      compiler,
+      signal,
+      stage: 'fallback',
+      startedAt,
+      rawTextRef,
+    })) {
+      yield { type: 'step', spec: partialSpec };
+    }
   }
 
-  let rawResult = compiler.getResult();
-  let candidate = sanitizeSpec(rawResult, false);
-  let fixed = candidate ? autoFixSpec(candidate, { lossy: false }).spec : null;
-  let validation = fixed ? validateSpec(fixed) : null;
+  let rawResult: unknown = compiler.getResult();
+  let patchCount = compiler.getPatches().length;
+
+  if (patchCount === 0 && !isEdit) {
+    const parsedFull = tryParseFullSpecJson(rawTextRef.value);
+    if (parsedFull) {
+      rawResult = parsedFull;
+    }
+  }
+
+  // First try non-lossy fix; if only dangling child refs remain, try lossy pruning
+  // before spending time on a second model roundtrip.
+  const rawCandidate = sanitizeSpec(rawResult, false);
+  const strictFixed = rawCandidate ? autoFixSpec(rawCandidate, { lossy: false }).spec : null;
+  const strictValidation = strictFixed ? validateSpec(strictFixed) : null;
+
+  let finalCandidate: Spec | null = null;
+  let finalValidation = strictValidation;
+
+  if (strictFixed && strictValidation?.valid) {
+    finalCandidate = strictFixed;
+  } else {
+    const prunedCandidate = sanitizeSpec(rawResult, true);
+    const lossyFixed = prunedCandidate ? autoFixSpec(prunedCandidate, { lossy: true }).spec : null;
+    const lossyValidation = lossyFixed ? validateSpec(lossyFixed) : null;
+    if (lossyFixed && lossyValidation?.valid) {
+      finalCandidate = lossyFixed;
+      finalValidation = lossyValidation;
+    }
+  }
 
   const needsRepair =
-    !fixed || !validation?.valid || (!isEdit && compiler.getPatches().length === 0);
+    !finalCandidate && !signal.aborted && deadlineAt - Date.now() >= MIN_REPAIR_BUDGET_MS;
 
-  if (needsRepair && !signal.aborted) {
+  if (needsRepair) {
+    const issueMessages = strictValidation?.issues.map((issue) => issue.message) ?? [];
     const repairPrompt =
-      fixed && validation && !validation.valid
-        ? [
-            buildUserPrompt({
-              prompt: `Fix these validation issues while preserving the requested UI (${options.prompt}):\n${formatSpecIssues(validation.issues)}`,
-              currentSpec: fixed,
-              serializer: (spec) => JSON.stringify(spec),
-            }),
-          ].join('\n')
+      strictFixed && strictValidation && !strictValidation.valid
+        ? buildUserPrompt({
+            prompt: `Fix these validation issues while preserving the requested UI (${options.prompt}):\n${formatSpecIssues(strictValidation.issues)}`,
+            currentSpec: strictFixed,
+            serializer: (spec) => JSON.stringify(spec),
+          })
         : `${userPrompt}\n\nIMPORTANT: Output ONLY raw RFC 6902 JSONL patch lines starting with {"op":...} (no markdown fences, no commentary).`;
 
     const repairCompiler = createSpecStreamCompiler<Spec>(
-      fixed
-        ? structuredClone(fixed)
+      strictFixed
+        ? structuredClone(strictFixed)
         : options.initialSpec
           ? structuredClone(options.initialSpec)
           : undefined,
     );
+    const repairRawTextRef = { value: '' };
+    const repairTarget: GenerationTarget = {
+      model: fallbackModel,
+      thinkingLevel: ThinkingLevel.LOW,
+    };
+    activeModel = repairTarget.model;
 
-    const repairTarget = selectGenerationTarget('standard');
     for await (const partialSpec of streamPatchesIntoCompiler({
       client: options.client,
       target: repairTarget,
       contents: repairPrompt,
       compiler: repairCompiler,
       signal,
+      stage: 'repair',
+      startedAt,
+      rawTextRef: repairRawTextRef,
     })) {
       yield { type: 'step', spec: partialSpec };
     }
 
-    rawResult = repairCompiler.getResult();
-    candidate = sanitizeSpec(rawResult, true);
-    fixed = candidate ? autoFixSpec(candidate, { lossy: true }).spec : null;
-    validation = fixed ? validateSpec(fixed) : null;
-  } else if (fixed) {
-    const pruned = sanitizeSpec(fixed, true);
-    fixed = pruned ? autoFixSpec(pruned, { lossy: true }).spec : null;
-    validation = fixed ? validateSpec(fixed) : null;
+    let repairedRaw: unknown = repairCompiler.getResult();
+    patchCount += repairCompiler.getPatches().length;
+    if (repairCompiler.getPatches().length === 0 && !isEdit) {
+      const parsedFull = tryParseFullSpecJson(repairRawTextRef.value);
+      if (parsedFull) {
+        repairedRaw = parsedFull;
+      }
+    }
+
+    const prunedRepair = sanitizeSpec(repairedRaw, true);
+    const fixedRepair = prunedRepair ? autoFixSpec(prunedRepair, { lossy: true }).spec : null;
+    const repairValidation = fixedRepair ? validateSpec(fixedRepair) : null;
+
+    if (fixedRepair && repairValidation?.valid) {
+      finalCandidate = fixedRepair;
+      finalValidation = repairValidation;
+    } else {
+      finalValidation = repairValidation ?? strictValidation;
+      if (issueMessages.length > 0 && !finalValidation) {
+        finalValidation = strictValidation;
+      }
+    }
   }
 
-  const finalSpec = fixed && validation?.valid ? fixed : null;
+  if (finalCandidate) {
+    yield {
+      type: 'complete',
+      spec: finalCandidate,
+      stopReason: 'complete',
+    };
+    return;
+  }
+
+  const issues = finalValidation?.issues.map((issue) => issue.message) ?? [];
+  const diagnosticMessage =
+    issues.length > 0
+      ? `Generated UI failed validation (${issues[0]}).`
+      : patchCount === 0
+        ? `Model (${activeModel}) returned no valid UI patches.`
+        : `Unable to assemble a valid Cumulo UI from ${patchCount} patches.`;
+
   yield {
     type: 'complete',
-    spec: finalSpec,
-    stopReason: finalSpec ? 'complete' : 'empty',
+    spec: null,
+    stopReason: 'empty',
+    message: diagnosticMessage,
+    detail: {
+      stage: needsRepair ? 'repair' : 'generate',
+      model: activeModel,
+      elapsedMs: Date.now() - startedAt,
+      patchCount,
+      ...(issues.length > 0 ? { issues } : {}),
+    },
   };
 }

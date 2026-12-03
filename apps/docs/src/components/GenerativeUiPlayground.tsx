@@ -217,6 +217,24 @@ function areSpecsEqual(a: Spec, b: Spec): boolean {
   );
 }
 
+function formatServerError(message: string, detail: unknown): string {
+  if (!isRecord(detail)) return message;
+  const parts: string[] = [];
+  if (typeof detail.status === 'number') {
+    parts.push(`HTTP ${detail.status}`);
+  }
+  if (typeof detail.code === 'string' && detail.code) {
+    parts.push(detail.code);
+  }
+  if (typeof detail.stage === 'string' && detail.stage) {
+    parts.push(`stage: ${detail.stage}`);
+  }
+  if (typeof detail.elapsedMs === 'number') {
+    parts.push(`${(detail.elapsedMs / 1000).toFixed(1)}s`);
+  }
+  return parts.length > 0 ? `${message} (${parts.join(' · ')})` : message;
+}
+
 function HighlightedCodePanel({
   code,
   html,
@@ -359,6 +377,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
       let latestCodeHtml: string | null = null;
       let latestSpecHtml: string | null = null;
       let hadError = false;
+      let receivedComplete = false;
 
       try {
         const response = await fetch('/api/compose', {
@@ -373,7 +392,21 @@ export function GenerativeUiPlayground(): React.JSX.Element {
 
         if (!response.ok || !response.body) {
           hadError = true;
-          setErrorMessage('Unable to generate UI right now. Please try again.');
+          let serverError = `Request failed with HTTP ${response.status}.`;
+          try {
+            const rawBody = await response.text();
+            if (rawBody.trim()) {
+              const parsed: unknown = JSON.parse(rawBody);
+              if (isRecord(parsed) && typeof parsed.error === 'string' && parsed.error.trim()) {
+                serverError = formatServerError(parsed.error.trim(), parsed.detail);
+              } else {
+                serverError = `${serverError} ${rawBody.trim().slice(0, 240)}`;
+              }
+            }
+          } catch {
+            // Keep HTTP status fallback
+          }
+          setErrorMessage(serverError);
           return;
         }
 
@@ -387,10 +420,15 @@ export function GenerativeUiPlayground(): React.JSX.Element {
           const event: unknown = JSON.parse(trimmedLine);
           if (!isRecord(event)) return;
 
+          if (event.type === 'status') {
+            return;
+          }
+
           if (event.type === 'step' && isSpecLike(event.spec)) {
             latestSpec = event.spec;
             setStreamingSpec(event.spec);
           } else if (event.type === 'complete') {
+            receivedComplete = true;
             if (isSpecLike(event.spec)) {
               latestSpec = event.spec;
             }
@@ -406,7 +444,9 @@ export function GenerativeUiPlayground(): React.JSX.Element {
             if (event.stopReason === 'rejected') {
               hadError = true;
               setErrorMessage(
-                'Please describe a user interface, component, form, dashboard, or layout change to generate.',
+                typeof event.message === 'string' && event.message.trim()
+                  ? event.message
+                  : 'Please describe a user interface, component, form, dashboard, or layout change to generate.',
               );
             } else if (
               (event.stopReason === 'empty' || event.stopReason === 'unavailable') &&
@@ -414,11 +454,20 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               !baseSpec
             ) {
               hadError = true;
-              setErrorMessage('Unable to generate UI for this prompt. Try rephrasing.');
+              const fallbackMsg = 'Unable to generate UI for this prompt. Try rephrasing.';
+              const msg =
+                typeof event.message === 'string' && event.message.trim()
+                  ? formatServerError(event.message.trim(), event.detail)
+                  : fallbackMsg;
+              setErrorMessage(msg);
             }
           } else if (event.type === 'error') {
             hadError = true;
-            setErrorMessage('Unable to generate UI right now. Please try again.');
+            const msg =
+              typeof event.message === 'string' && event.message.trim()
+                ? formatServerError(event.message.trim(), event.detail)
+                : 'Unable to generate UI right now. Please try again.';
+            setErrorMessage(msg);
           }
         };
 
@@ -440,6 +489,13 @@ export function GenerativeUiPlayground(): React.JSX.Element {
         };
 
         await readNext();
+
+        if (!hadError && !receivedComplete && !latestSpec) {
+          setErrorMessage(
+            'The response stream ended before generation finished (likely timed out). Please try again.',
+          );
+          return;
+        }
 
         if (baseSpec && targetGroupId) {
           if (!hadError && (!latestSpec || areSpecsEqual(latestSpec, baseSpec))) {
@@ -491,7 +547,8 @@ export function GenerativeUiPlayground(): React.JSX.Element {
         }
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return;
-        setErrorMessage('Unable to generate UI right now. Please try again.');
+        const reason = error instanceof Error && error.message ? ` (${error.message})` : '';
+        setErrorMessage(`Unable to generate UI right now${reason}.`);
       } finally {
         setPendingInitialPrompt(null);
         setStreamingSpec(null);

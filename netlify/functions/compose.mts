@@ -1,18 +1,23 @@
 import {
+  ComposeError,
   composeCumuloUi,
+  describeUpstreamError,
   parseInitialSpec,
   resolveServerClient,
+  type ComposeErrorDetail,
 } from '../../apps/docs/src/generative-ui/compose';
 import { highlightComposeOutputs } from '../../apps/docs/src/generative-ui/highlightServer';
 
 const MAX_PROMPT_CHARS = 1_000;
+const FUNCTION_TIMEOUT_MS = 26_000;
+const COMPOSE_TIMEOUT_MS = 24_500;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function jsonError(message: string, status: number): Response {
-  return new Response(JSON.stringify({ error: message }), {
+function jsonError(message: string, status: number, detail?: Record<string, unknown>): Response {
+  return new Response(JSON.stringify({ error: message, ...(detail ? { detail } : {}) }), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
@@ -21,41 +26,88 @@ function jsonError(message: string, status: number): Response {
   });
 }
 
+function formatErrorPayload(
+  error: unknown,
+  startedAt: number,
+  timedOut: boolean,
+): { message: string; detail: ComposeErrorDetail } {
+  const elapsedMs = Date.now() - startedAt;
+
+  if (error instanceof ComposeError) {
+    return {
+      message: error.message,
+      detail: error.detail,
+    };
+  }
+
+  if (timedOut) {
+    return {
+      message: `Generation timed out after ${Math.round(elapsedMs / 1000)}s.`,
+      detail: {
+        stage: 'generate',
+        status: 504,
+        code: 'TIMEOUT',
+        elapsedMs,
+      },
+    };
+  }
+
+  const info = describeUpstreamError(error);
+  return {
+    message: info.message,
+    detail: {
+      stage: 'generate',
+      ...(info.status !== undefined ? { status: info.status } : {}),
+      ...(info.code !== undefined ? { code: info.code } : {}),
+      elapsedMs,
+    },
+  };
+}
+
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== 'POST') {
-    return jsonError('Method not allowed.', 405);
+    return jsonError(`Method "${request.method}" not allowed. Use POST.`, 405);
   }
 
   let body: unknown;
   try {
     body = await request.json();
-  } catch {
-    return jsonError('Invalid request payload.', 400);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Malformed JSON body.';
+    return jsonError(`Invalid JSON request payload: ${reason}`, 400);
   }
 
   if (!isRecord(body) || typeof body.prompt !== 'string' || body.prompt.trim().length === 0) {
-    return jsonError('A non-empty prompt is required.', 400);
+    return jsonError('A non-empty "prompt" string is required.', 400);
   }
 
   const prompt = body.prompt.trim();
   if (prompt.length > MAX_PROMPT_CHARS) {
-    return jsonError('Prompt is too long.', 400);
+    return jsonError(
+      `Prompt exceeds maximum length (${prompt.length}/${MAX_PROMPT_CHARS} characters).`,
+      400,
+    );
   }
 
   const initialSpec =
     body.initialSpec !== undefined ? parseInitialSpec(body.initialSpec) : undefined;
   if (body.initialSpec !== undefined && !initialSpec) {
-    return jsonError('Invalid initial spec.', 400);
+    return jsonError('Invalid "initialSpec": failed schema or structural validation.', 400);
   }
 
   const client = resolveServerClient();
   if (!client) {
-    return jsonError('Composition service unavailable.', 503);
+    return jsonError(
+      'Composition service is not configured (missing server GEMINI_API_KEY environment variable).',
+      503,
+    );
   }
 
+  const startedAt = Date.now();
   const encoder = new TextEncoder();
   const controller = new AbortController();
-  const signal = AbortSignal.any([request.signal, controller.signal, AbortSignal.timeout(50_000)]);
+  const timeoutSignal = AbortSignal.timeout(FUNCTION_TIMEOUT_MS);
+  const signal = AbortSignal.any([request.signal, controller.signal, timeoutSignal]);
 
   const stream = new ReadableStream<Uint8Array>({
     async start(output) {
@@ -63,29 +115,47 @@ export default async function handler(request: Request): Promise<Response> {
         output.enqueue(encoder.encode(`${JSON.stringify(payload)}\n`));
       };
 
+      // Flush an initial byte immediately so streaming starts without idle timeout.
+      send({ type: 'status', phase: 'routing' });
+
       try {
         for await (const event of composeCumuloUi({
           prompt,
           initialSpec,
           client,
           signal,
+          timeoutMs: COMPOSE_TIMEOUT_MS,
         })) {
           if (event.type === 'step') {
             send({ type: 'step', spec: event.spec });
           } else {
-            const highlighted = event.spec ? await highlightComposeOutputs(event.spec) : null;
+            let highlighted: Awaited<ReturnType<typeof highlightComposeOutputs>> | null = null;
+            if (event.spec) {
+              try {
+                highlighted = await highlightComposeOutputs(event.spec);
+              } catch (highlightError) {
+                console.warn('[compose] Highlight skipped:', highlightError);
+              }
+            }
             send({
               type: 'complete',
               spec: event.spec,
               stopReason: event.stopReason,
+              ...(event.message ? { message: event.message } : {}),
+              ...(event.detail ? { detail: event.detail } : {}),
               ...(highlighted ? highlighted : {}),
             });
           }
         }
       } catch (error) {
         if (!controller.signal.aborted && !request.signal.aborted) {
-          console.error('[compose]', error);
-          send({ type: 'error', message: 'Unable to generate UI right now.' });
+          const payload = formatErrorPayload(error, startedAt, timeoutSignal.aborted);
+          console.error('[compose]', payload, error);
+          send({
+            type: 'error',
+            message: payload.message,
+            detail: payload.detail,
+          });
         }
       } finally {
         if (!controller.signal.aborted) {

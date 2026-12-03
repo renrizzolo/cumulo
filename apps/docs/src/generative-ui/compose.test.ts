@@ -1,13 +1,15 @@
-import { ThinkingLevel } from '@google/genai';
+import { ApiError, ThinkingLevel } from '@google/genai';
 import type { Spec } from '@json-render/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import handler, { config } from '../../../../netlify/functions/compose.mts';
 import {
+  ComposeError,
   DEFAULT_FAST_MODEL,
   DEFAULT_QUALITY_MODEL,
   GEMINI_DECISION_MODEL,
   composeCumuloUi,
+  describeUpstreamError,
   parseInitialSpec,
   selectGenerationTarget,
   type ComposeEvent,
@@ -30,7 +32,7 @@ function createMockClient(options: {
     interaction?: 'static' | 'form' | 'app';
   };
   decisionError?: Error;
-  streamBatches?: readonly (readonly string[])[];
+  streamBatches?: readonly (readonly string[] | Error)[];
 }): {
   client: GeminiComposeClient;
   decisionMock: ReturnType<typeof vi.fn<GeminiComposeClient['decisions']['create']>>;
@@ -77,6 +79,9 @@ function createMockClient(options: {
     .mockImplementation(async () => {
       const batch = batches[callIndex] ?? [];
       callIndex += 1;
+      if (batch instanceof Error) {
+        throw batch;
+      }
       return streamFromStrings(batch);
     });
 
@@ -115,21 +120,26 @@ describe('Cumulo hybrid generative UI composition', () => {
     expect(decisionMock).toHaveBeenCalledTimes(1);
     expect(decisionMock.mock.calls[0][0].model).toBe(GEMINI_DECISION_MODEL);
     expect(generateMock).not.toHaveBeenCalled();
-    expect(events).toEqual([{ type: 'complete', spec: null, stopReason: 'rejected' }]);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      type: 'complete',
+      spec: null,
+      stopReason: 'rejected',
+    });
   });
 
-  it('routes complexity to the appropriate Gemini model and thinking level without deprecated params', () => {
+  it('routes complexity to fast reliable models and low-latency thinking levels', () => {
     expect(selectGenerationTarget('simple', {})).toEqual({
       model: DEFAULT_FAST_MODEL,
-      thinkingLevel: ThinkingLevel.LOW,
+      thinkingLevel: ThinkingLevel.MINIMAL,
     });
     expect(selectGenerationTarget('standard', {})).toEqual({
-      model: DEFAULT_QUALITY_MODEL,
+      model: DEFAULT_FAST_MODEL,
       thinkingLevel: ThinkingLevel.LOW,
     });
     expect(selectGenerationTarget('complex', {})).toEqual({
       model: DEFAULT_QUALITY_MODEL,
-      thinkingLevel: ThinkingLevel.MEDIUM,
+      thinkingLevel: ThinkingLevel.LOW,
     });
   });
 
@@ -174,10 +184,110 @@ describe('Cumulo hybrid generative UI composition', () => {
     expect(generateMock).toHaveBeenCalledTimes(1);
     const callParams = generateMock.mock.calls[0][0];
     expect(callParams.model).toBe(DEFAULT_QUALITY_MODEL);
-    expect(callParams.config?.thinkingConfig).toEqual({ thinkingLevel: ThinkingLevel.MEDIUM });
+    expect(callParams.config?.thinkingConfig).toEqual({ thinkingLevel: ThinkingLevel.LOW });
     expect(callParams.config?.temperature).toBeUndefined();
     expect(callParams.config?.topP).toBeUndefined();
     expect(callParams.config?.topK).toBeUndefined();
+  });
+
+  it('automatically falls back to the fast model when the quality model returns 503', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fallbackChunks = [
+      '{"op":"add","path":"/root","value":"dash"}\n',
+      '{"op":"add","path":"/elements/dash","value":{"type":"Heading","props":{"text":"Sales Overview","level":"h2"},"children":[]}}\n',
+    ];
+
+    const { client, generateMock } = createMockClient({
+      decision: { noul: 0.99, confidence: 0.99, complexity: 'complex', interaction: 'app' },
+      streamBatches: [
+        new ApiError({
+          status: 503,
+          message: JSON.stringify({
+            error: {
+              code: 503,
+              status: 'UNAVAILABLE',
+              message: 'The model is overloaded. Please try again later.',
+            },
+          }),
+        }),
+        fallbackChunks,
+      ],
+    });
+
+    let finalSpec: Spec | null = null;
+    for await (const event of composeCumuloUi({
+      prompt: 'Generate a sales overview dashboard',
+      client,
+    })) {
+      if (event.type === 'complete') {
+        finalSpec = event.spec;
+      }
+    }
+
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(generateMock).toHaveBeenCalledTimes(2);
+    expect(generateMock.mock.calls[0][0].model).toBe(DEFAULT_QUALITY_MODEL);
+    expect(generateMock.mock.calls[1][0].model).toBe(DEFAULT_FAST_MODEL);
+    expect(finalSpec?.elements.dash?.props).toMatchObject({ text: 'Sales Overview' });
+  });
+
+  it('throws a structured ComposeError and parses upstream ApiError JSON while redacting keys', async () => {
+    const parsed = describeUpstreamError(
+      new ApiError({
+        status: 429,
+        message: JSON.stringify({
+          error: {
+            code: 429,
+            status: 'RESOURCE_EXHAUSTED',
+            message: 'Quota exceeded for key AIzaSySecretKeyValue1234567890',
+          },
+        }),
+      }),
+    );
+
+    expect(parsed).toEqual({
+      status: 429,
+      code: 'RESOURCE_EXHAUSTED',
+      message: 'Quota exceeded for key [redacted-key]',
+    });
+
+    const { client } = createMockClient({
+      decision: { noul: 0.99, confidence: 0.99, complexity: 'simple', interaction: 'static' },
+      streamBatches: [
+        new ApiError({
+          status: 429,
+          message: JSON.stringify({
+            error: {
+              code: 429,
+              status: 'RESOURCE_EXHAUSTED',
+              message: 'Rate limit exceeded.',
+            },
+          }),
+        }),
+      ],
+    });
+
+    let caught: unknown;
+    try {
+      for await (const _event of composeCumuloUi({
+        prompt: 'Build a profile card',
+        client,
+      })) {
+        // exhaust stream
+      }
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(ComposeError);
+    if (!(caught instanceof ComposeError)) throw new Error('Expected ComposeError');
+    expect(caught.message).toBe('Rate limit exceeded.');
+    expect(caught.detail).toMatchObject({
+      stage: 'generate',
+      model: DEFAULT_FAST_MODEL,
+      status: 429,
+      code: 'RESOURCE_EXHAUSTED',
+    });
   });
 
   it('applies single-call surgical edits without mutating initialSpec and highlights TSX output', async () => {
@@ -247,19 +357,17 @@ describe('Cumulo hybrid generative UI composition', () => {
     expect(highlighted.specHtml).toContain('class="shiki cumulo-theme"');
   });
 
-  it('repairs validation issues with one repair pass and falls back gracefully on router errors', async () => {
-    const brokenFirstPass = [
-      '{"op":"add","path":"/root","value":"root-stack"}\n',
-      '{"op":"add","path":"/elements/root-stack","value":{"type":"Stack","props":{"direction":"vertical","gap":"md","align":"stretch","justify":"start"},"children":["missing-heading"]}}\n',
-    ];
+  it('repairs empty first-pass output and falls back gracefully on router errors', async () => {
+    const nonPatchFirstPass = ['Here is your dashboard layout.'];
     const repairSecondPass = [
-      '{"op":"add","path":"/elements/missing-heading","value":{"type":"Heading","props":{"text":"Recovered Dashboard","level":"h2"},"children":[]}}\n',
+      '{"op":"add","path":"/root","value":"root-heading"}\n',
+      '{"op":"add","path":"/elements/root-heading","value":{"type":"Heading","props":{"text":"Recovered Dashboard","level":"h2"},"children":[]}}\n',
     ];
 
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { client, generateMock } = createMockClient({
       decisionError: new Error('Temporary router outage'),
-      streamBatches: [brokenFirstPass, repairSecondPass],
+      streamBatches: [nonPatchFirstPass, repairSecondPass],
     });
 
     let finalSpec: Spec | null = null;
@@ -274,8 +382,41 @@ describe('Cumulo hybrid generative UI composition', () => {
 
     expect(warnSpy).toHaveBeenCalledTimes(1);
     expect(generateMock).toHaveBeenCalledTimes(2);
-    expect(finalSpec?.elements['missing-heading']?.props).toMatchObject({
+    expect(finalSpec?.elements['root-heading']?.props).toMatchObject({
       text: 'Recovered Dashboard',
+    });
+  });
+
+  it('accepts a full JSON spec fallback when the model emits a single JSON object', async () => {
+    const fullSpecJson = JSON.stringify({
+      root: 'pricing-heading',
+      elements: {
+        'pricing-heading': {
+          type: 'Heading',
+          props: { text: 'Pricing Plans', level: 'h2' },
+          children: [],
+        },
+      },
+    });
+
+    const { client, generateMock } = createMockClient({
+      decision: { noul: 0.99, confidence: 0.99, complexity: 'standard', interaction: 'static' },
+      streamBatches: [['```json\n', fullSpecJson, '\n```']],
+    });
+
+    let finalSpec: Spec | null = null;
+    for await (const event of composeCumuloUi({
+      prompt: 'Build a pricing page',
+      client,
+    })) {
+      if (event.type === 'complete') {
+        finalSpec = event.spec;
+      }
+    }
+
+    expect(generateMock).toHaveBeenCalledTimes(1);
+    expect(finalSpec?.elements['pricing-heading']?.props).toMatchObject({
+      text: 'Pricing Plans',
     });
   });
 
@@ -346,11 +487,14 @@ describe('Cumulo hybrid generative UI composition', () => {
     expect(tsx).not.toContain('Archived tasks');
   });
 
-  it('exposes the Netlify Function at /api/compose and validates method, payload, & config', async () => {
+  it('exposes /api/compose and returns detailed error messages for invalid requests and missing config', async () => {
     expect(config.path).toBe('/api/compose');
 
     const getRes = await handler(new Request('https://cumulo.dev/api/compose', { method: 'GET' }));
     expect(getRes.status).toBe(405);
+    expect(await getRes.json()).toMatchObject({
+      error: expect.stringContaining('Method "GET" not allowed'),
+    });
 
     const invalidSpecRes = await handler(
       new Request('https://cumulo.dev/api/compose', {
@@ -360,6 +504,9 @@ describe('Cumulo hybrid generative UI composition', () => {
       }),
     );
     expect(invalidSpecRes.status).toBe(400);
+    expect(await invalidSpecRes.json()).toMatchObject({
+      error: expect.stringContaining('initialSpec'),
+    });
 
     delete process.env.GEMINI_API_KEY;
 
@@ -371,5 +518,8 @@ describe('Cumulo hybrid generative UI composition', () => {
       }),
     );
     expect(missingKeyRes.status).toBe(503);
+    expect(await missingKeyRes.json()).toMatchObject({
+      error: expect.stringContaining('GEMINI_API_KEY'),
+    });
   });
 });
