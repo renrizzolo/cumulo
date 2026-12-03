@@ -21,6 +21,9 @@ importers:
       '@json-render/react':
         specifier: 0.23.2
         version: 0.23.2(react@19.2.8)(zod@4.6.7)
+      shiki:
+        specifier: ^4.4.3
+        version: 4.4.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
