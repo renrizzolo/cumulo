@@ -16,7 +16,7 @@ const alertRecipe = recipe(
     extend: [staticIntentStyles],
     base: {
       display: 'flex',
-      alignItems: 'flex-start',
+      alignItems: 'center',
       gap: vars.spacing.sm,
       width: '100%',
       padding: vars.spacing.md,
@@ -26,6 +26,11 @@ const alertRecipe = recipe(
       boxSizing: 'border-box',
       fontFamily: vars.font.sans,
       fontSize: vars.font.size.sm,
+      selectors: {
+        '&:has([data-alert-content] > :nth-child(2))': {
+          alignItems: 'flex-start',
+        },
+      },
     },
     variants: {},
     compoundVariants: [
@@ -94,7 +99,11 @@ const iconWrapperStyle = style(
     flexShrink: 0,
     width: vars.size['2xs'],
     height: vars.size['2xs'],
-    marginTop: '1px',
+    selectors: {
+      '[data-alert-root]:has([data-alert-content] > :nth-child(2)) &': {
+        marginTop: '-1px',
+      },
+    },
   },
   { layer: 'components' },
 );
@@ -223,6 +232,7 @@ function AlertRoot({
       <div
         ref={ref}
         role={resolvedRole}
+        data-alert-root=""
         data-intent={intent}
         className={cx(classes, className)}
         {...props}
@@ -255,7 +265,7 @@ function AlertContent({
   ...props
 }: StackProps): React.JSX.Element {
   return (
-    <VStack ref={ref} gap={gap} flex={flex} className={className} {...props}>
+    <VStack ref={ref} data-alert-content="" gap={gap} flex={flex} className={className} {...props}>
       {children}
     </VStack>
   );
