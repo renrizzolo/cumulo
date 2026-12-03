@@ -1,33 +1,20 @@
-import type { Spec, UIElement } from '@json-render/core';
+import {
+  evaluateVisibility,
+  getByPath,
+  resolvePropValue,
+  type PropResolutionContext,
+  type Spec,
+  type UIElement,
+} from '@json-render/core';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function getByPointer(state: Record<string, unknown> | undefined, pointer: string): unknown {
-  if (!state) return undefined;
-  const segments = pointer.replace(/^\//, '').split('/').filter(Boolean);
-  let cursor: unknown = state;
-  for (const segment of segments) {
-    if (!isRecord(cursor)) return undefined;
-    cursor = cursor[segment];
-  }
-  return cursor;
-}
-
-function resolveProp(value: unknown, state: Record<string, unknown> | undefined): unknown {
-  if (!isRecord(value)) return value;
-  if (typeof value.$state === 'string') {
-    return getByPointer(state, value.$state);
-  }
-  if (typeof value.$bindState === 'string') {
-    return getByPointer(state, value.$bindState);
-  }
-  return value;
-}
-
 function asString(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  return undefined;
 }
 
 function asNumber(value: unknown): number | undefined {
@@ -43,7 +30,9 @@ function asArray(value: unknown): unknown[] {
 }
 
 function asStringArray(value: unknown): string[] {
-  return asArray(value).filter((item): item is string => typeof item === 'string');
+  return asArray(value)
+    .map((item) => asString(item))
+    .filter((item): item is string => item !== undefined);
 }
 
 function jsxAttr(name: string, value: string | number | boolean | undefined): string {
@@ -80,35 +69,113 @@ function addNamespaceImport(ctx: RenderContext, pkg: string, alias: string): voi
   ctx.namespaceImports.set(pkg, alias);
 }
 
+function resolveRepeatItems(
+  repeat: NonNullable<UIElement['repeat']>,
+  propCtx: PropResolutionContext,
+): Array<{ item: unknown; index: number; basePath: string }> {
+  const rawStatePath = repeat.statePath;
+  let sourceArray: unknown;
+  let parentPath = '';
+
+  if (typeof rawStatePath === 'string') {
+    sourceArray = getByPath(propCtx.stateModel, rawStatePath);
+    parentPath = rawStatePath;
+  } else if (isRecord(rawStatePath) && typeof rawStatePath.$item === 'string') {
+    const field = rawStatePath.$item;
+    sourceArray = field === '' ? propCtx.repeatItem : getByPath(propCtx.repeatItem, `/${field}`);
+    parentPath = propCtx.repeatBasePath
+      ? field === ''
+        ? propCtx.repeatBasePath
+        : `${propCtx.repeatBasePath}/${field}`
+      : `/${field}`;
+  }
+
+  if (!Array.isArray(sourceArray)) return [];
+  return sourceArray.map((item, index) => ({
+    item,
+    index,
+    basePath: `${parentPath}/${index}`,
+  }));
+}
+
 function renderChildList(
   ids: readonly string[] | undefined,
   ctx: RenderContext,
+  propCtx: PropResolutionContext,
   depth: number,
+  visiting: ReadonlySet<string>,
 ): string[] {
   if (!ids || ids.length === 0) return [];
   const lines: string[] = [];
   for (const id of ids) {
+    if (visiting.has(id)) continue;
     const child = ctx.spec.elements[id];
     if (!child) continue;
-    lines.push(renderElement(child, ctx, depth));
+    const nextVisiting = new Set(visiting);
+    nextVisiting.add(id);
+    const rendered = renderElement(child, ctx, propCtx, depth, nextVisiting);
+    if (rendered !== null) {
+      lines.push(rendered);
+    }
   }
   return lines;
 }
 
-function renderElement(element: UIElement, ctx: RenderContext, depth: number): string {
+function renderChildrenForElement(
+  element: UIElement,
+  ctx: RenderContext,
+  propCtx: PropResolutionContext,
+  depth: number,
+  visiting: ReadonlySet<string>,
+): string[] {
+  if (!element.repeat) {
+    return renderChildList(element.children, ctx, propCtx, depth, visiting);
+  }
+
+  const repeated = resolveRepeatItems(element.repeat, propCtx);
+  const lines: string[] = [];
+  for (const entry of repeated) {
+    const itemCtx: PropResolutionContext = {
+      ...propCtx,
+      repeatItem: entry.item,
+      repeatIndex: entry.index,
+      repeatBasePath: entry.basePath,
+    };
+    if (element.visible !== undefined && !evaluateVisibility(element.visible, itemCtx)) {
+      continue;
+    }
+    lines.push(...renderChildList(element.children, ctx, itemCtx, depth, visiting));
+  }
+  return lines;
+}
+
+function renderElement(
+  element: UIElement,
+  ctx: RenderContext,
+  propCtx: PropResolutionContext,
+  depth: number,
+  visiting: ReadonlySet<string>,
+): string | null {
+  if (!element.repeat && element.visible !== undefined) {
+    if (!evaluateVisibility(element.visible, propCtx)) {
+      return null;
+    }
+  }
+
   const pad = indent(depth);
-  const state = ctx.spec.state;
-  const prop = (key: string): unknown => resolveProp(element.props[key], state);
+  const prop = (key: string): unknown => resolvePropValue(element.props[key], propCtx);
 
   switch (element.type) {
     case 'Card': {
       addNamespaceImport(ctx, '@cumulo/core/components/Card', 'Card');
       const padding = asString(prop('padding')) ?? 'lg';
+      const rawLevel = asNumber(prop('level'));
+      const level = rawLevel === 0 || rawLevel === 1 || rawLevel === 2 ? rawLevel : undefined;
       const title = asString(prop('title'));
       const description = asString(prop('description'));
-      const bodyLines = renderChildList(element.children, ctx, depth + 2);
+      const bodyLines = renderChildrenForElement(element, ctx, propCtx, depth + 2, visiting);
       const footerIds = element.slots?.footer ?? [];
-      const footerLines = renderChildList(footerIds, ctx, depth + 2);
+      const footerLines = renderChildList(footerIds, ctx, propCtx, depth + 2, visiting);
       const inner: string[] = [];
 
       if (title || description) {
@@ -137,13 +204,17 @@ function renderElement(element: UIElement, ctx: RenderContext, depth: number): s
       }
 
       if (footerLines.length > 0) {
-        const justify = footerIds.length === 1 ? 'end' : 'between';
+        const justify = footerLines.length === 1 ? 'end' : 'between';
         inner.push(
           `${indent(depth + 1)}<Card.Footer gap="sm" justify="${justify}" align="center" wrap="wrap" width="full">\n${footerLines.join('\n')}\n${indent(depth + 1)}</Card.Footer>`,
         );
       }
 
-      return `${pad}<Card.Root padding=${JSON.stringify(padding)} gap="md">\n${inner.join('\n')}\n${pad}</Card.Root>`;
+      const levelAttr = level !== undefined ? jsxAttr('level', level) : '';
+      if (inner.length === 0) {
+        return `${pad}<Card.Root padding=${JSON.stringify(padding)}${levelAttr} gap="md" />`;
+      }
+      return `${pad}<Card.Root padding=${JSON.stringify(padding)}${levelAttr} gap="md">\n${inner.join('\n')}\n${pad}</Card.Root>`;
     }
 
     case 'Stack': {
@@ -160,7 +231,7 @@ function renderElement(element: UIElement, ctx: RenderContext, depth: number): s
         isRow ? ' wrap="wrap"' : '',
         ' width="full"',
       ].join('');
-      const children = renderChildList(element.children, ctx, depth + 1);
+      const children = renderChildrenForElement(element, ctx, propCtx, depth + 1, visiting);
       if (children.length === 0) return `${pad}<${tag}${attrs} />`;
       return `${pad}<${tag}${attrs}>\n${children.join('\n')}\n${pad}</${tag}>`;
     }
@@ -170,12 +241,14 @@ function renderElement(element: UIElement, ctx: RenderContext, depth: number): s
       const cols = asNumber(prop('columns')) ?? 2;
       const gap = asString(prop('gap')) ?? 'md';
       const columnsAttr =
-        cols >= 3
-          ? ' columns={{ initial: 1, sm: 2, lg: 3 }}'
-          : cols === 2
-            ? ' columns={{ initial: 1, md: 2 }}'
-            : ' columns={1}';
-      const children = renderChildList(element.children, ctx, depth + 1);
+        cols >= 4
+          ? ' columns={{ initial: 1, sm: 2, lg: 4 }}'
+          : cols === 3
+            ? ' columns={{ initial: 1, sm: 2, lg: 3 }}'
+            : cols === 2
+              ? ' columns={{ initial: 1, md: 2 }}'
+              : ' columns={1}';
+      const children = renderChildrenForElement(element, ctx, propCtx, depth + 1, visiting);
       if (children.length === 0) return `${pad}<Grid.Root${columnsAttr}${jsxAttr('gap', gap)} />`;
       return `${pad}<Grid.Root${columnsAttr}${jsxAttr('gap', gap)}>\n${children.join('\n')}\n${pad}</Grid.Root>`;
     }
@@ -216,7 +289,7 @@ function renderElement(element: UIElement, ctx: RenderContext, depth: number): s
       addNamedImport(ctx, '@cumulo/core/components/Stack', 'VStack');
       const title = asString(prop('title')) ?? 'Details';
       const defaultOpen = asBoolean(prop('defaultOpen'));
-      const children = renderChildList(element.children, ctx, depth + 2);
+      const children = renderChildrenForElement(element, ctx, propCtx, depth + 2, visiting);
       return [
         `${pad}<Collapsible.Root${defaultOpen ? ' defaultOpen' : ''}>`,
         `${indent(depth + 1)}<Collapsible.Trigger width="full">${escapeJsxText(title)}</Collapsible.Trigger>`,
@@ -245,10 +318,13 @@ function renderElement(element: UIElement, ctx: RenderContext, depth: number): s
         return `${pad}<Code>${escapeJsxText(text)}</Code>`;
       }
       addNamedImport(ctx, '@cumulo/core/components/Text', 'Text');
+      const size = asString(prop('size'));
+      const weight = asString(prop('weight'));
+      const extraAttrs = `${jsxAttr('size', size)}${jsxAttr('weight', weight)}`;
       if (variant === 'muted') {
-        return `${pad}<Text type="caption" color="muted">${escapeJsxText(text)}</Text>`;
+        return `${pad}<Text type="caption" color="muted"${extraAttrs}>${escapeJsxText(text)}</Text>`;
       }
-      return `${pad}<Text type=${JSON.stringify(variant)}>${escapeJsxText(text)}</Text>`;
+      return `${pad}<Text type=${JSON.stringify(variant)}${extraAttrs}>${escapeJsxText(text)}</Text>`;
     }
 
     case 'Badge': {
@@ -420,6 +496,27 @@ function renderElement(element: UIElement, ctx: RenderContext, depth: number): s
       ].join('\n');
     }
 
+    case 'Kbd': {
+      addNamedImport(ctx, '@cumulo/core/components/Kbd', 'Kbd');
+      const keys = asString(prop('keys')) ?? '';
+      const size = asString(prop('size'));
+      const attr = size && size !== 'sm' ? jsxAttr('size', size) : '';
+      return `${pad}<Kbd${attr}>${escapeJsxText(keys)}</Kbd>`;
+    }
+
+    case 'Spinner': {
+      addNamedImport(ctx, '@cumulo/core/components/Spinner', 'Spinner');
+      const size = asString(prop('size'));
+      const intent = asString(prop('intent'));
+      const label = asString(prop('label'));
+      const attrs = [
+        size && size !== 'md' ? jsxAttr('size', size) : '',
+        intent && intent !== 'primary' ? jsxAttr('intent', intent) : '',
+        jsxAttr('label', label),
+      ].join('');
+      return `${pad}<Spinner${attrs} />`;
+    }
+
     case 'Input': {
       addNamespaceImport(ctx, '@cumulo/core/components/Field', 'Field');
       const label = asString(prop('label')) ?? '';
@@ -447,10 +544,12 @@ function renderElement(element: UIElement, ctx: RenderContext, depth: number): s
       const name = asString(prop('name'));
       const rows = asNumber(prop('rows'));
       const placeholder = asString(prop('placeholder'));
+      const defaultValue = asString(prop('value'));
       const attrs = [
         jsxAttr('name', name),
         jsxAttr('rows', rows),
         jsxAttr('placeholder', placeholder),
+        defaultValue ? jsxAttr('defaultValue', defaultValue) : '',
       ].join('');
       return [
         `${pad}<Field.Root>`,
@@ -562,10 +661,14 @@ function renderElement(element: UIElement, ctx: RenderContext, depth: number): s
       const label = asString(prop('label')) ?? 'Button';
       const variant = asString(prop('variant')) ?? 'primary';
       const intent = asString(prop('intent'));
+      const size = asString(prop('size'));
+      const width = asString(prop('width'));
       const disabled = asBoolean(prop('disabled'));
       const attrs = [
         jsxAttr('variant', variant),
         intent && intent !== 'primary' ? jsxAttr('intent', intent) : '',
+        size && size !== 'md' ? jsxAttr('size', size) : '',
+        width && width !== 'auto' ? jsxAttr('width', width) : '',
         disabled ? ' disabled' : '',
       ].join('');
       return `${pad}<Button${attrs}>${escapeJsxText(label)}</Button>`;
@@ -612,7 +715,12 @@ export function specToCumuloTsx(spec: Spec): string {
     namespaceImports: new Map(),
   };
 
-  const jsxBody = renderElement(rootElement, ctx, 2);
+  const propCtx: PropResolutionContext = {
+    stateModel: spec.state ?? {},
+  };
+
+  const jsxBody = renderElement(rootElement, ctx, propCtx, 2, new Set([spec.root]));
+  if (jsxBody === null) return '';
 
   const importLines: string[] = [];
   const allPackages = Array.from(

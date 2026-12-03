@@ -1,7 +1,7 @@
 import {
   composeCumuloUi,
   parseInitialSpec,
-  resolveServerEvaluator,
+  resolveServerClient,
 } from '../../apps/docs/src/generative-ui/compose';
 import { highlightComposeOutputs } from '../../apps/docs/src/generative-ui/highlightServer';
 
@@ -48,8 +48,8 @@ export default async function handler(request: Request): Promise<Response> {
     return jsonError('Invalid initial spec.', 400);
   }
 
-  const evaluate = resolveServerEvaluator();
-  if (!evaluate) {
+  const client = resolveServerClient();
+  if (!client) {
     return jsonError('Composition service unavailable.', 503);
   }
 
@@ -67,7 +67,7 @@ export default async function handler(request: Request): Promise<Response> {
         for await (const event of composeCumuloUi({
           prompt,
           initialSpec,
-          evaluate,
+          client,
           signal,
         })) {
           if (event.type === 'step') {
