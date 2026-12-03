@@ -618,6 +618,66 @@ describe('Cumulo hybrid generative UI composition', () => {
     expect(tsx).toContain('<Button variant="outline">Export</Button>');
   });
 
+  it('auto-converts invented TabPanel elements into visible-gated Stacks and renders Tabs children', () => {
+    const tabPanelSpec = {
+      root: 'prefs-tabs',
+      elements: {
+        'prefs-tabs': {
+          type: 'Tabs',
+          props: {
+            tabs: [
+              { label: 'Keybindings', value: 'shortcuts' },
+              { label: 'Editor Settings', value: 'settings' },
+            ],
+            value: { $bindState: '/currentTab' },
+          },
+          children: ['shortcuts-panel', 'settings-panel'],
+        },
+        'shortcuts-panel': {
+          type: 'TabPanel',
+          props: { value: 'shortcuts' },
+          children: ['shortcuts-text'],
+        },
+        'shortcuts-text': {
+          type: 'Text',
+          props: { text: 'Press ⌘K to open commands' },
+          children: [],
+        },
+        'settings-panel': {
+          type: 'TabContent',
+          props: { value: 'settings' },
+          children: ['settings-text'],
+        },
+        'settings-text': {
+          type: 'Text',
+          props: { text: 'Font size 14px' },
+          children: [],
+        },
+      },
+      state: {
+        currentTab: 'shortcuts',
+      },
+    };
+
+    const parsed = parseInitialSpec(tabPanelSpec);
+    expect(parsed?.elements['shortcuts-panel']?.type).toBe('Stack');
+    expect(parsed?.elements['shortcuts-panel']?.visible).toEqual({
+      $state: '/currentTab',
+      eq: 'shortcuts',
+    });
+    expect(parsed?.elements['settings-panel']?.type).toBe('Stack');
+    expect(parsed?.elements['settings-panel']?.visible).toEqual({
+      $state: '/currentTab',
+      eq: 'settings',
+    });
+
+    if (!parsed) throw new Error('Expected parsed spec');
+    const tsx = specToCumuloTsx(parsed);
+    expect(tsx).toContain('<Tabs.Root defaultValue="shortcuts">');
+    expect(tsx).toContain('Press ⌘K to open commands');
+    expect(tsx).not.toContain('Font size 14px');
+  });
+
   it('exposes /api/compose and returns detailed error messages for invalid requests and missing config', async () => {
     expect(config.path).toBe('/api/compose');
 

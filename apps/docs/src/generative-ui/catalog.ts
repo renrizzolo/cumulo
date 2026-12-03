@@ -69,9 +69,10 @@ export const catalog = defineCatalog(schema, {
         ),
         value: z.string().nullable(),
       }),
+      slots: ['default'],
       events: ['change'],
       description:
-        'Tab bar navigation. Use { $bindState } on value and control tab panels with visible conditions.',
+        'Tab bar navigation. Bind value with { "$bindState": "/activeTab" }. Put tab panel Stack or Card elements (each with visible: { "$state": "/activeTab", "eq": "<tabValue>" }) as children of Tabs or as siblings. There is no TabPanel component.',
     },
 
     Collapsible: {

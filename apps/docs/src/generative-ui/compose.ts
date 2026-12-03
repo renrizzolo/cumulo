@@ -71,7 +71,7 @@ const CUMULO_CUSTOM_RULES = [
   'HEADERS & TYPOGRAPHY SPACING: Always use the Header component (with title, optional description, level, and optional slots.actions for right-aligned buttons/badges) for page or section title/description pairs instead of wrapping Heading + Text in a Stack. Never use gap "none" or "xs" on Stack — always use at least "sm" so Cumulo\'s trimmed typography never collides.',
   'INTERACTIVE FORMS: Seed realistic default values under /state and bind every Input, Textarea, Select, Checkbox, RadioGroup, Switch, Slider, and ButtonGroup with { "$bindState": "/..." }. Wire submit buttons to { "action": "formSubmit", "params": { "formName": "..." } } or "buttonClick" with a helpful confirmation message, and wire Reset buttons to "setState" restoring default values.',
   'INTERACTIVE LISTS & APPS: For todo lists, carts, trackers, or dynamic collections, seed 3-5 realistic items in a /state array and use "repeat" on a Stack or Card container with "$item", "$bindItem", "$index", "pushState" (with "$id" and "clearStatePath"), and "removeState".',
-  'TABBED VIEWS: Bind Tabs "value" to { "$bindState": "/activeTab" }, seed "/activeTab" in /state to the first tab value, and control each tab panel container with visible: { "$state": "/activeTab", "eq": "<tabValue>" }.',
+  'TABBED VIEWS: Bind Tabs "value" to { "$bindState": "/activeTab" } and seed "/activeTab" in /state to the first tab value. There is NO TabPanel or TabContent component — render each tab panel as a Stack or Card (either as children of Tabs or as siblings) with visible: { "$state": "/activeTab", "eq": "<tabValue>" }.',
   'LAYOUT DISCIPLINE: Use Grid (2-4 columns) for KPI Metric cards and pricing tier cards. Use horizontal Stack for compact header/avatar/badge rows and inline keycap/action rows. Use vertical Stack for multi-section pages and Card for cohesive form/profile/section containers.',
   'SURGICAL EDITS: When CURRENT UI STATE is provided, output ONLY the minimal RFC 6902 JSON Patch lines needed to apply the requested change (replace, add, remove). Preserve existing element keys, slots, layout structure, and unrelated state. For color or style edits (e.g. "make the avatar yellow"), replace that element\'s props directly (e.g. /elements/<id>/props/color).',
 ];
@@ -382,13 +382,58 @@ export async function routePromptWithDecisions(
   }
 }
 
-function sanitizeElement(raw: unknown): UIElement | null {
-  if (!isRecord(raw) || typeof raw.type !== 'string' || !ALLOWED_COMPONENT_TYPES.has(raw.type)) {
+const TAB_PANEL_ALIASES = new Set(['TabPanel', 'TabContent', 'TabsContent', 'TabPane']);
+
+function findTabsStatePath(elements: Record<string, unknown>): string {
+  for (const raw of Object.values(elements)) {
+    if (!isRecord(raw) || raw.type !== 'Tabs' || !isRecord(raw.props)) continue;
+    const valueProp = raw.props.value;
+    if (isRecord(valueProp) && typeof valueProp.$bindState === 'string') {
+      return valueProp.$bindState;
+    }
+    if (isRecord(valueProp) && typeof valueProp.$state === 'string') {
+      return valueProp.$state;
+    }
+  }
+  return '/activeTab';
+}
+
+function sanitizeElement(raw: unknown, tabsStatePath: string): UIElement | null {
+  if (!isRecord(raw) || typeof raw.type !== 'string') {
     return null;
   }
 
-  const props: Record<string, unknown> = isRecord(raw.props) ? { ...raw.props } : {};
-  if (raw.type === 'Stack' && (props.gap === 'none' || props.gap === 'xs' || props.gap === '2xs')) {
+  const isTabPanelAlias = TAB_PANEL_ALIASES.has(raw.type);
+  const resolvedType = isTabPanelAlias ? 'Stack' : raw.type;
+  let inferredTabVisible: { $state: string; eq: string } | undefined;
+
+  if (isTabPanelAlias && isRecord(raw.props)) {
+    const tabValue =
+      typeof raw.props.value === 'string'
+        ? raw.props.value
+        : typeof raw.props.tab === 'string'
+          ? raw.props.tab
+          : typeof raw.props.id === 'string'
+            ? raw.props.id
+            : undefined;
+    if (tabValue) {
+      inferredTabVisible = { $state: tabsStatePath, eq: tabValue };
+    }
+  }
+
+  if (!ALLOWED_COMPONENT_TYPES.has(resolvedType)) {
+    return null;
+  }
+
+  const props: Record<string, unknown> = isTabPanelAlias
+    ? { direction: 'vertical', gap: 'md' }
+    : isRecord(raw.props)
+      ? { ...raw.props }
+      : {};
+  if (
+    resolvedType === 'Stack' &&
+    (props.gap === 'none' || props.gap === 'xs' || props.gap === '2xs')
+  ) {
     props.gap = 'sm';
   }
   const children = Array.isArray(raw.children)
@@ -396,7 +441,7 @@ function sanitizeElement(raw: unknown): UIElement | null {
     : [];
 
   const element: UIElement = {
-    type: raw.type,
+    type: resolvedType,
     props,
     children,
   };
@@ -417,6 +462,8 @@ function sanitizeElement(raw: unknown): UIElement | null {
     if (parsedVisible.success) {
       element.visible = parsedVisible.data;
     }
+  } else if (inferredTabVisible) {
+    element.visible = inferredTabVisible;
   }
 
   if (raw.on !== undefined) {
@@ -474,9 +521,10 @@ function sanitizeSpec(raw: unknown, pruneMissingChildren: boolean): Spec | null 
     return null;
   }
 
+  const tabsStatePath = findTabsStatePath(raw.elements);
   const cleanElements: Record<string, UIElement> = {};
   for (const [id, value] of Object.entries(raw.elements)) {
-    const sanitized = sanitizeElement(value);
+    const sanitized = sanitizeElement(value, tabsStatePath);
     if (sanitized) {
       cleanElements[id] = sanitized;
     }
