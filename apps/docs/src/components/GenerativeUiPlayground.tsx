@@ -23,7 +23,7 @@ import {
 } from '@json-render/react';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 
-import { EXAMPLE_PROMPTS, INITIAL_STATE } from '../generative-ui/candidates';
+import { EXAMPLE_PROMPTS, platformState } from '../generative-ui/candidates';
 import { createCumuloRegistry } from '../generative-ui/registry';
 
 type WorkspaceTab = 'preview' | 'json';
@@ -195,7 +195,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
     [],
   );
 
-  const store = useMemo(() => createStateStore(displaySpec?.state ?? INITIAL_STATE), [displaySpec]);
+  const store = useMemo(() => createStateStore(displaySpec?.state ?? platformState), [displaySpec]);
 
   const setState = useCallback(
     (updater: (prev: StateModel) => StateModel): void => {

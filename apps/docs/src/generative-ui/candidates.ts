@@ -1,398 +1,613 @@
-import type { Experimental_CompositionCandidate } from '@json-render/core';
+import type { Experimental_CompositionCandidate, UIElement } from '@json-render/core';
 
-export const INITIAL_STATE: Record<string, unknown> = {
-  name: 'Alex Rivera',
-  email: 'alex@cumulo.dev',
-  plan: 'pro',
-  notifications: true,
-  limit: 1000,
+export const MAX_ELEMENTS = 14;
+export type Candidate = Experimental_CompositionCandidate;
+
+const fieldValues = {
+  name: '',
+  email: '',
+  password: '',
   message: '',
+  topic: 'General',
+  plan: 'Pro',
+  notifications: true,
+  marketing: false,
+  remember: false,
+  limit: 1000,
+  activeTab: 'overview',
+  billingPeriod: 'monthly',
+};
+
+export const platformState = {
+  form: fieldValues,
+  status: 'No changes saved yet.',
+  profile: {
+    name: 'Maya Chen',
+    role: 'Product Designer',
+    bio: 'Designing thoughtful tools that make everyday work simpler.',
+    email: 'maya@cumulo.dev',
+    location: 'Portland, OR',
+    membership: 'Pro member',
+  },
 };
 
 export const EXAMPLE_PROMPTS: readonly { id: string; label: string; prompt: string }[] = [
   {
+    id: 'profile',
+    label: 'User profile',
+    prompt: 'Design a user profile card with avatar, name, role, bio, email, and membership badge',
+  },
+  {
     id: 'settings',
     label: 'Account settings',
     prompt:
-      'Create an account settings card with name, email, plan selector, email notifications switch, and Save and Reset buttons',
+      'Create account settings with full name, email, plan selector, email notifications switch, Save changes and Reset buttons',
   },
   {
     id: 'dashboard',
-    label: 'Sales overview',
+    label: 'Sales dashboard',
     prompt:
-      'Build a sales dashboard with revenue, active users, and uptime metrics in a grid, a recent orders table, and an export button',
+      'Generate a sales overview with revenue, orders, and new customers metrics in a 3-column grid, an orders table, and an export button',
+  },
+  {
+    id: 'signin',
+    label: 'Sign in',
+    prompt: 'Build a sign in form with email, password, remember me checkbox, and Sign in button',
   },
   {
     id: 'contact',
     label: 'Contact form',
-    prompt: 'Create a contact form with name, email, message textarea, and Send message button',
+    prompt:
+      'Create a contact form with full name, email, topic select, message textarea, and Send message button',
   },
   {
     id: 'status',
     label: 'Workspace status',
     prompt:
-      'Show a workspace overview with a warning alert, API usage progress bar, account details list, and export button',
+      'Show workspace status with a warning alert, monthly API quota progress bar, account details list, and team table',
   },
 ];
 
-export const candidates = [
-  // Root & layout containers
-  {
-    id: 'page-stack',
-    description: 'Vertical page layout stack for multi-section views and dashboards',
-    element: {
-      type: 'Stack',
-      props: { direction: 'column', gap: 'lg' },
-    },
-  },
-  {
-    id: 'settings-card',
-    description: 'Account settings card container',
-    element: {
-      type: 'Card',
-      props: {
-        title: 'Account settings',
-        description: 'Manage your profile, plan, and notification preferences.',
-      },
-    },
-  },
-  {
-    id: 'contact-card',
-    description: 'Contact form card container',
-    element: {
-      type: 'Card',
-      props: {
-        title: 'Contact us',
-        description: 'Send a note to the team and we will follow up shortly.',
-      },
-    },
-  },
-  {
-    id: 'overview-card',
-    description: 'Workspace overview card container',
-    element: {
-      type: 'Card',
-      props: {
-        title: 'Workspace overview',
-        description: 'Live metrics, usage, and recent activity.',
-      },
-    },
-  },
-  {
-    id: 'metrics-grid',
-    description: 'Three-column responsive grid for KPI metric cards',
-    root: false,
-    maxUses: 2,
-    element: {
-      type: 'Grid',
-      props: { columns: 3, gap: 'md' },
-    },
-  },
-  {
-    id: 'actions-row',
-    description: 'Horizontal row for grouping form or toolbar buttons',
-    root: false,
-    maxUses: 2,
-    element: {
-      type: 'Stack',
-      props: { direction: 'row', gap: 'sm' },
-    },
-  },
+const DEFAULT_TITLES = [
+  'Sign in',
+  'Create account',
+  'Account settings',
+  'Contact us',
+  'Support request',
+  'Sales overview',
+  'Workspace status',
+  'Team members',
+  'Billing & plan',
+];
 
-  // Headings, alerts & badges
-  {
-    id: 'heading-dashboard',
-    description: 'Sales dashboard heading',
-    root: false,
-    resource: 'page-heading',
-    element: {
-      type: 'Heading',
-      props: { text: 'Sales Dashboard', size: 'xl' },
-    },
-  },
-  {
-    id: 'heading-workspace',
-    description: 'Workspace status heading',
-    root: false,
-    resource: 'page-heading',
-    element: {
-      type: 'Heading',
-      props: { text: 'Workspace Status', size: 'xl' },
-    },
-  },
-  {
-    id: 'info-alert',
-    description: 'Informational status banner',
-    root: false,
-    resource: 'status-alert',
-    element: {
-      type: 'Alert',
-      props: {
-        title: 'All systems operational',
-        description: 'No active incidents across regional edge clusters.',
-        intent: 'info',
-      },
-    },
-  },
-  {
-    id: 'warning-alert',
-    description: 'Warning alert banner for elevated usage or latency',
-    root: false,
-    resource: 'status-alert',
-    element: {
-      type: 'Alert',
-      props: {
-        title: 'Approaching monthly quota',
-        description: 'Workspace API utilization is above 80% for the current billing cycle.',
-        intent: 'warning',
-      },
-    },
-  },
-  {
-    id: 'pro-badge',
-    description: 'Pro plan membership badge',
-    root: false,
-    element: {
-      type: 'Badge',
-      props: { label: 'Pro Plan', intent: 'primary' },
-    },
-  },
+const ROOT_CANDIDATE_IDS = new Set(['card', 'stack_vertical', 'grid_two', 'grid_three']);
+const REUSABLE_CONTAINER_TYPES = new Set(['Card', 'Stack', 'Grid', 'Divider']);
 
-  // Metrics, progress, tables & details
-  {
-    id: 'metric-revenue',
-    description: 'Monthly revenue KPI metric card',
-    root: false,
-    element: {
-      type: 'Metric',
-      props: { label: 'Monthly Revenue', value: '$48,290', badge: '+14.2%', intent: 'success' },
-    },
-  },
-  {
-    id: 'metric-users',
-    description: 'Active users KPI metric card',
-    root: false,
-    element: {
-      type: 'Metric',
-      props: { label: 'Active Users', value: '12,840', badge: '+6.8%', intent: 'primary' },
-    },
-  },
-  {
-    id: 'metric-uptime',
-    description: 'Service uptime KPI metric card',
-    root: false,
-    element: {
-      type: 'Metric',
-      props: { label: 'Uptime (30d)', value: '99.98%', badge: 'Healthy', intent: 'info' },
-    },
-  },
-  {
-    id: 'usage-progress',
-    description: 'API quota progress bar',
-    root: false,
-    element: {
-      type: 'Progress',
-      props: { label: 'Monthly API Quota', value: 82, intent: 'warning' },
-    },
-  },
-  {
-    id: 'orders-table',
-    description: 'Recent orders table with customer, plan, amount, and status',
-    root: false,
-    element: {
-      type: 'Table',
-      props: {
-        columns: ['Customer', 'Plan', 'Amount', 'Status'],
-        rows: [
-          ['Northwind Labs', 'Enterprise', '$1,200', 'Paid'],
-          ['Solstice Studio', 'Pro', '$180', 'Paid'],
-          ['Harbor Cloud', 'Enterprise', '$1,200', 'Pending'],
-          ['Kestrel Audio', 'Starter', '$49', 'Paid'],
-        ],
-      },
-    },
-  },
-  {
-    id: 'account-details',
-    description: 'Account details key-value description list',
-    root: false,
-    element: {
-      type: 'DescriptionList',
-      props: {
-        items: [
-          { term: 'Workspace', description: 'Cumulo Production' },
-          { term: 'Region', description: 'us-east-1' },
-          { term: 'Billing Cycle', description: 'Monthly · Renews Jan 1' },
-        ],
-      },
-    },
-  },
-  {
-    id: 'divider',
-    description: 'Horizontal section divider',
-    root: false,
-    maxUses: 2,
-    element: {
-      type: 'Divider',
-      props: {},
-    },
-  },
+/** Builds atomic platform-owned element candidates, copying quoted headings from the prompt. */
+export function buildCandidates(prompt: string): Candidate[] {
+  const candidates: Candidate[] = [];
 
-  // Form fields (two-way bound via $bindState)
-  {
-    id: 'name-input',
-    description: 'Editable full name input field',
-    root: false,
-    element: {
-      type: 'Input',
-      props: {
-        label: 'Name',
-        placeholder: 'Your full name',
-        value: { $bindState: '/name' },
-      },
-    },
-  },
-  {
-    id: 'email-input',
-    description: 'Editable email address input field',
-    root: false,
-    element: {
-      type: 'Input',
-      props: {
-        label: 'Email',
-        placeholder: 'you@company.com',
-        value: { $bindState: '/email' },
-      },
-    },
-  },
-  {
-    id: 'plan-select',
-    description: 'Subscription plan dropdown selector',
-    root: false,
-    element: {
-      type: 'Select',
-      props: {
-        label: 'Plan',
-        value: { $bindState: '/plan' },
-        options: [
-          { value: 'starter', label: 'Starter' },
-          { value: 'pro', label: 'Pro' },
-          { value: 'enterprise', label: 'Enterprise' },
-        ],
-      },
-    },
-  },
-  {
-    id: 'notifications-switch',
-    description: 'Email notifications toggle switch',
-    root: false,
-    element: {
-      type: 'Switch',
-      props: {
-        label: 'Email notifications',
-        description: 'Receive product updates and usage alerts by email.',
-        checked: { $bindState: '/notifications' },
-      },
-    },
-  },
-  {
-    id: 'limit-slider',
-    description: 'Rate-limit slider control',
-    root: false,
-    element: {
-      type: 'Slider',
-      props: {
-        label: 'Rate limit (req/min)',
-        min: 100,
-        max: 2000,
-        step: 100,
-        value: { $bindState: '/limit' },
-      },
-    },
-  },
-  {
-    id: 'message-textarea',
-    description: 'Multi-line message textarea field',
-    root: false,
-    element: {
-      type: 'Textarea',
-      props: {
-        label: 'Message',
-        placeholder: 'How can we help?',
-        value: { $bindState: '/message' },
-      },
-    },
-  },
+  function add(
+    id: string,
+    description: string,
+    type: string,
+    props: Record<string, unknown>,
+    resource?: string,
+    on?: UIElement['on'],
+  ): void {
+    candidates.push({
+      id,
+      description,
+      resource,
+      root: ROOT_CANDIDATE_IDS.has(id),
+      maxUses: REUSABLE_CONTAINER_TYPES.has(type) ? MAX_ELEMENTS : 1,
+      element: { type, props, ...(on ? { on } : {}) },
+    });
+  }
 
-  // Action buttons
-  {
-    id: 'save-button',
-    description: 'Save settings primary button',
-    root: false,
-    element: {
-      type: 'Button',
-      props: { label: 'Save changes', variant: 'primary', intent: 'primary' },
-      on: {
-        press: {
-          action: 'saveSettings',
-          params: {
-            name: { $state: '/name' },
-            email: { $state: '/email' },
-            plan: { $state: '/plan' },
-            notifications: { $state: '/notifications' },
-            limit: { $state: '/limit' },
-          },
-        },
+  // ── Reusable Layout Containers ────────────────────────────────────────
+  add(
+    'card',
+    'Card: a bordered container for a compact form, profile card, or grouped section.',
+    'Card',
+    { title: null, description: null, padding: 'lg' },
+  );
+  add('stack_vertical', 'Stack: vertical layout for a page or section.', 'Stack', {
+    direction: 'vertical',
+    gap: 'md',
+    align: 'stretch',
+    justify: 'start',
+  });
+  add(
+    'stack_horizontal',
+    'Stack: horizontal row for two or more explicitly requested side-by-side elements, such as Save and Reset buttons or an avatar beside a name. Not needed for a single button or an ordinary vertical form.',
+    'Stack',
+    { direction: 'horizontal', gap: 'sm', align: 'center', justify: 'start' },
+  );
+  add('grid_two', 'Grid: two equal columns for side-by-side content.', 'Grid', {
+    columns: 2,
+    gap: 'md',
+  });
+  add('grid_three', 'Grid: three equal columns, e.g. a row of metrics.', 'Grid', {
+    columns: 3,
+    gap: 'md',
+  });
+  add(
+    'collapsible_details',
+    'Collapsible: expandable "Additional details" disclosure section for secondary content.',
+    'Collapsible',
+    { title: 'Additional details', defaultOpen: false },
+    'layout:collapsible_details',
+  );
+
+  // ── Headings (defaults + any quoted text copied from user prompt) ────
+  const quoted = Array.from(
+    prompt.matchAll(/["“]([^"”\n]{1,80})["”]/g),
+    (match) => match[1],
+  ).filter((text): text is string => typeof text === 'string' && text.trim().length > 0);
+  const headingTexts = Array.from(new Set([...quoted, ...DEFAULT_TITLES])).slice(0, 14);
+  for (const [index, text] of headingTexts.entries()) {
+    add(
+      `heading_${index}`,
+      `Heading with the exact text ${JSON.stringify(text)}. Include only when this is the requested title or heading; quoted field values and biography text are not headings.`,
+      'Heading',
+      { text, level: 'h2' },
+      `text:${text}`,
+    );
+  }
+
+  // ── User Profile ──────────────────────────────────────────────────────
+  for (const size of ['lg', 'md', 'sm'] as const) {
+    add(
+      `profile_avatar_${size}`,
+      `Avatar: ${size === 'lg' ? 'large' : size === 'md' ? 'medium' : 'small'} profile avatar with initials from the user's name. Use large for a profile card unless another size is requested.`,
+      'Avatar',
+      { src: null, name: { $state: '/profile/name' }, size },
+      'data:profile_avatar',
+    );
+  }
+  add(
+    'profile_name',
+    "Heading: display the user's profile name as read-only text.",
+    'Heading',
+    { text: { $state: '/profile/name' }, level: 'h2' },
+    'data:profile_name',
+  );
+  for (const [field, desc, variant] of [
+    ['role', 'job title or role', 'label'],
+    ['bio', 'short biography or about text', 'body'],
+    ['email', 'email address', 'muted'],
+    ['location', 'location', 'muted'],
+  ] as const) {
+    add(
+      `profile_${field}`,
+      `Text: display the user's profile ${desc} as read-only text.`,
+      'Text',
+      { text: { $state: `/profile/${field}` }, variant },
+      `data:profile_${field}`,
+    );
+  }
+  add(
+    'profile_membership',
+    "Badge: display the user's profile membership status.",
+    'Badge',
+    { text: { $state: '/profile/membership' }, intent: 'primary', variant: 'secondary' },
+    'data:profile_membership',
+  );
+
+  // ── Form Inputs & Controls ────────────────────────────────────────────
+  for (const [name, label, type] of [
+    ['name', 'Full name', 'text'],
+    ['email', 'Email', 'email'],
+    ['password', 'Password', 'password'],
+  ] as const) {
+    add(
+      `input_${name}`,
+      `Input: editable ${label.toLowerCase()} field.${name === 'password' ? ' For sign-in or account creation.' : ''}`,
+      'Input',
+      {
+        name,
+        label,
+        type,
+        placeholder: null,
+        value: { $bindState: `/form/${name}` },
+      },
+      `field:${name}`,
+    );
+  }
+  add(
+    'message',
+    'Textarea: editable multi-line message, comment, or support inquiry.',
+    'Textarea',
+    {
+      name: 'message',
+      label: 'Message',
+      placeholder: 'Write your message...',
+      rows: 4,
+      value: { $bindState: '/form/message' },
+    },
+    'field:message',
+  );
+  add(
+    'topic',
+    'Select: choose a contact or support topic from General, Billing, Technical.',
+    'Select',
+    {
+      name: 'topic',
+      label: 'Topic',
+      options: ['General', 'Billing', 'Technical'],
+      placeholder: null,
+      value: { $bindState: '/form/topic' },
+    },
+    'field:topic',
+  );
+  add(
+    'plan_select',
+    'Select: dropdown to choose a subscription plan (Starter, Pro, Enterprise).',
+    'Select',
+    {
+      name: 'plan',
+      label: 'Plan',
+      options: ['Starter', 'Pro', 'Enterprise'],
+      placeholder: null,
+      value: { $bindState: '/form/plan' },
+    },
+    'field:plan',
+  );
+  add(
+    'plan_radio',
+    'RadioGroup: radio buttons to choose a subscription plan (Starter, Pro, Enterprise), if radio buttons are requested.',
+    'RadioGroup',
+    {
+      name: 'plan',
+      label: 'Plan',
+      options: ['Starter', 'Pro', 'Enterprise'],
+      value: { $bindState: '/form/plan' },
+    },
+    'field:plan',
+  );
+  add(
+    'billing_period',
+    'ButtonGroup: segmented control to toggle between Monthly and Annual billing.',
+    'ButtonGroup',
+    {
+      buttons: [
+        { label: 'Monthly', value: 'monthly' },
+        { label: 'Annual', value: 'annual' },
+      ],
+      value: { $bindState: '/form/billingPeriod' },
+    },
+    'field:billing_period',
+  );
+  add(
+    'remember',
+    'Checkbox: remember me when signing in.',
+    'Checkbox',
+    {
+      name: 'remember',
+      label: 'Remember me',
+      checked: { $bindState: '/form/remember' },
+    },
+    'field:remember',
+  );
+  add(
+    'notifications_switch',
+    'Switch: enable email notifications in account settings.',
+    'Switch',
+    {
+      name: 'notifications',
+      label: 'Email notifications',
+      description: 'Receive account activity and billing updates by email.',
+      checked: { $bindState: '/form/notifications' },
+    },
+    'field:notifications',
+  );
+  add(
+    'notifications_checkbox',
+    'Checkbox: enable email notifications, if a checkbox is requested.',
+    'Checkbox',
+    {
+      name: 'notifications',
+      label: 'Email notifications',
+      checked: { $bindState: '/form/notifications' },
+    },
+    'field:notifications',
+  );
+  add(
+    'marketing_switch',
+    'Switch: opt in to product announcements and marketing updates.',
+    'Switch',
+    {
+      name: 'marketing',
+      label: 'Product updates',
+      description: 'Hear about new releases and tips.',
+      checked: { $bindState: '/form/marketing' },
+    },
+    'field:marketing',
+  );
+  add(
+    'rate_limit_slider',
+    'Slider: adjust monthly API rate limit between 100 and 2000 requests per minute.',
+    'Slider',
+    {
+      label: 'Rate limit (req/min)',
+      min: 100,
+      max: 2000,
+      step: 100,
+      value: { $bindState: '/form/limit' },
+    },
+    'field:limit',
+  );
+  add(
+    'view_tabs',
+    'Tabs: switch between Overview, Activity, and Settings views.',
+    'Tabs',
+    {
+      tabs: [
+        { label: 'Overview', value: 'overview' },
+        { label: 'Activity', value: 'activity' },
+        { label: 'Settings', value: 'settings' },
+      ],
+      value: { $bindState: '/form/activeTab' },
+    },
+    'nav:tabs',
+  );
+
+  // ── Metrics, Tables, Progress, Alerts & Metadata ──────────────────────
+  add(
+    'revenue',
+    'Metric: total sales revenue, $48,250, up 12.8%.',
+    'Metric',
+    {
+      label: 'Revenue',
+      value: '48,250',
+      prefix: '$',
+      suffix: null,
+      change: '+12.8%',
+      changeType: 'positive',
+    },
+    'data:revenue',
+  );
+  add(
+    'orders',
+    'Metric: 384 orders, up 8.2%.',
+    'Metric',
+    {
+      label: 'Orders',
+      value: '384',
+      prefix: null,
+      suffix: null,
+      change: '+8.2%',
+      changeType: 'positive',
+    },
+    'data:orders',
+  );
+  add(
+    'customers',
+    'Metric: 125 new customers, up 14.4%.',
+    'Metric',
+    {
+      label: 'New customers',
+      value: '125',
+      prefix: null,
+      suffix: null,
+      change: '+14.4%',
+      changeType: 'positive',
+    },
+    'data:customers',
+  );
+  add(
+    'uptime',
+    'Metric: 99.98% 30-day service uptime.',
+    'Metric',
+    {
+      label: 'Uptime (30d)',
+      value: '99.98',
+      prefix: null,
+      suffix: '%',
+      change: 'Healthy',
+      changeType: 'positive',
+    },
+    'data:uptime',
+  );
+  add(
+    'orders_table',
+    'Table: recent orders breakdown with Customer, Plan, Amount, and Status.',
+    'Table',
+    {
+      columns: ['Customer', 'Plan', 'Amount', 'Status'],
+      rows: [
+        ['Northwind Labs', 'Enterprise', '$1,200', 'Paid'],
+        ['Solstice Studio', 'Pro', '$180', 'Paid'],
+        ['Harbor Cloud', 'Enterprise', '$1,200', 'Pending'],
+        ['Kestrel Audio', 'Starter', '$49', 'Paid'],
+      ],
+      caption: null,
+    },
+    'data:orders_table',
+  );
+  add(
+    'team_table',
+    'Table: team members directory with Name, Role, and Status.',
+    'Table',
+    {
+      columns: ['Member', 'Role', 'Status'],
+      rows: [
+        ['Maya Chen', 'Product Designer', 'Active'],
+        ['Jordan Lee', 'Staff Engineer', 'Active'],
+        ['Sam Patel', 'Operations Lead', 'Invited'],
+      ],
+      caption: null,
+    },
+    'data:team_table',
+  );
+  add(
+    'quota_progress',
+    'Progress: monthly API quota usage bar at 82%.',
+    'Progress',
+    {
+      label: 'Monthly API Quota',
+      value: 82,
+      intent: 'warning',
+    },
+    'data:quota_progress',
+  );
+  add(
+    'onboarding_progress',
+    'Progress: workspace setup or onboarding completion progress bar at 65%.',
+    'Progress',
+    {
+      label: 'Workspace Setup',
+      value: 65,
+      intent: 'primary',
+    },
+    'data:onboarding_progress',
+  );
+  add(
+    'alert_operational',
+    'Alert: success banner stating all systems are operational.',
+    'Alert',
+    {
+      title: 'All systems operational',
+      description: 'No active incidents across regional clusters.',
+      intent: 'success',
+    },
+    'data:alert',
+  );
+  add(
+    'alert_warning',
+    'Alert: warning banner for elevated usage or approaching quota limits.',
+    'Alert',
+    {
+      title: 'Approaching monthly quota',
+      description: 'Workspace API utilization is above 80% for this billing cycle.',
+      intent: 'warning',
+    },
+    'data:alert',
+  );
+  add(
+    'alert_error',
+    'Alert: error banner for an active service outage or elevated latency incident.',
+    'Alert',
+    {
+      title: 'Elevated latency in us-east-1',
+      description: 'Edge gateway response times are degraded. Mitigation is in progress.',
+      intent: 'error',
+    },
+    'data:alert',
+  );
+  add(
+    'alert_info',
+    'Alert: informational notice banner.',
+    'Alert',
+    {
+      title: 'Scheduled maintenance window',
+      description: 'Zero-downtime database upgrades are scheduled for Sunday at 02:00 UTC.',
+      intent: 'info',
+    },
+    'data:alert',
+  );
+  add(
+    'account_details',
+    'DescriptionList: workspace and billing metadata key-value summary.',
+    'DescriptionList',
+    {
+      items: [
+        { term: 'Workspace', description: 'Cumulo Production' },
+        { term: 'Region', description: 'us-east-1' },
+        { term: 'Billing cycle', description: 'Monthly · Renews Jan 1' },
+      ],
+      orientation: 'horizontal',
+    },
+    'data:account_details',
+  );
+  add(
+    'checklist',
+    'List: bulleted list of plan features or rollout checklist items.',
+    'List',
+    {
+      items: [
+        'Unlimited workspaces and collaborators',
+        'Custom design token themes with automatic dark mode',
+        'Priority support and audit logs',
+      ],
+      variant: 'bullet',
+    },
+    'data:checklist',
+  );
+  add(
+    'status',
+    'Text: live save status bound to /status. Include alongside Save changes.',
+    'Text',
+    { text: { $state: '/status' }, variant: 'muted' },
+    'data:status',
+  );
+  add('divider', 'Divider: horizontal dividing line, only when requested.', 'Divider', {
+    orientation: 'horizontal',
+  });
+
+  // ── Actions & Links ───────────────────────────────────────────────────
+  const submitLabels = ['Sign in', 'Create account', 'Send message', 'Submit'];
+  for (const [index, label] of submitLabels.entries()) {
+    add(
+      `submit_${index}`,
+      `Button labeled ${JSON.stringify(label)}. Submits the form.`,
+      'Button',
+      { label, variant: 'primary', intent: 'primary', disabled: false },
+      'action:submit',
+      { press: { action: 'formSubmit', params: { formName: label } } },
+    );
+  }
+  add(
+    'save',
+    'Button: Save changes primary button. Updates the visible saved-status text.',
+    'Button',
+    { label: 'Save changes', variant: 'primary', intent: 'primary', disabled: false },
+    'action:save',
+    {
+      press: {
+        action: 'setState',
+        params: { statePath: '/status', value: 'Changes saved.' },
       },
     },
-  },
-  {
-    id: 'submit-button',
-    description: 'Send contact message primary button',
-    root: false,
-    element: {
-      type: 'Button',
-      props: { label: 'Send message', variant: 'primary', intent: 'primary' },
-      on: {
-        press: {
-          action: 'submitContact',
-          params: {
-            name: { $state: '/name' },
-            email: { $state: '/email' },
-            message: { $state: '/message' },
-          },
-        },
+  );
+  add(
+    'reset',
+    'Button: Reset outline button. Restores form fields to their initial values.',
+    'Button',
+    { label: 'Reset', variant: 'outline', intent: 'primary', disabled: false },
+    'action:reset',
+    {
+      press: {
+        action: 'setState',
+        params: { statePath: '/form', value: structuredClone(fieldValues) },
       },
     },
-  },
-  {
-    id: 'reset-button',
-    description: 'Reset form values secondary button',
-    root: false,
-    element: {
-      type: 'Button',
-      props: { label: 'Reset', variant: 'outline' },
-      on: {
-        press: {
-          action: 'resetForm',
-          params: {},
-        },
-      },
-    },
-  },
-  {
-    id: 'export-button',
-    description: 'Export report secondary button',
-    root: false,
-    element: {
-      type: 'Button',
-      props: { label: 'Export report', variant: 'secondary' },
-      on: {
-        press: {
-          action: 'exportReport',
-          params: { format: 'csv' },
-        },
-      },
-    },
-  },
-] satisfies Experimental_CompositionCandidate[];
+  );
+  add(
+    'export_report',
+    'Button: Export report secondary button.',
+    'Button',
+    { label: 'Export report', variant: 'secondary', intent: 'primary', disabled: false },
+    'action:export',
+    { press: { action: 'buttonClick', params: { message: 'Report exported.' } } },
+  );
+  add(
+    'cancel',
+    'Button: Cancel outline button.',
+    'Button',
+    { label: 'Cancel', variant: 'outline', intent: 'primary', disabled: false },
+    'action:cancel',
+    { press: { action: 'buttonClick', params: { message: 'Cancelled.' } } },
+  );
+  add(
+    'forgot_password',
+    'Link: "Forgot password?" link for sign-in forms.',
+    'Link',
+    { label: 'Forgot password?', href: '#reset-password' },
+    'link:forgot_password',
+    { press: { action: 'linkClick', params: { href: '#reset-password' } } },
+  );
+
+  return candidates;
+}

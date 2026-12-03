@@ -2,27 +2,62 @@ import type { Experimental_CompositionEvaluator, Spec } from '@json-render/core'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import handler, { config } from '../../../../netlify/functions/compose.mts';
-import { composeCumuloUi, createGeminiDecisionEvaluator, type DecisionsClient } from './compose';
+import { buildCandidates, platformState } from './candidates';
+import {
+  composeCumuloUi,
+  createGeminiDecisionEvaluator,
+  parseInitialSpec,
+  type DecisionsClient,
+} from './compose';
 
-const mockEvaluator: Experimental_CompositionEvaluator = async ({ questions }) => {
-  const answers: Record<string, { choice: string; confidence: number }> = {};
-  for (const [key, question] of Object.entries(questions)) {
-    const optionKeys = Object.keys(question.criteria);
-    if (optionKeys.includes('settings-card')) {
-      answers[key] = { choice: 'settings-card', confidence: 0.95 };
-    } else if (
-      optionKeys.includes('include') &&
-      (key.includes('name-input') || key.includes('save-button'))
-    ) {
-      answers[key] = { choice: 'include', confidence: 0.92 };
-    } else if (optionKeys.includes('skip')) {
-      answers[key] = { choice: 'skip', confidence: 0.9 };
-    } else {
-      answers[key] = { choice: optionKeys[0], confidence: 0.9 };
+function createFreshMockEvaluator(wantedIds: string[]): Experimental_CompositionEvaluator {
+  const remaining = new Set(wantedIds);
+  return async ({ questions }) => {
+    const answers: Record<string, { choice: string; confidence: number }> = {};
+    for (const [key, question] of Object.entries(questions)) {
+      const optionKeys = Object.keys(question.criteria);
+      if (optionKeys.includes('card')) {
+        answers[key] = { choice: 'card', confidence: 0.95 };
+        continue;
+      }
+
+      const useMatch = optionKeys.find((option) => {
+        if (!option.startsWith('use:')) return false;
+        const candidateId = option.slice(4);
+        return remaining.has(candidateId);
+      });
+
+      if (useMatch) {
+        remaining.delete(useMatch.slice(4));
+        answers[key] = { choice: useMatch, confidence: 0.94 };
+      } else if (optionKeys.includes('done')) {
+        answers[key] = { choice: 'done', confidence: 0.92 };
+      } else {
+        answers[key] = { choice: optionKeys[0], confidence: 0.9 };
+      }
     }
-  }
-  return { answers, usage: { inputTokens: 120 } };
-};
+    return { answers, usage: { inputTokens: 120 } };
+  };
+}
+
+function createEditMockEvaluator(addCandidateId: string): Experimental_CompositionEvaluator {
+  let added = false;
+  return async ({ questions }) => {
+    const answers: Record<string, { choice: string; confidence: number }> = {};
+    for (const [key, question] of Object.entries(questions)) {
+      const optionKeys = Object.keys(question.criteria);
+      if (!added && optionKeys.includes(addCandidateId)) {
+        added = true;
+        answers[key] = { choice: addCandidateId, confidence: 0.93 };
+      } else if (optionKeys.includes('finish')) {
+        answers[key] = { choice: 'finish', confidence: 0.92 };
+      } else {
+        answers[key] = { choice: optionKeys[0], confidence: 0.9 };
+      }
+    }
+    return { answers, usage: { inputTokens: 110 } };
+  };
+}
 
 describe('Cumulo @json-render/core composition', () => {
   const originalGeminiKey = process.env.GEMINI_API_KEY;
@@ -39,11 +74,21 @@ describe('Cumulo @json-render/core composition', () => {
     else process.env.JEV_AI_GATEWAY_API_KEY = originalJevKey;
   });
 
-  it('composes a valid Cumulo spec from simplified candidates using experimental_composeSpec', async () => {
+  it('extracts quoted headings from the prompt into candidates', () => {
+    const candidates = buildCandidates('Build a "Billing Preferences" card with a Save button');
+    const headingCandidate = candidates.find((c) => c.id === 'heading_0');
+    expect(headingCandidate).toBeDefined();
+    expect(headingCandidate?.description).toContain('Billing Preferences');
+    expect(headingCandidate?.element.props).toMatchObject({
+      text: 'Billing Preferences',
+    });
+  });
+
+  it('composes a valid Cumulo spec using experimental_composeSpec and dynamic candidates', async () => {
     let finalSpec: Spec | null = null;
     for await (const event of composeCumuloUi({
-      prompt: 'Create account settings with a name field and Save button',
-      evaluate: mockEvaluator,
+      prompt: 'Create a "Billing" form with a name field and Save button',
+      evaluate: createFreshMockEvaluator(['heading_0', 'input_name', 'save']),
     })) {
       if (event.type === 'complete') {
         finalSpec = event.spec;
@@ -52,17 +97,65 @@ describe('Cumulo @json-render/core composition', () => {
 
     expect(finalSpec).not.toBeNull();
     expect(finalSpec?.root).toBeTruthy();
-    expect(finalSpec?.state).toMatchObject({ name: 'Alex Rivera' });
+    expect(finalSpec?.state).toMatchObject({
+      profile: { name: platformState.profile.name },
+      form: { name: platformState.form.name },
+    });
+
+    const elementTypes = Object.values(finalSpec?.elements ?? {}).map((el) => el.type);
+    expect(elementTypes).toContain('Card');
+    expect(elementTypes).toContain('Heading');
+    expect(elementTypes).toContain('Input');
+    expect(elementTypes).toContain('Button');
   });
 
-  it('calls @google/genai decisions.create with gemini-decision-1 and maps choice answers', async () => {
+  it('accepts initialSpec containing $bindState and $state expressions and supports iterative edits', async () => {
+    let initialSpec: Spec | null = null;
+    for await (const event of composeCumuloUi({
+      prompt: 'Show profile name and a full name input',
+      evaluate: createFreshMockEvaluator(['profile_name', 'input_name']),
+    })) {
+      if (event.type === 'complete') {
+        initialSpec = event.spec;
+      }
+    }
+
+    expect(initialSpec).not.toBeNull();
+    const parsed = parseInitialSpec(initialSpec);
+    expect(parsed).toEqual(initialSpec);
+
+    let editedSpec: Spec | null = null;
+    for await (const event of composeCumuloUi({
+      prompt: 'Add a Save changes button',
+      initialSpec: parsed,
+      evaluate: createEditMockEvaluator('save'),
+    })) {
+      if (event.type === 'complete') {
+        editedSpec = event.spec;
+      }
+    }
+
+    expect(editedSpec).not.toBeNull();
+    const elementTypes = Object.values(editedSpec?.elements ?? {}).map((el) => el.type);
+    expect(elementTypes).toContain('Heading');
+    expect(elementTypes).toContain('Input');
+    expect(elementTypes).toContain('Button');
+  });
+
+  it('reversibly sanitizes colon-containing criteria keys for gemini-decision-1', async () => {
     const createMock = vi.fn<DecisionsClient['decisions']['create']>().mockResolvedValueOnce({
       answers: {
-        root: {
+        next: {
           type: 'choice',
-          choice: 'settings-card',
+          choice: 'use_input_name',
           confidence: 0.94,
-          probabilities: { 'settings-card': 0.94, 'contact-card': 0.06 },
+          probabilities: { use_input_name: 0.94, done: 0.06 },
+        },
+        parent: {
+          type: 'choice',
+          choice: 'node_0_default',
+          confidence: 0.91,
+          probabilities: { node_0_default: 0.91 },
         },
       },
       usage: { total_input_tokens: 210, total_output_tokens: 0, total_tokens: 210 },
@@ -76,31 +169,46 @@ describe('Cumulo @json-render/core composition', () => {
     const result = await evaluate({
       state: { prompt: 'Account settings' },
       questions: {
-        root: {
+        next: {
           type: 'choice',
-          instructions: 'Choose root container',
+          instructions: 'Choose next action',
           criteria: {
-            'settings-card': 'Account settings card',
-            'contact-card': 'Contact card',
+            'use:input_name': 'Full name input field',
+            done: 'Finish composing',
+          },
+        },
+        parent: {
+          type: 'choice',
+          instructions: 'Choose parent slot',
+          criteria: {
+            'node_0:default': 'Inside Card',
           },
         },
       },
       signal,
     });
 
-    expect(result.answers.root).toEqual({ choice: 'settings-card', confidence: 0.94 });
+    expect(result.answers.next).toEqual({ choice: 'use:input_name', confidence: 0.94 });
+    expect(result.answers.parent).toEqual({ choice: 'node_0:default', confidence: 0.91 });
     expect(result.usage?.inputTokens).toBe(210);
     expect(createMock).toHaveBeenCalledWith(
       {
         model: 'gemini-decision-1',
-        input: JSON.stringify({ prompt: 'Account settings' }),
+        input: JSON.stringify({ prompt: 'Account settings' }, null, 2),
         questions: {
-          root: {
+          next: {
             type: 'choice',
-            instructions: 'Choose root container',
+            instructions: 'Choose next action',
             criteria: {
-              'settings-card': 'Account settings card',
-              'contact-card': 'Contact card',
+              use_input_name: 'Full name input field',
+              done: 'Finish composing',
+            },
+          },
+          parent: {
+            type: 'choice',
+            instructions: 'Choose parent slot',
+            criteria: {
+              node_0_default: 'Inside Card',
             },
           },
         },
@@ -109,11 +217,20 @@ describe('Cumulo @json-render/core composition', () => {
     );
   });
 
-  it('exposes the Netlify Function at /api/compose and validates method & config', async () => {
+  it('exposes the Netlify Function at /api/compose and validates method, payload, & config', async () => {
     expect(config.path).toBe('/api/compose');
 
     const getRes = await handler(new Request('https://cumulo.dev/api/compose', { method: 'GET' }));
     expect(getRes.status).toBe(405);
+
+    const invalidSpecRes = await handler(
+      new Request('https://cumulo.dev/api/compose', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: 'Update', initialSpec: { invalid: true } }),
+      }),
+    );
+    expect(invalidSpecRes.status).toBe(400);
 
     delete process.env.GEMINI_API_KEY;
     delete process.env.AI_GATEWAY_API_KEY;
