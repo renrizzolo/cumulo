@@ -2,7 +2,7 @@ import {
   ComposeError,
   composeCumuloUi,
   describeUpstreamError,
-  parseInitialSpec,
+  parseInitialSpecResult,
   resolveServerClient,
   type ComposeErrorDetail,
 } from '../../apps/docs/src/generative-ui/compose';
@@ -89,10 +89,13 @@ export default async function handler(request: Request): Promise<Response> {
     );
   }
 
-  const initialSpec =
-    body.initialSpec !== undefined ? parseInitialSpec(body.initialSpec) : undefined;
-  if (body.initialSpec !== undefined && !initialSpec) {
-    return jsonError('Invalid "initialSpec": failed schema or structural validation.', 400);
+  let initialSpec: ReturnType<typeof parseInitialSpecResult>['spec'];
+  if (body.initialSpec !== undefined) {
+    const parsedInitial = parseInitialSpecResult(body.initialSpec);
+    if ('error' in parsedInitial) {
+      return jsonError(`Invalid "initialSpec": ${parsedInitial.error}`, 400);
+    }
+    initialSpec = parsedInitial.spec;
   }
 
   const client = resolveServerClient();

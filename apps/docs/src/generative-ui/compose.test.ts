@@ -487,6 +487,68 @@ describe('Cumulo hybrid generative UI composition', () => {
     expect(tsx).not.toContain('Archived tasks');
   });
 
+  it('auto-heals Table elements that mistakenly use repeat with empty rows and missing child refs', async () => {
+    const brokenTableSpec = {
+      root: 'orders-table',
+      elements: {
+        'orders-table': {
+          type: 'Table',
+          props: {
+            columns: ['Order ID', 'Customer', 'Amount'],
+            rows: [],
+          },
+          children: ['order-row'],
+          repeat: {
+            statePath: '/orders',
+            key: 'id',
+          },
+        },
+      },
+      state: {
+        orders: [
+          ['#ORD-9421', 'Sarah Jenkins', '$142.00'],
+          ['#ORD-9420', 'Michael Chang', '$89.50'],
+        ],
+      },
+    };
+
+    const parsed = parseInitialSpec(brokenTableSpec);
+    expect(parsed).toBeDefined();
+    expect(parsed?.elements['orders-table']?.repeat).toBeUndefined();
+    expect(parsed?.elements['orders-table']?.children).toEqual([]);
+    expect(parsed?.elements['orders-table']?.props.rows).toEqual({ $state: '/orders' });
+
+    if (!parsed) throw new Error('Expected healed spec');
+    const tsx = specToCumuloTsx(parsed);
+    expect(tsx).toContain('#ORD-9421');
+    expect(tsx).toContain('Sarah Jenkins');
+
+    const { client, generateMock } = createMockClient({
+      decision: { noul: 0.99, confidence: 0.99, complexity: 'standard', interaction: 'static' },
+      streamBatches: [
+        [
+          '{"op":"add","path":"/root","value":"orders-table"}\n',
+          '{"op":"add","path":"/elements/orders-table","value":{"type":"Table","props":{"columns":["Order ID","Customer"],"rows":[]},"children":["order-row"],"repeat":{"statePath":"/orders"}}}\n',
+          '{"op":"add","path":"/state/orders","value":[["#ORD-9421","Sarah Jenkins"]]}\n',
+        ],
+      ],
+    });
+
+    let finalSpec: Spec | null = null;
+    for await (const event of composeCumuloUi({
+      prompt: 'Show recent orders table',
+      client,
+    })) {
+      if (event.type === 'complete') {
+        finalSpec = event.spec;
+      }
+    }
+
+    expect(generateMock).toHaveBeenCalledTimes(1);
+    expect(finalSpec?.elements['orders-table']?.repeat).toBeUndefined();
+    expect(finalSpec?.elements['orders-table']?.props.rows).toEqual({ $state: '/orders' });
+  });
+
   it('exposes /api/compose and returns detailed error messages for invalid requests and missing config', async () => {
     expect(config.path).toBe('/api/compose');
 

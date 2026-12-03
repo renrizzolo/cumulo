@@ -230,10 +230,34 @@ export function resolveServerClient(): GeminiComposeClient | null {
   });
 }
 
-export function parseInitialSpec(value: unknown): Spec | undefined {
+export function parseInitialSpecResult(
+  value: unknown,
+): { spec: Spec; error?: never } | { spec?: never; error: string } {
   const parsed = initialSpecSchema.safeParse(value);
-  if (!parsed.success) return undefined;
-  return validateSpec(parsed.data).valid ? parsed.data : undefined;
+  if (!parsed.success) {
+    const first = parsed.error.issues[0];
+    const path = first?.path.length ? ` at "${first.path.join('.')}"` : '';
+    return { error: `${first?.message ?? 'Schema mismatch'}${path}` };
+  }
+
+  const sanitized = sanitizeSpec(parsed.data, true);
+  if (!sanitized) {
+    return { error: 'Root element is missing or not a valid Cumulo component.' };
+  }
+
+  const fixed = autoFixSpec(sanitized, { lossy: true }).spec;
+  const validation = validateSpec(fixed);
+  if (!validation.valid) {
+    const firstIssue = validation.issues[0]?.message ?? 'Failed structural spec validation.';
+    return { error: firstIssue };
+  }
+
+  return { spec: fixed };
+}
+
+export function parseInitialSpec(value: unknown): Spec | undefined {
+  const result = parseInitialSpecResult(value);
+  return 'spec' in result ? result.spec : undefined;
 }
 
 export function selectGenerationTarget(
@@ -404,10 +428,33 @@ function sanitizeElement(raw: unknown): UIElement | null {
   if (isRecord(raw.repeat)) {
     const parsedStatePath = repeatStatePathSchema.safeParse(raw.repeat.statePath);
     if (parsedStatePath.success) {
-      element.repeat = {
-        statePath: parsedStatePath.data,
-        ...(typeof raw.repeat.key === 'string' ? { key: raw.repeat.key } : {}),
-      };
+      const statePath = parsedStatePath.data;
+      if (element.type === 'Table') {
+        const currentRows = element.props.rows;
+        const isEmptyRows =
+          currentRows === undefined ||
+          currentRows === null ||
+          (Array.isArray(currentRows) && currentRows.length === 0);
+        if (isEmptyRows && typeof statePath === 'string') {
+          element.props.rows = { $state: statePath };
+        }
+        element.children = [];
+      } else if (element.type === 'List' || element.type === 'DescriptionList') {
+        const currentItems = element.props.items;
+        const isEmptyItems =
+          currentItems === undefined ||
+          currentItems === null ||
+          (Array.isArray(currentItems) && currentItems.length === 0);
+        if (isEmptyItems && typeof statePath === 'string') {
+          element.props.items = { $state: statePath };
+        }
+        element.children = [];
+      } else {
+        element.repeat = {
+          statePath,
+          ...(typeof raw.repeat.key === 'string' ? { key: raw.repeat.key } : {}),
+        };
+      }
     }
   }
 
@@ -451,6 +498,9 @@ function sanitizeSpec(raw: unknown, pruneMissingChildren: boolean): Spec | null 
             Object.hasOwn(cleanElements, childId),
           );
         }
+      }
+      if (element.repeat && (!element.children || element.children.length === 0)) {
+        delete element.repeat;
       }
     }
   }

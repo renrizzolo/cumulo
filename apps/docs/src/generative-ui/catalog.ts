@@ -150,7 +150,8 @@ export const catalog = defineCatalog(schema, {
         rows: z.array(z.array(z.string())),
         caption: z.string().nullable(),
       }),
-      description: 'Structured data table with column headers and rows.',
+      description:
+        'Leaf data table component (children: [], NEVER use repeat). Pass rows as string[][] directly in props.rows or bind props.rows to { "$state": "/path" } where state holds string[][].',
     },
 
     DescriptionList: {
@@ -163,7 +164,8 @@ export const catalog = defineCatalog(schema, {
         ),
         orientation: z.enum(['horizontal', 'vertical']).nullable(),
       }),
-      description: 'Key-value metadata summary list.',
+      description:
+        'Leaf key-value metadata summary list (children: [], NEVER use repeat). Pass items directly in props.items or via { "$state": "/path" }.',
     },
 
     List: {
@@ -171,7 +173,8 @@ export const catalog = defineCatalog(schema, {
         items: z.array(z.string()),
         variant: z.enum(['bullet', 'ordered', 'plain']).nullable(),
       }),
-      description: 'Bulleted, numbered, or plain list of items.',
+      description:
+        'Leaf bulleted, numbered, or plain list (children: [], NEVER use repeat). Pass items directly in props.items or via { "$state": "/path" }.',
     },
 
     Kbd: {

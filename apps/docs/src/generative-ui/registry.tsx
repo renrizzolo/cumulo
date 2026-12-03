@@ -295,7 +295,18 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
 
       Table: ({ props }) => {
         const columns = Array.isArray(props.columns) ? props.columns : [];
-        const rows = Array.isArray(props.rows) ? props.rows.filter(Array.isArray) : [];
+        const rawRows: unknown[] = Array.isArray(props.rows) ? props.rows : [];
+        const rows = rawRows
+          .map((row): string[] | null => {
+            if (Array.isArray(row)) {
+              return row.map((cell) => String(cell ?? ''));
+            }
+            if (typeof row === 'object' && row !== null) {
+              return Object.values(row).map((cell) => String(cell ?? ''));
+            }
+            return null;
+          })
+          .filter((row): row is string[] => row !== null);
         const keyedColumns = withUniqueKeys(columns, (col) => col);
         const keyedRows = withUniqueKeys(rows, (row) => row.join('|'));
         return (
