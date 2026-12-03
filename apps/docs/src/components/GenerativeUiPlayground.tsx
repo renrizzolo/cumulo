@@ -431,6 +431,8 @@ export function GenerativeUiPlayground(): React.JSX.Element {
             receivedComplete = true;
             if (isSpecLike(event.spec)) {
               latestSpec = event.spec;
+            } else {
+              latestSpec = null;
             }
             if (typeof event.code === 'string') {
               latestCode = event.code;
@@ -450,8 +452,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               );
             } else if (
               (event.stopReason === 'empty' || event.stopReason === 'unavailable') &&
-              !latestSpec &&
-              !baseSpec
+              !latestSpec
             ) {
               hadError = true;
               const fallbackMsg = 'Unable to generate UI for this prompt. Try rephrasing.';
