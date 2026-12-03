@@ -11,13 +11,15 @@
     "type-check": "oxlint"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.130",
     "@cumulo/core": "workspace:*",
     "@cumulo/css": "workspace:*",
-    "@google/genai": "^3.6.1",
+    "@json-render/codegen": "0.23.2",
     "@json-render/core": "0.23.2",
     "@json-render/react": "0.23.2",
     "@parcel/rsc": "^3.0.0-alpha.5",
     "@renr/parcel-rsc-router": "^1.0.0-beta.15",
+    "ai": "^7.0.187",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-server-dom-parcel": "^19.2.8",
