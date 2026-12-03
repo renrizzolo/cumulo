@@ -1,7 +1,72 @@
-import type { Experimental_CompositionCandidate, UIElement } from '@json-render/core';
+import type { Experimental_CompositionCandidate, Spec, UIElement } from '@json-render/core';
 
 export const MAX_ELEMENTS = 14;
 export type Candidate = Experimental_CompositionCandidate;
+
+type AvatarSize = 'sm' | 'md' | 'lg';
+type AvatarColor = 'yellow' | 'blue' | 'green' | 'beige' | 'pink' | 'purple' | 'sky' | 'neutral';
+type AvatarShape = 'circle' | 'square' | 'squircle' | 'rounded';
+
+const AVATAR_COLOR_OPTIONS: readonly { color: AvatarColor; label: string }[] = [
+  { color: 'yellow', label: 'yellow / amber' },
+  { color: 'blue', label: 'blue' },
+  { color: 'green', label: 'green' },
+  { color: 'beige', label: 'beige / warm neutral' },
+  { color: 'pink', label: 'pink' },
+  { color: 'purple', label: 'purple' },
+  { color: 'sky', label: 'sky blue' },
+  { color: 'neutral', label: 'neutral grey' },
+];
+
+const BADGE_COLOR_OPTIONS: readonly {
+  color: Exclude<AvatarColor, 'neutral'>;
+  label: string;
+}[] = [
+  { color: 'yellow', label: 'yellow / amber' },
+  { color: 'blue', label: 'blue' },
+  { color: 'green', label: 'green' },
+  { color: 'beige', label: 'beige / warm neutral' },
+  { color: 'pink', label: 'pink' },
+  { color: 'purple', label: 'purple' },
+  { color: 'sky', label: 'sky blue' },
+];
+
+function readExistingAvatarProps(initialSpec?: Spec): {
+  size: AvatarSize;
+  color: AvatarColor;
+  shape: AvatarShape;
+} {
+  const defaults = { size: 'lg' as const, color: 'neutral' as const, shape: 'circle' as const };
+  if (!initialSpec) return defaults;
+  for (const element of Object.values(initialSpec.elements)) {
+    if (element.type !== 'Avatar') continue;
+    const rawSize = element.props.size;
+    const rawColor = element.props.color;
+    const rawShape = element.props.shape;
+    const size: AvatarSize =
+      rawSize === 'sm' || rawSize === 'md' || rawSize === 'lg' ? rawSize : defaults.size;
+    const color: AvatarColor =
+      rawColor === 'yellow' ||
+      rawColor === 'blue' ||
+      rawColor === 'green' ||
+      rawColor === 'beige' ||
+      rawColor === 'pink' ||
+      rawColor === 'purple' ||
+      rawColor === 'sky' ||
+      rawColor === 'neutral'
+        ? rawColor
+        : defaults.color;
+    const shape: AvatarShape =
+      rawShape === 'circle' ||
+      rawShape === 'square' ||
+      rawShape === 'squircle' ||
+      rawShape === 'rounded'
+        ? rawShape
+        : defaults.shape;
+    return { size, color, shape };
+  }
+  return defaults;
+}
 
 const fieldValues = {
   name: '',
@@ -84,8 +149,9 @@ const ROOT_CANDIDATE_IDS = new Set(['card', 'stack_vertical', 'grid_two', 'grid_
 const REUSABLE_CONTAINER_TYPES = new Set(['Card', 'Stack', 'Grid', 'Divider']);
 
 /** Builds atomic platform-owned element candidates, copying quoted headings from the prompt. */
-export function buildCandidates(prompt: string): Candidate[] {
+export function buildCandidates(prompt: string, initialSpec?: Spec): Candidate[] {
   const candidates: Candidate[] = [];
+  const existingAvatar = readExistingAvatarProps(initialSpec);
 
   function add(
     id: string,
@@ -160,9 +226,60 @@ export function buildCandidates(prompt: string): Candidate[] {
   for (const size of ['lg', 'md', 'sm'] as const) {
     add(
       `profile_avatar_${size}`,
-      `Avatar: ${size === 'lg' ? 'large' : size === 'md' ? 'medium' : 'small'} profile avatar with initials from the user's name. Use large for a profile card unless another size is requested.`,
+      `Avatar: ${size === 'lg' ? 'large' : size === 'md' ? 'medium' : 'small'} ${existingAvatar.color} profile avatar with initials from the user's name. Use large for a profile card unless another size or color is requested.`,
       'Avatar',
-      { src: null, name: { $state: '/profile/name' }, size },
+      {
+        src: null,
+        name: { $state: '/profile/name' },
+        size,
+        color: existingAvatar.color,
+        shape: existingAvatar.shape,
+      },
+      'data:profile_avatar',
+    );
+  }
+  for (const { color, label } of AVATAR_COLOR_OPTIONS) {
+    if (color === existingAvatar.color) continue;
+    add(
+      `profile_avatar_${color}`,
+      `Avatar: ${label} profile avatar with initials from the user's name.`,
+      'Avatar',
+      {
+        src: null,
+        name: { $state: '/profile/name' },
+        size: existingAvatar.size,
+        color,
+        shape: existingAvatar.shape,
+      },
+      'data:profile_avatar',
+    );
+  }
+  if (existingAvatar.shape !== 'rounded') {
+    add(
+      'profile_avatar_rounded',
+      "Avatar: rounded-square profile avatar with initials from the user's name.",
+      'Avatar',
+      {
+        src: null,
+        name: { $state: '/profile/name' },
+        size: existingAvatar.size,
+        color: existingAvatar.color,
+        shape: 'rounded',
+      },
+      'data:profile_avatar',
+    );
+  } else {
+    add(
+      'profile_avatar_circle',
+      "Avatar: circular profile avatar with initials from the user's name.",
+      'Avatar',
+      {
+        src: null,
+        name: { $state: '/profile/name' },
+        size: existingAvatar.size,
+        color: existingAvatar.color,
+        shape: 'circle',
+      },
       'data:profile_avatar',
     );
   }
@@ -189,9 +306,40 @@ export function buildCandidates(prompt: string): Candidate[] {
   }
   add(
     'profile_membership',
-    "Badge: display the user's profile membership status.",
+    "Badge: default membership status badge displaying the user's membership tier.",
     'Badge',
-    { text: { $state: '/profile/membership' }, intent: 'primary', variant: 'secondary' },
+    {
+      text: { $state: '/profile/membership' },
+      intent: 'primary',
+      variant: 'secondary',
+      color: null,
+    },
+    'data:profile_membership',
+  );
+  for (const { color, label } of BADGE_COLOR_OPTIONS) {
+    add(
+      `profile_membership_${color}`,
+      `Badge: ${label} membership status badge displaying the user's membership tier.`,
+      'Badge',
+      {
+        text: { $state: '/profile/membership' },
+        intent: null,
+        variant: null,
+        color,
+      },
+      'data:profile_membership',
+    );
+  }
+  add(
+    'profile_membership_red',
+    "Badge: red / error membership status badge displaying the user's membership tier.",
+    'Badge',
+    {
+      text: { $state: '/profile/membership' },
+      intent: 'error',
+      variant: 'secondary',
+      color: null,
+    },
     'data:profile_membership',
   );
 
