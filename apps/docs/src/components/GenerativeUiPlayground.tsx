@@ -15,17 +15,21 @@ import * as Tabs from '@cumulo/core/components/Tabs';
 import { Text } from '@cumulo/core/components/Text';
 import { vars } from '@cumulo/core/contract';
 import { createTheme, createThemeContract, style } from '@cumulo/css';
+import { validateSpec } from '@json-render/core';
 import {
   JSONUIProvider,
   Renderer,
   createStateStore,
+  useUIStream,
   type Spec,
   type StateModel,
 } from '@json-render/react';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { z } from 'zod';
 
 import { EXAMPLE_PROMPTS } from '../generative-ui/examples';
 import { createCumuloRegistry } from '../generative-ui/registry';
+import { normalizeSpec } from '../generative-ui/spec';
 import { specToCumuloTsx } from '../generative-ui/specToTsx';
 import { ComponentPreviewClient } from './ComponentPreviewClient';
 import { CopyButton } from './CopyButton';
@@ -48,11 +52,18 @@ interface GenerationGroup {
   versions: SpecVersion[];
 }
 
-interface RunComposeOptions {
+interface PendingRun {
+  prompt: string;
+  label?: string;
   targetGroupId?: string;
   baseSpec?: Spec;
-  label?: string;
 }
+
+const highlightResponseSchema = z.object({
+  code: z.string(),
+  codeHtml: z.string().nullable(),
+  specHtml: z.string().nullable(),
+});
 
 const WorkspaceTabs = Tabs.create<WorkspaceTab>();
 
@@ -189,50 +200,20 @@ const minWidthZeroStyle = style({
   minWidth: 0,
 });
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isSpecLike(value: unknown): value is Spec {
-  return isRecord(value) && typeof value.root === 'string' && isRecord(value.elements);
-}
-
-function canonicalize(value: unknown): string {
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalize(item)).join(',')}]`;
-  }
-  if (isRecord(value)) {
-    const entries = Object.keys(value)
-      .toSorted()
-      .map((key) => `${JSON.stringify(key)}:${canonicalize(value[key])}`);
-    return `{${entries.join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
+function stableStringify(value: unknown): string {
+  return JSON.stringify(value, (_key, val: unknown) => {
+    if (val && typeof val === 'object' && !Array.isArray(val)) {
+      return Object.fromEntries(Object.entries(val).toSorted(([a], [b]) => a.localeCompare(b)));
+    }
+    return val;
+  });
 }
 
 function areSpecsEqual(a: Spec, b: Spec): boolean {
   return (
-    canonicalize({ root: a.root, elements: a.elements, state: a.state ?? {} }) ===
-    canonicalize({ root: b.root, elements: b.elements, state: b.state ?? {} })
+    stableStringify({ root: a.root, elements: a.elements, state: a.state ?? {} }) ===
+    stableStringify({ root: b.root, elements: b.elements, state: b.state ?? {} })
   );
-}
-
-function formatServerError(message: string, detail: unknown): string {
-  if (!isRecord(detail)) return message;
-  const parts: string[] = [];
-  if (typeof detail.status === 'number') {
-    parts.push(`HTTP ${detail.status}`);
-  }
-  if (typeof detail.code === 'string' && detail.code) {
-    parts.push(detail.code);
-  }
-  if (typeof detail.stage === 'string' && detail.stage) {
-    parts.push(`stage: ${detail.stage}`);
-  }
-  if (typeof detail.elapsedMs === 'number') {
-    parts.push(`${(detail.elapsedMs / 1000).toFixed(1)}s`);
-  }
-  return parts.length > 0 ? `${message} (${parts.join(' · ')})` : message;
 }
 
 function HighlightedCodePanel({
@@ -277,11 +258,9 @@ function LoadingCanvas(): React.JSX.Element {
 export function GenerativeUiPlayground(): React.JSX.Element {
   const [prompt, setPrompt] = useState(EXAMPLE_PROMPTS[0].prompt);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('preview');
-  const [isComposing, setIsComposing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [unchangedNotice, setUnchangedNotice] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [streamingSpec, setStreamingSpec] = useState<Spec | null>(null);
   const [pendingInitialPrompt, setPendingInitialPrompt] = useState<{
     prompt: string;
     label?: string;
@@ -289,7 +268,128 @@ export function GenerativeUiPlayground(): React.JSX.Element {
   const [groups, setGroups] = useState<GenerationGroup[]>([]);
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const [activeVersionId, setActiveVersionId] = useState<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
+  const pendingRunRef = useRef<PendingRun | null>(null);
+
+  const fetchHighlight = useCallback((groupId: string, versionId: string, spec: Spec): void => {
+    void fetch('/api/highlight', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ spec }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: unknown) => {
+        const parsed = highlightResponseSchema.safeParse(data);
+        if (!parsed.success) return;
+        setGroups((prev) =>
+          prev.map((group) =>
+            group.id !== groupId
+              ? group
+              : {
+                  ...group,
+                  versions: group.versions.map((v) =>
+                    v.id === versionId
+                      ? {
+                          ...v,
+                          code: parsed.data.code,
+                          codeHtml: parsed.data.codeHtml,
+                          specHtml: parsed.data.specHtml,
+                        }
+                      : v,
+                  ),
+                },
+          ),
+        );
+      })
+      .catch(() => {
+        // Highlighting is progressive enhancement; fallback code is already shown.
+      });
+  }, []);
+
+  const {
+    spec: streamSpec,
+    isStreaming,
+    send,
+    clear,
+  } = useUIStream({
+    api: '/api/compose',
+    onComplete: (rawSpec) => {
+      const pending = pendingRunRef.current;
+      pendingRunRef.current = null;
+      setPendingInitialPrompt(null);
+      if (!pending) return;
+
+      const normalized = normalizeSpec(rawSpec);
+      const validation = validateSpec(normalized);
+      const hasValidSpec = Boolean(normalized.root) && validation.valid;
+
+      if (!hasValidSpec) {
+        const issue = validation.issues[0]?.message;
+        setErrorMessage(
+          issue
+            ? `Unable to generate a valid UI (${issue}).`
+            : 'Unable to generate UI for this prompt. Try rephrasing.',
+        );
+        return;
+      }
+
+      if (pending.baseSpec && pending.targetGroupId) {
+        if (areSpecsEqual(normalized, pending.baseSpec)) {
+          setUnchangedNotice(
+            'No changes were made to the current UI, so no new version was added. Try asking for a different component, color, size, or layout.',
+          );
+          return;
+        }
+        const versionId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const version: SpecVersion = {
+          id: versionId,
+          prompt: pending.prompt,
+          spec: normalized,
+          code: specToCumuloTsx(normalized),
+          codeHtml: null,
+          specHtml: null,
+        };
+        setGroups((prev) =>
+          prev.map((group) =>
+            group.id === pending.targetGroupId
+              ? { ...group, versions: [...group.versions, version] }
+              : group,
+          ),
+        );
+        setActiveGroupId(pending.targetGroupId);
+        setActiveVersionId(versionId);
+        setPrompt('');
+        fetchHighlight(pending.targetGroupId, versionId, normalized);
+        return;
+      }
+
+      const groupId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const versionId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const version: SpecVersion = {
+        id: versionId,
+        prompt: pending.prompt,
+        spec: normalized,
+        code: specToCumuloTsx(normalized),
+        codeHtml: null,
+        specHtml: null,
+      };
+      const newGroup: GenerationGroup = {
+        id: groupId,
+        initialPrompt: pending.prompt,
+        ...(pending.label ? { label: pending.label } : {}),
+        versions: [version],
+      };
+      setGroups((prev) => [newGroup, ...prev]);
+      setActiveGroupId(groupId);
+      setActiveVersionId(versionId);
+      setPrompt('');
+      fetchHighlight(groupId, versionId, normalized);
+    },
+    onError: (err) => {
+      pendingRunRef.current = null;
+      setPendingInitialPrompt(null);
+      setErrorMessage(err.message || 'Unable to generate UI right now. Please try again.');
+    },
+  });
 
   const activeGroup = useMemo(
     () => groups.find((group) => group.id === activeGroupId) ?? null,
@@ -315,7 +415,15 @@ export function GenerativeUiPlayground(): React.JSX.Element {
     [activeGroup, pendingInitialPrompt],
   );
 
-  const displaySpec = streamingSpec ?? activeVersion?.spec ?? null;
+  const streamingPreviewSpec = useMemo(
+    () =>
+      isStreaming && streamSpec?.root && streamSpec.elements[streamSpec.root]
+        ? normalizeSpec(streamSpec)
+        : null,
+    [isStreaming, streamSpec],
+  );
+
+  const displaySpec = streamingPreviewSpec ?? activeVersion?.spec ?? null;
 
   const registryResult = useMemo(
     () => createCumuloRegistry((message) => setActionNotice(message)),
@@ -346,18 +454,11 @@ export function GenerativeUiPlayground(): React.JSX.Element {
   );
 
   const runCompose = useCallback(
-    async (rawPrompt: string, options?: RunComposeOptions): Promise<void> => {
+    (rawPrompt: string, options?: { targetGroupId?: string; baseSpec?: Spec; label?: string }) => {
       const trimmed = rawPrompt.trim();
       if (!trimmed) return;
 
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
-
-      const baseSpec = options?.baseSpec;
-      const targetGroupId = options?.targetGroupId;
-
-      if (!baseSpec) {
+      if (!options?.baseSpec) {
         setActiveGroupId(null);
         setActiveVersionId(null);
         setPendingInitialPrompt({
@@ -366,223 +467,44 @@ export function GenerativeUiPlayground(): React.JSX.Element {
         });
       }
 
-      setIsComposing(true);
       setErrorMessage(null);
       setUnchangedNotice(null);
       setActionNotice(null);
-      setStreamingSpec(null);
 
-      let latestSpec: Spec | null = null;
-      let latestCode: string | null = null;
-      let latestCodeHtml: string | null = null;
-      let latestSpecHtml: string | null = null;
-      let hadError = false;
-      let receivedComplete = false;
+      pendingRunRef.current = {
+        prompt: trimmed,
+        label: options?.label,
+        targetGroupId: options?.targetGroupId,
+        baseSpec: options?.baseSpec,
+      };
 
-      try {
-        const response = await fetch('/api/compose', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            prompt: trimmed,
-            ...(baseSpec ? { initialSpec: baseSpec } : {}),
-          }),
-          signal: controller.signal,
-        });
-
-        if (!response.ok || !response.body) {
-          hadError = true;
-          let serverError = `Request failed with HTTP ${response.status}.`;
-          try {
-            const rawBody = await response.text();
-            if (rawBody.trim()) {
-              const parsed: unknown = JSON.parse(rawBody);
-              if (isRecord(parsed) && typeof parsed.error === 'string' && parsed.error.trim()) {
-                serverError = formatServerError(parsed.error.trim(), parsed.detail);
-              } else {
-                serverError = `${serverError} ${rawBody.trim().slice(0, 240)}`;
-              }
-            }
-          } catch {
-            // Keep HTTP status fallback
-          }
-          setErrorMessage(serverError);
-          return;
-        }
-
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-
-        const processLine = (rawLine: string): void => {
-          const trimmedLine = rawLine.trim();
-          if (!trimmedLine) return;
-          const event: unknown = JSON.parse(trimmedLine);
-          if (!isRecord(event)) return;
-
-          if (event.type === 'status') {
-            return;
-          }
-
-          if (event.type === 'step' && isSpecLike(event.spec)) {
-            latestSpec = event.spec;
-            setStreamingSpec(event.spec);
-          } else if (event.type === 'complete') {
-            receivedComplete = true;
-            if (isSpecLike(event.spec)) {
-              latestSpec = event.spec;
-            } else {
-              latestSpec = null;
-            }
-            if (typeof event.code === 'string') {
-              latestCode = event.code;
-            }
-            if (typeof event.codeHtml === 'string') {
-              latestCodeHtml = event.codeHtml;
-            }
-            if (typeof event.specHtml === 'string') {
-              latestSpecHtml = event.specHtml;
-            }
-            if (event.stopReason === 'rejected') {
-              hadError = true;
-              setErrorMessage(
-                typeof event.message === 'string' && event.message.trim()
-                  ? event.message
-                  : 'Please describe a user interface, component, form, dashboard, or layout change to generate.',
-              );
-            } else if (
-              (event.stopReason === 'empty' || event.stopReason === 'unavailable') &&
-              !latestSpec
-            ) {
-              hadError = true;
-              const fallbackMsg = 'Unable to generate UI for this prompt. Try rephrasing.';
-              const msg =
-                typeof event.message === 'string' && event.message.trim()
-                  ? formatServerError(event.message.trim(), event.detail)
-                  : fallbackMsg;
-              setErrorMessage(msg);
-            }
-          } else if (event.type === 'error') {
-            hadError = true;
-            const msg =
-              typeof event.message === 'string' && event.message.trim()
-                ? formatServerError(event.message.trim(), event.detail)
-                : 'Unable to generate UI right now. Please try again.';
-            setErrorMessage(msg);
-          }
-        };
-
-        const readNext = async (): Promise<void> => {
-          const { done, value } = await reader.read();
-          if (done) {
-            if (buffer.trim()) {
-              processLine(buffer);
-            }
-            return;
-          }
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() ?? '';
-          for (const line of lines) {
-            processLine(line);
-          }
-          await readNext();
-        };
-
-        await readNext();
-
-        if (!hadError && !receivedComplete && !latestSpec) {
-          setErrorMessage(
-            'The response stream ended before generation finished (likely timed out). Please try again.',
-          );
-          return;
-        }
-
-        if (baseSpec && targetGroupId) {
-          if (!hadError && (!latestSpec || areSpecsEqual(latestSpec, baseSpec))) {
-            setUnchangedNotice(
-              'No changes were made to the current UI, so no new version was added. Try asking for a different component, color, size, or layout.',
-            );
-            return;
-          }
-          if (latestSpec) {
-            const version: SpecVersion = {
-              id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-              prompt: trimmed,
-              spec: latestSpec,
-              code: latestCode ?? specToCumuloTsx(latestSpec),
-              codeHtml: latestCodeHtml,
-              specHtml: latestSpecHtml,
-            };
-            setGroups((prev) =>
-              prev.map((group) =>
-                group.id === targetGroupId
-                  ? { ...group, versions: [...group.versions, version] }
-                  : group,
-              ),
-            );
-            setActiveGroupId(targetGroupId);
-            setActiveVersionId(version.id);
-            setPrompt('');
-          }
-        } else if (latestSpec) {
-          const version: SpecVersion = {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            prompt: trimmed,
-            spec: latestSpec,
-            code: latestCode ?? specToCumuloTsx(latestSpec),
-            codeHtml: latestCodeHtml,
-            specHtml: latestSpecHtml,
-          };
-          const groupId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-          const newGroup: GenerationGroup = {
-            id: groupId,
-            initialPrompt: trimmed,
-            ...(options?.label ? { label: options.label } : {}),
-            versions: [version],
-          };
-          setGroups((prev) => [newGroup, ...prev]);
-          setActiveGroupId(groupId);
-          setActiveVersionId(version.id);
-          setPrompt('');
-        }
-      } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') return;
-        const reason = error instanceof Error && error.message ? ` (${error.message})` : '';
-        setErrorMessage(`Unable to generate UI right now${reason}.`);
-      } finally {
-        setPendingInitialPrompt(null);
-        setStreamingSpec(null);
-        setIsComposing(false);
-      }
+      void send(trimmed, options?.baseSpec ? { previousSpec: options.baseSpec } : undefined);
     },
-    [],
+    [send],
   );
 
   const handleStartOver = useCallback((): void => {
-    abortRef.current?.abort();
-    setIsComposing(false);
+    pendingRunRef.current = null;
+    clear();
     setPendingInitialPrompt(null);
-    setStreamingSpec(null);
     setActiveGroupId(null);
     setActiveVersionId(null);
     setErrorMessage(null);
     setUnchangedNotice(null);
     setActionNotice(null);
-  }, []);
+  }, [clear]);
 
   const handleClearHistory = useCallback((): void => {
-    abortRef.current?.abort();
-    setIsComposing(false);
+    pendingRunRef.current = null;
+    clear();
     setPendingInitialPrompt(null);
-    setStreamingSpec(null);
     setGroups([]);
     setActiveGroupId(null);
     setActiveVersionId(null);
     setErrorMessage(null);
     setUnchangedNotice(null);
     setActionNotice(null);
-  }, []);
+  }, [clear]);
 
   return (
     <div className={layoutTheme.className}>
@@ -645,9 +567,9 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                 <Button
                   type="button"
                   variant="primary"
-                  loading={isComposing}
+                  loading={isStreaming}
                   onClick={() =>
-                    void runCompose(
+                    runCompose(
                       prompt,
                       activeVersion && activeGroup
                         ? { targetGroupId: activeGroup.id, baseSpec: activeVersion.spec }
@@ -658,7 +580,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                   {activeVersion ? 'Update UI' : 'Generate UI'}
                 </Button>
 
-                {activeVersion || isComposing ? (
+                {activeVersion || isStreaming ? (
                   <Button type="button" variant="outline" onClick={handleStartOver}>
                     Start over
                   </Button>
@@ -685,7 +607,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                       }
                       onClick={() => {
                         setPrompt('');
-                        void runCompose(example.prompt, { label: example.label });
+                        runCompose(example.prompt, { label: example.label });
                       }}
                     >
                       {example.label}
@@ -823,7 +745,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
             </WorkspaceTabs.List>
 
             <WorkspaceTabs.Content value="preview" className={tabBodyStyle.className}>
-              {isComposing && !displaySpec ? (
+              {isStreaming && !displaySpec ? (
                 <Surface level={0} className={previewSurfaceStyle.className}>
                   <LoadingCanvas />
                 </Surface>
@@ -832,17 +754,17 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                   code={
                     <HighlightedCodePanel
                       code={
-                        streamingSpec !== null
-                          ? specToCumuloTsx(streamingSpec)
+                        streamingPreviewSpec !== null
+                          ? specToCumuloTsx(streamingPreviewSpec)
                           : (activeVersion?.code ?? specToCumuloTsx(displaySpec))
                       }
-                      html={streamingSpec !== null ? null : activeVersion?.codeHtml}
+                      html={streamingPreviewSpec !== null ? null : activeVersion?.codeHtml}
                     />
                   }
                 >
                   <div
                     className={
-                      isComposing
+                      isStreaming
                         ? `${previewContentStyle.className} ${previewDisabledStyle.className}`
                         : previewContentStyle.className
                     }
@@ -855,7 +777,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                       <Renderer
                         spec={displaySpec}
                         registry={registryResult.registry}
-                        loading={isComposing}
+                        loading={isStreaming}
                       />
                     </JSONUIProvider>
                   </div>
@@ -878,7 +800,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               {displaySpec ? (
                 <HighlightedCodePanel
                   code={JSON.stringify(displaySpec, null, 2)}
-                  html={streamingSpec !== null ? null : activeVersion?.specHtml}
+                  html={streamingPreviewSpec !== null ? null : activeVersion?.specHtml}
                 />
               ) : (
                 <Surface level={0} padding="md" className={codeBlockContainerStyle.className}>
