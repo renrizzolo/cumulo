@@ -14,9 +14,9 @@ export const catalog = defineCatalog(schema, {
         description: z.string().nullable(),
         padding: z.enum(['sm', 'md', 'lg']).nullable(),
       }),
-      slots: ['default'],
+      slots: ['default', 'footer'],
       description:
-        'Container card for compact forms, profile cards, or grouped sections. Not for top-level page headers.',
+        'Container card for compact forms, profile cards, or grouped sections. Body content goes in the default slot; form action buttons, footer links, and status go in the footer slot at the bottom.',
     },
 
     Stack: {

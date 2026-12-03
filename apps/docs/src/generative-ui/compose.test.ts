@@ -16,8 +16,17 @@ function createFreshMockEvaluator(wantedIds: string[]): Experimental_Composition
     const answers: Record<string, { choice: string; confidence: number }> = {};
     for (const [key, question] of Object.entries(questions)) {
       const optionKeys = Object.keys(question.criteria);
-      if (optionKeys.includes('card')) {
+      if (key === 'root' && optionKeys.includes('card')) {
         answers[key] = { choice: 'card', confidence: 0.95 };
+        continue;
+      }
+
+      if (
+        key.startsWith('parent_') &&
+        question.instructions.includes('Button:') &&
+        optionKeys.includes('node_0:footer')
+      ) {
+        answers[key] = { choice: 'node_0:footer', confidence: 0.95 };
         continue;
       }
 
@@ -84,11 +93,11 @@ describe('Cumulo @json-render/core composition', () => {
     });
   });
 
-  it('composes a valid Cumulo spec using experimental_composeSpec and dynamic candidates', async () => {
+  it('composes a valid Cumulo spec with footer actions placed in Card footer slot', async () => {
     let finalSpec: Spec | null = null;
     for await (const event of composeCumuloUi({
-      prompt: 'Create a "Billing" form with a name field and Save button',
-      evaluate: createFreshMockEvaluator(['heading_0', 'input_name', 'save']),
+      prompt: 'Create a "Billing" form with a name field, Reset and Save changes buttons',
+      evaluate: createFreshMockEvaluator(['heading_0', 'input_name', 'reset', 'save']),
     })) {
       if (event.type === 'complete') {
         finalSpec = event.spec;
@@ -102,18 +111,21 @@ describe('Cumulo @json-render/core composition', () => {
       form: { name: platformState.form.name },
     });
 
-    const elementTypes = Object.values(finalSpec?.elements ?? {}).map((el) => el.type);
-    expect(elementTypes).toContain('Card');
-    expect(elementTypes).toContain('Heading');
-    expect(elementTypes).toContain('Input');
-    expect(elementTypes).toContain('Button');
+    const rootElement = finalSpec ? finalSpec.elements[finalSpec.root] : undefined;
+    const footerIds = rootElement?.slots?.footer ?? [];
+    const footerTypes = footerIds.map((id) => finalSpec?.elements[id]?.type);
+    const bodyTypes = (rootElement?.children ?? []).map((id) => finalSpec?.elements[id]?.type);
+
+    expect(bodyTypes).toContain('Heading');
+    expect(bodyTypes).toContain('Input');
+    expect(footerTypes).toEqual(['Button', 'Button']);
   });
 
-  it('accepts initialSpec containing $bindState and $state expressions and supports iterative edits', async () => {
+  it('accepts initialSpec with $bindState, $state, and Card footer slots for iterative edits', async () => {
     let initialSpec: Spec | null = null;
     for await (const event of composeCumuloUi({
-      prompt: 'Show profile name and a full name input',
-      evaluate: createFreshMockEvaluator(['profile_name', 'input_name']),
+      prompt: 'Show profile name, full name input, and Reset button',
+      evaluate: createFreshMockEvaluator(['profile_name', 'input_name', 'reset']),
     })) {
       if (event.type === 'complete') {
         initialSpec = event.spec;
@@ -139,7 +151,7 @@ describe('Cumulo @json-render/core composition', () => {
     const elementTypes = Object.values(editedSpec?.elements ?? {}).map((el) => el.type);
     expect(elementTypes).toContain('Heading');
     expect(elementTypes).toContain('Input');
-    expect(elementTypes).toContain('Button');
+    expect(elementTypes.filter((type) => type === 'Button')).toHaveLength(2);
   });
 
   it('reversibly sanitizes colon-containing criteria keys for gemini-decision-1', async () => {

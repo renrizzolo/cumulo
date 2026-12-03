@@ -55,31 +55,45 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
   return defineRegistry(catalog, {
     components: {
       // ── Layout ────────────────────────────────────────────────────────
-      Card: ({ props, children }) => (
-        <Card.Root padding={props.padding ?? 'lg'} gap="md">
-          {props.title || props.description ? (
-            <Card.Header
-              title={
-                props.title ? (
-                  <Heading as="h3" size="md">
-                    {props.title}
-                  </Heading>
-                ) : undefined
-              }
-              description={
-                props.description ? (
-                  <Text type="caption" color="muted">
-                    {props.description}
-                  </Text>
-                ) : undefined
-              }
-            />
-          ) : null}
-          <Card.Body gap="md" width="full">
-            {children}
-          </Card.Body>
-        </Card.Root>
-      ),
+      Card: ({ props, children, slots }) => {
+        const footerCount = React.Children.count(slots?.footer);
+        return (
+          <Card.Root padding={props.padding ?? 'lg'} gap="md">
+            {props.title || props.description ? (
+              <Card.Header
+                title={
+                  props.title ? (
+                    <Heading as="h3" size="md">
+                      {props.title}
+                    </Heading>
+                  ) : undefined
+                }
+                description={
+                  props.description ? (
+                    <Text type="caption" color="muted">
+                      {props.description}
+                    </Text>
+                  ) : undefined
+                }
+              />
+            ) : null}
+            <Card.Body gap="md" width="full">
+              {children}
+            </Card.Body>
+            {footerCount > 0 ? (
+              <Card.Footer
+                gap="sm"
+                justify={footerCount === 1 ? 'end' : 'between'}
+                align="center"
+                wrap="wrap"
+                width="full"
+              >
+                {slots?.footer}
+              </Card.Footer>
+            ) : null}
+          </Card.Root>
+        );
+      },
 
       Stack: ({ props, children }) => {
         const direction = props.direction === 'horizontal' ? 'row' : 'column';
@@ -90,6 +104,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
             align={props.align ?? (direction === 'row' ? 'center' : 'stretch')}
             justify={props.justify ?? 'start'}
             wrap={direction === 'row' ? 'wrap' : 'nowrap'}
+            width="full"
           >
             {children}
           </Stack>
