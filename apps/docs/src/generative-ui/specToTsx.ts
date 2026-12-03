@@ -304,18 +304,39 @@ function renderElement(
           isRecord(item) && typeof item.value === 'string' && typeof item.label === 'string',
       );
       const defaultValue = asString(prop('value')) ?? tabs[0]?.value;
+      const children = renderChildrenForElement(element, ctx, propCtx, depth + 1, visiting);
+      if (children.length === 0) {
+        const triggers = tabs
+          .map(
+            (tab) =>
+              `${indent(depth + 2)}<Tabs.Trigger value=${JSON.stringify(tab.value)}>${escapeJsxText(tab.label)}</Tabs.Trigger>`,
+          )
+          .join('\n');
+        return [
+          `${pad}<Tabs.Root${jsxAttr('defaultValue', defaultValue)}>`,
+          `${indent(depth + 1)}<Tabs.List>`,
+          triggers,
+          `${indent(depth + 1)}</Tabs.List>`,
+          `${pad}</Tabs.Root>`,
+        ].join('\n');
+      }
+
+      addNamedImport(ctx, '@cumulo/core/components/Stack', 'VStack');
       const triggers = tabs
         .map(
           (tab) =>
-            `${indent(depth + 2)}<Tabs.Trigger value=${JSON.stringify(tab.value)}>${escapeJsxText(tab.label)}</Tabs.Trigger>`,
+            `${indent(depth + 3)}<Tabs.Trigger value=${JSON.stringify(tab.value)}>${escapeJsxText(tab.label)}</Tabs.Trigger>`,
         )
         .join('\n');
       return [
-        `${pad}<Tabs.Root${jsxAttr('defaultValue', defaultValue)}>`,
-        `${indent(depth + 1)}<Tabs.List>`,
+        `${pad}<VStack gap="md" width="full">`,
+        `${indent(depth + 1)}<Tabs.Root${jsxAttr('defaultValue', defaultValue)}>`,
+        `${indent(depth + 2)}<Tabs.List>`,
         triggers,
-        `${indent(depth + 1)}</Tabs.List>`,
-        `${pad}</Tabs.Root>`,
+        `${indent(depth + 2)}</Tabs.List>`,
+        `${indent(depth + 1)}</Tabs.Root>`,
+        ...children,
+        `${pad}</VStack>`,
       ].join('\n');
     }
 

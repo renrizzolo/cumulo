@@ -165,27 +165,31 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
 
       Divider: ({ props }) => <Divider orientation={props.orientation ?? 'horizontal'} />,
 
-      Tabs: ({ props, bindings, emit }) => {
+      Tabs: ({ props, children, bindings, emit }) => {
         const tabs = Array.isArray(props.tabs) ? props.tabs : [];
         const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
         const active = value ?? tabs[0]?.value;
         const keyedTabs = withUniqueKeys(tabs, (tab) => tab.value);
+        const hasChildren = React.Children.count(children) > 0;
         return (
-          <Tabs.Root
-            value={active}
-            onValueChange={(next) => {
-              setValue(next);
-              emit('change');
-            }}
-          >
-            <Tabs.List>
-              {keyedTabs.map(({ key, item: tab }) => (
-                <Tabs.Trigger key={key} value={tab.value}>
-                  {tab.label}
-                </Tabs.Trigger>
-              ))}
-            </Tabs.List>
-          </Tabs.Root>
+          <VStack gap="md" width="full">
+            <Tabs.Root
+              value={active}
+              onValueChange={(next) => {
+                setValue(next);
+                emit('change');
+              }}
+            >
+              <Tabs.List>
+                {keyedTabs.map(({ key, item: tab }) => (
+                  <Tabs.Trigger key={key} value={tab.value}>
+                    {tab.label}
+                  </Tabs.Trigger>
+                ))}
+              </Tabs.List>
+            </Tabs.Root>
+            {hasChildren ? children : null}
+          </VStack>
         );
       },
 
