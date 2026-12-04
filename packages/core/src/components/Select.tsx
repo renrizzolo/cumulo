@@ -31,7 +31,7 @@ const selectRecipe = recipe(
         color: vars.surface.fg,
         borderWidth: vars.field.border.width,
         borderStyle: 'solid',
-        borderColor: vars.surface.border,
+        borderColor: vars.surface.control.border,
         borderRadius: vars.radius.control,
         boxSizing: 'border-box',
         cursor: 'pointer',
@@ -119,7 +119,7 @@ const selectRecipe = recipe(
         field: {},
         outline: {
           backgroundColor: 'transparent',
-          borderColor: vars.surface.border,
+          borderColor: vars.surface.control.border,
         },
         filled: {
           backgroundColor: vars.surface.secondary.DEFAULT,

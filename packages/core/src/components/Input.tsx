@@ -18,7 +18,7 @@ const inputRecipe = recipe(
       color: vars.surface.fg,
       borderWidth: vars.field.border.width,
       borderStyle: 'solid',
-      borderColor: vars.surface.border,
+      borderColor: vars.surface.control.border,
       borderRadius: vars.radius.control,
       boxSizing: 'border-box',
       transition: `all ${vars.duration.fast} ${vars.ease.default}`,
