@@ -453,6 +453,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       Code: ({ props }) => <Code variant={props.variant ?? 'subtle'}>{props.text}</Code>,
 
       Badge: ({ props }) => {
+        if (typeof props.text !== 'string' || !props.text.trim()) return null;
         const color = parseBadgeColor(props.color);
         return (
           <Badge
