@@ -72,6 +72,80 @@ export function normalizeAvatarColor(value: unknown): AvatarColor | undefined {
   return BADGE_COLOR_MAP[key];
 }
 
+export type FlexDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
+export type FlexAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
+export type FlexJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
+export type AxisOrientation = 'horizontal' | 'vertical';
+
+const DIRECTION_MAP: Readonly<Record<string, FlexDirection>> = {
+  row: 'row',
+  horizontal: 'row',
+  column: 'column',
+  vertical: 'column',
+  'row-reverse': 'row-reverse',
+  'horizontal-reverse': 'row-reverse',
+  'column-reverse': 'column-reverse',
+  'vertical-reverse': 'column-reverse',
+};
+
+const ALIGN_MAP: Readonly<Record<string, FlexAlign>> = {
+  start: 'start',
+  'flex-start': 'start',
+  center: 'center',
+  end: 'end',
+  'flex-end': 'end',
+  stretch: 'stretch',
+  baseline: 'baseline',
+};
+
+const JUSTIFY_MAP: Readonly<Record<string, FlexJustify>> = {
+  start: 'start',
+  'flex-start': 'start',
+  center: 'center',
+  end: 'end',
+  'flex-end': 'end',
+  between: 'between',
+  'space-between': 'between',
+  around: 'around',
+  'space-around': 'around',
+  evenly: 'evenly',
+  'space-evenly': 'evenly',
+};
+
+const ORIENTATION_MAP: Readonly<Record<string, AxisOrientation>> = {
+  horizontal: 'horizontal',
+  row: 'horizontal',
+  vertical: 'vertical',
+  column: 'vertical',
+};
+
+export function normalizeDirection(value: unknown): FlexDirection | undefined {
+  if (typeof value !== 'string') return undefined;
+  return DIRECTION_MAP[value.trim().toLowerCase()];
+}
+
+export function normalizePanelDirection(value: unknown): 'row' | 'column' | undefined {
+  const dir = normalizeDirection(value);
+  if (dir === 'row' || dir === 'row-reverse') return 'row';
+  if (dir === 'column' || dir === 'column-reverse') return 'column';
+  return undefined;
+}
+
+export function normalizeAlign(value: unknown): FlexAlign | undefined {
+  if (typeof value !== 'string') return undefined;
+  return ALIGN_MAP[value.trim().toLowerCase()];
+}
+
+export function normalizeJustify(value: unknown): FlexJustify | undefined {
+  if (typeof value !== 'string') return undefined;
+  return JUSTIFY_MAP[value.trim().toLowerCase()];
+}
+
+export function normalizeOrientation(value: unknown): AxisOrientation | undefined {
+  if (typeof value !== 'string') return undefined;
+  return ORIENTATION_MAP[value.trim().toLowerCase()];
+}
+
 const actionBindingSchema = ActionBindingSchema.extend({
   params: z.record(z.string(), z.unknown()).optional(),
 });
@@ -183,10 +257,57 @@ export function normalizeSpec(input: Spec): Spec {
       (element.type === 'Stack' ||
         element.type === 'Card' ||
         element.type === 'Panel' ||
+        element.type === 'Grid' ||
         element.type === 'Surface') &&
       element.props.flex === '1'
     ) {
       element.props.flex = 1;
+    }
+
+    if (element.type === 'Stack' || element.type === 'Surface' || element.type === 'Panel') {
+      const rawDirection = element.props.direction ?? element.props.flexDirection;
+      if (element.props.flexDirection !== undefined) {
+        delete element.props.flexDirection;
+      }
+      if (typeof rawDirection === 'string') {
+        const normalizedDir =
+          element.type === 'Panel'
+            ? normalizePanelDirection(rawDirection)
+            : normalizeDirection(rawDirection);
+        if (normalizedDir) {
+          element.props.direction = normalizedDir;
+        }
+      }
+    }
+
+    if (element.type === 'Stack' || element.type === 'Grid') {
+      if (typeof element.props.align === 'string') {
+        const normalizedAlign = normalizeAlign(element.props.align);
+        if (normalizedAlign) element.props.align = normalizedAlign;
+      }
+      if (typeof element.props.justify === 'string') {
+        const normalizedJustify = normalizeJustify(element.props.justify);
+        if (normalizedJustify) element.props.justify = normalizedJustify;
+      }
+    }
+
+    if (
+      element.type === 'Tabs' ||
+      element.type === 'RadioGroup' ||
+      element.type === 'ButtonGroup' ||
+      element.type === 'Divider' ||
+      element.type === 'DescriptionList'
+    ) {
+      const rawOrientation = element.props.orientation ?? element.props.direction;
+      if (element.props.direction !== undefined) {
+        delete element.props.direction;
+      }
+      if (typeof rawOrientation === 'string') {
+        const normalizedOrientation = normalizeOrientation(rawOrientation);
+        if (normalizedOrientation) {
+          element.props.orientation = normalizedOrientation;
+        }
+      }
     }
 
     if (element.type === 'Badge' && typeof element.props.color === 'string') {
