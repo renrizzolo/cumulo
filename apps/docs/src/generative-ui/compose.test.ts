@@ -3,10 +3,7 @@ import type { Spec } from '@json-render/core';
 import { APICallError } from 'ai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import composeHandler, { config as composeConfig } from '../../../../netlify/functions/compose.mts';
-import highlightHandler, {
-  config as highlightConfig,
-} from '../../../../netlify/functions/highlight.mts';
+import composeHandler, { config as composeConfig } from '../../netlify/functions/compose.mts';
 import {
   CUMULO_SYSTEM_PROMPT,
   DEFAULT_FAST_MODEL,
@@ -16,7 +13,6 @@ import {
   formatErrorMessage,
   selectGenerationTarget,
 } from './compose';
-import { highlightComposeOutputs } from './highlightServer';
 import { normalizeSpec, parseAndValidateSpec } from './spec';
 import { specToCumuloTsx } from './specToTsx';
 
@@ -239,7 +235,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(normalized.elements['orders-table']?.props.rows).toEqual({ $state: '/orders' });
   });
 
-  it('generates clean Cumulo TSX via @json-render/codegen and highlights via Shiki', async () => {
+  it('generates clean Cumulo TSX via @json-render/codegen', () => {
     const spec: Spec = {
       root: 'page',
       elements: {
@@ -311,15 +307,10 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain('Send tracking');
     expect(tsx).toContain('<Badge color="yellow">Pro</Badge>');
     expect(tsx).toContain('color="yellow"');
-
-    const highlighted = await highlightComposeOutputs(spec);
-    expect(highlighted.codeHtml).toContain('class="shiki cumulo-theme"');
-    expect(highlighted.specHtml).toContain('class="shiki cumulo-theme"');
   });
 
-  it('validates /api/compose and /api/highlight Netlify functions', async () => {
+  it('validates the /api/compose Netlify function', async () => {
     expect(composeConfig.path).toBe('/api/compose');
-    expect(highlightConfig.path).toBe('/api/highlight');
 
     const getRes = await composeHandler(
       new Request('https://cumulo.dev/api/compose', { method: 'GET' }),
@@ -346,27 +337,6 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
       }),
     );
     expect(missingKeyRes.status).toBe(503);
-
-    const highlightRes = await highlightHandler(
-      new Request('https://cumulo.dev/api/highlight', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          spec: {
-            root: 'h',
-            elements: {
-              h: { type: 'Heading', props: { text: 'Hello', level: 'h2' }, children: [] },
-            },
-          },
-        }),
-      }),
-    );
-    expect(highlightRes.status).toBe(200);
-    expect(await highlightRes.json()).toMatchObject({
-      code: expect.stringContaining('<Heading'),
-      codeHtml: expect.stringContaining('shiki'),
-      specHtml: expect.stringContaining('shiki'),
-    });
   });
 
   it('supports Panel, Surface, Tooltip, Popover, Dialog, Menu, Skeleton, Shimmer, Code, Container, Flow, and flex prop', () => {
