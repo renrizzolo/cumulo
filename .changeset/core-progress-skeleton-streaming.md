@@ -6,3 +6,4 @@
 - Add `Skeleton` primitive supporting `rect`, `circle`, and single/multi-line `text` streaming placeholders with `prefers-reduced-motion` support
 - Add `onValueChange` callback prop to `Input` and `Textarea` (forwarded through `Field.Input` and `Field.Textarea`)
 - Update `useValueGroup` so uncontrolled value groups (`Tabs`, `Select`, `RadioGroup`, `ButtonGroup`) adopt a late-arriving `defaultValue` during progressive streaming without overriding user selection
+- Lighten base surface elevation levels (`--theme-bg-1`–`4`), decouple secondary control fills into dedicated `--theme-secondary-0`–`3` tokens mapped per surface level, and add higher-contrast `--theme-control-border` / `--surface-control-border` tokens for form fields, selection controls, and outline buttons (especially in dark mode)

@@ -20,7 +20,7 @@ const skeletonRecipe = recipe(
     base: {
       display: 'block',
       flexShrink: 0,
-      backgroundColor: vars.surface.bg.x2,
+      backgroundColor: vars.surface.secondary.DEFAULT,
       borderRadius: vars.radius.md,
     },
     variants: {
