@@ -18,6 +18,60 @@ const TAB_PANEL_ALIASES: ReadonlySet<string> = new Set([
   'TabPane',
 ]);
 
+export type BadgeColor = 'yellow' | 'blue' | 'green' | 'beige' | 'pink' | 'purple' | 'sky';
+export type AvatarColor = BadgeColor | 'neutral';
+
+const BADGE_COLOR_MAP: Readonly<Record<string, BadgeColor>> = {
+  yellow: 'yellow',
+  orange: 'yellow',
+  amber: 'yellow',
+  gold: 'yellow',
+  blue: 'blue',
+  navy: 'blue',
+  cobalt: 'blue',
+  green: 'green',
+  teal: 'green',
+  emerald: 'green',
+  mint: 'green',
+  lime: 'green',
+  olive: 'green',
+  beige: 'beige',
+  tan: 'beige',
+  sand: 'beige',
+  brown: 'beige',
+  gray: 'beige',
+  grey: 'beige',
+  slate: 'beige',
+  stone: 'beige',
+  neutral: 'beige',
+  pink: 'pink',
+  red: 'pink',
+  rose: 'pink',
+  coral: 'pink',
+  crimson: 'pink',
+  magenta: 'pink',
+  purple: 'purple',
+  violet: 'purple',
+  indigo: 'purple',
+  lavender: 'purple',
+  sky: 'sky',
+  cyan: 'sky',
+  aqua: 'sky',
+  azure: 'sky',
+};
+
+export function normalizeBadgeColor(value: unknown): BadgeColor | undefined {
+  if (typeof value !== 'string') return undefined;
+  return BADGE_COLOR_MAP[value.trim().toLowerCase()];
+}
+
+export function normalizeAvatarColor(value: unknown): AvatarColor | undefined {
+  if (typeof value !== 'string') return undefined;
+  const key = value.trim().toLowerCase();
+  if (key === 'neutral' || key === 'gray' || key === 'grey' || key === 'slate') return 'neutral';
+  return BADGE_COLOR_MAP[key];
+}
+
 const actionBindingSchema = ActionBindingSchema.extend({
   params: z.record(z.string(), z.unknown()).optional(),
 });
@@ -133,6 +187,24 @@ export function normalizeSpec(input: Spec): Spec {
       element.props.flex === '1'
     ) {
       element.props.flex = 1;
+    }
+
+    if (element.type === 'Badge' && typeof element.props.color === 'string') {
+      const normalizedColor = normalizeBadgeColor(element.props.color);
+      if (normalizedColor) {
+        element.props.color = normalizedColor;
+      } else {
+        delete element.props.color;
+      }
+    }
+
+    if (element.type === 'Avatar' && typeof element.props.color === 'string') {
+      const normalizedColor = normalizeAvatarColor(element.props.color);
+      if (normalizedColor) {
+        element.props.color = normalizedColor;
+      } else {
+        delete element.props.color;
+      }
     }
 
     if (element.repeat) {

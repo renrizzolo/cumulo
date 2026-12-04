@@ -9,6 +9,8 @@ import {
 } from '@json-render/core';
 import { z } from 'zod';
 
+import { normalizeAvatarColor, normalizeBadgeColor } from './spec';
+
 function toText(value: unknown): string {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
@@ -598,24 +600,26 @@ function renderElement(
       })}>${jsxText(p.text)}</Code>`;
 
     case 'Badge': {
-      const attrs =
-        typeof p.color === 'string'
-          ? formatAttrs({ color: p.color })
-          : formatAttrs({
-              intent: typeof p.intent === 'string' ? p.intent : 'primary',
-              variant: typeof p.variant === 'string' ? p.variant : 'secondary',
-            });
+      const color = normalizeBadgeColor(p.color);
+      const attrs = color
+        ? formatAttrs({ color })
+        : formatAttrs({
+            intent: typeof p.intent === 'string' ? p.intent : 'primary',
+            variant: typeof p.variant === 'string' ? p.variant : 'secondary',
+          });
       return `${i}<Badge${attrs}>${jsxText(p.text)}</Badge>`;
     }
 
-    case 'Avatar':
+    case 'Avatar': {
+      const color = normalizeAvatarColor(p.color);
       return `${i}<Avatar.Root${formatAttrs({
         name: toText(p.name),
         src: p.src,
         size: typeof p.size === 'string' ? p.size : 'md',
-        color: p.color && p.color !== 'neutral' ? p.color : undefined,
+        color: color && color !== 'neutral' ? color : undefined,
         shape: p.shape && p.shape !== 'circle' ? p.shape : undefined,
       })} />`;
+    }
 
     case 'Alert':
       return [

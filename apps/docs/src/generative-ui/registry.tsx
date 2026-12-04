@@ -39,6 +39,7 @@ import { defineRegistry, useBoundProp } from '@json-render/react';
 import React from 'react';
 
 import { catalog } from './catalog';
+import { normalizeAvatarColor, normalizeBadgeColor } from './spec';
 
 const tooltipInlineTriggerStyle = style({ display: 'inline-flex' });
 const shimmerHostStyle = style({ position: 'relative', width: '100%' });
@@ -448,22 +449,25 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
 
       Code: ({ props }) => <Code variant={props.variant ?? 'subtle'}>{props.text}</Code>,
 
-      Badge: ({ props }) => (
-        <Badge
-          color={props.color ?? undefined}
-          intent={props.color ? undefined : (props.intent ?? 'primary')}
-          variant={props.color ? undefined : (props.variant ?? 'secondary')}
-        >
-          {props.text}
-        </Badge>
-      ),
+      Badge: ({ props }) => {
+        const color = normalizeBadgeColor(props.color);
+        return (
+          <Badge
+            color={color}
+            intent={color ? undefined : (props.intent ?? 'primary')}
+            variant={color ? undefined : (props.variant ?? 'secondary')}
+          >
+            {props.text}
+          </Badge>
+        );
+      },
 
       Avatar: ({ props }) => (
         <Avatar.Root
           name={props.name || 'User'}
           src={props.src ?? undefined}
           size={props.size ?? 'md'}
-          color={props.color ?? undefined}
+          color={normalizeAvatarColor(props.color)}
           shape={props.shape ?? undefined}
         />
       ),

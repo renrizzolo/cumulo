@@ -551,14 +551,18 @@ export function GenerativeUiPlayground(): React.JSX.Element {
       setUnchangedNotice(null);
       setActionNotice(null);
 
+      const baseSpecSnapshot = options?.baseSpec ? structuredClone(options.baseSpec) : undefined;
       pendingRunRef.current = {
         prompt: trimmed,
         label: options?.label,
         targetGroupId: options?.targetGroupId,
-        baseSpec: options?.baseSpec,
+        baseSpec: baseSpecSnapshot,
       };
 
-      void send(trimmed, options?.baseSpec ? { previousSpec: options.baseSpec } : undefined);
+      void send(
+        trimmed,
+        baseSpecSnapshot ? { previousSpec: structuredClone(baseSpecSnapshot) } : undefined,
+      );
     },
     [send],
   );
