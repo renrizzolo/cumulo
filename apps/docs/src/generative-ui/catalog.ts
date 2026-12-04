@@ -56,37 +56,41 @@ export const catalog = defineCatalog(schema, {
         variant: z.enum(['default', 'primary']).nullable(),
         padding: z.enum(['none', 'sm', 'md', 'lg']).nullable(),
         radius: z.enum(['none', 'md', 'lg', 'xl']).nullable(),
-        direction: z.enum(['vertical', 'horizontal']).nullable(),
+        direction: z.enum(['row', 'column', 'row-reverse', 'column-reverse']).nullable(),
         gap: z.enum(['sm', 'md', 'lg']).nullable(),
         flex: flexSchema.nullable(),
       }),
       slots: ['default'],
       description:
-        'Elevated background container (level 0, 1, or 2) with optional border (set bordered: false for borderless tinted insets), primary accent variant, padding, radius, stack spacing, and flex (1 | "auto" | "initial" | "none").',
+        'Elevated background container (level 0, 1, or 2) with optional border (set bordered: false for borderless tinted insets), primary accent variant, padding, radius, direction ("row" | "column"), stack spacing, and flex (1 | "auto" | "initial" | "none").',
     },
 
     Stack: {
       props: z.object({
-        direction: z.enum(['horizontal', 'vertical']).nullable(),
+        direction: z.enum(['row', 'column', 'row-reverse', 'column-reverse']).nullable(),
         gap: z.enum(['sm', 'md', 'lg']).nullable(),
-        align: z.enum(['start', 'center', 'end', 'stretch']).nullable(),
-        justify: z.enum(['start', 'center', 'end', 'between']).nullable(),
-        wrap: z.enum(['nowrap', 'wrap']).nullable(),
+        align: z.enum(['start', 'center', 'end', 'stretch', 'baseline']).nullable(),
+        justify: z.enum(['start', 'center', 'end', 'between', 'around', 'evenly']).nullable(),
+        wrap: z.enum(['nowrap', 'wrap', 'wrap-reverse']).nullable(),
         flex: flexSchema.nullable(),
         width: z.enum(['auto', 'full']).nullable(),
       }),
       slots: ['default'],
       description:
-        'Flex container for vertical page/section layouts or horizontal rows. Supports flex (1 | "auto" | "initial" | "none") for proportional or fixed panes, wrap, and width. Always uses at least "sm" gap so typography never collides.',
+        'Flex container for vertical ("column") or horizontal ("row") layouts. Uses Cumulo direction ("row" | "column" | "row-reverse" | "column-reverse"), align, justify, wrap, flex (1 | "auto" | "initial" | "none"), and width. Always uses at least "sm" gap so typography never collides.',
     },
 
     Grid: {
       props: z.object({
         columns: z.number().int().min(1).max(4).nullable(),
         gap: z.enum(['sm', 'md', 'lg']).nullable(),
+        align: z.enum(['start', 'center', 'end', 'stretch']).nullable(),
+        justify: z.enum(['start', 'center', 'end', 'stretch']).nullable(),
+        flex: flexSchema.nullable(),
       }),
       slots: ['default'],
-      description: 'Responsive CSS Grid layout (1-4 columns).',
+      description:
+        'Responsive CSS Grid layout (1-4 columns) with optional align, justify, and flex.',
     },
 
     Container: {
@@ -124,11 +128,13 @@ export const catalog = defineCatalog(schema, {
           }),
         ),
         value: z.string().nullable(),
+        orientation: z.enum(['horizontal', 'vertical']).nullable(),
+        variant: z.enum(['line', 'pill', 'bordered']).nullable(),
       }),
       slots: ['default'],
       events: ['change'],
       description:
-        'Tab bar navigation. Bind value with { "$bindState": "/activeTab" }. Put tab panel Stack or Card elements (each with visible: { "$state": "/activeTab", "eq": "<tabValue>" }) as children of Tabs or as siblings. There is no TabPanel component.',
+        'Tab navigation supporting orientation ("horizontal" | "vertical") and variant ("line" | "pill" | "bordered"). Bind value with { "$bindState": "/activeTab" }. Put tab panel Stack or Card elements (each with visible: { "$state": "/activeTab", "eq": "<tabValue>" }) as children of Tabs (for vertical tabs, children render beside the vertical tab list) or as siblings. There is no TabPanel component.',
     },
 
     Collapsible: {
@@ -242,9 +248,11 @@ export const catalog = defineCatalog(schema, {
         text: z.string(),
         intent: intentSchema.nullable(),
         variant: z.enum(['primary', 'secondary', 'outline']).nullable(),
+        size: z.enum(['2xs', 'xs', 'sm', 'md']).nullable(),
         color: z.enum(['yellow', 'blue', 'green', 'beige', 'pink', 'purple', 'sky']).nullable(),
       }),
-      description: 'Status or category pill badge supporting semantic intents and palette colors.',
+      description:
+        'Status or category pill badge supporting semantic intents, size ("2xs" | "xs" | "sm" | "md"), and palette colors.',
     },
 
     Avatar: {
@@ -265,8 +273,10 @@ export const catalog = defineCatalog(schema, {
         title: z.string(),
         description: z.string().nullable(),
         intent: alertIntentSchema.nullable(),
+        variant: z.enum(['primary', 'secondary', 'outline']).nullable(),
       }),
-      description: 'Status callout banner (info, success, warning, error).',
+      description:
+        'Status callout banner (info, success, warning, error) with variant ("primary" | "secondary" | "outline").',
     },
 
     Metric: {
@@ -286,8 +296,10 @@ export const catalog = defineCatalog(schema, {
         label: z.string().nullable(),
         value: z.number().min(0).max(100).nullable(),
         intent: intentSchema.nullable(),
+        size: z.enum(['xs', 'sm', 'md', 'lg']).nullable(),
       }),
-      description: 'Determinate or indeterminate progress bar.',
+      description:
+        'Determinate or indeterminate progress bar with size ("xs" | "sm" | "md" | "lg").',
     },
 
     Table: {
@@ -414,10 +426,12 @@ export const catalog = defineCatalog(schema, {
         label: z.string(),
         name: z.string(),
         options: z.array(z.string()),
+        orientation: z.enum(['vertical', 'horizontal']).nullable(),
         value: z.string().nullable(),
       }),
       events: ['change'],
-      description: 'Radio button group. Use { $bindState } on value for binding.',
+      description:
+        'Radio button group supporting orientation ("vertical" | "horizontal"). Use { $bindState } on value for binding.',
     },
 
     Switch: {
@@ -450,11 +464,13 @@ export const catalog = defineCatalog(schema, {
         variant: z.enum(['primary', 'secondary', 'outline', 'ghost']).nullable(),
         intent: intentSchema.nullable(),
         size: z.enum(['xs', 'sm', 'md', 'lg']).nullable(),
+        shape: z.enum(['default', 'round']).nullable(),
         width: z.enum(['auto', 'full']).nullable(),
         disabled: z.boolean().nullable(),
       }),
       events: ['press'],
-      description: 'Clickable button. Bind on.press for handler.',
+      description:
+        'Clickable button with variant, intent, size, shape ("default" | "round"), and width. Bind on.press for handler.',
     },
 
     ButtonGroup: {
@@ -465,10 +481,14 @@ export const catalog = defineCatalog(schema, {
             value: z.string(),
           }),
         ),
+        orientation: z.enum(['horizontal', 'vertical']).nullable(),
+        size: buttonSizeSchema.nullable(),
+        attached: z.boolean().nullable(),
         value: z.string().nullable(),
       }),
       events: ['change'],
-      description: 'Segmented button group. Use { $bindState } on value for selection.',
+      description:
+        'Segmented button group supporting orientation ("horizontal" | "vertical"), size, and attached borders. Use { $bindState } on value for selection.',
     },
 
     Link: {

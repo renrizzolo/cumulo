@@ -518,7 +518,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
   it('supports independent per-item Badge colors via repeat, normalizes color aliases, and guides repeat edits', () => {
     expect(selectGenerationTarget('simple', {}, true)).toEqual({
       model: DEFAULT_FAST_MODEL,
-      thinkingLevel: 'low',
+      thinkingLevel: 'medium',
     });
 
     const repeatBadgesSpec: Spec = {
@@ -526,7 +526,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
       elements: {
         skills: {
           type: 'Stack',
-          props: { direction: 'horizontal', gap: 'sm' },
+          props: { direction: 'row', gap: 'sm' },
           repeat: { statePath: '/skills', key: 'label' },
           children: ['skill-badge'],
         },
@@ -553,6 +553,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
 
     const normalized = normalizeSpec(repeatBadgesSpec);
     const tsx = specToCumuloTsx(normalized);
+    expect(tsx).toContain('<HStack gap="sm" wrap="wrap" width="full">');
     expect(tsx).toContain('<Badge color="blue">React</Badge>');
     expect(tsx).toContain('<Badge color="purple">TypeScript</Badge>');
     expect(tsx).toContain('<Badge color="yellow">CSS</Badge>');
@@ -565,5 +566,71 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     );
     expect(editPrompt).toContain('$item');
     expect(editPrompt).toContain('repeat');
+    expect(editPrompt).toContain('\n  "root": "skills"');
+  });
+
+  it('normalizes Stack row/flexDirection/CSS aliases and renders vertical Tabs side-by-side', () => {
+    const spec: Spec = {
+      root: 'root',
+      elements: {
+        root: {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'lg' },
+          children: ['btn-row', 'nav-tabs'],
+        },
+        'btn-row': {
+          type: 'Stack',
+          props: { flexDirection: 'row', justify: 'space-between', align: 'flex-end', gap: 'sm' },
+          children: ['save-btn', 'cancel-btn'],
+        },
+        'save-btn': {
+          type: 'Button',
+          props: { label: 'Save', variant: 'primary', shape: 'round' },
+          children: [],
+        },
+        'cancel-btn': {
+          type: 'Button',
+          props: { label: 'Cancel', variant: 'outline' },
+          children: [],
+        },
+        'nav-tabs': {
+          type: 'Tabs',
+          props: {
+            orientation: 'vertical',
+            variant: 'pill',
+            tabs: [
+              { label: 'General', value: 'general' },
+              { label: 'Security', value: 'security' },
+            ],
+            value: { $bindState: '/activeTab' },
+          },
+          children: ['general-pane'],
+        },
+        'general-pane': {
+          type: 'Text',
+          props: { text: 'General settings' },
+          children: [],
+          visible: { $state: '/activeTab', eq: 'general' },
+        },
+      },
+      state: { activeTab: 'general' },
+    };
+
+    const normalized = normalizeSpec(spec);
+    expect(normalized.elements['btn-row']?.props.direction).toBe('row');
+    expect(normalized.elements['btn-row']?.props.flexDirection).toBeUndefined();
+    expect(normalized.elements['btn-row']?.props.justify).toBe('between');
+    expect(normalized.elements['btn-row']?.props.align).toBe('end');
+    expect(normalized.elements['nav-tabs']?.props.orientation).toBe('vertical');
+
+    const tsx = specToCumuloTsx(normalized);
+    expect(tsx).toContain(
+      '<HStack gap="sm" align="end" justify="between" wrap="wrap" width="full">',
+    );
+    expect(tsx).toContain('shape="round"');
+    expect(tsx).toContain(
+      '<Tabs.Root defaultValue="general" orientation="vertical" variant="pill">',
+    );
+    expect(tsx).toContain('<HStack gap="lg" align="start" width="full">');
   });
 });
