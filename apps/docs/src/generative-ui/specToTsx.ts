@@ -9,7 +9,15 @@ import {
 } from '@json-render/core';
 import { z } from 'zod';
 
-import { normalizeAvatarColor, normalizeBadgeColor } from './spec';
+import {
+  normalizeAlign,
+  normalizeAvatarColor,
+  normalizeBadgeColor,
+  normalizeDirection,
+  normalizeJustify,
+  normalizeOrientation,
+  normalizePanelDirection,
+} from './spec';
 
 function toText(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -99,7 +107,7 @@ const COMPONENT_IMPORTS: Readonly<Record<string, readonly string[]>> = {
   Skeleton: ["import { Skeleton } from '@cumulo/core/components/Skeleton';"],
   Slider: ["import * as Field from '@cumulo/core/components/Field';"],
   Spinner: ["import { Spinner } from '@cumulo/core/components/Spinner';"],
-  Stack: ["import { HStack, VStack } from '@cumulo/core/components/Stack';"],
+  Stack: ["import { HStack, Stack, VStack } from '@cumulo/core/components/Stack';"],
   Surface: ["import { Surface } from '@cumulo/core/components/Surface';"],
   Switch: [
     "import * as Field from '@cumulo/core/components/Field';",
@@ -107,7 +115,7 @@ const COMPONENT_IMPORTS: Readonly<Record<string, readonly string[]>> = {
   ],
   Table: ["import * as Table from '@cumulo/core/components/Table';"],
   Tabs: [
-    "import { VStack } from '@cumulo/core/components/Stack';",
+    "import { HStack, VStack } from '@cumulo/core/components/Stack';",
     "import * as Tabs from '@cumulo/core/components/Tabs';",
   ],
   Text: [
@@ -327,9 +335,10 @@ function renderElement(
     }
 
     case 'Panel': {
+      const dir = normalizePanelDirection(p.direction);
       const attrs = formatAttrs({
         divider: toPanelDividerProp(p.divider),
-        direction: p.direction === 'row' ? 'row' : undefined,
+        direction: dir === 'row' ? 'row' : undefined,
         padding: typeof p.padding === 'string' ? p.padding : 'md',
         scrollbar: p.scrollbar === 'thin' || p.scrollbar === 'default' ? p.scrollbar : undefined,
         flex: toFlexProp(p.flex),
@@ -342,6 +351,7 @@ function renderElement(
     }
 
     case 'Surface': {
+      const dir = normalizeDirection(p.direction);
       const gap = p.gap === 'sm' || p.gap === 'md' || p.gap === 'lg' ? p.gap : 'sm';
       const attrs = formatAttrs({
         level: p.level === 0 || p.level === 1 || p.level === 2 ? p.level : 1,
@@ -349,7 +359,7 @@ function renderElement(
         variant: p.variant === 'primary' ? 'primary' : undefined,
         padding: typeof p.padding === 'string' ? p.padding : 'md',
         radius: typeof p.radius === 'string' ? p.radius : 'lg',
-        direction: p.direction === 'horizontal' ? 'row' : undefined,
+        direction: dir && dir !== 'column' ? dir : undefined,
         gap,
         flex: toFlexProp(p.flex),
       });
@@ -360,10 +370,14 @@ function renderElement(
     }
 
     case 'Stack': {
-      const isRow = p.direction === 'horizontal';
-      const tag = isRow ? 'HStack' : 'VStack';
+      const dir = normalizeDirection(p.direction) ?? 'column';
+      const isRow = dir === 'row' || dir === 'row-reverse';
+      const isReversed = dir === 'row-reverse' || dir === 'column-reverse';
+      const tag = isReversed ? 'Stack' : isRow ? 'HStack' : 'VStack';
       const gap = p.gap === 'sm' || p.gap === 'md' || p.gap === 'lg' ? p.gap : 'sm';
       const flex = toFlexProp(p.flex);
+      const align = normalizeAlign(p.align);
+      const justify = normalizeJustify(p.justify);
       const width =
         p.width === 'auto'
           ? undefined
@@ -373,13 +387,16 @@ function renderElement(
               ? undefined
               : 'full';
       const attrs = formatAttrs({
+        direction: isReversed ? dir : undefined,
         gap,
-        align:
-          typeof p.align === 'string' && p.align !== (isRow ? 'center' : 'stretch')
-            ? p.align
-            : undefined,
-        justify: typeof p.justify === 'string' && p.justify !== 'start' ? p.justify : undefined,
-        wrap: p.wrap === 'nowrap' || p.wrap === 'wrap' ? p.wrap : isRow ? 'wrap' : undefined,
+        align: align && align !== (isRow ? 'center' : 'stretch') ? align : undefined,
+        justify: justify && justify !== 'start' ? justify : undefined,
+        wrap:
+          p.wrap === 'nowrap' || p.wrap === 'wrap' || p.wrap === 'wrap-reverse'
+            ? p.wrap
+            : isRow
+              ? 'wrap'
+              : undefined,
         flex,
         width,
       });
@@ -399,7 +416,16 @@ function renderElement(
             : cols === 2
               ? { initial: 1, md: 2 }
               : 1;
-      const attrs = formatAttrs({ columns, gap: typeof p.gap === 'string' ? p.gap : 'md' });
+      const align = normalizeAlign(p.align);
+      const justify = normalizeJustify(p.justify);
+      const attrs = formatAttrs({
+        columns,
+        gap: typeof p.gap === 'string' ? p.gap : 'md',
+        align: align && align !== 'baseline' && align !== 'stretch' ? align : undefined,
+        justify:
+          justify === 'start' || justify === 'center' || justify === 'end' ? justify : undefined,
+        flex: toFlexProp(p.flex),
+      });
       const children = renderChildren(spec, element, ctx, depth + 1, visiting);
       return children.length > 0
         ? `${i}<Grid.Root${attrs}>\n${children.join('\n')}\n${i}</Grid.Root>`
@@ -428,15 +454,23 @@ function renderElement(
     }
 
     case 'Divider':
-      return `${i}<Divider${formatAttrs({ orientation: p.orientation === 'vertical' ? 'vertical' : undefined })} />`;
+      return `${i}<Divider${formatAttrs({ orientation: normalizeOrientation(p.orientation) === 'vertical' ? 'vertical' : undefined })} />`;
 
     case 'Tabs': {
       const tabs = z.array(labeledOptionSchema).catch([]).parse(p.tabs);
       const defaultValue = typeof p.value === 'string' ? p.value : tabs[0]?.value;
-      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
+      const orientation = normalizeOrientation(p.orientation) ?? 'horizontal';
+      const variant = typeof p.variant === 'string' && p.variant !== 'line' ? p.variant : undefined;
+      const isVertical = orientation === 'vertical';
+      const childDepth = isVertical ? depth + 2 : depth + 1;
+      const children = renderChildren(spec, element, ctx, childDepth, visiting);
       const innerDepth = children.length > 0 ? depth + 1 : depth;
       const tabsBlock = [
-        `${pad(innerDepth)}<Tabs.Root${formatAttrs({ defaultValue })}>`,
+        `${pad(innerDepth)}<Tabs.Root${formatAttrs({
+          defaultValue,
+          orientation: isVertical ? 'vertical' : undefined,
+          variant,
+        })}>`,
         `${pad(innerDepth + 1)}<Tabs.List>`,
         ...tabs.map(
           (tab) =>
@@ -445,11 +479,23 @@ function renderElement(
         `${pad(innerDepth + 1)}</Tabs.List>`,
         `${pad(innerDepth)}</Tabs.Root>`,
       ];
-      return children.length > 0
-        ? [`${i}<VStack gap="md" width="full">`, ...tabsBlock, ...children, `${i}</VStack>`].join(
-            '\n',
-          )
-        : tabsBlock.join('\n');
+      if (children.length === 0) return tabsBlock.join('\n');
+      if (isVertical) {
+        return [
+          `${i}<HStack gap="lg" align="start" width="full">`,
+          ...tabsBlock,
+          `${pad(depth + 1)}<VStack gap="md" flex={1}>`,
+          ...children,
+          `${pad(depth + 1)}</VStack>`,
+          `${i}</HStack>`,
+        ].join('\n');
+      }
+      return [
+        `${i}<VStack gap="md" width="full">`,
+        ...tabsBlock,
+        ...children,
+        `${i}</VStack>`,
+      ].join('\n');
     }
 
     case 'Collapsible': {
@@ -601,11 +647,13 @@ function renderElement(
 
     case 'Badge': {
       const color = normalizeBadgeColor(p.color);
+      const size = typeof p.size === 'string' && p.size !== 'xs' ? p.size : undefined;
       const attrs = color
-        ? formatAttrs({ color })
+        ? formatAttrs({ color, size })
         : formatAttrs({
             intent: typeof p.intent === 'string' ? p.intent : 'primary',
             variant: typeof p.variant === 'string' ? p.variant : 'secondary',
+            size,
           });
       return `${i}<Badge${attrs}>${jsxText(p.text)}</Badge>`;
     }
@@ -623,7 +671,11 @@ function renderElement(
 
     case 'Alert':
       return [
-        `${i}<Alert.Root${formatAttrs({ intent: typeof p.intent === 'string' ? p.intent : 'info' })}>`,
+        `${i}<Alert.Root${formatAttrs({
+          intent: typeof p.intent === 'string' ? p.intent : 'info',
+          variant:
+            typeof p.variant === 'string' && p.variant !== 'secondary' ? p.variant : undefined,
+        })}>`,
         `${pad(depth + 1)}<Alert.Icon />`,
         `${pad(depth + 1)}<Alert.Content>`,
         `${pad(depth + 2)}<Alert.Title>${jsxText(p.title)}</Alert.Title>`,
@@ -666,7 +718,12 @@ function renderElement(
           ? [`${pad(depth + 2)}<Text type="caption" color="muted">${value}%</Text>`]
           : []),
         `${pad(depth + 1)}</HStack>`,
-        `${pad(depth + 1)}<Progress${formatAttrs({ label, value, intent: typeof p.intent === 'string' ? p.intent : 'primary' })} />`,
+        `${pad(depth + 1)}<Progress${formatAttrs({
+          label,
+          value,
+          size: typeof p.size === 'string' && p.size !== 'md' ? p.size : undefined,
+          intent: typeof p.intent === 'string' ? p.intent : 'primary',
+        })} />`,
         `${i}</VStack>`,
       ].join('\n');
     }
@@ -816,10 +873,15 @@ function renderElement(
     case 'RadioGroup': {
       const options = stringArraySchema.catch([]).parse(p.options);
       const defaultValue = typeof p.value === 'string' ? p.value : options[0];
+      const orientation = normalizeOrientation(p.orientation);
       return [
         `${i}<Field.Root>`,
         `${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
-        `${pad(depth + 1)}<Field.RadioGroup${formatAttrs({ name: p.name, defaultValue })}>`,
+        `${pad(depth + 1)}<Field.RadioGroup${formatAttrs({
+          name: p.name,
+          orientation: orientation === 'horizontal' ? 'horizontal' : undefined,
+          defaultValue,
+        })}>`,
         ...options.flatMap((opt) => [
           `${pad(depth + 2)}<Field.Root direction="row" gap="xs" align="center">`,
           `${pad(depth + 3)}<Field.Radio${formatAttrs({ value: opt })} />`,
@@ -868,6 +930,7 @@ function renderElement(
         variant: typeof p.variant === 'string' ? p.variant : 'primary',
         intent: p.intent && p.intent !== 'primary' ? p.intent : undefined,
         size: p.size && p.size !== 'md' ? p.size : undefined,
+        shape: p.shape === 'round' ? 'round' : undefined,
         width: p.width && p.width !== 'auto' ? p.width : undefined,
         disabled: p.disabled === true ? true : undefined,
       })}>${jsxText(p.label ?? 'Button')}</Button>`;
@@ -875,8 +938,14 @@ function renderElement(
     case 'ButtonGroup': {
       const buttons = z.array(labeledOptionSchema).catch([]).parse(p.buttons);
       const defaultValue = typeof p.value === 'string' ? p.value : buttons[0]?.value;
+      const orientation = normalizeOrientation(p.orientation);
       return [
-        `${i}<ButtonGroup.Root${formatAttrs({ defaultValue })}>`,
+        `${i}<ButtonGroup.Root${formatAttrs({
+          defaultValue,
+          orientation: orientation === 'vertical' ? 'vertical' : undefined,
+          size: typeof p.size === 'string' && p.size !== 'sm' ? p.size : undefined,
+          attached: p.attached === true ? true : undefined,
+        })}>`,
         ...buttons.map(
           (btn) =>
             `${pad(depth + 1)}<ButtonGroup.Item${formatAttrs({ value: btn.value })}>${jsxText(btn.label)}</ButtonGroup.Item>`,
