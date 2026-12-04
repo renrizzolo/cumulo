@@ -217,9 +217,12 @@ export const catalog = defineCatalog(schema, {
       props: z.object({
         title: z.string(),
         defaultOpen: z.boolean().nullable(),
+        variant: z.enum(['bordered', 'subtle', 'ghost']).nullable(),
+        name: z.string().nullable(),
       }),
       slots: ['default'],
-      description: 'Expandable disclosure section with a trigger button. Children render inside.',
+      description:
+        'Native <details>/<summary> expandable disclosure with a left-aligned header and rotating caret. Ideal for FAQs, accordions (share the same `name` across siblings for exclusive accordion behavior), and collapsible sections. Children render inside.',
     },
 
     // ── Overlays ────────────────────────────────────────────────────────

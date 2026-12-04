@@ -4,7 +4,7 @@ import * as Alert from '@cumulo/core/components/Alert';
 import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
 import * as Card from '@cumulo/core/components/Card';
-import * as Collapsible from '@cumulo/core/components/Collapsible';
+import { Details } from '@cumulo/core/components/Details';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
 import * as Grid from '@cumulo/core/components/Grid';
@@ -262,10 +262,6 @@ const truncateFlexStyle = style({
 
 const minWidthZeroStyle = style({
   minWidth: 0,
-});
-
-const mobileCollapsibleContentStyle = style({
-  paddingTop: vars.spacing.sm,
 });
 
 function HighlightedCodePanel({ code }: { code: string }): React.JSX.Element {
@@ -589,27 +585,26 @@ export function GenerativeUiPlayground(): React.JSX.Element {
 
             {/* Mobile: collapsed History so output stays right below prompt/examples */}
             <Panel flex="none" padding="md" className={cx(minWidthZeroStyle, mobileOnlyStyle)}>
-              <Collapsible.Root defaultOpen={false}>
-                <HStack justify="between" align="center" gap="sm" width="full">
-                  <Collapsible.Trigger size="sm" variant="ghost">
-                    {`History (${totalVersions})`}
-                  </Collapsible.Trigger>
-                  <Button type="button" size="xs" variant="ghost" onClick={compose.clearHistory}>
-                    Clear
-                  </Button>
-                </HStack>
-                <Collapsible.Content
-                  width="full"
-                  className={mobileCollapsibleContentStyle.className}
-                >
+              <Details
+                summary="History"
+                trailing={<Badge size="sm">{totalVersions}</Badge>}
+                variant="subtle"
+                size="sm"
+              >
+                <VStack gap="sm" width="full">
+                  <HStack justify="end" width="full">
+                    <Button type="button" size="xs" variant="ghost" onClick={compose.clearHistory}>
+                      Clear
+                    </Button>
+                  </HStack>
                   <HistoryList
                     groups={history.groups}
                     activeGroupId={history.activeGroupId}
                     activeVersionId={history.activeVersionId}
                     onSelect={compose.selectVersion}
                   />
-                </Collapsible.Content>
-              </Collapsible.Root>
+                </VStack>
+              </Details>
             </Panel>
           </>
         ) : null}
