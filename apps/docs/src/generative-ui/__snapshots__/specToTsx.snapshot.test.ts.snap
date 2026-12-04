@@ -147,21 +147,18 @@ export function GeneratedView() {
 `;
 
 exports[`specToCumuloTsx output (refactor guard) > renders Collapsible 1`] = `
-"import * as Collapsible from '@cumulo/core/components/Collapsible';
+"import { Details } from '@cumulo/core/components/Details';
 import { VStack } from '@cumulo/core/components/Stack';
 import { Text } from '@cumulo/core/components/Text';
 
 export function GeneratedView() {
   return (
-    <Collapsible.Root defaultOpen>
-      <Collapsible.Trigger width="full">More</Collapsible.Trigger>
-      <Collapsible.Content width="full">
-        <VStack gap="md" width="full">
-          <Text type="body">First child</Text>
-          <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
-        </VStack>
-      </Collapsible.Content>
-    </Collapsible.Root>
+    <Details summary="More" defaultOpen>
+      <VStack gap="sm" width="full">
+        <Text type="body">First child</Text>
+        <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+      </VStack>
+    </Details>
   );
 }"
 `;

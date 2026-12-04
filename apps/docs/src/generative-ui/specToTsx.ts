@@ -377,12 +377,16 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
     }
 
     case 'Collapsible':
-      return h('Collapsible.Root', { defaultOpen: p.defaultOpen === true ? true : undefined }, [
-        h('Collapsible.Trigger', { width: 'full' }, toText(p.title ?? 'Details')),
-        h('Collapsible.Content', { width: 'full' }, [
-          h('VStack', { gap: 'md', width: 'full' }, renderChildren(rc, element)),
-        ]),
-      ]);
+      return h(
+        'Details',
+        {
+          summary: toText(p.title ?? 'Details'),
+          defaultOpen: p.defaultOpen === true ? true : undefined,
+          variant: strUnless(p.variant, 'bordered'),
+          name: typeof p.name === 'string' && p.name ? p.name : undefined,
+        },
+        [h('VStack', { gap: 'sm', width: 'full' }, renderChildren(rc, element))],
+      );
 
     case 'Tooltip': {
       const children = renderChildren(rc, element);
