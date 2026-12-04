@@ -4,7 +4,7 @@ import * as Alert from '@cumulo/core/components/Alert';
 import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
 import * as Card from '@cumulo/core/components/Card';
-import * as Dialog from '@cumulo/core/components/Dialog';
+import * as Collapsible from '@cumulo/core/components/Collapsible';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
 import * as Grid from '@cumulo/core/components/Grid';
@@ -26,6 +26,7 @@ import { highlight } from 'sugar-high';
 import { EXAMPLE_PROMPTS } from '../generative-ui/examples';
 import { specToCumuloTsx } from '../generative-ui/specToTsx';
 import { useCompose } from '../generative-ui/useCompose';
+import type { GenerationGroup } from '../generative-ui/useSpecHistory';
 import { ComponentPreviewClient } from './ComponentPreviewClient';
 import { CopyButton } from './CopyButton';
 
@@ -78,6 +79,30 @@ const controlRailStyle = style(
   'genui-control-rail',
 );
 
+const desktopOnlyStyle = style(
+  {
+    display: 'none',
+    '@media': {
+      '(min-width: 1024px)': {
+        display: 'flex',
+      },
+    },
+  },
+  'genui-desktop-only',
+);
+
+const mobileOnlyStyle = style(
+  {
+    display: 'flex',
+    '@media': {
+      '(min-width: 1024px)': {
+        display: 'none',
+      },
+    },
+  },
+  'genui-mobile-only',
+);
+
 const canvasPaneStyle = style(
   {
     minWidth: 0,
@@ -107,12 +132,7 @@ const canvasToolbarStyle = style(
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: vars.spacing.sm,
-    paddingInline: vars.spacing.lg,
-    '@media': {
-      '(max-width: 768px)': {
-        paddingInline: vars.spacing.md,
-      },
-    },
+    paddingInline: vars.spacing.md,
   },
   'genui-canvas-toolbar',
 );
@@ -122,6 +142,12 @@ const canvasBodyPanelStyle = style(
     minHeight: 0,
     minWidth: 0,
     width: '100%',
+    padding: vars.spacing.md,
+    '@media': {
+      '(max-width: 768px)': {
+        padding: vars.spacing.sm,
+      },
+    },
   },
   'genui-canvas-body-panel',
 );
@@ -153,18 +179,8 @@ const tabPanelFillStyle = style(
 const previewSurfaceStyle = style(
   {
     position: 'relative',
-    padding: vars.spacing.lg,
-    borderRadius: vars.radius.lg,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: vars.surface.border,
-    minHeight: '360px',
+    minHeight: '320px',
     width: '100%',
-    '@media': {
-      '(max-width: 768px)': {
-        padding: vars.spacing.md,
-      },
-    },
   },
   'genui-preview-surface',
 );
@@ -175,7 +191,7 @@ const emptyStateStyle = style(
     justifyContent: 'center',
     alignItems: 'center',
     textAlign: 'center',
-    padding: vars.spacing.xl,
+    padding: vars.spacing.lg,
   },
   'genui-empty-state',
 );
@@ -184,8 +200,16 @@ const promptInputStyle = style({
   minHeight: '80px',
 });
 
-const pasteSpecInputStyle = style({
-  minHeight: '280px',
+const specEditorFieldStyle = style({
+  flex: 1,
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
+});
+
+const specEditorTextareaStyle = style({
+  flex: 1,
+  minHeight: '360px',
   fontFamily: vars.font.mono,
   fontSize: vars.font.size.xs,
   lineHeight: vars.line.height.relaxed,
@@ -203,11 +227,6 @@ const codeBlockContainerStyle = style({
   position: 'relative',
   maxHeight: '36rem',
   width: '100%',
-});
-
-const codeBlockFullHeightStyle = style({
-  maxHeight: 'none',
-  flex: 1,
 });
 
 const copyButtonStyle = style({
@@ -245,21 +264,14 @@ const minWidthZeroStyle = style({
   minWidth: 0,
 });
 
-function HighlightedCodePanel({
-  code,
-  stretch = false,
-}: {
-  code: string;
-  stretch?: boolean;
-}): React.JSX.Element {
+const mobileCollapsibleContentStyle = style({
+  paddingTop: vars.spacing.sm,
+});
+
+function HighlightedCodePanel({ code }: { code: string }): React.JSX.Element {
   const html = useMemo(() => highlight(code), [code]);
   return (
-    <Surface
-      level={0}
-      padding="md"
-      flex={stretch ? 1 : undefined}
-      className={cx(codeBlockContainerStyle, stretch && codeBlockFullHeightStyle)}
-    >
+    <Surface level={0} padding="md" className={codeBlockContainerStyle.className}>
       <pre className={fallbackPreStyle.className}>
         <code dangerouslySetInnerHTML={{ __html: html }} />
       </pre>
@@ -286,86 +298,150 @@ function LoadingCanvas(): React.JSX.Element {
   );
 }
 
-function PasteSpecDialog({
+function HistoryList({
+  groups,
+  activeGroupId,
+  activeVersionId,
+  onSelect,
+}: {
+  groups: GenerationGroup[];
+  activeGroupId: string | null;
+  activeVersionId: string | null;
+  onSelect: (groupId: string, versionId: string) => void;
+}): React.JSX.Element {
+  return (
+    <VStack gap="md" width="full" className={minWidthZeroStyle.className}>
+      {groups.map((group, groupIndex) => {
+        const groupHeader = group.label ?? group.initialPrompt;
+        return (
+          <React.Fragment key={group.id}>
+            {groupIndex > 0 ? <Divider /> : null}
+            <VStack gap="sm" width="full" className={minWidthZeroStyle.className}>
+              <HStack
+                justify="between"
+                align="center"
+                gap="sm"
+                width="full"
+                className={minWidthZeroStyle.className}
+              >
+                <Text type="caption" color="muted" truncate className={truncateFlexStyle.className}>
+                  {groupHeader}
+                </Text>
+                {group.versions.length > 1 ? (
+                  <Badge variant="secondary" intent="primary">
+                    {group.versions.length} versions
+                  </Badge>
+                ) : null}
+              </HStack>
+
+              <VStack gap="xs" width="full" className={minWidthZeroStyle.className}>
+                {group.versions
+                  .map((version, index) => ({ version, number: index + 1 }))
+                  .toReversed()
+                  .map(({ version, number }) => {
+                    const isSelected = group.id === activeGroupId && version.id === activeVersionId;
+                    return (
+                      <Button
+                        key={version.id}
+                        type="button"
+                        size="sm"
+                        width="full"
+                        variant={isSelected ? 'secondary' : 'ghost'}
+                        className={historyItemStyle.className}
+                        onClick={() => onSelect(group.id, version.id)}
+                      >
+                        <Text
+                          as="span"
+                          size="sm"
+                          color="inherit"
+                          truncate
+                          className={truncateFlexStyle.className}
+                        >
+                          {`v${number}: ${version.prompt}`}
+                        </Text>
+                      </Button>
+                    );
+                  })}
+              </VStack>
+            </VStack>
+          </React.Fragment>
+        );
+      })}
+    </VStack>
+  );
+}
+
+function SpecJsonEditor({
+  displaySpec,
   disabled,
-  currentSpec,
   onApply,
 }: {
+  displaySpec: Spec | null;
   disabled: boolean;
-  currentSpec: Spec | null;
   onApply: (rawJson: string) => string | null;
 }): React.JSX.Element {
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const serialized = useMemo(
+    () => (displaySpec ? JSON.stringify(displaySpec, null, 2) : ''),
+    [displaySpec],
+  );
+  const [editState, setEditState] = useState<{
+    base: string;
+    text: string;
+    error: string | null;
+  } | null>(null);
+
+  const activeEdit = editState?.base === serialized ? editState : null;
+  const draft = activeEdit ? activeEdit.text : serialized;
+  const error = activeEdit ? activeEdit.error : null;
+  const isDirty = draft !== serialized;
 
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(nextOpen) => {
-        setOpen(nextOpen);
-        if (!nextOpen) setError(null);
-      }}
-    >
-      <Dialog.Trigger size="xs" variant="outline" disabled={disabled}>
-        Paste spec
-      </Dialog.Trigger>
-      <Dialog.Content size="lg">
-        <Dialog.Header>
-          <Dialog.Title>Paste Spec JSON</Dialog.Title>
-          <Dialog.Description>
-            Paste a Cumulo spec JSON object to preview it directly and iterate with prompts.
-          </Dialog.Description>
-        </Dialog.Header>
-        <Dialog.Body>
-          <Field.Root isInvalid={Boolean(error)}>
-            <Field.Label>Spec JSON</Field.Label>
-            <Field.Textarea
-              className={pasteSpecInputStyle.className}
-              value={text}
-              placeholder={'{\n  "root": "main",\n  "elements": { ... }\n}'}
-              onValueChange={(value) => {
-                setText(value);
-                if (error) setError(null);
-              }}
-            />
-            {error ? <Field.Error>{error}</Field.Error> : null}
-          </Field.Root>
-        </Dialog.Body>
-        <Dialog.Footer gap="sm">
-          {currentSpec ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setText(JSON.stringify(currentSpec, null, 2));
-                setError(null);
-              }}
-            >
-              Load current
-            </Button>
-          ) : null}
-          <Dialog.Close variant="outline">Cancel</Dialog.Close>
+    <VStack gap="sm" flex={1} width="full" className={minWidthZeroStyle.className}>
+      <HStack justify="between" align="center" gap="sm" wrap="wrap" width="full">
+        <HStack gap="xs" align="center">
           <Button
             type="button"
+            size="xs"
             variant="primary"
+            disabled={disabled || !draft.trim()}
             onClick={() => {
-              const validationError = onApply(text);
+              const validationError = onApply(draft);
               if (validationError) {
-                setError(validationError);
-                return;
+                setEditState({ base: serialized, text: draft, error: validationError });
+              } else {
+                setEditState(null);
               }
-              setError(null);
-              setText('');
-              setOpen(false);
             }}
           >
-            Apply spec
+            Apply
           </Button>
-        </Dialog.Footer>
-      </Dialog.Content>
-    </Dialog.Root>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={disabled || !isDirty}
+            onClick={() => setEditState(null)}
+          >
+            Reset
+          </Button>
+        </HStack>
+        {draft.trim() ? <CopyButton text={draft} /> : null}
+      </HStack>
+
+      <Field.Root isInvalid={Boolean(error)} className={specEditorFieldStyle.className}>
+        <Field.Textarea
+          aria-label="Spec JSON"
+          className={specEditorTextareaStyle.className}
+          value={draft}
+          disabled={disabled}
+          placeholder={'{\n  "root": "main",\n  "elements": { ... }\n}'}
+          onValueChange={(value) => {
+            setEditState({ base: serialized, text: value, error: null });
+          }}
+        />
+        {error ? <Field.Error>{error}</Field.Error> : null}
+      </Field.Root>
+    </VStack>
   );
 }
 
@@ -373,6 +449,11 @@ export function GenerativeUiPlayground(): React.JSX.Element {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('preview');
   const compose = useCompose();
   const { history } = compose;
+
+  const totalVersions = useMemo(
+    () => history.groups.reduce((sum, group) => sum + group.versions.length, 0),
+    [history.groups],
+  );
 
   return (
     <Panel flex={1} width="full" className={cx(layoutTheme, workbenchStyle)}>
@@ -483,86 +564,54 @@ export function GenerativeUiPlayground(): React.JSX.Element {
         </Panel>
 
         {history.groups.length > 0 ? (
-          <Panel flex={1} padding="lg" className={minWidthZeroStyle.className}>
-            <VStack gap="md" width="full" className={minWidthZeroStyle.className}>
-              <Header
-                headingAs="h2"
-                size="sm"
-                title="History"
-                actions={
+          <>
+            {/* Desktop: expanded History panel */}
+            <Panel flex={1} padding="lg" className={cx(minWidthZeroStyle, desktopOnlyStyle)}>
+              <VStack gap="md" width="full" className={minWidthZeroStyle.className}>
+                <Header
+                  headingAs="h2"
+                  size="sm"
+                  title="History"
+                  actions={
+                    <Button type="button" size="xs" variant="ghost" onClick={compose.clearHistory}>
+                      Clear
+                    </Button>
+                  }
+                />
+                <HistoryList
+                  groups={history.groups}
+                  activeGroupId={history.activeGroupId}
+                  activeVersionId={history.activeVersionId}
+                  onSelect={compose.selectVersion}
+                />
+              </VStack>
+            </Panel>
+
+            {/* Mobile: collapsed History so output stays right below prompt/examples */}
+            <Panel flex="none" padding="md" className={cx(minWidthZeroStyle, mobileOnlyStyle)}>
+              <Collapsible.Root defaultOpen={false}>
+                <HStack justify="between" align="center" gap="sm" width="full">
+                  <Collapsible.Trigger size="sm" variant="ghost">
+                    {`History (${totalVersions})`}
+                  </Collapsible.Trigger>
                   <Button type="button" size="xs" variant="ghost" onClick={compose.clearHistory}>
                     Clear
                   </Button>
-                }
-              />
-
-              <VStack gap="md" width="full" className={minWidthZeroStyle.className}>
-                {history.groups.map((group, groupIndex) => {
-                  const groupHeader = group.label ?? group.initialPrompt;
-                  return (
-                    <React.Fragment key={group.id}>
-                      {groupIndex > 0 ? <Divider /> : null}
-                      <VStack gap="sm" width="full" className={minWidthZeroStyle.className}>
-                        <HStack
-                          justify="between"
-                          align="center"
-                          gap="sm"
-                          width="full"
-                          className={minWidthZeroStyle.className}
-                        >
-                          <Text
-                            type="caption"
-                            color="muted"
-                            truncate
-                            className={truncateFlexStyle.className}
-                          >
-                            {groupHeader}
-                          </Text>
-                          {group.versions.length > 1 ? (
-                            <Badge variant="secondary" intent="primary">
-                              {group.versions.length} versions
-                            </Badge>
-                          ) : null}
-                        </HStack>
-
-                        <VStack gap="xs" width="full" className={minWidthZeroStyle.className}>
-                          {group.versions
-                            .map((version, index) => ({ version, number: index + 1 }))
-                            .toReversed()
-                            .map(({ version, number }) => {
-                              const isSelected =
-                                group.id === history.activeGroupId &&
-                                version.id === history.activeVersionId;
-                              return (
-                                <Button
-                                  key={version.id}
-                                  type="button"
-                                  size="sm"
-                                  width="full"
-                                  variant={isSelected ? 'secondary' : 'ghost'}
-                                  className={historyItemStyle.className}
-                                  onClick={() => compose.selectVersion(group.id, version.id)}
-                                >
-                                  <Text
-                                    as="span"
-                                    size="sm"
-                                    color="inherit"
-                                    truncate
-                                    className={truncateFlexStyle.className}
-                                  >
-                                    {`v${number}: ${version.prompt}`}
-                                  </Text>
-                                </Button>
-                              );
-                            })}
-                        </VStack>
-                      </VStack>
-                    </React.Fragment>
-                  );
-                })}
-              </VStack>
-            </VStack>
-          </Panel>
+                </HStack>
+                <Collapsible.Content
+                  width="full"
+                  className={mobileCollapsibleContentStyle.className}
+                >
+                  <HistoryList
+                    groups={history.groups}
+                    activeGroupId={history.activeGroupId}
+                    activeVersionId={history.activeVersionId}
+                    onSelect={compose.selectVersion}
+                  />
+                </Collapsible.Content>
+              </Collapsible.Root>
+            </Panel>
+          </>
         ) : null}
       </Panel>
 
@@ -585,19 +634,9 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               <WorkspaceTabs.Trigger value="preview">Preview</WorkspaceTabs.Trigger>
               <WorkspaceTabs.Trigger value="json">Spec JSON</WorkspaceTabs.Trigger>
             </WorkspaceTabs.List>
-
-            <PasteSpecDialog
-              disabled={compose.isStreaming}
-              currentSpec={compose.displaySpec}
-              onApply={(rawJson) => {
-                const err = compose.applyPastedSpec(rawJson);
-                if (!err) setActiveTab('preview');
-                return err;
-              }}
-            />
           </Panel>
 
-          <Panel flex={1} scrollbar="thin" padding="lg" className={canvasBodyPanelStyle.className}>
+          <Panel flex={1} scrollbar="thin" className={canvasBodyPanelStyle.className}>
             <VStack gap="md" flex={1} width="full" className={canvasBodyStackStyle.className}>
               {compose.errorMessage ? (
                 <Alert.Root intent="error">
@@ -630,13 +669,20 @@ export function GenerativeUiPlayground(): React.JSX.Element {
 
               <WorkspaceTabs.Content value="preview" className={tabPanelFillStyle.className}>
                 {compose.isStreaming && !compose.displaySpec ? (
-                  <Surface level={0} flex={1} aria-busy className={previewSurfaceStyle.className}>
+                  <Surface
+                    level={0}
+                    bordered={false}
+                    flex={1}
+                    aria-busy
+                    className={previewSurfaceStyle.className}
+                  >
                     <LoadingCanvas />
                     <Shimmer active />
                   </Surface>
                 ) : compose.displaySpec ? (
                   <ComponentPreviewClient
                     stretch
+                    frameless
                     loading={compose.isStreaming}
                     code={
                       <HighlightedCodePanel
@@ -669,13 +715,18 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                     </div>
                   </ComponentPreviewClient>
                 ) : (
-                  <Surface level={0} flex={1} className={previewSurfaceStyle.className}>
+                  <Surface
+                    level={0}
+                    bordered={false}
+                    flex={1}
+                    className={previewSurfaceStyle.className}
+                  >
                     <VStack gap="sm" flex={1} className={emptyStateStyle.className}>
                       <Heading as="h2" size="lg">
                         Ready to compose
                       </Heading>
                       <Text type="body" color="muted">
-                        Enter a prompt or pick an example to generate a live Cumulo interface.
+                        Enter a prompt, pick an example, or paste a spec in the Spec JSON tab.
                       </Text>
                     </VStack>
                   </Surface>
@@ -683,23 +734,15 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               </WorkspaceTabs.Content>
 
               <WorkspaceTabs.Content value="json" className={tabPanelFillStyle.className}>
-                {compose.displaySpec ? (
-                  <HighlightedCodePanel
-                    stretch
-                    code={JSON.stringify(compose.displaySpec, null, 2)}
-                  />
-                ) : (
-                  <Surface
-                    level={0}
-                    padding="md"
-                    flex={1}
-                    className={cx(codeBlockContainerStyle, codeBlockFullHeightStyle)}
-                  >
-                    <pre className={fallbackPreStyle.className}>
-                      <code>{'// No UI generated yet'}</code>
-                    </pre>
-                  </Surface>
-                )}
+                <SpecJsonEditor
+                  displaySpec={compose.displaySpec}
+                  disabled={compose.isStreaming}
+                  onApply={(rawJson) => {
+                    const err = compose.applyPastedSpec(rawJson);
+                    if (!err) setActiveTab('preview');
+                    return err;
+                  }}
+                />
               </WorkspaceTabs.Content>
             </VStack>
           </Panel>
