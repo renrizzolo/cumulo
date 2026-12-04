@@ -180,13 +180,13 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     });
   });
 
-  it('normalizes Table repeat, TabPanel aliases, and Stack gap:"none" cleanly', () => {
+  it('normalizes Table repeat, Stack gap:"none", and rescues unknown container wrappers', () => {
     const messySpec: Spec = {
       root: 'layout',
       elements: {
         layout: {
           type: 'Stack',
-          props: { direction: 'vertical', gap: 'none' },
+          props: { direction: 'column', gap: 'none' },
           children: ['tabs', 'orders-table'],
         },
         tabs: {
@@ -201,8 +201,9 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
           children: ['overview-panel'],
         },
         'overview-panel': {
-          type: 'TabPanel',
-          props: { value: 'overview' },
+          type: 'UnknownWrapper',
+          props: {},
+          visible: { $state: '/currentTab', eq: 'overview' },
           children: ['note'],
         },
         note: {
@@ -226,10 +227,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     const normalized = normalizeSpec(messySpec);
     expect(normalized.elements.layout?.props.gap).toBe('sm');
     expect(normalized.elements['overview-panel']?.type).toBe('Stack');
-    expect(normalized.elements['overview-panel']?.visible).toEqual({
-      $state: '/currentTab',
-      eq: 'overview',
-    });
+    expect(normalized.elements['overview-panel']?.children).toEqual(['note']);
     expect(normalized.elements['orders-table']?.repeat).toBeUndefined();
     expect(normalized.elements['orders-table']?.children).toEqual([]);
     expect(normalized.elements['orders-table']?.props.rows).toEqual({ $state: '/orders' });
@@ -513,10 +511,10 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
       },
       state: {
         skills: [
-          { label: 'React', color: 'blue' },
-          { label: 'TypeScript', color: 'indigo' },
-          { label: 'CSS', color: 'orange' },
-          { label: 'Accessibility', color: 'teal' },
+          { label: 'React', color: 'BLUE' },
+          { label: 'TypeScript', color: 'purple' },
+          { label: 'CSS', color: 'yellow' },
+          { label: 'Accessibility', color: 'not-a-color' },
         ],
       },
     };
@@ -527,7 +525,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain('<Badge color="blue">React</Badge>');
     expect(tsx).toContain('<Badge color="purple">TypeScript</Badge>');
     expect(tsx).toContain('<Badge color="yellow">CSS</Badge>');
-    expect(tsx).toContain('<Badge color="green">Accessibility</Badge>');
+    expect(tsx).toContain('<Badge intent="primary" variant="secondary">Accessibility</Badge>');
 
     const editPrompt = buildComposePrompt(
       'Give each skill badge a different color',
@@ -539,7 +537,11 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(editPrompt).toContain('\n  "root": "skills"');
   });
 
-  it('normalizes Stack row/flexDirection/CSS aliases and renders vertical Tabs side-by-side', () => {
+  it('emits exact catalog enums in CUMULO_SYSTEM_PROMPT and renders row Stacks and vertical Tabs', () => {
+    expect(CUMULO_SYSTEM_PROMPT).toContain('"row" | "column" | "row-reverse" | "column-reverse"');
+    expect(CUMULO_SYSTEM_PROMPT).toContain('"yellow" | "blue" | "green"');
+    expect(CUMULO_SYSTEM_PROMPT).not.toContain('direction?: unknown');
+
     const spec: Spec = {
       root: 'root',
       elements: {
@@ -550,7 +552,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
         },
         'btn-row': {
           type: 'Stack',
-          props: { flexDirection: 'row', justify: 'space-between', align: 'flex-end', gap: 'sm' },
+          props: { direction: 'ROW', justify: 'between', align: 'end', gap: 'sm' },
           children: ['save-btn', 'cancel-btn'],
         },
         'save-btn': {
@@ -587,12 +589,6 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     };
 
     const normalized = normalizeSpec(spec);
-    expect(normalized.elements['btn-row']?.props.direction).toBe('row');
-    expect(normalized.elements['btn-row']?.props.flexDirection).toBeUndefined();
-    expect(normalized.elements['btn-row']?.props.justify).toBe('between');
-    expect(normalized.elements['btn-row']?.props.align).toBe('end');
-    expect(normalized.elements['nav-tabs']?.props.orientation).toBe('vertical');
-
     const tsx = specToCumuloTsx(normalized);
     expect(tsx).toContain(
       '<HStack gap="sm" align="end" justify="between" wrap="wrap" width="full">',
@@ -625,8 +621,8 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
           slots: { footer: ['place-order-btn'] },
         },
         'shipping-form': {
-          type: 'VStack',
-          props: { gap: 'md' },
+          type: 'Stack',
+          props: { direction: 'column', gap: 'md' },
           children: ['name-input'],
         },
         'name-input': {
@@ -645,8 +641,8 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
           children: ['summary-row'],
         },
         'summary-row': {
-          type: 'HStack',
-          props: { justify: 'between' },
+          type: 'Stack',
+          props: { direction: 'row', justify: 'between' },
           children: ['total-label'],
         },
         'total-label': {
@@ -661,11 +657,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(normalized.elements['checkout-grid']?.children).toEqual(['shipping-col', 'summary-col']);
     expect(normalized.elements['shipping-col']?.type).toBe('Card');
     expect(normalized.elements['shipping-col']?.slots?.footer).toEqual(['place-order-btn']);
-    expect(normalized.elements['shipping-form']?.type).toBe('Stack');
-    expect(normalized.elements['shipping-form']?.props.direction).toBe('column');
     expect(normalized.elements['summary-col']?.type).toBe('Stack');
-    expect(normalized.elements['summary-row']?.type).toBe('Stack');
-    expect(normalized.elements['summary-row']?.props.direction).toBe('row');
 
     const tsx = specToCumuloTsx(normalized);
     expect(tsx).toContain('<Grid.Root columns={{ initial: 1, md: 2 }} gap="lg">');
