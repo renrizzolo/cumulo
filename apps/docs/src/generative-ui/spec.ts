@@ -14,6 +14,20 @@ const ALLOWED_COMPONENT_TYPES: ReadonlySet<string> = new Set(catalog.componentNa
 const GAP_SENSITIVE_TYPES: ReadonlySet<string> = new Set(['Stack', 'Surface']);
 const TIGHT_GAPS: ReadonlySet<string> = new Set(['none', 'xs', '2xs']);
 const FLEX_TYPES: ReadonlySet<string> = new Set(['Stack', 'Card', 'Panel', 'Grid', 'Surface']);
+const REPEATABLE_CONTAINER_TYPES: ReadonlySet<string> = new Set([
+  'Stack',
+  'Grid',
+  'Card',
+  'Surface',
+  'Panel',
+  'Flow',
+]);
+
+const itemRefSchema = z.union([
+  z.object({ $item: z.string() }),
+  z.object({ $bindItem: z.string() }),
+]);
+const plainRecordSchema = z.record(z.string(), z.unknown());
 
 const actionBindingSchema = ActionBindingSchema.extend({
   params: z.record(z.string(), z.unknown()).optional(),
@@ -160,11 +174,148 @@ export function normalizeSpec(input: Spec): Spec {
     }
   }
 
+  if (fixed.state) {
+    recoverOrphanedRepeats(fixed.root, elements, fixed.state);
+  }
+
   return {
     root: fixed.root,
     elements,
     ...(fixed.state ? { state: fixed.state } : {}),
   };
+}
+
+interface StateArrayCandidate {
+  path: string;
+  items: readonly unknown[];
+}
+
+function collectStateArrays(state: Record<string, unknown>, prefix = ''): StateArrayCandidate[] {
+  const result: StateArrayCandidate[] = [];
+  for (const [key, value] of Object.entries(state)) {
+    const path = `${prefix}/${key}`;
+    if (Array.isArray(value) && value.length > 0) {
+      result.push({ path, items: value });
+    } else {
+      const nested = plainRecordSchema.safeParse(value);
+      if (nested.success) {
+        result.push(...collectStateArrays(nested.data, path));
+      }
+    }
+  }
+  return result;
+}
+
+function collectItemFields(props: Record<string, unknown>): string[] {
+  const fields: string[] = [];
+  for (const value of Object.values(props)) {
+    const parsed = itemRefSchema.safeParse(value);
+    if (!parsed.success) continue;
+    fields.push('$item' in parsed.data ? parsed.data.$item : parsed.data.$bindItem);
+  }
+  return fields;
+}
+
+function tokenizeId(value: string): Set<string> {
+  return new Set(
+    value
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .map((token) => (token.length > 3 && token.endsWith('s') ? token.slice(0, -1) : token)),
+  );
+}
+
+function matchStateArray(
+  fields: readonly string[],
+  hintIds: readonly string[],
+  candidates: readonly StateArrayCandidate[],
+): { statePath: string; key?: string } | null {
+  const hintTokens = new Set(hintIds.flatMap((id) => [...tokenizeId(id)]));
+  const nonEmptyFields = fields.filter((field) => field.length > 0);
+
+  let best: { statePath: string; key?: string; score: number } | null = null;
+
+  for (const candidate of candidates) {
+    const first = candidate.items[0];
+    let key: string | undefined;
+
+    if (nonEmptyFields.length === 0) {
+      if (typeof first !== 'string' && typeof first !== 'number') continue;
+    } else {
+      const firstRecord = plainRecordSchema.safeParse(first);
+      if (!firstRecord.success) continue;
+      const matchesAll = nonEmptyFields.every((field) => {
+        const topField = field.split('/')[0] ?? field;
+        return Object.hasOwn(firstRecord.data, topField);
+      });
+      if (!matchesAll) continue;
+      if (typeof firstRecord.data.id === 'string' || typeof firstRecord.data.id === 'number') {
+        key = 'id';
+      }
+    }
+
+    let score = 0;
+    for (const token of tokenizeId(candidate.path)) {
+      if (hintTokens.has(token)) score += 1;
+    }
+    if (!best || score > best.score) {
+      best = { statePath: candidate.path, key, score };
+    }
+  }
+
+  return best ? { statePath: best.statePath, ...(best.key ? { key: best.key } : {}) } : null;
+}
+
+/**
+ * Recovers a missing `repeat` on a parent container when a child uses `$item` / `$bindItem`
+ * outside any `repeat` ancestor and `state` contains an array whose item shape matches.
+ */
+function recoverOrphanedRepeats(
+  rootId: string,
+  elements: Record<string, UIElement>,
+  state: Record<string, unknown>,
+): void {
+  const candidates = collectStateArrays(state);
+  if (candidates.length === 0) return;
+
+  const visited = new Set<string>();
+
+  const walk = (id: string, parentId: string | null, inRepeat: boolean): void => {
+    if (visited.has(id)) return;
+    visited.add(id);
+
+    const element = elements[id];
+    if (!element) return;
+
+    let effectiveInRepeat = inRepeat || Boolean(element.repeat);
+    if (!effectiveInRepeat && parentId) {
+      const parent = elements[parentId];
+      if (parent && !parent.repeat && REPEATABLE_CONTAINER_TYPES.has(parent.type)) {
+        const fields = collectItemFields(element.props);
+        if (fields.length > 0) {
+          const matched = matchStateArray(fields, [parentId, id], candidates);
+          if (matched) {
+            parent.repeat = matched;
+            effectiveInRepeat = true;
+          }
+        }
+      }
+    }
+
+    for (const childId of element.children ?? []) {
+      walk(childId, id, effectiveInRepeat);
+    }
+    if (element.slots) {
+      for (const slotIds of Object.values(element.slots)) {
+        for (const slotChildId of slotIds) {
+          walk(slotChildId, null, inRepeat);
+        }
+      }
+    }
+  };
+
+  walk(rootId, null, false);
 }
 
 export function parseAndValidateSpec(
