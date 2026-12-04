@@ -664,4 +664,80 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain('Place Order');
     expect(tsx).toContain('$250.98');
   });
+
+  it('recovers missing parent repeat when a child uses $item and state has a matching array', () => {
+    const spec: Spec = {
+      root: 'skills-section',
+      state: {
+        tags: [{ label: 'Internal', color: 'gray' }],
+        skills: [
+          { id: 'ts', label: 'TypeScript', color: 'blue' },
+          { id: 'react', label: 'React', color: 'cyan' },
+        ],
+      },
+      elements: {
+        'skills-section': {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'sm' },
+          children: ['skills-heading', 'skills-grid'],
+        },
+        'skills-heading': {
+          type: 'Text',
+          props: { text: 'Core Skills', variant: 'label', size: 'sm', weight: 'bold' },
+          children: [],
+        },
+        'skills-grid': {
+          type: 'Stack',
+          props: { direction: 'row', gap: 'sm', wrap: 'wrap' },
+          children: ['skill-badge'],
+        },
+        'skill-badge': {
+          type: 'Badge',
+          props: {
+            text: { $item: 'label' },
+            color: { $item: 'color' },
+            variant: 'primary',
+            size: 'sm',
+          },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(spec);
+    expect(normalized.elements['skills-grid']?.repeat).toEqual({
+      statePath: '/skills',
+      key: 'id',
+    });
+  });
+
+  it('does not invent repeat when an ancestor already repeats or state has no matching array', () => {
+    const spec: Spec = {
+      root: 'root',
+      state: {
+        count: 3,
+        users: [{ name: 'Ada' }],
+      },
+      elements: {
+        root: {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'sm' },
+          children: ['unmatched-grid'],
+        },
+        'unmatched-grid': {
+          type: 'Stack',
+          props: { direction: 'row', gap: 'sm' },
+          children: ['orphan-badge'],
+        },
+        'orphan-badge': {
+          type: 'Badge',
+          props: { text: { $item: 'label' }, color: { $item: 'color' } },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(spec);
+    expect(normalized.elements['unmatched-grid']?.repeat).toBeUndefined();
+  });
 });
