@@ -8,7 +8,6 @@ import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import * as Card from '@cumulo/core/components/Card';
 import { Code } from '@cumulo/core/components/Code';
 import * as Collapsible from '@cumulo/core/components/Collapsible';
-import { Container } from '@cumulo/core/components/Container';
 import * as DescriptionList from '@cumulo/core/components/DescriptionList';
 import * as Dialog from '@cumulo/core/components/Dialog';
 import { Divider } from '@cumulo/core/components/Divider';
@@ -243,12 +242,6 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           </Grid.Root>
         );
       },
-
-      Container: ({ props, children }) => (
-        <Container size={props.size ?? 'lg'} padding={props.padding ?? 'md'}>
-          {children}
-        </Container>
-      ),
 
       Flow: ({ props, children }) => <Flow space={props.space ?? 'lg'}>{children}</Flow>,
 

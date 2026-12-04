@@ -166,34 +166,6 @@ export function GeneratedView() {
 }"
 `;
 
-exports[`specToCumuloTsx output (refactor guard) > renders Container 1`] = `
-"import { Container } from '@cumulo/core/components/Container';
-import { Text } from '@cumulo/core/components/Text';
-
-export function GeneratedView() {
-  return (
-    <Container size="sm" padding="lg">
-      <Text type="body">First child</Text>
-      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
-    </Container>
-  );
-}"
-`;
-
-exports[`specToCumuloTsx output (refactor guard) > renders ContainerDefault 1`] = `
-"import { Container } from '@cumulo/core/components/Container';
-import { Text } from '@cumulo/core/components/Text';
-
-export function GeneratedView() {
-  return (
-    <Container>
-      <Text type="body">First child</Text>
-      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
-    </Container>
-  );
-}"
-`;
-
 exports[`specToCumuloTsx output (refactor guard) > renders DescriptionList 1`] = `
 "import * as DescriptionList from '@cumulo/core/components/DescriptionList';
 

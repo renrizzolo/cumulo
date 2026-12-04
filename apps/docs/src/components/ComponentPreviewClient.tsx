@@ -17,6 +17,7 @@ export interface ComponentPreviewClientProps {
   title?: string;
   description?: string;
   frame?: boolean;
+  frameless?: boolean;
   loading?: boolean;
   stretch?: boolean;
   code: React.ReactNode;
@@ -48,6 +49,21 @@ const previewCanvasStyle = style(
     },
   },
   'canvas',
+);
+
+const framelessCanvasStyle = style(
+  {
+    minHeight: '160px',
+    justifyContent: 'flex-start',
+    alignItems: 'stretch',
+    padding: 0,
+    containerType: 'inline-size',
+    width: '100%',
+    maxWidth: '100%',
+    overflow: 'auto',
+    position: 'relative',
+  },
+  'canvas-frameless',
 );
 
 const toolbarFooterStyle = style({
@@ -85,6 +101,7 @@ export function ComponentPreviewClient({
   code,
   defaultLevel = 0,
   frame,
+  frameless = false,
   loading = false,
   stretch = false,
   children,
@@ -96,10 +113,11 @@ export function ComponentPreviewClient({
     <>
       <Surface
         level={0}
+        bordered={!frameless}
         overflow="hidden"
-        radius="2xl"
+        radius={frameless ? 'none' : '2xl'}
         flex={stretch ? 1 : undefined}
-        className={cx(surfaceStyle, stretch && stretchSurfaceStyle)}
+        className={cx(!frameless && surfaceStyle, stretch && stretchSurfaceStyle)}
       >
         {/* Preview Canvas Area */}
         <VStack gap="md" flex={stretch ? 1 : undefined}>
@@ -109,9 +127,9 @@ export function ComponentPreviewClient({
             level={level}
             flex={1}
             bordered={false}
-            radius="lg"
+            radius={frameless ? 'none' : 'lg'}
             aria-busy={loading || undefined}
-            className={previewCanvasStyle.className}
+            className={frameless ? framelessCanvasStyle.className : previewCanvasStyle.className}
           >
             <AppFrameContext value={null}>
               <SidebarContext value={null}>
