@@ -4,6 +4,7 @@ import * as Alert from '@cumulo/core/components/Alert';
 import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
 import * as Card from '@cumulo/core/components/Card';
+import * as Dialog from '@cumulo/core/components/Dialog';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
 import * as Grid from '@cumulo/core/components/Grid';
@@ -32,7 +33,7 @@ import { highlight } from 'sugar-high';
 
 import { EXAMPLE_PROMPTS } from '../generative-ui/examples';
 import { createCumuloRegistry } from '../generative-ui/registry';
-import { normalizeSpec } from '../generative-ui/spec';
+import { normalizeSpec, parseAndValidateSpec } from '../generative-ui/spec';
 import { specToCumuloTsx } from '../generative-ui/specToTsx';
 import { ComponentPreviewClient } from './ComponentPreviewClient';
 import { CopyButton } from './CopyButton';
@@ -134,6 +135,8 @@ const workspaceTabsStyle = style(
 const canvasToolbarStyle = style(
   {
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: vars.spacing.sm,
     paddingInline: vars.spacing.lg,
     '@media': {
       '(max-width: 768px)': {
@@ -209,6 +212,13 @@ const emptyStateStyle = style(
 
 const promptInputStyle = style({
   minHeight: '80px',
+});
+
+const pasteSpecInputStyle = style({
+  minHeight: '280px',
+  fontFamily: vars.font.mono,
+  fontSize: vars.font.size.xs,
+  lineHeight: vars.line.height.relaxed,
 });
 
 const previewDisabledStyle = style({
@@ -337,6 +347,9 @@ export function GenerativeUiPlayground(): React.JSX.Element {
   const [groups, setGroups] = useState<GenerationGroup[]>([]);
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const [activeVersionId, setActiveVersionId] = useState<string | null>(null);
+  const [pasteDialogOpen, setPasteDialogOpen] = useState(false);
+  const [pastedSpecText, setPastedSpecText] = useState('');
+  const [pasteError, setPasteError] = useState<string | null>(null);
   const pendingRunRef = useRef<PendingRun | null>(null);
 
   const {
@@ -537,6 +550,60 @@ export function GenerativeUiPlayground(): React.JSX.Element {
     setUnchangedNotice(null);
     setActionNotice(null);
   }, [clear]);
+
+  const handleApplyPastedSpec = useCallback((): void => {
+    const trimmed = pastedSpecText.trim();
+    if (!trimmed) {
+      setPasteError('Paste a Spec JSON object to load.');
+      return;
+    }
+
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(trimmed);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Invalid JSON.';
+      setPasteError(`Invalid JSON: ${reason}`);
+      return;
+    }
+
+    const validated = parseAndValidateSpec(parsedJson);
+    if (validated.error !== undefined) {
+      setPasteError(validated.error);
+      return;
+    }
+
+    pendingRunRef.current = null;
+    clear();
+    setPendingInitialPrompt(null);
+    setErrorMessage(null);
+    setUnchangedNotice(null);
+    setActionNotice(null);
+
+    const groupId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const versionId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const version: SpecVersion = {
+      id: versionId,
+      prompt: 'Pasted spec',
+      spec: validated.spec,
+      code: specToCumuloTsx(validated.spec),
+    };
+    const newGroup: GenerationGroup = {
+      id: groupId,
+      initialPrompt: `Loaded spec (${validated.spec.root})`,
+      label: 'Pasted spec',
+      versions: [version],
+    };
+
+    setGroups((prev) => [newGroup, ...prev]);
+    setActiveGroupId(groupId);
+    setActiveVersionId(versionId);
+    setPrompt('');
+    setActiveTab('preview');
+    setPasteError(null);
+    setPastedSpecText('');
+    setPasteDialogOpen(false);
+  }, [clear, pastedSpecText]);
 
   return (
     <Panel flex={1} width="full" className={cx(layoutTheme, workbenchStyle)}>
@@ -751,6 +818,60 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               <WorkspaceTabs.Trigger value="preview">Preview</WorkspaceTabs.Trigger>
               <WorkspaceTabs.Trigger value="json">Spec JSON</WorkspaceTabs.Trigger>
             </WorkspaceTabs.List>
+
+            <Dialog.Root
+              open={pasteDialogOpen}
+              onOpenChange={(open) => {
+                setPasteDialogOpen(open);
+                if (!open) setPasteError(null);
+              }}
+            >
+              <Dialog.Trigger size="xs" variant="outline" disabled={isStreaming}>
+                Paste spec
+              </Dialog.Trigger>
+              <Dialog.Content size="lg">
+                <Dialog.Header>
+                  <Dialog.Title>Paste Spec JSON</Dialog.Title>
+                  <Dialog.Description>
+                    Paste a Cumulo spec JSON object to preview it directly and iterate with prompts.
+                  </Dialog.Description>
+                </Dialog.Header>
+                <Dialog.Body>
+                  <Field.Root isInvalid={Boolean(pasteError)}>
+                    <Field.Label>Spec JSON</Field.Label>
+                    <Field.Textarea
+                      className={pasteSpecInputStyle.className}
+                      value={pastedSpecText}
+                      placeholder={'{\n  "root": "main",\n  "elements": { ... }\n}'}
+                      onValueChange={(value) => {
+                        setPastedSpecText(value);
+                        if (pasteError) setPasteError(null);
+                      }}
+                    />
+                    {pasteError ? <Field.Error>{pasteError}</Field.Error> : null}
+                  </Field.Root>
+                </Dialog.Body>
+                <Dialog.Footer gap="sm">
+                  {displaySpec ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setPastedSpecText(JSON.stringify(displaySpec, null, 2));
+                        setPasteError(null);
+                      }}
+                    >
+                      Load current
+                    </Button>
+                  ) : null}
+                  <Dialog.Close variant="outline">Cancel</Dialog.Close>
+                  <Button type="button" variant="primary" onClick={handleApplyPastedSpec}>
+                    Apply spec
+                  </Button>
+                </Dialog.Footer>
+              </Dialog.Content>
+            </Dialog.Root>
           </Panel>
 
           <Panel flex={1} scrollbar="thin" padding="lg" className={canvasBodyPanelStyle.className}>

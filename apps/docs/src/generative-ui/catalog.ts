@@ -90,7 +90,7 @@ export const catalog = defineCatalog(schema, {
       }),
       slots: ['default'],
       description:
-        'Responsive CSS Grid layout (1-4 columns) with optional align, justify, and flex.',
+        'Responsive CSS Grid layout (1-4 columns) with optional align, justify, and flex. Put child elements (Card, Stack, Panel, Metric, etc.) directly in children — there is no GridItem component.',
     },
 
     Container: {
