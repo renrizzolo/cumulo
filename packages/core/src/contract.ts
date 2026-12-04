@@ -170,20 +170,20 @@ export const vars = {
     '4': 'var(--theme-bg-4)',
   },
   secondary: {
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 5.5%), color-mix(in oklch, var(--theme-bg-0), white 16%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 4.5%), color-mix(in oklch, var(--theme-bg-0), white 13%) ) */
     '0': 'var(--theme-secondary-0)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 8.5%), color-mix(in oklch, var(--theme-bg-0), white 21%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 7%), color-mix(in oklch, var(--theme-bg-0), white 17.5%) ) */
     '1': 'var(--theme-secondary-1)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 11.5%), color-mix(in oklch, var(--theme-bg-0), white 26%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 9.5%), color-mix(in oklch, var(--theme-bg-0), white 22%) ) */
     '2': 'var(--theme-secondary-2)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 15%), color-mix(in oklch, var(--theme-bg-0), white 31%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 12.5%), color-mix(in oklch, var(--theme-bg-0), white 26.5%) ) */
     '3': 'var(--theme-secondary-3)',
   },
   /** light-dark(#0f172a, #f8fafc) */
   fg: 'var(--theme-fg)',
   /** var(--theme-grey-700) */
   muted: 'var(--theme-muted)',
-  /** var(--theme-grey-500) */
+  /** light-dark(var(--theme-grey-500), var(--theme-grey-600)) */
   subtle: 'var(--theme-subtle)',
   /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 12%), color-mix(in oklch, var(--theme-bg-0), white 18%) ) */
   border: 'var(--theme-border)',

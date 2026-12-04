@@ -256,8 +256,6 @@ interface SurfaceLevels {
   level0: number;
   level1: number;
   level2: number;
-  level3: number;
-  level4: number;
 }
 
 interface ThemeConfig {
@@ -349,15 +347,11 @@ const DEFAULT_THEME: ThemeConfig = {
       level0: 0,
       level1: 1.2,
       level2: 3,
-      level3: 5.5,
-      level4: 9,
     },
     dark: {
       level0: 0,
       level1: 8,
       level2: 12,
-      level3: 16,
-      level4: 21,
     },
   },
   radii: {
@@ -1287,8 +1281,6 @@ function readSurfaceLevels(source: unknown, fallback: SurfaceLevels): SurfaceLev
     level0: readNumber(source, 'level0', fallback.level0),
     level1: readNumber(source, 'level1', fallback.level1),
     level2: readNumber(source, 'level2', fallback.level2),
-    level3: readNumber(source, 'level3', fallback.level3),
-    level4: readNumber(source, 'level4', fallback.level4),
   };
 }
 
@@ -1301,14 +1293,25 @@ function hasCustomSurfaces(surfaces: ThemeConfig['surfaces']): boolean {
     l.level0 !== dl.level0 ||
     l.level1 !== dl.level1 ||
     l.level2 !== dl.level2 ||
-    l.level3 !== dl.level3 ||
-    l.level4 !== dl.level4 ||
     d.level0 !== dd.level0 ||
     d.level1 !== dd.level1 ||
-    d.level2 !== dd.level2 ||
-    d.level3 !== dd.level3 ||
-    d.level4 !== dd.level4
+    d.level2 !== dd.level2
   );
+}
+
+function deriveNestedBgSteps(
+  levels: SurfaceLevels,
+  defaults: SurfaceLevels,
+  default3: number,
+  default4: number,
+): { level3: number; level4: number } {
+  if (levels.level1 === defaults.level1 && levels.level2 === defaults.level2) {
+    return { level3: default3, level4: default4 };
+  }
+  const step = Math.max(levels.level2 - levels.level1, defaults.level2 - defaults.level1);
+  const level3 = roundPercent(Math.min(levels.level2 + step, 35));
+  const level4 = roundPercent(Math.min(level3 + step * 1.25, 45));
+  return { level3, level4 };
 }
 
 function isIntentStyle(value: unknown): value is ThemeConfig['intentStyle'] {
@@ -1462,24 +1465,6 @@ const SURFACE_LEVEL_CONFIGS: Array<{
     lightMax: 15,
     lightStep: 0.5,
     darkMax: 28,
-    darkStep: 0.5,
-  },
-  {
-    key: 'level3',
-    label: 'Level 3',
-    code: '--theme-bg-3',
-    lightMax: 20,
-    lightStep: 0.5,
-    darkMax: 35,
-    darkStep: 0.5,
-  },
-  {
-    key: 'level4',
-    label: 'Level 4',
-    code: '--theme-bg-4',
-    lightMax: 25,
-    lightStep: 0.5,
-    darkMax: 40,
     darkStep: 0.5,
   },
 ];
@@ -1878,6 +1863,8 @@ export function ThemeBuilder(): React.JSX.Element {
     const surfaceOverrides = hasCustomSurfaces(theme.surfaces)
       ? (() => {
           const { light: sl, dark: sd } = theme.surfaces;
+          const lightNested = deriveNestedBgSteps(sl, DEFAULT_THEME.surfaces.light, 5.5, 9);
+          const darkNested = deriveNestedBgSteps(sd, DEFAULT_THEME.surfaces.dark, 16, 21);
           const bg0Light =
             sl.level0 === 0 ? '#ffffff' : `color-mix(in oklch, #ffffff, black ${sl.level0}%)`;
           const bg0Dark =
@@ -1891,8 +1878,8 @@ export function ThemeBuilder(): React.JSX.Element {
   /* Surface Contrast */${bg0Line}
   --theme-bg-1: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${sl.level1}%), color-mix(in oklch, var(--theme-bg-0), white ${sd.level1}%));
   --theme-bg-2: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${sl.level2}%), color-mix(in oklch, var(--theme-bg-0), white ${sd.level2}%));
-  --theme-bg-3: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${sl.level3}%), color-mix(in oklch, var(--theme-bg-0), white ${sd.level3}%));
-  --theme-bg-4: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${sl.level4}%), color-mix(in oklch, var(--theme-bg-0), white ${sd.level4}%));`;
+  --theme-bg-3: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${lightNested.level3}%), color-mix(in oklch, var(--theme-bg-0), white ${darkNested.level3}%));
+  --theme-bg-4: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${lightNested.level4}%), color-mix(in oklch, var(--theme-bg-0), white ${darkNested.level4}%));`;
         })()
       : '';
 
@@ -2416,7 +2403,7 @@ export function ThemeBuilder(): React.JSX.Element {
                           : 'White mix from #030712 — higher values lift each surface level.'}
                       </Text>
 
-                      {SURFACE_LEVEL_CONFIGS.slice(0, 3).map((item) => (
+                      {SURFACE_LEVEL_CONFIGS.map((item) => (
                         <PercentSliderField
                           key={`${surfaceMode}-${item.key}`}
                           label={item.label}
@@ -2428,28 +2415,6 @@ export function ThemeBuilder(): React.JSX.Element {
                           onChange={(val) => updateSurfaceLevel(surfaceMode, item.key, val)}
                         />
                       ))}
-
-                      <Collapsible.Root>
-                        <Collapsible.Trigger variant="ghost" size="xs" width="full">
-                          Fine-tune nested steps (3–4) ▾
-                        </Collapsible.Trigger>
-                        <Collapsible.Content>
-                          <VStack gap="md" className={tabContentStyle.className}>
-                            {SURFACE_LEVEL_CONFIGS.slice(3).map((item) => (
-                              <PercentSliderField
-                                key={`${surfaceMode}-${item.key}`}
-                                label={item.label}
-                                code={item.code}
-                                value={theme.surfaces[surfaceMode][item.key]}
-                                min={0}
-                                max={surfaceMode === 'light' ? item.lightMax : item.darkMax}
-                                step={surfaceMode === 'light' ? item.lightStep : item.darkStep}
-                                onChange={(val) => updateSurfaceLevel(surfaceMode, item.key, val)}
-                              />
-                            ))}
-                          </VStack>
-                        </Collapsible.Content>
-                      </Collapsible.Root>
                     </VStack>
                   </VStack>
                 </Tabs.Content>
