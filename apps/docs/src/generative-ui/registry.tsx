@@ -7,8 +7,8 @@ import { Button } from '@cumulo/core/components/Button';
 import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import * as Card from '@cumulo/core/components/Card';
 import { Code } from '@cumulo/core/components/Code';
-import * as Collapsible from '@cumulo/core/components/Collapsible';
 import * as DescriptionList from '@cumulo/core/components/DescriptionList';
+import { Details } from '@cumulo/core/components/Details';
 import * as Dialog from '@cumulo/core/components/Dialog';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
@@ -295,14 +295,16 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       },
 
       Collapsible: ({ props, children }) => (
-        <Collapsible.Root defaultOpen={props.defaultOpen ?? false}>
-          <Collapsible.Trigger width="full">{props.title}</Collapsible.Trigger>
-          <Collapsible.Content width="full">
-            <VStack gap="md" width="full">
-              {children}
-            </VStack>
-          </Collapsible.Content>
-        </Collapsible.Root>
+        <Details
+          summary={props.title}
+          defaultOpen={props.defaultOpen ?? false}
+          variant={props.variant ?? 'bordered'}
+          name={props.name ?? undefined}
+        >
+          <VStack gap="sm" width="full">
+            {children}
+          </VStack>
+        </Details>
       ),
 
       // ── Overlays ──────────────────────────────────────────────────────
