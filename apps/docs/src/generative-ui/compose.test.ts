@@ -603,4 +603,74 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     );
     expect(tsx).toContain('<HStack gap="lg" align="start" width="full">');
   });
+
+  it('rescues unknown container wrappers inside Grid instead of emptying children', () => {
+    const spec: Spec = {
+      root: 'main-layout',
+      elements: {
+        'main-layout': {
+          type: 'Container',
+          props: { size: 'lg', padding: 'md' },
+          children: ['checkout-grid'],
+        },
+        'checkout-grid': {
+          type: 'Grid',
+          props: { columns: 2, gap: 'lg' },
+          children: ['shipping-col', 'summary-col'],
+        },
+        'shipping-col': {
+          type: 'GridItem',
+          props: { title: 'Shipping Details' },
+          children: ['shipping-form'],
+          slots: { footer: ['place-order-btn'] },
+        },
+        'shipping-form': {
+          type: 'VStack',
+          props: { gap: 'md' },
+          children: ['name-input'],
+        },
+        'name-input': {
+          type: 'Input',
+          props: { label: 'Full Name', name: 'name', value: 'Jane Doe' },
+          children: [],
+        },
+        'place-order-btn': {
+          type: 'Button',
+          props: { label: 'Place Order', variant: 'primary' },
+          children: [],
+        },
+        'summary-col': {
+          type: 'Grid.Item',
+          props: {},
+          children: ['summary-row'],
+        },
+        'summary-row': {
+          type: 'HStack',
+          props: { justify: 'between' },
+          children: ['total-label'],
+        },
+        'total-label': {
+          type: 'Heading',
+          props: { text: '$250.98', level: 'h3' },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(spec);
+    expect(normalized.elements['checkout-grid']?.children).toEqual(['shipping-col', 'summary-col']);
+    expect(normalized.elements['shipping-col']?.type).toBe('Card');
+    expect(normalized.elements['shipping-col']?.slots?.footer).toEqual(['place-order-btn']);
+    expect(normalized.elements['shipping-form']?.type).toBe('Stack');
+    expect(normalized.elements['shipping-form']?.props.direction).toBe('column');
+    expect(normalized.elements['summary-col']?.type).toBe('Stack');
+    expect(normalized.elements['summary-row']?.type).toBe('Stack');
+    expect(normalized.elements['summary-row']?.props.direction).toBe('row');
+
+    const tsx = specToCumuloTsx(normalized);
+    expect(tsx).toContain('<Grid.Root columns={{ initial: 1, md: 2 }} gap="lg">');
+    expect(tsx).toContain('Shipping Details');
+    expect(tsx).toContain('Place Order');
+    expect(tsx).toContain('$250.98');
+  });
 });
