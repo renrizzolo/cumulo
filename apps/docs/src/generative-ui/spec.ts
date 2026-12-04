@@ -235,13 +235,54 @@ export function normalizeSpec(input: Spec): Spec {
               ? element.props.id
               : undefined;
       element.type = 'Stack';
-      element.props = { direction: 'vertical', gap: 'md' };
+      element.props = { direction: 'column', gap: 'md' };
       if (element.visible === undefined && tabValue) {
         element.visible = { $state: tabsStatePath, eq: tabValue };
       }
-    }
+    } else if (element.type === 'VStack') {
+      element.type = 'Stack';
+      element.props.direction = 'column';
+    } else if (element.type === 'HStack') {
+      element.type = 'Stack';
+      element.props.direction = 'row';
+    } else if (element.type === 'Card.Root') {
+      element.type = 'Card';
+    } else if (element.type === 'Grid.Root') {
+      element.type = 'Grid';
+    } else if (!ALLOWED_COMPONENT_TYPES.has(element.type)) {
+      const slotEntries = element.slots ? Object.entries(element.slots) : [];
+      const hasSlots = slotEntries.some(([, ids]) => ids.length > 0);
+      const hasChildren = (element.children?.length ?? 0) > 0;
+      if (!hasChildren && !hasSlots) continue;
 
-    if (!ALLOWED_COMPONENT_TYPES.has(element.type)) continue;
+      const hasFooterSlot = (element.slots?.footer?.length ?? 0) > 0;
+      const isCardLike =
+        typeof element.props.title === 'string' ||
+        typeof element.props.description === 'string' ||
+        hasFooterSlot;
+
+      if (isCardLike) {
+        const extraChildren = slotEntries
+          .filter(([name]) => name !== 'footer')
+          .flatMap(([, ids]) => ids);
+        element.type = 'Card';
+        element.children = [...(element.children ?? []), ...extraChildren];
+        element.slots = hasFooterSlot ? { footer: [...(element.slots?.footer ?? [])] } : undefined;
+      } else {
+        const slotChildren = slotEntries.flatMap(([, ids]) => ids);
+        const defaultDirection = element.type.toLowerCase() === 'row' ? 'row' : 'column';
+        element.type = 'Stack';
+        element.props = {
+          direction: normalizeDirection(element.props.direction) ?? defaultDirection,
+          gap: typeof element.props.gap === 'string' ? element.props.gap : 'md',
+          ...(element.props.align !== undefined ? { align: element.props.align } : {}),
+          ...(element.props.justify !== undefined ? { justify: element.props.justify } : {}),
+          ...(element.props.flex !== undefined ? { flex: element.props.flex } : {}),
+        };
+        element.children = [...(element.children ?? []), ...slotChildren];
+        delete element.slots;
+      }
+    }
 
     if (GAP_SENSITIVE_TYPES.has(element.type) && TIGHT_GAPS.has(String(element.props.gap))) {
       element.props.gap = 'sm';
