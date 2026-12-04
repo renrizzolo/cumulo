@@ -157,8 +157,8 @@ export function GeneratedView() {
       <Collapsible.Trigger width="full">More</Collapsible.Trigger>
       <Collapsible.Content width="full">
         <VStack gap="md" width="full">
-        <Text type="body">First child</Text>
-        <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+          <Text type="body">First child</Text>
+          <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
         </VStack>
       </Collapsible.Content>
     </Collapsible.Root>
