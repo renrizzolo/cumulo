@@ -19,60 +19,6 @@ const TAB_PANEL_ALIASES: ReadonlySet<string> = new Set([
   'TabPane',
 ]);
 
-export type BadgeColor = 'yellow' | 'blue' | 'green' | 'beige' | 'pink' | 'purple' | 'sky';
-export type AvatarColor = BadgeColor | 'neutral';
-
-const BADGE_COLOR_MAP: Readonly<Record<string, BadgeColor>> = {
-  yellow: 'yellow',
-  orange: 'yellow',
-  amber: 'yellow',
-  gold: 'yellow',
-  blue: 'blue',
-  navy: 'blue',
-  cobalt: 'blue',
-  green: 'green',
-  teal: 'green',
-  emerald: 'green',
-  mint: 'green',
-  lime: 'green',
-  olive: 'green',
-  beige: 'beige',
-  tan: 'beige',
-  sand: 'beige',
-  brown: 'beige',
-  gray: 'beige',
-  grey: 'beige',
-  slate: 'beige',
-  stone: 'beige',
-  neutral: 'beige',
-  pink: 'pink',
-  red: 'pink',
-  rose: 'pink',
-  coral: 'pink',
-  crimson: 'pink',
-  magenta: 'pink',
-  purple: 'purple',
-  violet: 'purple',
-  indigo: 'purple',
-  lavender: 'purple',
-  sky: 'sky',
-  cyan: 'sky',
-  aqua: 'sky',
-  azure: 'sky',
-};
-
-export function normalizeBadgeColor(value: unknown): BadgeColor | undefined {
-  if (typeof value !== 'string') return undefined;
-  return BADGE_COLOR_MAP[value.trim().toLowerCase()];
-}
-
-export function normalizeAvatarColor(value: unknown): AvatarColor | undefined {
-  if (typeof value !== 'string') return undefined;
-  const key = value.trim().toLowerCase();
-  if (key === 'neutral' || key === 'gray' || key === 'grey' || key === 'slate') return 'neutral';
-  return BADGE_COLOR_MAP[key];
-}
-
 export function toFlexProp(value: unknown): 1 | 'auto' | 'initial' | 'none' | undefined {
   if (value === 1 || value === '1') return 1;
   if (value === 'auto' || value === 'initial' || value === 'none') return value;
@@ -100,78 +46,85 @@ export function toPanelDivider(value: unknown): PanelDividerProp | undefined {
   }
 }
 
+/**
+ * Builds a forgiving normalizer: each canonical value lists the synonyms models tend to
+ * invent (`'flex-start'` → `'start'`). Matching is case/whitespace-insensitive.
+ */
+function createNormalizer<T extends string>(
+  groups: Readonly<Record<T, readonly string[]>>,
+): (value: unknown) => T | undefined {
+  const lookup = new Map<string, T>();
+  // Object.entries widens keys to `string`; the guard re-narrows them (all keys come from `groups`).
+  const isKey = (key: string): key is T => key in groups;
+  for (const [key, aliases] of Object.entries<readonly string[]>(groups)) {
+    if (!isKey(key)) continue;
+    for (const alias of [key, ...aliases]) lookup.set(alias, key);
+  }
+  return (value) =>
+    typeof value === 'string' ? lookup.get(value.trim().toLowerCase()) : undefined;
+}
+
+const BADGE_COLOR_GROUPS = {
+  yellow: ['orange', 'amber', 'gold'],
+  blue: ['navy', 'cobalt'],
+  green: ['teal', 'emerald', 'mint', 'lime', 'olive'],
+  beige: ['tan', 'sand', 'brown', 'gray', 'grey', 'slate', 'stone', 'neutral'],
+  pink: ['red', 'rose', 'coral', 'crimson', 'magenta'],
+  purple: ['violet', 'indigo', 'lavender'],
+  sky: ['cyan', 'aqua', 'azure'],
+} as const;
+
+export type BadgeColor = keyof typeof BADGE_COLOR_GROUPS;
+export type AvatarColor = BadgeColor | 'neutral';
+
+export const normalizeBadgeColor = createNormalizer<BadgeColor>(BADGE_COLOR_GROUPS);
+
+/** Avatars add a real `neutral` color, so the grey-ish aliases map there instead of `beige`. */
+export const normalizeAvatarColor = createNormalizer<AvatarColor>({
+  ...BADGE_COLOR_GROUPS,
+  beige: ['tan', 'sand', 'brown', 'stone'],
+  neutral: ['gray', 'grey', 'slate'],
+});
+
 export type FlexDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
 export type FlexAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
 export type FlexJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
 export type AxisOrientation = 'horizontal' | 'vertical';
 
-const DIRECTION_MAP: Readonly<Record<string, FlexDirection>> = {
-  row: 'row',
-  horizontal: 'row',
-  column: 'column',
-  vertical: 'column',
-  'row-reverse': 'row-reverse',
-  'horizontal-reverse': 'row-reverse',
-  'column-reverse': 'column-reverse',
-  'vertical-reverse': 'column-reverse',
-};
+export const normalizeDirection = createNormalizer<FlexDirection>({
+  row: ['horizontal'],
+  column: ['vertical'],
+  'row-reverse': ['horizontal-reverse'],
+  'column-reverse': ['vertical-reverse'],
+});
 
-const ALIGN_MAP: Readonly<Record<string, FlexAlign>> = {
-  start: 'start',
-  'flex-start': 'start',
-  center: 'center',
-  end: 'end',
-  'flex-end': 'end',
-  stretch: 'stretch',
-  baseline: 'baseline',
-};
+export const normalizeAlign = createNormalizer<FlexAlign>({
+  start: ['flex-start'],
+  center: [],
+  end: ['flex-end'],
+  stretch: [],
+  baseline: [],
+});
 
-const JUSTIFY_MAP: Readonly<Record<string, FlexJustify>> = {
-  start: 'start',
-  'flex-start': 'start',
-  center: 'center',
-  end: 'end',
-  'flex-end': 'end',
-  between: 'between',
-  'space-between': 'between',
-  around: 'around',
-  'space-around': 'around',
-  evenly: 'evenly',
-  'space-evenly': 'evenly',
-};
+export const normalizeJustify = createNormalizer<FlexJustify>({
+  start: ['flex-start'],
+  center: [],
+  end: ['flex-end'],
+  between: ['space-between'],
+  around: ['space-around'],
+  evenly: ['space-evenly'],
+});
 
-const ORIENTATION_MAP: Readonly<Record<string, AxisOrientation>> = {
-  horizontal: 'horizontal',
-  row: 'horizontal',
-  vertical: 'vertical',
-  column: 'vertical',
-};
-
-export function normalizeDirection(value: unknown): FlexDirection | undefined {
-  if (typeof value !== 'string') return undefined;
-  return DIRECTION_MAP[value.trim().toLowerCase()];
-}
+export const normalizeOrientation = createNormalizer<AxisOrientation>({
+  horizontal: ['row'],
+  vertical: ['column'],
+});
 
 export function normalizePanelDirection(value: unknown): 'row' | 'column' | undefined {
   const dir = normalizeDirection(value);
   if (dir === 'row' || dir === 'row-reverse') return 'row';
   if (dir === 'column' || dir === 'column-reverse') return 'column';
   return undefined;
-}
-
-export function normalizeAlign(value: unknown): FlexAlign | undefined {
-  if (typeof value !== 'string') return undefined;
-  return ALIGN_MAP[value.trim().toLowerCase()];
-}
-
-export function normalizeJustify(value: unknown): FlexJustify | undefined {
-  if (typeof value !== 'string') return undefined;
-  return JUSTIFY_MAP[value.trim().toLowerCase()];
-}
-
-export function normalizeOrientation(value: unknown): AxisOrientation | undefined {
-  if (typeof value !== 'string') return undefined;
-  return ORIENTATION_MAP[value.trim().toLowerCase()];
 }
 
 const actionBindingSchema = ActionBindingSchema.extend({
@@ -222,6 +175,22 @@ const stateRefSchema = z.object({
   $bindState: z.string().optional(),
   $state: z.string().optional(),
 });
+
+const GAP_SENSITIVE_TYPES: ReadonlySet<string> = new Set(['Stack', 'Surface']);
+const TIGHT_GAPS: ReadonlySet<string> = new Set(['none', 'xs', '2xs']);
+const FLEX_TYPES: ReadonlySet<string> = new Set(['Stack', 'Card', 'Panel', 'Grid', 'Surface']);
+const DIRECTION_TYPES: ReadonlySet<string> = new Set(['Stack', 'Surface', 'Panel']);
+const ORIENTATION_TYPES: ReadonlySet<string> = new Set([
+  'Tabs',
+  'RadioGroup',
+  'ButtonGroup',
+  'Divider',
+  'DescriptionList',
+]);
+const COLOR_NORMALIZERS: Readonly<Record<string, (value: unknown) => string | undefined>> = {
+  Badge: normalizeBadgeColor,
+  Avatar: normalizeAvatarColor,
+};
 
 function findTabsStatePath(elements: Record<string, UIElement>): string {
   for (const element of Object.values(elements)) {
@@ -274,86 +243,44 @@ export function normalizeSpec(input: Spec): Spec {
 
     if (!ALLOWED_COMPONENT_TYPES.has(element.type)) continue;
 
-    if (
-      (element.type === 'Stack' || element.type === 'Surface') &&
-      (element.props.gap === 'none' || element.props.gap === 'xs' || element.props.gap === '2xs')
-    ) {
+    if (GAP_SENSITIVE_TYPES.has(element.type) && TIGHT_GAPS.has(String(element.props.gap))) {
       element.props.gap = 'sm';
     }
 
-    if (
-      (element.type === 'Stack' ||
-        element.type === 'Card' ||
-        element.type === 'Panel' ||
-        element.type === 'Grid' ||
-        element.type === 'Surface') &&
-      element.props.flex === '1'
-    ) {
+    if (FLEX_TYPES.has(element.type) && element.props.flex === '1') {
       element.props.flex = 1;
     }
 
-    if (element.type === 'Stack' || element.type === 'Surface' || element.type === 'Panel') {
+    if (DIRECTION_TYPES.has(element.type)) {
       const rawDirection = element.props.direction ?? element.props.flexDirection;
-      if (element.props.flexDirection !== undefined) {
-        delete element.props.flexDirection;
-      }
-      if (typeof rawDirection === 'string') {
-        const normalizedDir =
-          element.type === 'Panel'
-            ? normalizePanelDirection(rawDirection)
-            : normalizeDirection(rawDirection);
-        if (normalizedDir) {
-          element.props.direction = normalizedDir;
-        }
-      }
+      delete element.props.flexDirection;
+      const dir =
+        element.type === 'Panel'
+          ? normalizePanelDirection(rawDirection)
+          : normalizeDirection(rawDirection);
+      if (dir) element.props.direction = dir;
     }
 
     if (element.type === 'Stack' || element.type === 'Grid') {
-      if (typeof element.props.align === 'string') {
-        const normalizedAlign = normalizeAlign(element.props.align);
-        if (normalizedAlign) element.props.align = normalizedAlign;
-      }
-      if (typeof element.props.justify === 'string') {
-        const normalizedJustify = normalizeJustify(element.props.justify);
-        if (normalizedJustify) element.props.justify = normalizedJustify;
-      }
+      element.props.align = normalizeAlign(element.props.align) ?? element.props.align;
+      element.props.justify = normalizeJustify(element.props.justify) ?? element.props.justify;
+      if (element.props.align === undefined) delete element.props.align;
+      if (element.props.justify === undefined) delete element.props.justify;
     }
 
-    if (
-      element.type === 'Tabs' ||
-      element.type === 'RadioGroup' ||
-      element.type === 'ButtonGroup' ||
-      element.type === 'Divider' ||
-      element.type === 'DescriptionList'
-    ) {
+    if (ORIENTATION_TYPES.has(element.type)) {
       const rawOrientation = element.props.orientation ?? element.props.direction;
-      if (element.props.direction !== undefined) {
-        delete element.props.direction;
-      }
-      if (typeof rawOrientation === 'string') {
-        const normalizedOrientation = normalizeOrientation(rawOrientation);
-        if (normalizedOrientation) {
-          element.props.orientation = normalizedOrientation;
-        }
-      }
+      delete element.props.direction;
+      const orientation = normalizeOrientation(rawOrientation);
+      if (orientation) element.props.orientation = orientation;
     }
 
-    if (element.type === 'Badge' && typeof element.props.color === 'string') {
-      const normalizedColor = normalizeBadgeColor(element.props.color);
-      if (normalizedColor) {
-        element.props.color = normalizedColor;
-      } else {
-        delete element.props.color;
-      }
-    }
-
-    if (element.type === 'Avatar' && typeof element.props.color === 'string') {
-      const normalizedColor = normalizeAvatarColor(element.props.color);
-      if (normalizedColor) {
-        element.props.color = normalizedColor;
-      } else {
-        delete element.props.color;
-      }
+    // Unknown colors are dropped so the component falls back to its intent/variant styling.
+    const colorNormalizer = COLOR_NORMALIZERS[element.type];
+    if (colorNormalizer && typeof element.props.color === 'string') {
+      const color = colorNormalizer(element.props.color);
+      if (color) element.props.color = color;
+      else delete element.props.color;
     }
 
     if (element.repeat) {
