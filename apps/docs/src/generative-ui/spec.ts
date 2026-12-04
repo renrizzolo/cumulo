@@ -1,3 +1,4 @@
+import type { PanelDividerProp } from '@cumulo/core/components/Panel';
 import {
   ActionBindingSchema,
   VisibilityConditionSchema,
@@ -70,6 +71,33 @@ export function normalizeAvatarColor(value: unknown): AvatarColor | undefined {
   const key = value.trim().toLowerCase();
   if (key === 'neutral' || key === 'gray' || key === 'grey' || key === 'slate') return 'neutral';
   return BADGE_COLOR_MAP[key];
+}
+
+export function toFlexProp(value: unknown): 1 | 'auto' | 'initial' | 'none' | undefined {
+  if (value === 1 || value === '1') return 1;
+  if (value === 'auto' || value === 'initial' || value === 'none') return value;
+  return undefined;
+}
+
+export function toPanelDivider(value: unknown): PanelDividerProp | undefined {
+  switch (value) {
+    case 'all':
+      return true;
+    case 'bottom':
+      return 'bottom';
+    case 'top':
+      return ['top'];
+    case 'left':
+      return ['left'];
+    case 'right':
+      return ['right'];
+    case 'x':
+      return ['left', 'right'];
+    case 'y':
+      return ['top', 'bottom'];
+    default:
+      return undefined;
+  }
 }
 
 export type FlexDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';

@@ -21,7 +21,7 @@ import { Kbd } from '@cumulo/core/components/Kbd';
 import { Link } from '@cumulo/core/components/Link';
 import * as List from '@cumulo/core/components/List';
 import * as Menu from '@cumulo/core/components/Menu';
-import { Panel, type PanelDividerProp } from '@cumulo/core/components/Panel';
+import { Panel } from '@cumulo/core/components/Panel';
 import * as Popover from '@cumulo/core/components/Popover';
 import { Progress } from '@cumulo/core/components/Progress';
 import * as Select from '@cumulo/core/components/Select';
@@ -47,6 +47,8 @@ import {
   normalizeJustify,
   normalizeOrientation,
   normalizePanelDirection,
+  toFlexProp,
+  toPanelDivider,
 } from './spec';
 
 const tooltipInlineTriggerStyle = style({ display: 'inline-flex' });
@@ -55,33 +57,6 @@ const shimmerHostStyle = style({ position: 'relative', width: '100%' });
 function toSurfaceLevel(value: number | null | undefined): 0 | 1 | 2 | undefined {
   if (value === 0 || value === 1 || value === 2) return value;
   return undefined;
-}
-
-function toFlexProp(value: unknown): 1 | 'auto' | 'initial' | 'none' | undefined {
-  if (value === 1 || value === '1') return 1;
-  if (value === 'auto' || value === 'initial' || value === 'none') return value;
-  return undefined;
-}
-
-function toPanelDivider(value: string | null | undefined): PanelDividerProp | undefined {
-  switch (value) {
-    case 'all':
-      return true;
-    case 'bottom':
-      return 'bottom';
-    case 'top':
-      return ['top'];
-    case 'left':
-      return ['left'];
-    case 'right':
-      return ['right'];
-    case 'x':
-      return ['left', 'right'];
-    case 'y':
-      return ['top', 'bottom'];
-    default:
-      return undefined;
-  }
 }
 
 function withUniqueKeys<T>(
