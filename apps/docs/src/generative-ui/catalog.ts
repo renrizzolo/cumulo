@@ -179,16 +179,6 @@ export const catalog = defineCatalog(schema, {
         'Responsive CSS Grid layout (1-4 columns) with optional align, justify, and flex. Put child elements (Card, Stack, Panel, Metric, etc.) directly in children — there is no GridItem component.',
     },
 
-    Container: {
-      props: z.object({
-        size: z.enum(['sm', 'md', 'lg', 'xl', '2xl', 'full']).nullable(),
-        padding: z.enum(['none', 'sm', 'md', 'lg']).nullable(),
-      }),
-      slots: ['default'],
-      description:
-        'Centered max-width wrapper (sm, md, lg, xl, 2xl, full) with horizontal padding.',
-    },
-
     Flow: {
       props: z.object({
         space: z.enum(['md', 'lg', 'xl']).nullable(),

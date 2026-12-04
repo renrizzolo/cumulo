@@ -337,7 +337,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(missingKeyRes.status).toBe(503);
   });
 
-  it('supports Panel, Surface, Tooltip, Popover, Dialog, Menu, Skeleton, Shimmer, Code, Container, Flow, and flex prop', () => {
+  it('supports Panel, Surface, Tooltip, Popover, Dialog, Menu, Skeleton, Shimmer, Code, Flow, and flex prop', () => {
     expect(CUMULO_SYSTEM_PROMPT).toContain('Panel');
     expect(CUMULO_SYSTEM_PROMPT).toContain('Tooltip');
     expect(CUMULO_SYSTEM_PROMPT).toContain('flex');
@@ -346,8 +346,8 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
       root: 'shell',
       elements: {
         shell: {
-          type: 'Container',
-          props: { size: 'xl', padding: 'md' },
+          type: 'Stack',
+          props: { direction: 'column', gap: 'md' },
           children: ['split'],
         },
         split: {
@@ -471,7 +471,6 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain("import * as Menu from '@cumulo/core/components/Menu';");
     expect(tsx).toContain("import { Skeleton } from '@cumulo/core/components/Skeleton';");
     expect(tsx).toContain("import { Shimmer } from '@cumulo/core/components/Shimmer';");
-    expect(tsx).toContain("import { Container } from '@cumulo/core/components/Container';");
     expect(tsx).toContain("import { Flow } from '@cumulo/core/components/Flow';");
     expect(tsx).toContain('flex={1}');
     expect(tsx).toContain('flex="none"');

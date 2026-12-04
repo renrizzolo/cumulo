@@ -339,13 +339,6 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
       );
     }
 
-    case 'Container':
-      return container(
-        'Container',
-        { size: strUnless(p.size, 'lg'), padding: strUnless(p.padding, 'md') },
-        renderChildren(rc, element),
-      );
-
     case 'Flow':
       return container('Flow', { space: strUnless(p.space, 'lg') }, renderChildren(rc, element));
 
