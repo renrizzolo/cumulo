@@ -28,7 +28,7 @@ import {
   type StateModel,
 } from '@json-render/react';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { z } from 'zod';
+import { highlight } from 'sugar-high';
 
 import { EXAMPLE_PROMPTS } from '../generative-ui/examples';
 import { createCumuloRegistry } from '../generative-ui/registry';
@@ -44,8 +44,6 @@ interface SpecVersion {
   prompt: string;
   spec: Spec;
   code: string;
-  codeHtml: string | null;
-  specHtml: string | null;
 }
 
 interface GenerationGroup {
@@ -61,12 +59,6 @@ interface PendingRun {
   targetGroupId?: string;
   baseSpec?: Spec;
 }
-
-const highlightResponseSchema = z.object({
-  code: z.string(),
-  codeHtml: z.string().nullable(),
-  specHtml: z.string().nullable(),
-});
 
 const WorkspaceTabs = Tabs.create<WorkspaceTab>();
 
@@ -291,13 +283,14 @@ function areSpecsEqual(a: Spec, b: Spec): boolean {
 
 function HighlightedCodePanel({
   code,
-  html,
   stretch = false,
 }: {
   code: string;
-  html: string | null | undefined;
   stretch?: boolean;
 }): React.JSX.Element {
+  // sugar-high is synchronous and tiny, so highlighting on every streamed update is cheap.
+  const html = useMemo(() => highlight(code), [code]);
+
   return (
     <Surface
       level={0}
@@ -305,13 +298,9 @@ function HighlightedCodePanel({
       flex={stretch ? 1 : undefined}
       className={cx(codeBlockContainerStyle, stretch && codeBlockFullHeightStyle)}
     >
-      {html ? (
-        <div dangerouslySetInnerHTML={{ __html: html }} />
-      ) : (
-        <pre className={fallbackPreStyle.className}>
-          <code>{code}</code>
-        </pre>
-      )}
+      <pre className={fallbackPreStyle.className}>
+        <code dangerouslySetInnerHTML={{ __html: html }} />
+      </pre>
       <CopyButton text={code} className={copyButtonStyle.className} />
     </Surface>
   );
@@ -349,41 +338,6 @@ export function GenerativeUiPlayground(): React.JSX.Element {
   const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const [activeVersionId, setActiveVersionId] = useState<string | null>(null);
   const pendingRunRef = useRef<PendingRun | null>(null);
-
-  const fetchHighlight = useCallback((groupId: string, versionId: string, spec: Spec): void => {
-    void fetch('/api/highlight', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ spec }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: unknown) => {
-        const parsed = highlightResponseSchema.safeParse(data);
-        if (!parsed.success) return;
-        setGroups((prev) =>
-          prev.map((group) =>
-            group.id !== groupId
-              ? group
-              : {
-                  ...group,
-                  versions: group.versions.map((v) =>
-                    v.id === versionId
-                      ? {
-                          ...v,
-                          code: parsed.data.code,
-                          codeHtml: parsed.data.codeHtml,
-                          specHtml: parsed.data.specHtml,
-                        }
-                      : v,
-                  ),
-                },
-          ),
-        );
-      })
-      .catch(() => {
-        // Highlighting is progressive enhancement; fallback code is already shown.
-      });
-  }, []);
 
   const {
     spec: streamSpec,
@@ -425,8 +379,6 @@ export function GenerativeUiPlayground(): React.JSX.Element {
           prompt: pending.prompt,
           spec: normalized,
           code: specToCumuloTsx(normalized),
-          codeHtml: null,
-          specHtml: null,
         };
         setGroups((prev) =>
           prev.map((group) =>
@@ -438,7 +390,6 @@ export function GenerativeUiPlayground(): React.JSX.Element {
         setActiveGroupId(pending.targetGroupId);
         setActiveVersionId(versionId);
         setPrompt('');
-        fetchHighlight(pending.targetGroupId, versionId, normalized);
         return;
       }
 
@@ -449,8 +400,6 @@ export function GenerativeUiPlayground(): React.JSX.Element {
         prompt: pending.prompt,
         spec: normalized,
         code: specToCumuloTsx(normalized),
-        codeHtml: null,
-        specHtml: null,
       };
       const newGroup: GenerationGroup = {
         id: groupId,
@@ -462,7 +411,6 @@ export function GenerativeUiPlayground(): React.JSX.Element {
       setActiveGroupId(groupId);
       setActiveVersionId(versionId);
       setPrompt('');
-      fetchHighlight(groupId, versionId, normalized);
     },
     onError: (err) => {
       pendingRunRef.current = null;
@@ -853,7 +801,6 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                             ? specToCumuloTsx(streamingPreviewSpec)
                             : (activeVersion?.code ?? specToCumuloTsx(displaySpec))
                         }
-                        html={streamingPreviewSpec !== null ? null : activeVersion?.codeHtml}
                       />
                     }
                   >
@@ -893,11 +840,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
 
               <WorkspaceTabs.Content value="json" className={tabPanelFillStyle.className}>
                 {displaySpec ? (
-                  <HighlightedCodePanel
-                    stretch
-                    code={JSON.stringify(displaySpec, null, 2)}
-                    html={streamingPreviewSpec !== null ? null : activeVersion?.specHtml}
-                  />
+                  <HighlightedCodePanel stretch code={JSON.stringify(displaySpec, null, 2)} />
                 ) : (
                   <Surface
                     level={0}

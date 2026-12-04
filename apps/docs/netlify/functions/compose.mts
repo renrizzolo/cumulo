@@ -2,8 +2,8 @@ import {
   createComposeStream,
   formatErrorMessage,
   resolveGoogleProvider,
-} from '../../apps/docs/src/generative-ui/compose';
-import { composeRequestSchema, parseAndValidateSpec } from '../../apps/docs/src/generative-ui/spec';
+} from '../../src/generative-ui/compose';
+import { composeRequestSchema, parseAndValidateSpec } from '../../src/generative-ui/spec';
 
 const FUNCTION_TIMEOUT_MS = 26_000;
 

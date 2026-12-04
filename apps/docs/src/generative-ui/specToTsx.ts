@@ -173,6 +173,18 @@ function pad(depth: number): string {
   return '  '.repeat(depth);
 }
 
+/** Returns `value` when it is a string that differs from the component's default, otherwise `undefined`. */
+function strUnless(value: unknown, fallback: string): string | undefined {
+  return typeof value === 'string' && value !== fallback ? value : undefined;
+}
+
+/** Wraps rendered children in `<tag>`, self-closing when there are none. */
+function wrapTag(indent: string, tag: string, attrs: string, children: readonly string[]): string {
+  return children.length > 0
+    ? `${indent}<${tag}${attrs}>\n${children.join('\n')}\n${indent}</${tag}>`
+    : `${indent}<${tag}${attrs} />`;
+}
+
 function resolveRepeatEntries(
   repeat: NonNullable<UIElement['repeat']>,
   ctx: PropResolutionContext,
@@ -345,9 +357,7 @@ function renderElement(
         width: p.width === 'full' ? 'full' : undefined,
       });
       const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<Panel${attrs}>\n${children.join('\n')}\n${i}</Panel>`
-        : `${i}<Panel${attrs} />`;
+      return wrapTag(i, 'Panel', attrs, children);
     }
 
     case 'Surface': {
@@ -364,9 +374,7 @@ function renderElement(
         flex: toFlexProp(p.flex),
       });
       const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<Surface${attrs}>\n${children.join('\n')}\n${i}</Surface>`
-        : `${i}<Surface${attrs} />`;
+      return wrapTag(i, 'Surface', attrs, children);
     }
 
     case 'Stack': {
@@ -401,9 +409,7 @@ function renderElement(
         width,
       });
       const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<${tag}${attrs}>\n${children.join('\n')}\n${i}</${tag}>`
-        : `${i}<${tag}${attrs} />`;
+      return wrapTag(i, tag, attrs, children);
     }
 
     case 'Grid': {
@@ -427,30 +433,24 @@ function renderElement(
         flex: toFlexProp(p.flex),
       });
       const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<Grid.Root${attrs}>\n${children.join('\n')}\n${i}</Grid.Root>`
-        : `${i}<Grid.Root${attrs} />`;
+      return wrapTag(i, 'Grid.Root', attrs, children);
     }
 
     case 'Container': {
       const attrs = formatAttrs({
-        size: typeof p.size === 'string' && p.size !== 'lg' ? p.size : undefined,
-        padding: typeof p.padding === 'string' && p.padding !== 'md' ? p.padding : undefined,
+        size: strUnless(p.size, 'lg'),
+        padding: strUnless(p.padding, 'md'),
       });
       const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<Container${attrs}>\n${children.join('\n')}\n${i}</Container>`
-        : `${i}<Container${attrs} />`;
+      return wrapTag(i, 'Container', attrs, children);
     }
 
     case 'Flow': {
       const attrs = formatAttrs({
-        space: typeof p.space === 'string' && p.space !== 'lg' ? p.space : undefined,
+        space: strUnless(p.space, 'lg'),
       });
       const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<Flow${attrs}>\n${children.join('\n')}\n${i}</Flow>`
-        : `${i}<Flow${attrs} />`;
+      return wrapTag(i, 'Flow', attrs, children);
     }
 
     case 'Divider':
@@ -460,7 +460,7 @@ function renderElement(
       const tabs = z.array(labeledOptionSchema).catch([]).parse(p.tabs);
       const defaultValue = typeof p.value === 'string' ? p.value : tabs[0]?.value;
       const orientation = normalizeOrientation(p.orientation) ?? 'horizontal';
-      const variant = typeof p.variant === 'string' && p.variant !== 'line' ? p.variant : undefined;
+      const variant = strUnless(p.variant, 'line');
       const isVertical = orientation === 'vertical';
       const childDepth = isVertical ? depth + 2 : depth + 1;
       const children = renderChildren(spec, element, ctx, childDepth, visiting);
@@ -545,12 +545,11 @@ function renderElement(
         `${i}<Popover.Root>`,
         `${pad(depth + 1)}<Popover.Trigger${formatAttrs({
           variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'outline',
-          size:
-            typeof p.triggerSize === 'string' && p.triggerSize !== 'md' ? p.triggerSize : undefined,
+          size: strUnless(p.triggerSize, 'md'),
         })}>${jsxText(p.triggerLabel ?? 'Open')}</Popover.Trigger>`,
         `${pad(depth + 1)}<Popover.Content${formatAttrs({
           placement: typeof p.placement === 'string' ? p.placement : 'bottom-start',
-          size: typeof p.size === 'string' && p.size !== 'md' ? p.size : undefined,
+          size: strUnless(p.size, 'md'),
         })}>`,
         `${pad(depth + 2)}<VStack gap="sm" width="full">`,
         ...children,
@@ -569,12 +568,11 @@ function renderElement(
         `${pad(depth + 1)}<Dialog.Trigger${formatAttrs({
           variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'primary',
           intent: p.triggerIntent && p.triggerIntent !== 'primary' ? p.triggerIntent : undefined,
-          size:
-            typeof p.triggerSize === 'string' && p.triggerSize !== 'md' ? p.triggerSize : undefined,
+          size: strUnless(p.triggerSize, 'md'),
         })}>${jsxText(p.triggerLabel ?? 'Open Dialog')}</Dialog.Trigger>`,
         `${pad(depth + 1)}<Dialog.Content${formatAttrs({
           placement: placement !== 'center' ? placement : undefined,
-          size: typeof p.size === 'string' && p.size !== 'md' ? p.size : undefined,
+          size: strUnless(p.size, 'md'),
         })}>`,
         ...(placement !== 'center' ? [`${pad(depth + 2)}<Dialog.Handle />`] : []),
         `${pad(depth + 2)}<Dialog.Header>`,
@@ -601,14 +599,10 @@ function renderElement(
         `${i}<Menu.Root>`,
         `${pad(depth + 1)}<Menu.Trigger${formatAttrs({
           variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'outline',
-          size:
-            typeof p.triggerSize === 'string' && p.triggerSize !== 'md' ? p.triggerSize : undefined,
+          size: strUnless(p.triggerSize, 'md'),
         })}>${jsxText(p.triggerLabel ?? 'Actions')}</Menu.Trigger>`,
         `${pad(depth + 1)}<Menu.Content${formatAttrs({
-          placement:
-            typeof p.placement === 'string' && p.placement !== 'bottom-start'
-              ? p.placement
-              : undefined,
+          placement: strUnless(p.placement, 'bottom-start'),
         })}>`,
         ...items.map(
           (item) =>
@@ -642,12 +636,12 @@ function renderElement(
 
     case 'Code':
       return `${i}<Code${formatAttrs({
-        variant: typeof p.variant === 'string' && p.variant !== 'subtle' ? p.variant : undefined,
+        variant: strUnless(p.variant, 'subtle'),
       })}>${jsxText(p.text)}</Code>`;
 
     case 'Badge': {
       const color = normalizeBadgeColor(p.color);
-      const size = typeof p.size === 'string' && p.size !== 'xs' ? p.size : undefined;
+      const size = strUnless(p.size, 'xs');
       const attrs = color
         ? formatAttrs({ color, size })
         : formatAttrs({
@@ -673,8 +667,7 @@ function renderElement(
       return [
         `${i}<Alert.Root${formatAttrs({
           intent: typeof p.intent === 'string' ? p.intent : 'info',
-          variant:
-            typeof p.variant === 'string' && p.variant !== 'secondary' ? p.variant : undefined,
+          variant: strUnless(p.variant, 'secondary'),
         })}>`,
         `${pad(depth + 1)}<Alert.Icon />`,
         `${pad(depth + 1)}<Alert.Content>`,
@@ -721,7 +714,7 @@ function renderElement(
         `${pad(depth + 1)}<Progress${formatAttrs({
           label,
           value,
-          size: typeof p.size === 'string' && p.size !== 'md' ? p.size : undefined,
+          size: strUnless(p.size, 'md'),
           intent: typeof p.intent === 'string' ? p.intent : 'primary',
         })} />`,
         `${i}</VStack>`,
@@ -795,8 +788,8 @@ function renderElement(
 
     case 'Skeleton':
       return `${i}<Skeleton${formatAttrs({
-        variant: typeof p.variant === 'string' && p.variant !== 'rect' ? p.variant : undefined,
-        size: typeof p.size === 'string' && p.size !== 'md' ? p.size : undefined,
+        variant: strUnless(p.variant, 'rect'),
+        size: strUnless(p.size, 'md'),
         lines: typeof p.lines === 'number' && p.lines > 1 ? p.lines : undefined,
         width: typeof p.width === 'string' ? p.width : undefined,
         height: typeof p.height === 'string' ? p.height : undefined,
@@ -807,8 +800,7 @@ function renderElement(
       const children = renderChildren(spec, element, ctx, depth + 1, visiting);
       const shimmerAttrs = formatAttrs({
         active: p.active === false ? false : undefined,
-        intensity:
-          typeof p.intensity === 'string' && p.intensity !== 'medium' ? p.intensity : undefined,
+        intensity: strUnless(p.intensity, 'medium'),
       });
       return [
         `${i}<VStack gap="md" style={{ position: 'relative' }}>`,
@@ -943,7 +935,7 @@ function renderElement(
         `${i}<ButtonGroup.Root${formatAttrs({
           defaultValue,
           orientation: orientation === 'vertical' ? 'vertical' : undefined,
-          size: typeof p.size === 'string' && p.size !== 'sm' ? p.size : undefined,
+          size: strUnless(p.size, 'sm'),
           attached: p.attached === true ? true : undefined,
         })}>`,
         ...buttons.map(
