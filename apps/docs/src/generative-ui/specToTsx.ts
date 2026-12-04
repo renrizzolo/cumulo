@@ -8,18 +8,18 @@ import {
 } from '@json-render/core';
 import { z } from 'zod';
 
-import { collectTagRoots, h, jsxAttr, printJsx, raw, type JsxChild } from './jsx';
 import {
-  normalizeAlign,
-  normalizeAvatarColor,
-  normalizeBadgeColor,
-  normalizeDirection,
-  normalizeJustify,
-  normalizeOrientation,
-  normalizePanelDirection,
-  toFlexProp,
+  parseAlign,
+  parseAvatarColor,
+  parseBadgeColor,
+  parseDirection,
+  parseFlex,
+  parseJustify,
+  parseOrientation,
+  parsePanelDirection,
   toPanelDivider,
-} from './spec';
+} from './catalog';
+import { collectTagRoots, h, jsxAttr, printJsx, raw, type JsxChild } from './jsx';
 
 function toText(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -215,7 +215,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
         {
           padding: typeof p.padding === 'string' ? p.padding : 'lg',
           level: p.level === 0 || p.level === 1 || p.level === 2 ? p.level : undefined,
-          flex: toFlexProp(p.flex),
+          flex: parseFlex(p.flex),
           gap: 'md',
         },
         sections,
@@ -245,7 +245,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
     }
 
     case 'Panel': {
-      const dir = normalizePanelDirection(p.direction);
+      const dir = parsePanelDirection(p.direction);
       return container(
         'Panel',
         {
@@ -253,7 +253,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           direction: dir === 'row' ? 'row' : undefined,
           padding: typeof p.padding === 'string' ? p.padding : 'md',
           scrollbar: p.scrollbar === 'thin' || p.scrollbar === 'default' ? p.scrollbar : undefined,
-          flex: toFlexProp(p.flex),
+          flex: parseFlex(p.flex),
           width: p.width === 'full' ? 'full' : undefined,
         },
         renderChildren(rc, element),
@@ -261,7 +261,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
     }
 
     case 'Surface': {
-      const dir = normalizeDirection(p.direction);
+      const dir = parseDirection(p.direction);
       return container(
         'Surface',
         {
@@ -272,19 +272,19 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           radius: typeof p.radius === 'string' ? p.radius : 'lg',
           direction: dir && dir !== 'column' ? dir : undefined,
           gap: p.gap === 'sm' || p.gap === 'md' || p.gap === 'lg' ? p.gap : 'sm',
-          flex: toFlexProp(p.flex),
+          flex: parseFlex(p.flex),
         },
         renderChildren(rc, element),
       );
     }
 
     case 'Stack': {
-      const dir = normalizeDirection(p.direction) ?? 'column';
+      const dir = parseDirection(p.direction) ?? 'column';
       const isRow = dir === 'row' || dir === 'row-reverse';
       const isReversed = dir === 'row-reverse' || dir === 'column-reverse';
-      const flex = toFlexProp(p.flex);
-      const align = normalizeAlign(p.align);
-      const justify = normalizeJustify(p.justify);
+      const flex = parseFlex(p.flex);
+      const align = parseAlign(p.align);
+      const justify = parseJustify(p.justify);
       const width =
         p.width === 'auto'
           ? undefined
@@ -323,8 +323,8 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
             : cols === 2
               ? { initial: 1, md: 2 }
               : 1;
-      const align = normalizeAlign(p.align);
-      const justify = normalizeJustify(p.justify);
+      const align = parseAlign(p.align);
+      const justify = parseJustify(p.justify);
       return container(
         'Grid.Root',
         {
@@ -333,7 +333,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           align: align && align !== 'baseline' && align !== 'stretch' ? align : undefined,
           justify:
             justify === 'start' || justify === 'center' || justify === 'end' ? justify : undefined,
-          flex: toFlexProp(p.flex),
+          flex: parseFlex(p.flex),
         },
         renderChildren(rc, element),
       );
@@ -351,12 +351,12 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
 
     case 'Divider':
       return h('Divider', {
-        orientation: normalizeOrientation(p.orientation) === 'vertical' ? 'vertical' : undefined,
+        orientation: parseOrientation(p.orientation) === 'vertical' ? 'vertical' : undefined,
       });
 
     case 'Tabs': {
       const tabs = z.array(labeledOptionSchema).catch([]).parse(p.tabs);
-      const isVertical = (normalizeOrientation(p.orientation) ?? 'horizontal') === 'vertical';
+      const isVertical = (parseOrientation(p.orientation) ?? 'horizontal') === 'vertical';
       const tabsRoot = h(
         'Tabs.Root',
         {
@@ -528,7 +528,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
       return h('Code', { variant: strUnless(p.variant, 'subtle') }, toText(p.text));
 
     case 'Badge': {
-      const color = normalizeBadgeColor(p.color);
+      const color = parseBadgeColor(p.color);
       const size = strUnless(p.size, 'xs');
       return h(
         'Badge',
@@ -544,7 +544,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
     }
 
     case 'Avatar': {
-      const color = normalizeAvatarColor(p.color);
+      const color = parseAvatarColor(p.color);
       return h('Avatar.Root', {
         name: toText(p.name),
         src: p.src,
@@ -743,7 +743,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           {
             name: p.name,
             orientation:
-              normalizeOrientation(p.orientation) === 'horizontal' ? 'horizontal' : undefined,
+              parseOrientation(p.orientation) === 'horizontal' ? 'horizontal' : undefined,
             defaultValue: typeof p.value === 'string' ? p.value : options[0],
           },
           options.map((opt) =>
@@ -805,7 +805,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
         'ButtonGroup.Root',
         {
           defaultValue: typeof p.value === 'string' ? p.value : buttons[0]?.value,
-          orientation: normalizeOrientation(p.orientation) === 'vertical' ? 'vertical' : undefined,
+          orientation: parseOrientation(p.orientation) === 'vertical' ? 'vertical' : undefined,
           size: strUnless(p.size, 'sm'),
           attached: p.attached === true ? true : undefined,
         },
