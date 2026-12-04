@@ -114,6 +114,7 @@ Before completing your response, re-read your generated code and verify:
 - `Skeleton`: Accessible streaming placeholder (`aria-hidden="true"`). Props: `variant` ('text' | 'rect' | 'circle'), `size` ('xs' | 'sm' | 'md' | 'lg' | 'xl'), `radius`, `lines`, `animated`, `width`, `height`.
 - `Spinner`: Accessible SVG loading indicator. Props: `size` ('xs' | 'sm' | 'md' | 'lg' | 'inherit'), `intent`.
 - `Collapsible`: Expandable disclosure panel. Subcomponents: `Collapsible.Root`, `Collapsible.Trigger`, `Collapsible.Content`.
+- `Details`: Native `<details>` / `<summary>` disclosure with left-aligned header, rotating caret, and `name` exclusive accordion support. Props: `summary`, `trailing`, `variant` ('bordered' | 'subtle' | 'ghost'), `size` ('sm' | 'md' | 'lg'), `defaultOpen`, `open`, `onOpenChange`, `name`.
 - `ThemeToggle`: Accessible dark and light mode toggle button.
 
 ### Typography

@@ -415,6 +415,12 @@ const COMPONENT_SECTIONS: NavSection[] = [
         keywords: ['accordion', 'disclosure', 'expand', 'collapse', 'details'],
       },
       {
+        label: 'Details',
+        path: '/components/details',
+        htmlPath: '/components/details.html',
+        keywords: ['accordion', 'disclosure', 'summary', 'faq', 'expand', 'collapse'],
+      },
+      {
         label: 'Link',
         path: '/components/link',
         htmlPath: '/components/link.html',

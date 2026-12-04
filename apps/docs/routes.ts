@@ -105,6 +105,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/description-list.rsc";
         html: "/components/description-list.html";
       };
+      "/components/details": {
+        slug: "details";
+        path: "/components/details";
+        rsc: "/components/details.rsc";
+        html: "/components/details.html";
+      };
       "/components/dialog": {
         slug: "dialog";
         path: "/components/dialog";
@@ -410,6 +416,12 @@ export const flatRoutes = [
     slug: "description-list",
     rsc: "/components/description-list.rsc",
     html: "/components/description-list.html",
+  },
+  {
+    path: "/components/details",
+    slug: "details",
+    rsc: "/components/details.rsc",
+    html: "/components/details.html",
   },
   {
     path: "/components/dialog",
@@ -732,6 +744,13 @@ export const routeTree = {
       slug: "description-list",
       html: "/components/description-list.html",
       rsc: "/components/description-list.rsc",
+      children: [],
+    },
+    {
+      path: "/components/details",
+      slug: "details",
+      html: "/components/details.html",
+      rsc: "/components/details.rsc",
       children: [],
     },
     {
@@ -1079,6 +1098,12 @@ export const routesByPage = {
     slug: "description-list",
     rsc: "/components/description-list.rsc",
     html: "/components/description-list.html",
+  },
+  "/components/details.html": {
+    path: "/components/details",
+    slug: "details",
+    rsc: "/components/details.rsc",
+    html: "/components/details.html",
   },
   "/components/dialog.html": {
     path: "/components/dialog",
