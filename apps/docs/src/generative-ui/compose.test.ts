@@ -11,6 +11,7 @@ import {
   CUMULO_SYSTEM_PROMPT,
   DEFAULT_FAST_MODEL,
   DEFAULT_QUALITY_MODEL,
+  buildComposePrompt,
   createComposeStream,
   formatErrorMessage,
   selectGenerationTarget,
@@ -512,5 +513,57 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain('<Tooltip.Trigger as="span" tabIndex={0}>');
     expect(tsx).toContain('<Menu.Item intent="error">Delete</Menu.Item>');
     expect(tsx).toContain('<Shimmer intensity="subtle" />');
+  });
+
+  it('supports independent per-item Badge colors via repeat, normalizes color aliases, and guides repeat edits', () => {
+    expect(selectGenerationTarget('simple', {}, true)).toEqual({
+      model: DEFAULT_FAST_MODEL,
+      thinkingLevel: 'low',
+    });
+
+    const repeatBadgesSpec: Spec = {
+      root: 'skills',
+      elements: {
+        skills: {
+          type: 'Stack',
+          props: { direction: 'horizontal', gap: 'sm' },
+          repeat: { statePath: '/skills', key: 'label' },
+          children: ['skill-badge'],
+        },
+        'skill-badge': {
+          type: 'Badge',
+          props: {
+            text: { $item: 'label' },
+            color: { $item: 'color' },
+            intent: 'primary',
+            variant: 'secondary',
+          },
+          children: [],
+        },
+      },
+      state: {
+        skills: [
+          { label: 'React', color: 'blue' },
+          { label: 'TypeScript', color: 'indigo' },
+          { label: 'CSS', color: 'orange' },
+          { label: 'Accessibility', color: 'teal' },
+        ],
+      },
+    };
+
+    const normalized = normalizeSpec(repeatBadgesSpec);
+    const tsx = specToCumuloTsx(normalized);
+    expect(tsx).toContain('<Badge color="blue">React</Badge>');
+    expect(tsx).toContain('<Badge color="purple">TypeScript</Badge>');
+    expect(tsx).toContain('<Badge color="yellow">CSS</Badge>');
+    expect(tsx).toContain('<Badge color="green">Accessibility</Badge>');
+
+    const editPrompt = buildComposePrompt(
+      'Give each skill badge a different color',
+      'static',
+      normalized,
+    );
+    expect(editPrompt).toContain('$item');
+    expect(editPrompt).toContain('repeat');
   });
 });

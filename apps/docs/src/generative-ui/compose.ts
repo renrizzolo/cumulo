@@ -24,8 +24,9 @@ const CUMULO_CUSTOM_RULES = [
   'TABLE & LIST DATA: Table, List, and DescriptionList are LEAF components ("children": []). NEVER put "repeat" or child elements on Table, List, or DescriptionList. For Table, pass realistic string[][] directly in props.rows OR bind props.rows to { "$state": "/orders" } where /orders in /state is string[][]. For List, pass string[] in props.items (or { "$state": "/..." }). For DescriptionList, pass Array<{ term, description }> in props.items.',
   'TABBED VIEWS: Bind Tabs "value" to { "$bindState": "/activeTab" } and seed "/activeTab" in /state to the first tab value. There is NO TabPanel or TabContent component — render each tab panel as a Stack or Card (either as children of Tabs or as siblings) with visible: { "$state": "/activeTab", "eq": "<tabValue>" }.',
   'LAYOUT, PANELS & FLEX DISTRIBUTION: Panel, Stack, Card, and Surface all support the Cumulo "flex" prop (1 | "auto" | "initial" | "none"). Use Panel (with edge dividers like "bottom", "right", "left", "all", and scrollbar "thin") for split-pane workspaces, sidebars, toolbars, and cleanly divided sections instead of nesting Cards everywhere. Use flex: 1 on primary expanding panes or equal-width horizontal siblings (with wrap: "nowrap" on horizontal Stack or direction: "row" on Panel) and flex: "none" on fixed headers/sidebars. Use Surface (with level 0/1/2 and bordered: false for borderless tinted insets) for recessed callouts or highlighted blocks, Grid (2-4 columns) for KPI Metric cards and pricing tiers, Container for centered max-width wrappers, and Flow for article prose.',
+  'BADGES & PER-ITEM VARIATIONS: For static skill, tag, or category badge rows (3-8 items), prefer distinct Badge elements with varied Cumulo palette colors ("yellow", "blue", "green", "beige", "pink", "purple", "sky") — OR when using "repeat", store objects in /state like [{ "label": "React", "color": "blue" }, ...] and bind BOTH text: { "$item": "label" } and color: { "$item": "color" } (omitting intent/variant when setting color).',
   'OVERLAYS & LOADING STATES: Use Tooltip for hover/focus hints (either with triggerLabel or wrapping a child element like a Badge/Button/Kbd), Popover for rich click-triggered overlays, Dialog for modals or slide-over sheets (placement: "center" | "bottom" | "left" | "right" with optional slots.footer), Menu for dropdown action menus with shortcuts and destructive items, Code for inline monospace tokens/commands, Skeleton for loading placeholders, and Shimmer to wrap loading content with a sweeping shimmer overlay.',
-  'SURGICAL EDITS: When CURRENT UI STATE is provided, output ONLY the minimal RFC 6902 JSON Patch lines needed to apply the requested change (replace, add, remove). Preserve existing element keys, slots, layout structure, and unrelated state. For color or style edits (e.g. "make the avatar yellow"), replace that element\'s props directly (e.g. /elements/<id>/props/color).',
+  'SURGICAL EDITS: When CURRENT UI STATE is provided, output ONLY the minimal RFC 6902 JSON Patch lines needed to apply the requested change (replace, add, remove). Preserve unrelated elements, slots, and state. For simple single-element edits (e.g. "make the avatar yellow"), replace that element\'s props directly (e.g. /elements/<id>/props/color). IMPORTANT — per-item variations on repeated elements: if a parent uses "repeat" over a string array or shares one static prop (like color) across repeated children and the user asks for different/independent values per item (e.g. different badge colors), NEVER just change the shared color to another single color — instead EITHER replace the /state array with objects containing per-item fields (e.g. { "label": "...", "color": "blue" }) and bind the child props with { "$item": "label" } and { "$item": "color" } (removing intent/variant if set), OR remove "repeat" and replace the parent\'s children with individual elements each having its own distinct props.',
 ];
 
 export const CUMULO_SYSTEM_PROMPT = catalog.prompt({
@@ -60,6 +61,7 @@ export function resolveGoogleProvider(
 export function selectGenerationTarget(
   complexity: RouteComplexity,
   env: NodeJS.ProcessEnv = process.env,
+  isEdit = false,
 ): GenerationTarget {
   const fastModel = env.GEMINI_FAST_MODEL || DEFAULT_FAST_MODEL;
   const qualityModel = env.GEMINI_QUALITY_MODEL || DEFAULT_QUALITY_MODEL;
@@ -67,7 +69,7 @@ export function selectGenerationTarget(
   if (complexity === 'complex') {
     return { model: qualityModel, thinkingLevel: 'low' };
   }
-  return { model: fastModel, thinkingLevel: 'minimal' };
+  return { model: fastModel, thinkingLevel: isEdit ? 'low' : 'minimal' };
 }
 
 export function formatErrorMessage(error: unknown): { message: string; status: number } {
@@ -172,11 +174,14 @@ export function buildComposePrompt(
   currentSpec?: Spec,
 ): string {
   if (currentSpec) {
-    return buildUserPrompt({
+    const editPrompt = buildUserPrompt({
       prompt,
       currentSpec,
       serializer: (spec) => JSON.stringify(spec),
     });
+    const hasRepeat = Object.values(currentSpec.elements).some((el) => Boolean(el.repeat));
+    if (!hasRepeat) return editPrompt;
+    return `${editPrompt}\n\nNote: If the user asks for independent or different colors/styles across items currently rendered via "repeat", either update the /state array to objects with per-item fields and bind them via {"$item": "..."} (removing conflicting intent/variant props), or remove "repeat" and replace children with individual elements.`;
   }
 
   const hint =
@@ -203,9 +208,10 @@ export async function createComposeStream(options: {
   currentSpec?: Spec;
   signal?: AbortSignal;
 }): Promise<ComposeStreamOutcome> {
+  const isEdit = Boolean(options.currentSpec);
   const decision = await routePrompt(options.google, {
     prompt: options.prompt,
-    isEdit: Boolean(options.currentSpec),
+    isEdit,
     signal: options.signal,
   });
 
@@ -217,7 +223,7 @@ export async function createComposeStream(options: {
     };
   }
 
-  const target = selectGenerationTarget(decision.complexity);
+  const target = selectGenerationTarget(decision.complexity, process.env, isEdit);
   const prompt = buildComposePrompt(options.prompt, decision.interaction, options.currentSpec);
 
   const googleOptions: GoogleLanguageModelOptions = {
