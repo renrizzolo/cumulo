@@ -30,6 +30,7 @@ import { Text } from '@cumulo/core/components/Text';
 import { ThemeToggle } from '@cumulo/core/components/ThemeToggle';
 import * as Tooltip from '@cumulo/core/components/Tooltip';
 import { vars } from '@cumulo/core/contract';
+import { useTheme } from '@cumulo/core/theme/useTheme';
 import { createTheme, createThemeContract, cx, style } from '@cumulo/css';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -251,6 +252,14 @@ const preStyle = style(
   'theme-pre',
 );
 
+interface SurfaceLevels {
+  level0: number;
+  level1: number;
+  level2: number;
+  level3: number;
+  level4: number;
+}
+
 interface ThemeConfig {
   name: string;
   intentStyle: 'solid' | 'pastel' | 'pastel-dark';
@@ -277,6 +286,10 @@ interface ThemeConfig {
     chromaDark: number;
     contrastDark: number;
     lightnessDark: number;
+  };
+  surfaces: {
+    light: SurfaceLevels;
+    dark: SurfaceLevels;
   };
   radii: {
     control: string;
@@ -331,6 +344,22 @@ const DEFAULT_THEME: ThemeConfig = {
     contrastDark: 1,
     lightnessDark: 0,
   },
+  surfaces: {
+    light: {
+      level0: 0,
+      level1: 1.2,
+      level2: 3,
+      level3: 5.5,
+      level4: 9,
+    },
+    dark: {
+      level0: 0,
+      level1: 8,
+      level2: 12,
+      level3: 16,
+      level4: 21,
+    },
+  },
   radii: {
     control: '0.375rem',
     md: '0.375rem',
@@ -361,8 +390,12 @@ interface PresetThemeShape {
   id: string;
   name: string;
   badge: string;
-  config: Partial<Omit<ThemeConfig, 'scales' | 'fonts' | 'borders' | 'durations'>> & {
+  config: Partial<Omit<ThemeConfig, 'scales' | 'surfaces' | 'fonts' | 'borders' | 'durations'>> & {
     scales?: Partial<ThemeConfig['scales']>;
+    surfaces?: {
+      light?: Partial<SurfaceLevels>;
+      dark?: Partial<SurfaceLevels>;
+    };
     fonts?: Partial<ThemeConfig['fonts']>;
     borders?: Partial<ThemeConfig['borders']>;
     durations?: Partial<ThemeConfig['durations']>;
@@ -1133,6 +1166,48 @@ function ScaleSliderField({
   );
 }
 
+function roundPercent(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+interface PercentSliderFieldProps {
+  label: string;
+  code: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  onChange: (val: number) => void;
+}
+
+function PercentSliderField({
+  label,
+  code,
+  value,
+  min,
+  max,
+  step,
+  onChange,
+}: PercentSliderFieldProps): React.JSX.Element {
+  return (
+    <Field.Root>
+      <HStack justify="between" align="center" className={fullWidthStyle.className}>
+        <Field.Label>
+          {label}: {value}%
+        </Field.Label>
+        <Code>{code}</Code>
+      </HStack>
+      <Field.Slider
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onValueChange={(val: number) => onChange(roundPercent(val))}
+      />
+    </Field.Root>
+  );
+}
+
 function parseRem(value: string): number {
   const num = parseFloat(value);
   if (Number.isNaN(num)) return 0;
@@ -1207,6 +1282,35 @@ function readBoolean(source: unknown, key: string, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
 
+function readSurfaceLevels(source: unknown, fallback: SurfaceLevels): SurfaceLevels {
+  return {
+    level0: readNumber(source, 'level0', fallback.level0),
+    level1: readNumber(source, 'level1', fallback.level1),
+    level2: readNumber(source, 'level2', fallback.level2),
+    level3: readNumber(source, 'level3', fallback.level3),
+    level4: readNumber(source, 'level4', fallback.level4),
+  };
+}
+
+function hasCustomSurfaces(surfaces: ThemeConfig['surfaces']): boolean {
+  const dl = DEFAULT_THEME.surfaces.light;
+  const dd = DEFAULT_THEME.surfaces.dark;
+  const l = surfaces.light;
+  const d = surfaces.dark;
+  return (
+    l.level0 !== dl.level0 ||
+    l.level1 !== dl.level1 ||
+    l.level2 !== dl.level2 ||
+    l.level3 !== dl.level3 ||
+    l.level4 !== dl.level4 ||
+    d.level0 !== dd.level0 ||
+    d.level1 !== dd.level1 ||
+    d.level2 !== dd.level2 ||
+    d.level3 !== dd.level3 ||
+    d.level4 !== dd.level4
+  );
+}
+
 function isIntentStyle(value: unknown): value is ThemeConfig['intentStyle'] {
   return value === 'solid' || value === 'pastel' || value === 'pastel-dark';
 }
@@ -1228,11 +1332,12 @@ function parseThemeJson(text: string): ParseThemeResult {
     return { ok: false, error: 'Expected a JSON object exported from the theme builder.' };
   }
   const d = DEFAULT_THEME;
-  const { colors, scales, radii, spacing, fonts, borders, durations } = data;
+  const { colors, scales, surfaces, radii, spacing, fonts, borders, durations } = data;
   if (
     ![
       colors,
       scales,
+      surfaces,
       radii,
       spacing,
       fonts,
@@ -1259,6 +1364,8 @@ function parseThemeJson(text: string): ParseThemeResult {
   const chromaDark = sameAsLight ? chroma : readNumber(scales, 'chromaDark', chroma);
   const contrastDark = sameAsLight ? contrast : readNumber(scales, 'contrastDark', contrast);
   const lightnessDark = sameAsLight ? lightness : readNumber(scales, 'lightnessDark', lightness);
+  const surfacesLight = isRecord(surfaces) ? surfaces.light : undefined;
+  const surfacesDark = isRecord(surfaces) ? surfaces.dark : undefined;
 
   return {
     ok: true,
@@ -1289,6 +1396,10 @@ function parseThemeJson(text: string): ParseThemeResult {
         contrastDark,
         lightnessDark,
       },
+      surfaces: {
+        light: readSurfaceLevels(surfacesLight, d.surfaces.light),
+        dark: readSurfaceLevels(surfacesDark, d.surfaces.dark),
+      },
       radii: {
         control: readString(radii, 'control', d.radii.control),
         md: readString(radii, 'md', d.radii.md),
@@ -1316,6 +1427,62 @@ function parseThemeJson(text: string): ParseThemeResult {
     },
   };
 }
+
+const SURFACE_LEVEL_CONFIGS: Array<{
+  key: keyof SurfaceLevels;
+  label: string;
+  code: string;
+  lightMax: number;
+  lightStep: number;
+  darkMax: number;
+  darkStep: number;
+}> = [
+  {
+    key: 'level0',
+    label: 'Level 0',
+    code: '--theme-bg-0',
+    lightMax: 8,
+    lightStep: 0.5,
+    darkMax: 15,
+    darkStep: 0.5,
+  },
+  {
+    key: 'level1',
+    label: 'Level 1',
+    code: '--theme-bg-1',
+    lightMax: 10,
+    lightStep: 0.2,
+    darkMax: 20,
+    darkStep: 0.5,
+  },
+  {
+    key: 'level2',
+    label: 'Level 2',
+    code: '--theme-bg-2',
+    lightMax: 15,
+    lightStep: 0.5,
+    darkMax: 28,
+    darkStep: 0.5,
+  },
+  {
+    key: 'level3',
+    label: 'Level 3',
+    code: '--theme-bg-3',
+    lightMax: 20,
+    lightStep: 0.5,
+    darkMax: 35,
+    darkStep: 0.5,
+  },
+  {
+    key: 'level4',
+    label: 'Level 4',
+    code: '--theme-bg-4',
+    lightMax: 25,
+    lightStep: 0.5,
+    darkMax: 40,
+    darkStep: 0.5,
+  },
+];
 
 const COLOR_CONFIGS: Array<{
   label: string;
@@ -1347,6 +1514,7 @@ const SPACING_CONFIGS: Array<{ key: keyof ThemeConfig['spacing']; label: string 
 ];
 
 export function ThemeBuilder(): React.JSX.Element {
+  const { resolvedMode } = useTheme();
   const [theme, setTheme] = useState<ThemeConfig>(DEFAULT_THEME);
   const [appliedPreset, setAppliedPreset] = useState({
     id: 'default',
@@ -1367,6 +1535,14 @@ export function ThemeBuilder(): React.JSX.Element {
       p.values.lg === theme.spacing.lg,
   );
   const [localColors, setLocalColors] = useState<ThemeConfig['colors']>(DEFAULT_THEME.colors);
+  const [surfaceModeOverride, setSurfaceModeOverride] = useState<{
+    mode: 'light' | 'dark';
+    forResolvedMode: 'light' | 'dark';
+  } | null>(null);
+  const surfaceMode: 'light' | 'dark' =
+    surfaceModeOverride && surfaceModeOverride.forResolvedMode === resolvedMode
+      ? surfaceModeOverride.mode
+      : resolvedMode;
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('colors');
   const [previewTab, setPreviewTab] = useState<string>('components');
@@ -1454,6 +1630,33 @@ export function ThemeBuilder(): React.JSX.Element {
     }));
   };
 
+  const updateSurfaceLevel = (
+    mode: 'light' | 'dark',
+    key: keyof SurfaceLevels,
+    value: number,
+  ): void => {
+    setTheme((prev) => ({
+      ...prev,
+      surfaces: {
+        ...prev.surfaces,
+        [mode]: {
+          ...prev.surfaces[mode],
+          [key]: value,
+        },
+      },
+    }));
+  };
+
+  const resetSurfaces = (): void => {
+    setTheme((prev) => ({
+      ...prev,
+      surfaces: {
+        light: { ...DEFAULT_THEME.surfaces.light },
+        dark: { ...DEFAULT_THEME.surfaces.dark },
+      },
+    }));
+  };
+
   const updateRadius = (key: keyof ThemeConfig['radii'], value: string): void => {
     setTheme((prev) => ({
       ...prev,
@@ -1514,6 +1717,16 @@ export function ThemeBuilder(): React.JSX.Element {
         lightnessDark: nextSameAsLight
           ? nextLightness
           : (preset.config.scales?.lightnessDark ?? nextLightness),
+      },
+      surfaces: {
+        light: {
+          ...DEFAULT_THEME.surfaces.light,
+          ...preset.config.surfaces?.light,
+        },
+        dark: {
+          ...DEFAULT_THEME.surfaces.dark,
+          ...preset.config.surfaces?.dark,
+        },
       },
       radii: {
         ...theme.radii,
@@ -1662,6 +1875,27 @@ export function ThemeBuilder(): React.JSX.Element {
   --theme-surface-stroke-width: ${theme.borders.surfaceWidth};`
       : '';
 
+    const surfaceOverrides = hasCustomSurfaces(theme.surfaces)
+      ? (() => {
+          const { light: sl, dark: sd } = theme.surfaces;
+          const bg0Light =
+            sl.level0 === 0 ? '#ffffff' : `color-mix(in oklch, #ffffff, black ${sl.level0}%)`;
+          const bg0Dark =
+            sd.level0 === 0 ? '#030712' : `color-mix(in oklch, #030712, white ${sd.level0}%)`;
+          const bg0Line =
+            sl.level0 !== 0 || sd.level0 !== 0
+              ? `\n  --theme-bg-0: light-dark(${bg0Light}, ${bg0Dark});`
+              : '';
+          return `
+
+  /* Surface Contrast */${bg0Line}
+  --theme-bg-1: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${sl.level1}%), color-mix(in oklch, var(--theme-bg-0), white ${sd.level1}%));
+  --theme-bg-2: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${sl.level2}%), color-mix(in oklch, var(--theme-bg-0), white ${sd.level2}%));
+  --theme-bg-3: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${sl.level3}%), color-mix(in oklch, var(--theme-bg-0), white ${sd.level3}%));
+  --theme-bg-4: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${sl.level4}%), color-mix(in oklch, var(--theme-bg-0), white ${sd.level4}%));`;
+        })()
+      : '';
+
     const darkScaleOverrides = !theme.scales.sameAsLight
       ? `\n  --theme-chroma-scale-dark: ${theme.scales.chromaDark};\n  --theme-contrast-scale-dark: ${theme.scales.contrastDark};\n  --theme-lightness-offset-dark: ${theme.scales.lightnessDark};`
       : '';
@@ -1677,7 +1911,7 @@ export function ThemeBuilder(): React.JSX.Element {
   /* Palette Tuning */
   --theme-chroma-scale: ${theme.scales.chroma};
   --theme-contrast-scale: ${theme.scales.contrast};
-  --theme-lightness-offset: ${theme.scales.lightness};${darkScaleOverrides}${pastelOverrides}${controlStyleOverrides}${borderOverrides}
+  --theme-lightness-offset: ${theme.scales.lightness};${darkScaleOverrides}${surfaceOverrides}${pastelOverrides}${controlStyleOverrides}${borderOverrides}
 
   /* Border Radii */
   --theme-radius-control: ${theme.radii.control};
@@ -2139,6 +2373,83 @@ export function ThemeBuilder(): React.JSX.Element {
                           />
                         </>
                       ) : null}
+                    </VStack>
+
+                    <Divider />
+
+                    <VStack gap="md">
+                      <HStack
+                        justify="between"
+                        align="center"
+                        wrap="wrap"
+                        gap="xs"
+                        className={fullWidthStyle.className}
+                      >
+                        <Text type="label">Surface contrast</Text>
+                        <HStack gap="xs" align="center">
+                          {hasCustomSurfaces(theme.surfaces) ? (
+                            <Button variant="ghost" size="xs" onClick={resetSurfaces}>
+                              Reset
+                            </Button>
+                          ) : null}
+                          <ButtonGroup.Root
+                            size="xs"
+                            value={surfaceMode}
+                            onValueChange={(val) => {
+                              if (val === 'light' || val === 'dark') {
+                                setSurfaceModeOverride({
+                                  mode: val,
+                                  forResolvedMode: resolvedMode,
+                                });
+                              }
+                            }}
+                          >
+                            <ButtonGroup.Item value="light">Light</ButtonGroup.Item>
+                            <ButtonGroup.Item value="dark">Dark</ButtonGroup.Item>
+                          </ButtonGroup.Root>
+                        </HStack>
+                      </HStack>
+
+                      <Text size="xs" color="muted">
+                        {surfaceMode === 'light'
+                          ? 'Black mix from #ffffff — higher values darken each surface level.'
+                          : 'White mix from #030712 — higher values lift each surface level.'}
+                      </Text>
+
+                      {SURFACE_LEVEL_CONFIGS.slice(0, 3).map((item) => (
+                        <PercentSliderField
+                          key={`${surfaceMode}-${item.key}`}
+                          label={item.label}
+                          code={item.code}
+                          value={theme.surfaces[surfaceMode][item.key]}
+                          min={0}
+                          max={surfaceMode === 'light' ? item.lightMax : item.darkMax}
+                          step={surfaceMode === 'light' ? item.lightStep : item.darkStep}
+                          onChange={(val) => updateSurfaceLevel(surfaceMode, item.key, val)}
+                        />
+                      ))}
+
+                      <Collapsible.Root>
+                        <Collapsible.Trigger variant="ghost" size="xs" width="full">
+                          Fine-tune nested steps (3–4) ▾
+                        </Collapsible.Trigger>
+                        <Collapsible.Content>
+                          <VStack gap="md" className={tabContentStyle.className}>
+                            {SURFACE_LEVEL_CONFIGS.slice(3).map((item) => (
+                              <PercentSliderField
+                                key={`${surfaceMode}-${item.key}`}
+                                label={item.label}
+                                code={item.code}
+                                value={theme.surfaces[surfaceMode][item.key]}
+                                min={0}
+                                max={surfaceMode === 'light' ? item.lightMax : item.darkMax}
+                                step={surfaceMode === 'light' ? item.lightStep : item.darkStep}
+                                onChange={(val) => updateSurfaceLevel(surfaceMode, item.key, val)}
+                              />
+                            ))}
+                          </VStack>
+                        </Collapsible.Content>
+                      </Collapsible.Root>
                     </VStack>
                   </VStack>
                 </Tabs.Content>
@@ -3219,6 +3530,96 @@ export function ThemeBuilder(): React.JSX.Element {
                                   </VStack>
                                 </Dialog.Content>
                               </Dialog.Root>
+                            </Card.Footer>
+                          </VStack>
+                        </Card.Root>
+
+                        {/* Card 6: Multi-Level Surface Hierarchy & Secondary Controls */}
+                        <Card.Root level={previewCardLevel} padding="lg">
+                          <VStack gap="lg" flex={1}>
+                            <Card.Header
+                              size="md"
+                              title="Surface Hierarchy"
+                              description="Nested elevation levels with adaptive secondary fills and control borders."
+                              actions={
+                                <Badge variant="secondary" intent="info">
+                                  Surfaces
+                                </Badge>
+                              }
+                            />
+
+                            <Divider />
+
+                            <Card.Body gap="md">
+                              <Surface level={0} padding="md" radius="xl" gap="md">
+                                <HStack justify="between" align="center" gap="xs" wrap="wrap">
+                                  <Text type="label">Level 0 (Canvas)</Text>
+                                  <HStack gap="xs">
+                                    <Button variant="secondary" size="xs">
+                                      Secondary
+                                    </Button>
+                                    <Button variant="outline" size="xs">
+                                      Outline
+                                    </Button>
+                                  </HStack>
+                                </HStack>
+
+                                <Surface level={1} padding="md" radius="lg" gap="md">
+                                  <HStack justify="between" align="center" gap="xs" wrap="wrap">
+                                    <Text type="label">Level 1 (Card)</Text>
+                                    <HStack gap="xs">
+                                      <Button variant="secondary" size="xs">
+                                        Secondary
+                                      </Button>
+                                      <Button variant="outline" size="xs">
+                                        Outline
+                                      </Button>
+                                    </HStack>
+                                  </HStack>
+
+                                  <Surface level={2} padding="md" radius="auto" gap="sm">
+                                    <HStack justify="between" align="center" gap="xs" wrap="wrap">
+                                      <Text type="label">Level 2 (Elevated)</Text>
+                                      <HStack gap="xs">
+                                        <Button variant="secondary" size="xs">
+                                          Secondary
+                                        </Button>
+                                        <Button variant="outline" size="xs">
+                                          Outline
+                                        </Button>
+                                      </HStack>
+                                    </HStack>
+                                  </Surface>
+                                </Surface>
+                              </Surface>
+
+                              <Surface variant="primary" padding="md" radius="lg" gap="sm">
+                                <HStack justify="between" align="center" gap="xs" wrap="wrap">
+                                  <Text type="label">Primary surface</Text>
+                                  <HStack gap="xs">
+                                    <Button variant="secondary" size="xs">
+                                      Secondary
+                                    </Button>
+                                    <Button variant="outline" size="xs">
+                                      Outline
+                                    </Button>
+                                  </HStack>
+                                </HStack>
+                              </Surface>
+                            </Card.Body>
+
+                            <Card.Footer justify="between" gap="sm" wrap="wrap">
+                              <Text type="caption" color="muted">
+                                Adjust level sliders in Colors → Surface contrast
+                              </Text>
+                              <HStack gap="xs">
+                                <Button variant="ghost" size="xs">
+                                  Ghost
+                                </Button>
+                                <Button variant="secondary" size="xs">
+                                  Secondary
+                                </Button>
+                              </HStack>
                             </Card.Footer>
                           </VStack>
                         </Card.Root>
