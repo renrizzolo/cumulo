@@ -156,6 +156,12 @@ export { Flow, type FlowProps, type FlowVariants } from './components/Flow.js';
 
 export * as Collapsible from './components/Collapsible.js';
 export { useCollapsible, type CollapsibleContextValue } from './components/Collapsible.js';
+export {
+  Details,
+  type DetailsProps,
+  type DetailsVariants,
+  type DetailsSummaryVariants,
+} from './components/Details.js';
 
 export * as Dialog from './components/Dialog.js';
 export { useDialog, type DialogContextValue, type DialogPlacement } from './components/Dialog.js';
