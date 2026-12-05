@@ -2,6 +2,7 @@ import type { AlertVariant } from '@cumulo/core/components/Alert';
 import { createStore } from '@xstate/store';
 import { createJSONStorage, persist, type StateStorage } from '@xstate/store/persist';
 import { undoRedo } from '@xstate/store/undo';
+import { dequal } from 'dequal/lite';
 import { z } from 'zod';
 
 export interface SurfaceLevels {
@@ -1316,13 +1317,12 @@ export function createThemeBuilderStore(options?: CreateThemeBuilderStoreOptions
             return !parseThemeJson(snapshot.context.importText).ok;
           }
           if (event.type === 'reset') {
-            return JSON.stringify(snapshot.context.theme) === JSON.stringify(DEFAULT_THEME);
+            return dequal(snapshot.context.theme, DEFAULT_THEME);
           }
           return false;
         },
         compare: (pastSnapshot, currentSnapshot): boolean =>
-          JSON.stringify(pastSnapshot.context.theme) ===
-          JSON.stringify(currentSnapshot.context.theme),
+          dequal(pastSnapshot.context.theme, currentSnapshot.context.theme),
         restore: ({ current, next }): ThemeBuilderContext => ({
           ...current,
           theme: next.theme,

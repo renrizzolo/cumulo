@@ -3,6 +3,7 @@ import type { Spec } from '@json-render/react';
 import { createStore } from '@xstate/store';
 import { createJSONStorage, persist, type StateStorage } from '@xstate/store/persist';
 import { undoRedo } from '@xstate/store/undo';
+import { dequal } from 'dequal/lite';
 import { z } from 'zod';
 
 import { EXAMPLE_PROMPTS } from './examples';
@@ -55,19 +56,10 @@ function createId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function stableStringify(value: unknown): string {
-  return JSON.stringify(value, (_key, val: unknown) => {
-    if (val && typeof val === 'object' && !Array.isArray(val)) {
-      return Object.fromEntries(Object.entries(val).toSorted(([a], [b]) => a.localeCompare(b)));
-    }
-    return val;
-  });
-}
-
 export function areSpecsEqual(a: Spec, b: Spec): boolean {
-  return (
-    stableStringify({ root: a.root, elements: a.elements, state: a.state ?? {} }) ===
-    stableStringify({ root: b.root, elements: b.elements, state: b.state ?? {} })
+  return dequal(
+    { root: a.root, elements: a.elements, state: a.state ?? {} },
+    { root: b.root, elements: b.elements, state: b.state ?? {} },
   );
 }
 
@@ -103,15 +95,6 @@ export function selectBasePromptInfo(context: GenerativeUiContext): BasePromptIn
     };
   }
   return null;
-}
-
-export function areBasePromptInfoEqual(
-  a: BasePromptInfo | null | undefined,
-  b: BasePromptInfo | null,
-): boolean {
-  if (a === b) return true;
-  if (!a || !b) return false;
-  return a.prompt === b.prompt && a.label === b.label;
 }
 
 export function selectTotalVersions(context: GenerativeUiContext): number {
