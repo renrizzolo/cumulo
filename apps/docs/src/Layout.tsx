@@ -79,7 +79,7 @@ const builderWrapperStyle = style(
 
 const frameRestrictedStyle = style(
   {
-    maxWidth: vars.container['2xl'],
+    maxWidth: vars.container['3xl'],
     margin: '0 auto',
     width: '100%',
     minHeight: '100dvh',
@@ -98,7 +98,7 @@ const frameFullStyle = style(
 
 const docsHoverZoneRestrictedStyle = style(
   {
-    width: `calc(max(0px, (100vw - ${vars.container['2xl']}) / 2) + ${vars.spacing.md})`,
+    width: `calc(max(0px, (100vw - ${vars.container['3xl']}) / 2) + ${vars.spacing.md})`,
     zIndex: 0,
     '@media': {
       '(max-width: 959px)': {
@@ -215,7 +215,6 @@ export default function Layout({
                               ? 'lg'
                               : 'md'
                           }
-                          padding={{ initial: 'md', md: 'lg', xl: '2xl' }}
                         >
                           {children}
                         </Container>
@@ -228,7 +227,7 @@ export default function Layout({
               </AppFrame.Root>
               {/* footer doesn't really work with a full width layout */}
               {!isFullWidth ? (
-                <Container padding="none" size="2xl">
+                <Container padding="none" size="3xl">
                   <DocFooter />
                 </Container>
               ) : null}

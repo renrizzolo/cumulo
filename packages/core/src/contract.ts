@@ -56,6 +56,8 @@ export const vars = {
     xl: 'var(--theme-container-xl)',
     /** 1440px */
     '2xl': 'var(--theme-container-2xl)',
+    /** 1680px */
+    '3xl': 'var(--theme-container-3xl)',
   },
   breakpoint: {
     /** @media (min-width: 640px) */
