@@ -53,7 +53,6 @@ const progressIndicatorRecipe = recipe(
       display: 'block',
       height: '100%',
       borderRadius: vars.radius.full,
-      backgroundColor: vars.primary.DEFAULT,
       transition: `width ${vars.duration.normal} ${vars.ease.default}`,
       '@media': {
         '(prefers-reduced-motion: reduce)': {

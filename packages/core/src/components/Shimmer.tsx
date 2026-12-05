@@ -29,7 +29,6 @@ const shimmerRecipe = recipe(
           position: 'absolute',
           inset: 0,
           transform: 'translateX(-100%)',
-          willChange: 'transform',
         },
       },
     },
@@ -65,9 +64,11 @@ const shimmerRecipe = recipe(
           selectors: {
             '&::after': {
               animation: `${shimmerSweepKeyframes.name} 1.15s ${vars.ease.default} infinite`,
+              willChange: 'transform',
               '@media': {
                 '(prefers-reduced-motion: reduce)': {
                   animation: 'none',
+                  willChange: 'auto',
                   display: 'none',
                 },
               },
