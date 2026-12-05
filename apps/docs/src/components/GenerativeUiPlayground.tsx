@@ -224,21 +224,12 @@ const codeBlockContainerStyle = style({
   lineHeight: vars.line.height.relaxed,
   overflowX: 'auto',
   position: 'relative',
-  maxHeight: '36rem',
-  width: '100%',
 });
 
 const copyButtonStyle = style({
   position: 'absolute',
   top: vars.spacing.sm,
   right: vars.spacing.sm,
-});
-
-const fallbackPreStyle = style({
-  margin: 0,
-  fontFamily: 'inherit',
-  fontSize: 'inherit',
-  lineHeight: 'inherit',
 });
 
 const previewContentStyle = style({
@@ -267,7 +258,7 @@ function HighlightedCodePanel({ code }: { code: string }): React.JSX.Element {
   const html = useMemo(() => highlight(code), [code]);
   return (
     <Surface level={0} padding="md" className={codeBlockContainerStyle.className}>
-      <pre className={fallbackPreStyle.className}>
+      <pre>
         <code dangerouslySetInnerHTML={{ __html: html }} />
       </pre>
       <CopyButton text={code} className={copyButtonStyle.className} />
