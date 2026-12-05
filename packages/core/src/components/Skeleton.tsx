@@ -3,6 +3,7 @@ import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { radiusStyles } from '../layout.js';
 import { VStack } from './Stack.js';
 
 const skeletonPulseKeyframes = keyframes({
@@ -17,11 +18,11 @@ const skeletonPulseKeyframes = keyframes({
 const skeletonRecipe = recipe(
   {
     layer: 'components',
+    extend: [radiusStyles],
     base: {
       display: 'block',
       flexShrink: 0,
       backgroundColor: vars.surface.secondary.DEFAULT,
-      borderRadius: vars.radius.md,
     },
     variants: {
       variant: {
@@ -30,11 +31,8 @@ const skeletonRecipe = recipe(
         },
         text: {
           width: '100%',
-          borderRadius: vars.radius.md,
         },
-        circle: {
-          borderRadius: vars.radius.full,
-        },
+        circle: {},
       },
       size: {
         xs: {
@@ -53,26 +51,6 @@ const skeletonRecipe = recipe(
           height: vars.size.xl,
         },
       },
-      radius: {
-        none: {
-          borderRadius: vars.radius.none,
-        },
-        md: {
-          borderRadius: vars.radius.md,
-        },
-        lg: {
-          borderRadius: vars.radius.lg,
-        },
-        xl: {
-          borderRadius: vars.radius.xl,
-        },
-        '2xl': {
-          borderRadius: vars.radius['2xl'],
-        },
-        full: {
-          borderRadius: vars.radius.full,
-        },
-      },
       animated: {
         true: {
           animation: `${skeletonPulseKeyframes.name} 1.6s ${vars.ease.default} infinite`,
@@ -82,9 +60,7 @@ const skeletonRecipe = recipe(
             },
           },
         },
-        false: {
-          animation: 'none',
-        },
+        false: {},
       },
     },
     compoundVariants: [
@@ -138,11 +114,15 @@ const skeletonRecipe = recipe(
   'skeleton',
 );
 
-const lastLineStyle = style(
+const multilineSkeletonStyle = style(
   {
-    width: '75%',
+    selectors: {
+      '& > :last-child': {
+        width: '75%',
+      },
+    },
   },
-  { prefix: 'skeleton-last-line', layer: 'components' },
+  { prefix: 'skeleton-multiline', layer: 'components' },
 );
 
 export type SkeletonVariants = RecipeVariants<typeof skeletonRecipe>;
@@ -180,7 +160,7 @@ export function Skeleton({
   const classes = skeletonRecipe({
     variant,
     size,
-    radius: variant === 'circle' ? 'full' : radius,
+    radius: variant === 'circle' ? 'full' : (radius ?? 'md'),
     animated,
   });
 
@@ -203,16 +183,12 @@ export function Skeleton({
         gap="sm"
         width={width === undefined ? 'full' : undefined}
         aria-hidden="true"
-        className={className}
+        className={cx(multilineSkeletonStyle.className, className)}
         style={containerStyle}
         {...props}
       >
         {Array.from({ length: lineCount }, (_, index) => (
-          <div
-            key={index}
-            className={cx(classes, index === lineCount - 1 ? lastLineStyle.className : undefined)}
-            style={lineStyle}
-          />
+          <div key={index} className={classes} style={lineStyle} />
         ))}
       </VStack>
     );
