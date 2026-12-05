@@ -2,7 +2,7 @@ import Layout from '../../components/MDXLayout.tsx';
 import { Bleed } from '@cumulo/core/components/Bleed';
 import { Container } from '@cumulo/core/components/Container';
 import { Flow } from '@cumulo/core/components/Flow';
-import { Heading } from '@cumulo/core/components/Heading';
+import { Header } from '@cumulo/core/components/Header';
 import { Surface } from '@cumulo/core/components/Surface';
 import { Text } from '@cumulo/core/components/Text';
 import bleedDoc from '../../../docgen/components/Bleed.json';
@@ -52,12 +52,12 @@ Set `contain` to bleed a section's background and borders edge-to-edge while kee
       <Flow>
         <Bleed as="header" contain>
           <Surface level={1} padding="md" radius="none" bordered={false}>
-            <Heading as="h3" size="lg">
-              Full-bleed header
-            </Heading>
-            <Text size="sm" intent="muted">
-              Inner content stays aligned with the Container column below.
-            </Text>
+            <Header
+              headingAs="h3"
+              size="lg"
+              title="Full-bleed header"
+              description="Inner content stays aligned with the Container column below."
+            />
           </Surface>
         </Bleed>
         <Surface level={1} padding="md" radius="md">
