@@ -1,12 +1,98 @@
+import type { PanelDividerProp } from '@cumulo/core/components/Panel';
 import { defineCatalog } from '@json-render/core';
 import { schema } from '@json-render/react/schema';
 import { z } from 'zod';
 
-const intentSchema = z.enum(['primary', 'success', 'warning', 'error', 'info']);
-const alertIntentSchema = z.enum(['info', 'success', 'warning', 'error']);
-const flexSchema = z.union([z.literal(1), z.enum(['auto', 'initial', 'none'])]);
+const trimLower = (value: unknown): unknown =>
+  typeof value === 'string' ? value.trim().toLowerCase() : value;
+
+export const intentSchema = z.enum(['primary', 'success', 'warning', 'error', 'info']);
+export const alertIntentSchema = z.enum(['info', 'success', 'warning', 'error']);
+export const badgeColorSchema = z.enum([
+  'yellow',
+  'blue',
+  'green',
+  'beige',
+  'pink',
+  'purple',
+  'sky',
+]);
+export const avatarColorSchema = z.enum([
+  'yellow',
+  'blue',
+  'green',
+  'beige',
+  'pink',
+  'purple',
+  'sky',
+  'neutral',
+]);
+export const avatarShapeSchema = z.enum(['circle', 'square', 'squircle', 'rounded']);
+export const flexDirectionSchema = z.enum(['row', 'column', 'row-reverse', 'column-reverse']);
+export const panelDirectionSchema = z.enum(['row', 'column']);
+export const flexAlignSchema = z.enum(['start', 'center', 'end', 'stretch', 'baseline']);
+export const flexJustifySchema = z.enum(['start', 'center', 'end', 'between', 'around', 'evenly']);
+export const orientationSchema = z.enum(['horizontal', 'vertical']);
+export const flexSchema = z.union([z.literal(1), z.enum(['auto', 'initial', 'none'])]);
+export const panelDividerSchema = z.enum([
+  'none',
+  'all',
+  'top',
+  'bottom',
+  'left',
+  'right',
+  'x',
+  'y',
+]);
 const triggerVariantSchema = z.enum(['primary', 'secondary', 'outline', 'ghost']);
 const buttonSizeSchema = z.enum(['xs', 'sm', 'md', 'lg']);
+
+const badgeColorCoercer = z.preprocess(trimLower, badgeColorSchema).optional().catch(undefined);
+const avatarColorCoercer = z.preprocess(trimLower, avatarColorSchema).optional().catch(undefined);
+const directionCoercer = z.preprocess(trimLower, flexDirectionSchema).optional().catch(undefined);
+const panelDirectionCoercer = z
+  .preprocess(trimLower, panelDirectionSchema)
+  .optional()
+  .catch(undefined);
+const alignCoercer = z.preprocess(trimLower, flexAlignSchema).optional().catch(undefined);
+const justifyCoercer = z.preprocess(trimLower, flexJustifySchema).optional().catch(undefined);
+const orientationCoercer = z.preprocess(trimLower, orientationSchema).optional().catch(undefined);
+const flexCoercer = z
+  .preprocess((value) => (value === '1' ? 1 : trimLower(value)), flexSchema)
+  .optional()
+  .catch(undefined);
+
+export const parseBadgeColor = (value: unknown): z.infer<typeof badgeColorSchema> | undefined =>
+  badgeColorCoercer.parse(value);
+export const parseAvatarColor = (value: unknown): z.infer<typeof avatarColorSchema> | undefined =>
+  avatarColorCoercer.parse(value);
+export const parseDirection = (value: unknown): z.infer<typeof flexDirectionSchema> | undefined =>
+  directionCoercer.parse(value);
+export const parsePanelDirection = (
+  value: unknown,
+): z.infer<typeof panelDirectionSchema> | undefined => panelDirectionCoercer.parse(value);
+export const parseAlign = (value: unknown): z.infer<typeof flexAlignSchema> | undefined =>
+  alignCoercer.parse(value);
+export const parseJustify = (value: unknown): z.infer<typeof flexJustifySchema> | undefined =>
+  justifyCoercer.parse(value);
+export const parseOrientation = (value: unknown): z.infer<typeof orientationSchema> | undefined =>
+  orientationCoercer.parse(value);
+export const parseFlex = (value: unknown): z.infer<typeof flexSchema> | undefined =>
+  flexCoercer.parse(value);
+
+const PANEL_DIVIDER_MAP: Readonly<Record<string, PanelDividerProp>> = {
+  all: true,
+  bottom: 'bottom',
+  top: ['top'],
+  left: ['left'],
+  right: ['right'],
+  x: ['left', 'right'],
+  y: ['top', 'bottom'],
+};
+
+export function toPanelDivider(value: unknown): PanelDividerProp | undefined {
+  return typeof value === 'string' ? PANEL_DIVIDER_MAP[value] : undefined;
+}
 
 export const catalog = defineCatalog(schema, {
   components: {
@@ -37,8 +123,8 @@ export const catalog = defineCatalog(schema, {
 
     Panel: {
       props: z.object({
-        divider: z.enum(['none', 'all', 'top', 'bottom', 'left', 'right', 'x', 'y']).nullable(),
-        direction: z.enum(['column', 'row']).nullable(),
+        divider: panelDividerSchema.nullable(),
+        direction: panelDirectionSchema.nullable(),
         padding: z.enum(['none', 'sm', 'md', 'lg']).nullable(),
         scrollbar: z.enum(['none', 'default', 'thin']).nullable(),
         flex: flexSchema.nullable(),
@@ -46,7 +132,7 @@ export const catalog = defineCatalog(schema, {
       }),
       slots: ['default'],
       description:
-        'Structural layout panel with optional 1px edge dividers ("bottom", "right", "left", "top", "x", "y", "all"), direction, padding, flex (1 | "auto" | "initial" | "none"), and optional thin/default scrollbar. Use Panel to divide split-pane workspaces, sidebars, toolbars, and stacked sections cleanly without Card chrome.',
+        'Structural layout panel with optional 1px edge dividers ("bottom", "right", "left", "top", "x", "y", "all"), direction, padding, flex (1 | "auto" | "initial" | "none"), and optional thin/default scrollbar. Panel has NO gap between children — use it to hold child Panels with flush dividers, or wrap a single Stack/Grid child inside Panel for spacing.',
     },
 
     Surface: {
@@ -56,7 +142,7 @@ export const catalog = defineCatalog(schema, {
         variant: z.enum(['default', 'primary']).nullable(),
         padding: z.enum(['none', 'sm', 'md', 'lg']).nullable(),
         radius: z.enum(['none', 'md', 'lg', 'xl']).nullable(),
-        direction: z.enum(['row', 'column', 'row-reverse', 'column-reverse']).nullable(),
+        direction: flexDirectionSchema.nullable(),
         gap: z.enum(['sm', 'md', 'lg']).nullable(),
         flex: flexSchema.nullable(),
       }),
@@ -67,10 +153,10 @@ export const catalog = defineCatalog(schema, {
 
     Stack: {
       props: z.object({
-        direction: z.enum(['row', 'column', 'row-reverse', 'column-reverse']).nullable(),
+        direction: flexDirectionSchema.nullable(),
         gap: z.enum(['sm', 'md', 'lg']).nullable(),
-        align: z.enum(['start', 'center', 'end', 'stretch', 'baseline']).nullable(),
-        justify: z.enum(['start', 'center', 'end', 'between', 'around', 'evenly']).nullable(),
+        align: flexAlignSchema.nullable(),
+        justify: flexJustifySchema.nullable(),
         wrap: z.enum(['nowrap', 'wrap', 'wrap-reverse']).nullable(),
         flex: flexSchema.nullable(),
         width: z.enum(['auto', 'full']).nullable(),
@@ -90,17 +176,7 @@ export const catalog = defineCatalog(schema, {
       }),
       slots: ['default'],
       description:
-        'Responsive CSS Grid layout (1-4 columns) with optional align, justify, and flex.',
-    },
-
-    Container: {
-      props: z.object({
-        size: z.enum(['sm', 'md', 'lg', 'xl', '2xl', 'full']).nullable(),
-        padding: z.enum(['none', 'sm', 'md', 'lg']).nullable(),
-      }),
-      slots: ['default'],
-      description:
-        'Centered max-width wrapper (sm, md, lg, xl, 2xl, full) with horizontal padding.',
+        'Responsive CSS Grid layout (1-4 columns) with optional align, justify, and flex. Put child elements (Card, Stack, Panel, Metric, etc.) directly in children — there is no GridItem component.',
     },
 
     Flow: {
@@ -114,7 +190,7 @@ export const catalog = defineCatalog(schema, {
 
     Divider: {
       props: z.object({
-        orientation: z.enum(['horizontal', 'vertical']).nullable(),
+        orientation: orientationSchema.nullable(),
       }),
       description: 'Visual separator line between sections.',
     },
@@ -128,7 +204,7 @@ export const catalog = defineCatalog(schema, {
           }),
         ),
         value: z.string().nullable(),
-        orientation: z.enum(['horizontal', 'vertical']).nullable(),
+        orientation: orientationSchema.nullable(),
         variant: z.enum(['line', 'pill', 'bordered']).nullable(),
       }),
       slots: ['default'],
@@ -141,9 +217,12 @@ export const catalog = defineCatalog(schema, {
       props: z.object({
         title: z.string(),
         defaultOpen: z.boolean().nullable(),
+        variant: z.enum(['bordered', 'subtle', 'ghost']).nullable(),
+        name: z.string().nullable(),
       }),
       slots: ['default'],
-      description: 'Expandable disclosure section with a trigger button. Children render inside.',
+      description:
+        'Native <details>/<summary> expandable disclosure with a left-aligned header and rotating caret. Ideal for FAQs, accordions (share the same `name` across siblings for exclusive accordion behavior), and collapsible sections. Children render inside.',
     },
 
     // ── Overlays ────────────────────────────────────────────────────────
@@ -249,7 +328,7 @@ export const catalog = defineCatalog(schema, {
         intent: intentSchema.nullable(),
         variant: z.enum(['primary', 'secondary', 'outline']).nullable(),
         size: z.enum(['2xs', 'xs', 'sm', 'md']).nullable(),
-        color: z.enum(['yellow', 'blue', 'green', 'beige', 'pink', 'purple', 'sky']).nullable(),
+        color: badgeColorSchema.nullable(),
       }),
       description:
         'Status or category pill badge supporting semantic intents, size ("2xs" | "xs" | "sm" | "md"), and palette colors.',
@@ -260,10 +339,8 @@ export const catalog = defineCatalog(schema, {
         src: z.string().nullable(),
         name: z.string(),
         size: z.enum(['sm', 'md', 'lg']).nullable(),
-        color: z
-          .enum(['yellow', 'blue', 'green', 'beige', 'pink', 'purple', 'sky', 'neutral'])
-          .nullable(),
-        shape: z.enum(['circle', 'square', 'squircle', 'rounded']).nullable(),
+        color: avatarColorSchema.nullable(),
+        shape: avatarShapeSchema.nullable(),
       }),
       description: 'User avatar with automatic initials fallback, size, shape, and color.',
     },
@@ -320,7 +397,7 @@ export const catalog = defineCatalog(schema, {
             description: z.string(),
           }),
         ),
-        orientation: z.enum(['horizontal', 'vertical']).nullable(),
+        orientation: orientationSchema.nullable(),
       }),
       description:
         'Leaf key-value metadata summary list (children: [], NEVER use repeat). Pass items directly in props.items or via { "$state": "/path" }.',
@@ -426,7 +503,7 @@ export const catalog = defineCatalog(schema, {
         label: z.string(),
         name: z.string(),
         options: z.array(z.string()),
-        orientation: z.enum(['vertical', 'horizontal']).nullable(),
+        orientation: orientationSchema.nullable(),
         value: z.string().nullable(),
       }),
       events: ['change'],
@@ -461,9 +538,9 @@ export const catalog = defineCatalog(schema, {
     Button: {
       props: z.object({
         label: z.string(),
-        variant: z.enum(['primary', 'secondary', 'outline', 'ghost']).nullable(),
+        variant: triggerVariantSchema.nullable(),
         intent: intentSchema.nullable(),
-        size: z.enum(['xs', 'sm', 'md', 'lg']).nullable(),
+        size: buttonSizeSchema.nullable(),
         shape: z.enum(['default', 'round']).nullable(),
         width: z.enum(['auto', 'full']).nullable(),
         disabled: z.boolean().nullable(),
@@ -481,7 +558,7 @@ export const catalog = defineCatalog(schema, {
             value: z.string(),
           }),
         ),
-        orientation: z.enum(['horizontal', 'vertical']).nullable(),
+        orientation: orientationSchema.nullable(),
         size: buttonSizeSchema.nullable(),
         attached: z.boolean().nullable(),
         value: z.string().nullable(),

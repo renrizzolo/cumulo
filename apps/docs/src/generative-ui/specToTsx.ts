@@ -1,4 +1,3 @@
-import { collectUsedComponents, serializeProps } from '@json-render/codegen';
 import {
   evaluateVisibility,
   getByPath,
@@ -10,19 +9,32 @@ import {
 import { z } from 'zod';
 
 import {
-  normalizeAlign,
-  normalizeAvatarColor,
-  normalizeBadgeColor,
-  normalizeDirection,
-  normalizeJustify,
-  normalizeOrientation,
-  normalizePanelDirection,
-} from './spec';
+  parseAlign,
+  parseAvatarColor,
+  parseBadgeColor,
+  parseDirection,
+  parseFlex,
+  parseJustify,
+  parseOrientation,
+  parsePanelDirection,
+  toPanelDivider,
+} from './catalog';
+import { collectTagRoots, h, jsxAttr, printJsx, raw, type JsxChild } from './jsx';
 
 function toText(value: unknown): string {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   return '';
+}
+
+/** Returns `value` when it is a string that differs from the component's default. */
+function strUnless(value: unknown, fallback: string): string | undefined {
+  return typeof value === 'string' && value !== fallback ? value : undefined;
+}
+
+/** Returns `value` when it is truthy and differs from the default (loosely typed props). */
+function anyUnless(value: unknown, fallback: string): unknown {
+  return value && value !== fallback ? value : undefined;
 }
 
 const labeledOptionSchema = z.object({ label: z.string(), value: z.string() });
@@ -42,88 +54,31 @@ const tableRowsSchema = z.array(
   ]),
 );
 
-const COMPONENT_IMPORTS: Readonly<Record<string, readonly string[]>> = {
-  Alert: ["import * as Alert from '@cumulo/core/components/Alert';"],
-  Avatar: ["import * as Avatar from '@cumulo/core/components/Avatar';"],
-  Badge: ["import { Badge } from '@cumulo/core/components/Badge';"],
-  Button: ["import { Button } from '@cumulo/core/components/Button';"],
-  ButtonGroup: ["import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';"],
-  Card: [
-    "import * as Card from '@cumulo/core/components/Card';",
-    "import { Heading } from '@cumulo/core/components/Heading';",
-    "import { Text } from '@cumulo/core/components/Text';",
-  ],
-  Checkbox: [
-    "import * as Field from '@cumulo/core/components/Field';",
-    "import { HStack } from '@cumulo/core/components/Stack';",
-  ],
-  Code: ["import { Code } from '@cumulo/core/components/Code';"],
-  Collapsible: [
-    "import * as Collapsible from '@cumulo/core/components/Collapsible';",
-    "import { VStack } from '@cumulo/core/components/Stack';",
-  ],
-  Container: ["import { Container } from '@cumulo/core/components/Container';"],
-  DescriptionList: ["import * as DescriptionList from '@cumulo/core/components/DescriptionList';"],
-  Dialog: ["import * as Dialog from '@cumulo/core/components/Dialog';"],
-  Divider: ["import { Divider } from '@cumulo/core/components/Divider';"],
-  Flow: ["import { Flow } from '@cumulo/core/components/Flow';"],
-  Grid: ["import * as Grid from '@cumulo/core/components/Grid';"],
-  Header: [
-    "import { Header } from '@cumulo/core/components/Header';",
-    "import { HStack } from '@cumulo/core/components/Stack';",
-  ],
-  Heading: ["import { Heading } from '@cumulo/core/components/Heading';"],
-  Input: ["import * as Field from '@cumulo/core/components/Field';"],
-  Kbd: ["import { Kbd } from '@cumulo/core/components/Kbd';"],
-  Link: ["import { Link } from '@cumulo/core/components/Link';"],
-  List: ["import * as List from '@cumulo/core/components/List';"],
-  Menu: ["import * as Menu from '@cumulo/core/components/Menu';"],
-  Metric: [
-    "import { Badge } from '@cumulo/core/components/Badge';",
-    "import * as Card from '@cumulo/core/components/Card';",
-    "import { Heading } from '@cumulo/core/components/Heading';",
-    "import { HStack } from '@cumulo/core/components/Stack';",
-    "import { Text } from '@cumulo/core/components/Text';",
-  ],
-  Panel: ["import { Panel } from '@cumulo/core/components/Panel';"],
-  Popover: [
-    "import * as Popover from '@cumulo/core/components/Popover';",
-    "import { VStack } from '@cumulo/core/components/Stack';",
-  ],
-  Progress: [
-    "import { Progress } from '@cumulo/core/components/Progress';",
-    "import { HStack, VStack } from '@cumulo/core/components/Stack';",
-    "import { Text } from '@cumulo/core/components/Text';",
-  ],
-  RadioGroup: ["import * as Field from '@cumulo/core/components/Field';"],
-  Select: [
-    "import * as Field from '@cumulo/core/components/Field';",
-    "import * as Select from '@cumulo/core/components/Select';",
-  ],
-  Shimmer: [
-    "import { Shimmer } from '@cumulo/core/components/Shimmer';",
-    "import { VStack } from '@cumulo/core/components/Stack';",
-  ],
-  Skeleton: ["import { Skeleton } from '@cumulo/core/components/Skeleton';"],
-  Slider: ["import * as Field from '@cumulo/core/components/Field';"],
-  Spinner: ["import { Spinner } from '@cumulo/core/components/Spinner';"],
-  Stack: ["import { HStack, Stack, VStack } from '@cumulo/core/components/Stack';"],
-  Surface: ["import { Surface } from '@cumulo/core/components/Surface';"],
-  Switch: [
-    "import * as Field from '@cumulo/core/components/Field';",
-    "import { HStack, VStack } from '@cumulo/core/components/Stack';",
-  ],
-  Table: ["import * as Table from '@cumulo/core/components/Table';"],
-  Tabs: [
-    "import { HStack, VStack } from '@cumulo/core/components/Stack';",
-    "import * as Tabs from '@cumulo/core/components/Tabs';",
-  ],
-  Text: [
-    "import { Code } from '@cumulo/core/components/Code';",
-    "import { Text } from '@cumulo/core/components/Text';",
-  ],
-  Textarea: ["import * as Field from '@cumulo/core/components/Field';"],
-  Tooltip: ["import * as Tooltip from '@cumulo/core/components/Tooltip';"],
+/** Tags imported as a namespace (`import * as X`); everything else is a named import. */
+const NAMESPACE_IMPORTS: ReadonlySet<string> = new Set([
+  'Alert',
+  'Avatar',
+  'ButtonGroup',
+  'Card',
+  'Collapsible',
+  'DescriptionList',
+  'Dialog',
+  'Field',
+  'Grid',
+  'List',
+  'Menu',
+  'Popover',
+  'Select',
+  'Table',
+  'Tabs',
+  'Tooltip',
+]);
+
+/** Stack primitives share one module; every other component lives in `components/<Name>`. */
+const SHARED_MODULES: Readonly<Record<string, string>> = {
+  HStack: 'Stack',
+  Stack: 'Stack',
+  VStack: 'Stack',
 };
 
 const HEADING_SIZES: Readonly<Record<string, string>> = {
@@ -133,44 +88,13 @@ const HEADING_SIZES: Readonly<Record<string, string>> = {
   h4: 'md',
 };
 
-function toFlexProp(value: unknown): 1 | 'auto' | 'initial' | 'none' | undefined {
-  if (value === 1 || value === '1') return 1;
-  if (value === 'auto' || value === 'initial' || value === 'none') return value;
-  return undefined;
-}
+const headingLevel = (value: unknown): string =>
+  typeof value === 'string' && HEADING_SIZES[value] ? value : 'h2';
 
-function toPanelDividerProp(value: unknown): boolean | string | string[] | undefined {
-  switch (value) {
-    case 'all':
-      return true;
-    case 'bottom':
-      return 'bottom';
-    case 'top':
-      return ['top'];
-    case 'left':
-      return ['left'];
-    case 'right':
-      return ['right'];
-    case 'x':
-      return ['left', 'right'];
-    case 'y':
-      return ['top', 'bottom'];
-    default:
-      return undefined;
-  }
-}
-
-function formatAttrs(props: Record<string, unknown>): string {
-  const serialized = serializeProps(props).replace(/=\{"([^"\\]*)"\}/g, '="$1"');
-  return serialized ? ` ${serialized}` : '';
-}
-
-function jsxText(value: unknown): string {
-  return toText(value).replace(/[{}<>]/g, (ch) => `{'${ch}'}`);
-}
-
-function pad(depth: number): string {
-  return '  '.repeat(depth);
+interface RenderContext {
+  spec: Spec;
+  props: PropResolutionContext;
+  visiting: ReadonlySet<string>;
 }
 
 function resolveRepeatEntries(
@@ -198,58 +122,48 @@ function resolveRepeatEntries(
   return source.map((item, index) => ({ item, index, basePath: `${prefix}/${index}` }));
 }
 
-function renderIds(
-  spec: Spec,
-  ids: readonly string[] | undefined,
-  ctx: PropResolutionContext,
-  depth: number,
-  visiting: ReadonlySet<string>,
-): string[] {
-  if (!ids?.length) return [];
-  const out: string[] = [];
-  for (const id of ids) {
-    if (visiting.has(id)) continue;
-    const child = spec.elements[id];
+function renderIds(rc: RenderContext, ids: readonly string[] | undefined): JsxChild[] {
+  const out: JsxChild[] = [];
+  for (const id of ids ?? []) {
+    if (rc.visiting.has(id)) continue;
+    const child = rc.spec.elements[id];
     if (!child) continue;
-    const nextVisiting = new Set(visiting);
-    nextVisiting.add(id);
-    const rendered = renderElement(spec, child, ctx, depth, nextVisiting);
+    const rendered = renderElement(child, { ...rc, visiting: new Set([...rc.visiting, id]) });
     if (rendered !== null) out.push(rendered);
   }
   return out;
 }
 
-function renderChildren(
-  spec: Spec,
-  element: UIElement,
-  ctx: PropResolutionContext,
-  depth: number,
-  visiting: ReadonlySet<string>,
-): string[] {
-  if (!element.repeat) {
-    return renderIds(spec, element.children, ctx, depth, visiting);
-  }
-  const out: string[] = [];
-  for (const entry of resolveRepeatEntries(element.repeat, ctx)) {
-    const itemCtx: PropResolutionContext = {
-      ...ctx,
+/** Renders default-slot children, expanding `repeat` against the state model. */
+function renderChildren(rc: RenderContext, element: UIElement): JsxChild[] {
+  if (!element.repeat) return renderIds(rc, element.children);
+  const out: JsxChild[] = [];
+  for (const entry of resolveRepeatEntries(element.repeat, rc.props)) {
+    const itemProps: PropResolutionContext = {
+      ...rc.props,
       repeatItem: entry.item,
       repeatIndex: entry.index,
       repeatBasePath: entry.basePath,
     };
-    if (element.visible !== undefined && !evaluateVisibility(element.visible, itemCtx)) continue;
-    out.push(...renderIds(spec, element.children, itemCtx, depth, visiting));
+    if (element.visible !== undefined && !evaluateVisibility(element.visible, itemProps)) continue;
+    out.push(...renderIds({ ...rc, props: itemProps }, element.children));
   }
   return out;
 }
 
-function renderElement(
-  spec: Spec,
-  element: UIElement,
-  ctx: PropResolutionContext,
-  depth: number,
-  visiting: ReadonlySet<string>,
-): string | null {
+/** Layout tags self-close when they have no children. */
+const container = (
+  tag: string,
+  attrs: Record<string, unknown>,
+  children: readonly JsxChild[],
+): JsxChild => (children.length > 0 ? h(tag, attrs, children) : h(tag, attrs));
+
+/** `<Field.Root>` wrapping a label + control, the shape shared by every form input. */
+const field = (children: readonly JsxChild[]): JsxChild => h('Field.Root', undefined, children);
+const fieldLabel = (value: unknown): JsxChild => h('Field.Label', undefined, toText(value));
+
+function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
+  const ctx = rc.props;
   if (
     !element.repeat &&
     element.visible !== undefined &&
@@ -259,125 +173,118 @@ function renderElement(
   }
 
   const p = resolveElementProps(element.props, ctx);
-  const i = pad(depth);
 
   switch (element.type) {
     case 'Card': {
       const title = typeof p.title === 'string' ? p.title : undefined;
       const description = typeof p.description === 'string' ? p.description : undefined;
-      const body = renderChildren(spec, element, ctx, depth + 2, visiting);
-      const footer = renderIds(spec, element.slots?.footer, ctx, depth + 2, visiting);
-      const sections: string[] = [];
+      const body = renderChildren(rc, element);
+      const footer = renderIds(rc, element.slots?.footer);
+      const sections: JsxChild[] = [];
 
       if (title || description) {
-        const headerProps = [
-          ...(title
-            ? [`${pad(depth + 2)}title={<Heading as="h3" size="md">${jsxText(title)}</Heading>}`]
-            : []),
-          ...(description
-            ? [
-                `${pad(depth + 2)}description={<Text type="caption" color="muted">${jsxText(description)}</Text>}`,
-              ]
-            : []),
-        ];
-        sections.push(
-          `${pad(depth + 1)}<Card.Header\n${headerProps.join('\n')}\n${pad(depth + 1)}/>`,
-        );
+        sections.push({
+          ...h('Card.Header', {
+            title: title ? jsxAttr(h('Heading', { as: 'h3', size: 'md' }, title)) : undefined,
+            description: description
+              ? jsxAttr(h('Text', { type: 'caption', color: 'muted' }, description))
+              : undefined,
+          }),
+          multiline: true,
+        });
       }
-      if (body.length > 0) {
-        sections.push(
-          `${pad(depth + 1)}<Card.Body gap="md" width="full">\n${body.join('\n')}\n${pad(depth + 1)}</Card.Body>`,
-        );
-      }
+      if (body.length > 0) sections.push(h('Card.Body', { gap: 'md', width: 'full' }, body));
       if (footer.length > 0) {
-        const justify = footer.length === 1 ? 'end' : 'between';
         sections.push(
-          `${pad(depth + 1)}<Card.Footer gap="sm" justify="${justify}" align="center" wrap="wrap" width="full">\n${footer.join('\n')}\n${pad(depth + 1)}</Card.Footer>`,
+          h(
+            'Card.Footer',
+            {
+              gap: 'sm',
+              justify: footer.length === 1 ? 'end' : 'between',
+              align: 'center',
+              wrap: 'wrap',
+              width: 'full',
+            },
+            footer,
+          ),
         );
       }
 
-      const rootAttrs = formatAttrs({
-        padding: typeof p.padding === 'string' ? p.padding : 'lg',
-        level: p.level === 0 || p.level === 1 || p.level === 2 ? p.level : undefined,
-        flex: toFlexProp(p.flex),
-        gap: 'md',
-      });
-      return sections.length > 0
-        ? `${i}<Card.Root${rootAttrs}>\n${sections.join('\n')}\n${i}</Card.Root>`
-        : `${i}<Card.Root${rootAttrs} />`;
+      return container(
+        'Card.Root',
+        {
+          padding: typeof p.padding === 'string' ? p.padding : 'lg',
+          level: p.level === 0 || p.level === 1 || p.level === 2 ? p.level : undefined,
+          flex: parseFlex(p.flex),
+          gap: 'md',
+        },
+        sections,
+      );
     }
 
     case 'Header': {
-      const level = typeof p.level === 'string' && HEADING_SIZES[p.level] ? p.level : 'h2';
-      const actions = renderIds(spec, element.slots?.actions, ctx, depth + 2, visiting);
-      const headerProps = [
-        `${pad(depth + 1)}headingAs=${JSON.stringify(level)}`,
-        `${pad(depth + 1)}size=${JSON.stringify(HEADING_SIZES[level])}`,
-        `${pad(depth + 1)}title=${JSON.stringify(toText(p.title))}`,
-        ...(typeof p.description === 'string'
-          ? [`${pad(depth + 1)}description=${JSON.stringify(p.description)}`]
-          : []),
-      ];
-      if (actions.length === 1) {
-        headerProps.push(`${pad(depth + 1)}actions={\n${actions[0]}\n${pad(depth + 1)}}`);
-      } else if (actions.length > 1) {
-        headerProps.push(
-          [
-            `${pad(depth + 1)}actions={`,
-            `${pad(depth + 2)}<HStack gap="sm" align="center" wrap="wrap">`,
-            ...actions.map((line) => `  ${line}`),
-            `${pad(depth + 2)}</HStack>`,
-            `${pad(depth + 1)}}`,
-          ].join('\n'),
-        );
-      }
-      return `${i}<Header\n${headerProps.join('\n')}\n${i}/>`;
+      const level = headingLevel(p.level);
+      const actions = renderIds(rc, element.slots?.actions);
+      const [firstAction] = actions;
+      const actionsAttr =
+        actions.length === 1 && firstAction
+          ? jsxAttr(firstAction, true)
+          : actions.length > 1
+            ? jsxAttr(h('HStack', { gap: 'sm', align: 'center', wrap: 'wrap' }, actions), true)
+            : undefined;
+      return {
+        ...h('Header', {
+          headingAs: level,
+          size: HEADING_SIZES[level],
+          title: toText(p.title),
+          description: typeof p.description === 'string' ? p.description : undefined,
+          actions: actionsAttr,
+        }),
+        multiline: true,
+      };
     }
 
     case 'Panel': {
-      const dir = normalizePanelDirection(p.direction);
-      const attrs = formatAttrs({
-        divider: toPanelDividerProp(p.divider),
-        direction: dir === 'row' ? 'row' : undefined,
-        padding: typeof p.padding === 'string' ? p.padding : 'md',
-        scrollbar: p.scrollbar === 'thin' || p.scrollbar === 'default' ? p.scrollbar : undefined,
-        flex: toFlexProp(p.flex),
-        width: p.width === 'full' ? 'full' : undefined,
-      });
-      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<Panel${attrs}>\n${children.join('\n')}\n${i}</Panel>`
-        : `${i}<Panel${attrs} />`;
+      const dir = parsePanelDirection(p.direction);
+      return container(
+        'Panel',
+        {
+          divider: toPanelDivider(p.divider),
+          direction: dir === 'row' ? 'row' : undefined,
+          padding: typeof p.padding === 'string' ? p.padding : 'md',
+          scrollbar: p.scrollbar === 'thin' || p.scrollbar === 'default' ? p.scrollbar : undefined,
+          flex: parseFlex(p.flex),
+          width: p.width === 'full' ? 'full' : undefined,
+        },
+        renderChildren(rc, element),
+      );
     }
 
     case 'Surface': {
-      const dir = normalizeDirection(p.direction);
-      const gap = p.gap === 'sm' || p.gap === 'md' || p.gap === 'lg' ? p.gap : 'sm';
-      const attrs = formatAttrs({
-        level: p.level === 0 || p.level === 1 || p.level === 2 ? p.level : 1,
-        bordered: p.bordered === false ? false : undefined,
-        variant: p.variant === 'primary' ? 'primary' : undefined,
-        padding: typeof p.padding === 'string' ? p.padding : 'md',
-        radius: typeof p.radius === 'string' ? p.radius : 'lg',
-        direction: dir && dir !== 'column' ? dir : undefined,
-        gap,
-        flex: toFlexProp(p.flex),
-      });
-      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<Surface${attrs}>\n${children.join('\n')}\n${i}</Surface>`
-        : `${i}<Surface${attrs} />`;
+      const dir = parseDirection(p.direction);
+      return container(
+        'Surface',
+        {
+          level: p.level === 0 || p.level === 1 || p.level === 2 ? p.level : 1,
+          bordered: p.bordered === false ? false : undefined,
+          variant: p.variant === 'primary' ? 'primary' : undefined,
+          padding: typeof p.padding === 'string' ? p.padding : 'md',
+          radius: typeof p.radius === 'string' ? p.radius : 'lg',
+          direction: dir && dir !== 'column' ? dir : undefined,
+          gap: p.gap === 'sm' || p.gap === 'md' || p.gap === 'lg' ? p.gap : 'sm',
+          flex: parseFlex(p.flex),
+        },
+        renderChildren(rc, element),
+      );
     }
 
     case 'Stack': {
-      const dir = normalizeDirection(p.direction) ?? 'column';
+      const dir = parseDirection(p.direction) ?? 'column';
       const isRow = dir === 'row' || dir === 'row-reverse';
       const isReversed = dir === 'row-reverse' || dir === 'column-reverse';
-      const tag = isReversed ? 'Stack' : isRow ? 'HStack' : 'VStack';
-      const gap = p.gap === 'sm' || p.gap === 'md' || p.gap === 'lg' ? p.gap : 'sm';
-      const flex = toFlexProp(p.flex);
-      const align = normalizeAlign(p.align);
-      const justify = normalizeJustify(p.justify);
+      const flex = parseFlex(p.flex);
+      const align = parseAlign(p.align);
+      const justify = parseJustify(p.justify);
       const width =
         p.width === 'auto'
           ? undefined
@@ -386,24 +293,24 @@ function renderElement(
             : flex !== undefined
               ? undefined
               : 'full';
-      const attrs = formatAttrs({
-        direction: isReversed ? dir : undefined,
-        gap,
-        align: align && align !== (isRow ? 'center' : 'stretch') ? align : undefined,
-        justify: justify && justify !== 'start' ? justify : undefined,
-        wrap:
-          p.wrap === 'nowrap' || p.wrap === 'wrap' || p.wrap === 'wrap-reverse'
-            ? p.wrap
-            : isRow
-              ? 'wrap'
-              : undefined,
-        flex,
-        width,
-      });
-      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<${tag}${attrs}>\n${children.join('\n')}\n${i}</${tag}>`
-        : `${i}<${tag}${attrs} />`;
+      return container(
+        isReversed ? 'Stack' : isRow ? 'HStack' : 'VStack',
+        {
+          direction: isReversed ? dir : undefined,
+          gap: p.gap === 'sm' || p.gap === 'md' || p.gap === 'lg' ? p.gap : 'sm',
+          align: align && align !== (isRow ? 'center' : 'stretch') ? align : undefined,
+          justify: justify && justify !== 'start' ? justify : undefined,
+          wrap:
+            p.wrap === 'nowrap' || p.wrap === 'wrap' || p.wrap === 'wrap-reverse'
+              ? p.wrap
+              : isRow
+                ? 'wrap'
+                : undefined,
+          flex,
+          width,
+        },
+        renderChildren(rc, element),
+      );
     }
 
     case 'Grid': {
@@ -416,614 +323,548 @@ function renderElement(
             : cols === 2
               ? { initial: 1, md: 2 }
               : 1;
-      const align = normalizeAlign(p.align);
-      const justify = normalizeJustify(p.justify);
-      const attrs = formatAttrs({
-        columns,
-        gap: typeof p.gap === 'string' ? p.gap : 'md',
-        align: align && align !== 'baseline' && align !== 'stretch' ? align : undefined,
-        justify:
-          justify === 'start' || justify === 'center' || justify === 'end' ? justify : undefined,
-        flex: toFlexProp(p.flex),
-      });
-      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<Grid.Root${attrs}>\n${children.join('\n')}\n${i}</Grid.Root>`
-        : `${i}<Grid.Root${attrs} />`;
+      const align = parseAlign(p.align);
+      const justify = parseJustify(p.justify);
+      return container(
+        'Grid.Root',
+        {
+          columns,
+          gap: typeof p.gap === 'string' ? p.gap : 'md',
+          align: align && align !== 'baseline' && align !== 'stretch' ? align : undefined,
+          justify:
+            justify === 'start' || justify === 'center' || justify === 'end' ? justify : undefined,
+          flex: parseFlex(p.flex),
+        },
+        renderChildren(rc, element),
+      );
     }
 
-    case 'Container': {
-      const attrs = formatAttrs({
-        size: typeof p.size === 'string' && p.size !== 'lg' ? p.size : undefined,
-        padding: typeof p.padding === 'string' && p.padding !== 'md' ? p.padding : undefined,
-      });
-      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<Container${attrs}>\n${children.join('\n')}\n${i}</Container>`
-        : `${i}<Container${attrs} />`;
-    }
-
-    case 'Flow': {
-      const attrs = formatAttrs({
-        space: typeof p.space === 'string' && p.space !== 'lg' ? p.space : undefined,
-      });
-      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      return children.length > 0
-        ? `${i}<Flow${attrs}>\n${children.join('\n')}\n${i}</Flow>`
-        : `${i}<Flow${attrs} />`;
-    }
+    case 'Flow':
+      return container('Flow', { space: strUnless(p.space, 'lg') }, renderChildren(rc, element));
 
     case 'Divider':
-      return `${i}<Divider${formatAttrs({ orientation: normalizeOrientation(p.orientation) === 'vertical' ? 'vertical' : undefined })} />`;
+      return h('Divider', {
+        orientation: parseOrientation(p.orientation) === 'vertical' ? 'vertical' : undefined,
+      });
 
     case 'Tabs': {
       const tabs = z.array(labeledOptionSchema).catch([]).parse(p.tabs);
-      const defaultValue = typeof p.value === 'string' ? p.value : tabs[0]?.value;
-      const orientation = normalizeOrientation(p.orientation) ?? 'horizontal';
-      const variant = typeof p.variant === 'string' && p.variant !== 'line' ? p.variant : undefined;
-      const isVertical = orientation === 'vertical';
-      const childDepth = isVertical ? depth + 2 : depth + 1;
-      const children = renderChildren(spec, element, ctx, childDepth, visiting);
-      const innerDepth = children.length > 0 ? depth + 1 : depth;
-      const tabsBlock = [
-        `${pad(innerDepth)}<Tabs.Root${formatAttrs({
-          defaultValue,
+      const isVertical = (parseOrientation(p.orientation) ?? 'horizontal') === 'vertical';
+      const tabsRoot = h(
+        'Tabs.Root',
+        {
+          defaultValue: typeof p.value === 'string' ? p.value : tabs[0]?.value,
           orientation: isVertical ? 'vertical' : undefined,
-          variant,
-        })}>`,
-        `${pad(innerDepth + 1)}<Tabs.List>`,
-        ...tabs.map(
-          (tab) =>
-            `${pad(innerDepth + 2)}<Tabs.Trigger${formatAttrs({ value: tab.value })}>${jsxText(tab.label)}</Tabs.Trigger>`,
-        ),
-        `${pad(innerDepth + 1)}</Tabs.List>`,
-        `${pad(innerDepth)}</Tabs.Root>`,
-      ];
-      if (children.length === 0) return tabsBlock.join('\n');
+          variant: strUnless(p.variant, 'line'),
+        },
+        [
+          h(
+            'Tabs.List',
+            undefined,
+            tabs.map((tab) => h('Tabs.Trigger', { value: tab.value }, toText(tab.label))),
+          ),
+        ],
+      );
+      const children = renderChildren(rc, element);
+      if (children.length === 0) return tabsRoot;
       if (isVertical) {
-        return [
-          `${i}<HStack gap="lg" align="start" width="full">`,
-          ...tabsBlock,
-          `${pad(depth + 1)}<VStack gap="md" flex={1}>`,
-          ...children,
-          `${pad(depth + 1)}</VStack>`,
-          `${i}</HStack>`,
-        ].join('\n');
+        return h('HStack', { gap: 'lg', align: 'start', width: 'full' }, [
+          tabsRoot,
+          h('VStack', { gap: 'md', flex: 1 }, children),
+        ]);
       }
-      return [
-        `${i}<VStack gap="md" width="full">`,
-        ...tabsBlock,
-        ...children,
-        `${i}</VStack>`,
-      ].join('\n');
+      return h('VStack', { gap: 'md', width: 'full' }, [tabsRoot, ...children]);
     }
 
-    case 'Collapsible': {
-      const children = renderChildren(spec, element, ctx, depth + 2, visiting);
-      return [
-        `${i}<Collapsible.Root${formatAttrs({ defaultOpen: p.defaultOpen === true ? true : undefined })}>`,
-        `${pad(depth + 1)}<Collapsible.Trigger width="full">${jsxText(p.title ?? 'Details')}</Collapsible.Trigger>`,
-        `${pad(depth + 1)}<Collapsible.Content width="full">`,
-        `${pad(depth + 2)}<VStack gap="md" width="full">`,
-        ...children,
-        `${pad(depth + 2)}</VStack>`,
-        `${pad(depth + 1)}</Collapsible.Content>`,
-        `${i}</Collapsible.Root>`,
-      ].join('\n');
-    }
+    case 'Collapsible':
+      return h(
+        'Details',
+        {
+          summary: toText(p.title ?? 'Details'),
+          defaultOpen: p.defaultOpen === true ? true : undefined,
+          variant: strUnless(p.variant, 'bordered'),
+          name: typeof p.name === 'string' && p.name ? p.name : undefined,
+        },
+        [h('VStack', { gap: 'sm', width: 'full' }, renderChildren(rc, element))],
+      );
 
     case 'Tooltip': {
-      const children = renderChildren(spec, element, ctx, depth + 2, visiting);
-      const triggerLines =
+      const children = renderChildren(rc, element);
+      const trigger =
         children.length > 0
-          ? [
-              `${pad(depth + 1)}<Tooltip.Trigger as="span" tabIndex={0}>`,
-              ...children,
-              `${pad(depth + 1)}</Tooltip.Trigger>`,
-            ]
-          : [
-              `${pad(depth + 1)}<Tooltip.Trigger${formatAttrs({
+          ? h('Tooltip.Trigger', { as: 'span', tabIndex: 0 }, children)
+          : h(
+              'Tooltip.Trigger',
+              {
                 variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'outline',
                 size: typeof p.triggerSize === 'string' ? p.triggerSize : 'sm',
-              })}>${jsxText(p.triggerLabel ?? 'Info')}</Tooltip.Trigger>`,
-            ];
-      return [
-        `${i}<Tooltip.Root${formatAttrs({
-          delay: typeof p.delay === 'number' && p.delay > 0 ? p.delay : undefined,
-        })}>`,
-        ...triggerLines,
-        `${pad(depth + 1)}<Tooltip.Content${formatAttrs({
-          placement: typeof p.placement === 'string' ? p.placement : 'top',
-        })}>${jsxText(p.content)}</Tooltip.Content>`,
-        `${i}</Tooltip.Root>`,
-      ].join('\n');
+              },
+              toText(p.triggerLabel ?? 'Info'),
+            );
+      return h(
+        'Tooltip.Root',
+        { delay: typeof p.delay === 'number' && p.delay > 0 ? p.delay : undefined },
+        [
+          trigger,
+          h(
+            'Tooltip.Content',
+            { placement: typeof p.placement === 'string' ? p.placement : 'top' },
+            toText(p.content),
+          ),
+        ],
+      );
     }
 
-    case 'Popover': {
-      const children = renderChildren(spec, element, ctx, depth + 3, visiting);
-      return [
-        `${i}<Popover.Root>`,
-        `${pad(depth + 1)}<Popover.Trigger${formatAttrs({
-          variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'outline',
-          size:
-            typeof p.triggerSize === 'string' && p.triggerSize !== 'md' ? p.triggerSize : undefined,
-        })}>${jsxText(p.triggerLabel ?? 'Open')}</Popover.Trigger>`,
-        `${pad(depth + 1)}<Popover.Content${formatAttrs({
-          placement: typeof p.placement === 'string' ? p.placement : 'bottom-start',
-          size: typeof p.size === 'string' && p.size !== 'md' ? p.size : undefined,
-        })}>`,
-        `${pad(depth + 2)}<VStack gap="sm" width="full">`,
-        ...children,
-        `${pad(depth + 2)}</VStack>`,
-        `${pad(depth + 1)}</Popover.Content>`,
-        `${i}</Popover.Root>`,
-      ].join('\n');
-    }
+    case 'Popover':
+      return h('Popover.Root', undefined, [
+        h(
+          'Popover.Trigger',
+          {
+            variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'outline',
+            size: strUnless(p.triggerSize, 'md'),
+          },
+          toText(p.triggerLabel ?? 'Open'),
+        ),
+        h(
+          'Popover.Content',
+          {
+            placement: typeof p.placement === 'string' ? p.placement : 'bottom-start',
+            size: strUnless(p.size, 'md'),
+          },
+          [h('VStack', { gap: 'sm', width: 'full' }, renderChildren(rc, element))],
+        ),
+      ]);
 
     case 'Dialog': {
       const placement = typeof p.placement === 'string' ? p.placement : 'center';
-      const body = renderChildren(spec, element, ctx, depth + 3, visiting);
-      const footer = renderIds(spec, element.slots?.footer, ctx, depth + 3, visiting);
-      return [
-        `${i}<Dialog.Root>`,
-        `${pad(depth + 1)}<Dialog.Trigger${formatAttrs({
-          variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'primary',
-          intent: p.triggerIntent && p.triggerIntent !== 'primary' ? p.triggerIntent : undefined,
-          size:
-            typeof p.triggerSize === 'string' && p.triggerSize !== 'md' ? p.triggerSize : undefined,
-        })}>${jsxText(p.triggerLabel ?? 'Open Dialog')}</Dialog.Trigger>`,
-        `${pad(depth + 1)}<Dialog.Content${formatAttrs({
-          placement: placement !== 'center' ? placement : undefined,
-          size: typeof p.size === 'string' && p.size !== 'md' ? p.size : undefined,
-        })}>`,
-        ...(placement !== 'center' ? [`${pad(depth + 2)}<Dialog.Handle />`] : []),
-        `${pad(depth + 2)}<Dialog.Header>`,
-        `${pad(depth + 3)}<Dialog.Title>${jsxText(p.title)}</Dialog.Title>`,
-        ...(typeof p.description === 'string'
-          ? [`${pad(depth + 3)}<Dialog.Description>${jsxText(p.description)}</Dialog.Description>`]
-          : []),
-        `${pad(depth + 2)}</Dialog.Header>`,
-        ...(body.length > 0
-          ? [`${pad(depth + 2)}<Dialog.Body>`, ...body, `${pad(depth + 2)}</Dialog.Body>`]
-          : []),
-        `${pad(depth + 2)}<Dialog.Footer gap="sm">`,
-        `${pad(depth + 3)}<Dialog.Close variant="outline">Close</Dialog.Close>`,
-        ...footer,
-        `${pad(depth + 2)}</Dialog.Footer>`,
-        `${pad(depth + 1)}</Dialog.Content>`,
-        `${i}</Dialog.Root>`,
-      ].join('\n');
+      const body = renderChildren(rc, element);
+      const footer = renderIds(rc, element.slots?.footer);
+      return h('Dialog.Root', undefined, [
+        h(
+          'Dialog.Trigger',
+          {
+            variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'primary',
+            intent: anyUnless(p.triggerIntent, 'primary'),
+            size: strUnless(p.triggerSize, 'md'),
+          },
+          toText(p.triggerLabel ?? 'Open Dialog'),
+        ),
+        h(
+          'Dialog.Content',
+          {
+            placement: placement !== 'center' ? placement : undefined,
+            size: strUnless(p.size, 'md'),
+          },
+          [
+            ...(placement !== 'center' ? [h('Dialog.Handle')] : []),
+            h('Dialog.Header', undefined, [
+              h('Dialog.Title', undefined, toText(p.title)),
+              ...(typeof p.description === 'string'
+                ? [h('Dialog.Description', undefined, p.description)]
+                : []),
+            ]),
+            ...(body.length > 0 ? [h('Dialog.Body', undefined, body)] : []),
+            h('Dialog.Footer', { gap: 'sm' }, [
+              h('Dialog.Close', { variant: 'outline' }, 'Close'),
+              ...footer,
+            ]),
+          ],
+        ),
+      ]);
     }
 
     case 'Menu': {
       const items = z.array(menuItemSchema).catch([]).parse(p.items);
-      return [
-        `${i}<Menu.Root>`,
-        `${pad(depth + 1)}<Menu.Trigger${formatAttrs({
-          variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'outline',
-          size:
-            typeof p.triggerSize === 'string' && p.triggerSize !== 'md' ? p.triggerSize : undefined,
-        })}>${jsxText(p.triggerLabel ?? 'Actions')}</Menu.Trigger>`,
-        `${pad(depth + 1)}<Menu.Content${formatAttrs({
-          placement:
-            typeof p.placement === 'string' && p.placement !== 'bottom-start'
-              ? p.placement
-              : undefined,
-        })}>`,
-        ...items.map(
-          (item) =>
-            `${pad(depth + 2)}<Menu.Item${formatAttrs({
-              intent: item.intent === 'error' ? 'error' : undefined,
-              shortcut: item.shortcut ?? undefined,
-              disabled: item.disabled === true ? true : undefined,
-            })}>${jsxText(item.label)}</Menu.Item>`,
+      return h('Menu.Root', undefined, [
+        h(
+          'Menu.Trigger',
+          {
+            variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'outline',
+            size: strUnless(p.triggerSize, 'md'),
+          },
+          toText(p.triggerLabel ?? 'Actions'),
         ),
-        `${pad(depth + 1)}</Menu.Content>`,
-        `${i}</Menu.Root>`,
-      ].join('\n');
+        h(
+          'Menu.Content',
+          { placement: strUnless(p.placement, 'bottom-start') },
+          items.map((item) =>
+            h(
+              'Menu.Item',
+              {
+                intent: item.intent === 'error' ? 'error' : undefined,
+                shortcut: item.shortcut ?? undefined,
+                disabled: item.disabled === true ? true : undefined,
+              },
+              item.label,
+            ),
+          ),
+        ),
+      ]);
     }
 
     case 'Heading': {
-      const level = typeof p.level === 'string' && HEADING_SIZES[p.level] ? p.level : 'h2';
-      return `${i}<Heading${formatAttrs({ as: level, size: HEADING_SIZES[level] })}>${jsxText(p.text)}</Heading>`;
+      const level = headingLevel(p.level);
+      return h('Heading', { as: level, size: HEADING_SIZES[level] }, toText(p.text));
     }
 
-    case 'Text': {
-      if (p.variant === 'code') return `${i}<Code>${jsxText(p.text)}</Code>`;
-      const attrs = formatAttrs({
-        type:
-          p.variant === 'muted' ? 'caption' : typeof p.variant === 'string' ? p.variant : 'body',
-        color: p.variant === 'muted' ? 'muted' : undefined,
-        size: p.size,
-        weight: p.weight,
-      });
-      return `${i}<Text${attrs}>${jsxText(p.text)}</Text>`;
-    }
+    case 'Text':
+      if (p.variant === 'code') return h('Code', undefined, toText(p.text));
+      return h(
+        'Text',
+        {
+          type:
+            p.variant === 'muted' ? 'caption' : typeof p.variant === 'string' ? p.variant : 'body',
+          color: p.variant === 'muted' ? 'muted' : undefined,
+          size: p.size,
+          weight: p.weight,
+        },
+        toText(p.text),
+      );
 
     case 'Code':
-      return `${i}<Code${formatAttrs({
-        variant: typeof p.variant === 'string' && p.variant !== 'subtle' ? p.variant : undefined,
-      })}>${jsxText(p.text)}</Code>`;
+      return h('Code', { variant: strUnless(p.variant, 'subtle') }, toText(p.text));
 
     case 'Badge': {
-      const color = normalizeBadgeColor(p.color);
-      const size = typeof p.size === 'string' && p.size !== 'xs' ? p.size : undefined;
-      const attrs = color
-        ? formatAttrs({ color, size })
-        : formatAttrs({
-            intent: typeof p.intent === 'string' ? p.intent : 'primary',
-            variant: typeof p.variant === 'string' ? p.variant : 'secondary',
-            size,
-          });
-      return `${i}<Badge${attrs}>${jsxText(p.text)}</Badge>`;
+      const color = parseBadgeColor(p.color);
+      const size = strUnless(p.size, 'xs');
+      return h(
+        'Badge',
+        color
+          ? { color, size }
+          : {
+              intent: typeof p.intent === 'string' ? p.intent : 'primary',
+              variant: typeof p.variant === 'string' ? p.variant : 'secondary',
+              size,
+            },
+        toText(p.text),
+      );
     }
 
     case 'Avatar': {
-      const color = normalizeAvatarColor(p.color);
-      return `${i}<Avatar.Root${formatAttrs({
+      const color = parseAvatarColor(p.color);
+      return h('Avatar.Root', {
         name: toText(p.name),
         src: p.src,
         size: typeof p.size === 'string' ? p.size : 'md',
         color: color && color !== 'neutral' ? color : undefined,
-        shape: p.shape && p.shape !== 'circle' ? p.shape : undefined,
-      })} />`;
+        shape: anyUnless(p.shape, 'circle'),
+      });
     }
 
     case 'Alert':
-      return [
-        `${i}<Alert.Root${formatAttrs({
+      return h(
+        'Alert.Root',
+        {
           intent: typeof p.intent === 'string' ? p.intent : 'info',
-          variant:
-            typeof p.variant === 'string' && p.variant !== 'secondary' ? p.variant : undefined,
-        })}>`,
-        `${pad(depth + 1)}<Alert.Icon />`,
-        `${pad(depth + 1)}<Alert.Content>`,
-        `${pad(depth + 2)}<Alert.Title>${jsxText(p.title)}</Alert.Title>`,
-        ...(typeof p.description === 'string'
-          ? [`${pad(depth + 2)}<Alert.Description>${jsxText(p.description)}</Alert.Description>`]
-          : []),
-        `${pad(depth + 1)}</Alert.Content>`,
-        `${i}</Alert.Root>`,
-      ].join('\n');
+          variant: strUnless(p.variant, 'secondary'),
+        },
+        [
+          h('Alert.Icon'),
+          h('Alert.Content', undefined, [
+            h('Alert.Title', undefined, toText(p.title)),
+            ...(typeof p.description === 'string'
+              ? [h('Alert.Description', undefined, p.description)]
+              : []),
+          ]),
+        ],
+      );
 
     case 'Metric': {
       const intent =
         p.changeType === 'positive' ? 'success' : p.changeType === 'negative' ? 'error' : 'info';
       const displayValue = `${toText(p.prefix)}${toText(p.value)}${toText(p.suffix)}`;
-      return [
-        `${i}<Card.Root padding="md">`,
-        `${pad(depth + 1)}<Card.Body gap="sm" width="full">`,
-        `${pad(depth + 2)}<HStack justify="between" align="center" gap="sm" wrap="wrap">`,
-        `${pad(depth + 3)}<Text type="caption" color="muted">${jsxText(p.label)}</Text>`,
-        ...(typeof p.change === 'string'
-          ? [
-              `${pad(depth + 3)}<Badge${formatAttrs({ intent, variant: 'secondary' })}>${jsxText(p.change)}</Badge>`,
-            ]
-          : []),
-        `${pad(depth + 2)}</HStack>`,
-        `${pad(depth + 2)}<Heading as="h3" size="2xl">${jsxText(displayValue)}</Heading>`,
-        `${pad(depth + 1)}</Card.Body>`,
-        `${i}</Card.Root>`,
-      ].join('\n');
+      return h('Card.Root', { padding: 'md' }, [
+        h('Card.Body', { gap: 'sm', width: 'full' }, [
+          h('HStack', { justify: 'between', align: 'center', gap: 'sm', wrap: 'wrap' }, [
+            h('Text', { type: 'caption', color: 'muted' }, toText(p.label)),
+            ...(typeof p.change === 'string'
+              ? [h('Badge', { intent, variant: 'secondary' }, p.change)]
+              : []),
+          ]),
+          h('Heading', { as: 'h3', size: '2xl' }, displayValue),
+        ]),
+      ]);
     }
 
     case 'Progress': {
       const label = typeof p.label === 'string' ? p.label : 'Progress';
       const value = typeof p.value === 'number' ? p.value : undefined;
-      return [
-        `${i}<VStack gap="sm" width="full">`,
-        `${pad(depth + 1)}<HStack justify="between" align="center" gap="sm">`,
-        `${pad(depth + 2)}<Text type="label">${jsxText(label)}</Text>`,
-        ...(value !== undefined
-          ? [`${pad(depth + 2)}<Text type="caption" color="muted">${value}%</Text>`]
-          : []),
-        `${pad(depth + 1)}</HStack>`,
-        `${pad(depth + 1)}<Progress${formatAttrs({
+      return h('VStack', { gap: 'sm', width: 'full' }, [
+        h('HStack', { justify: 'between', align: 'center', gap: 'sm' }, [
+          h('Text', { type: 'label' }, label),
+          ...(value !== undefined
+            ? [h('Text', { type: 'caption', color: 'muted' }, `${value}%`)]
+            : []),
+        ]),
+        h('Progress', {
           label,
           value,
-          size: typeof p.size === 'string' && p.size !== 'md' ? p.size : undefined,
+          size: strUnless(p.size, 'md'),
           intent: typeof p.intent === 'string' ? p.intent : 'primary',
-        })} />`,
-        `${i}</VStack>`,
-      ].join('\n');
+        }),
+      ]);
     }
 
     case 'Table': {
       const columns = stringArraySchema.catch([]).parse(p.columns);
       const rows = tableRowsSchema.catch([]).parse(p.rows);
-      const bodyLines: string[] = [];
-      for (const row of rows) {
-        bodyLines.push(`${pad(depth + 2)}<Table.Row>`);
-        for (const cell of row) {
-          bodyLines.push(`${pad(depth + 3)}<Table.Cell>${jsxText(cell)}</Table.Cell>`);
-        }
-        bodyLines.push(`${pad(depth + 2)}</Table.Row>`);
-      }
-      return [
-        `${i}<Table.Root interactive>`,
-        ...(typeof p.caption === 'string'
-          ? [`${pad(depth + 1)}<Table.Caption>${jsxText(p.caption)}</Table.Caption>`]
-          : []),
-        `${pad(depth + 1)}<Table.Header>`,
-        `${pad(depth + 2)}<Table.Row>`,
-        ...columns.map((col) => `${pad(depth + 3)}<Table.Head>${jsxText(col)}</Table.Head>`),
-        `${pad(depth + 2)}</Table.Row>`,
-        `${pad(depth + 1)}</Table.Header>`,
-        `${pad(depth + 1)}<Table.Body>`,
-        ...bodyLines,
-        `${pad(depth + 1)}</Table.Body>`,
-        `${i}</Table.Root>`,
-      ].join('\n');
+      return h('Table.Root', { interactive: true }, [
+        ...(typeof p.caption === 'string' ? [h('Table.Caption', undefined, p.caption)] : []),
+        h('Table.Header', undefined, [
+          h(
+            'Table.Row',
+            undefined,
+            columns.map((col) => h('Table.Head', undefined, col)),
+          ),
+        ]),
+        h(
+          'Table.Body',
+          undefined,
+          rows.map((row) =>
+            h(
+              'Table.Row',
+              undefined,
+              row.map((cell) => h('Table.Cell', undefined, cell)),
+            ),
+          ),
+        ),
+      ]);
     }
 
     case 'DescriptionList': {
       const items = z.array(descriptionItemSchema).catch([]).parse(p.items);
-      return [
-        `${i}<DescriptionList.Root${formatAttrs({ orientation: typeof p.orientation === 'string' ? p.orientation : 'horizontal' })}>`,
-        ...items.flatMap((item) => [
-          `${pad(depth + 1)}<DescriptionList.Item>`,
-          `${pad(depth + 2)}<DescriptionList.Term>${jsxText(item.term)}</DescriptionList.Term>`,
-          `${pad(depth + 2)}<DescriptionList.Description>${jsxText(item.description)}</DescriptionList.Description>`,
-          `${pad(depth + 1)}</DescriptionList.Item>`,
-        ]),
-        `${i}</DescriptionList.Root>`,
-      ].join('\n');
+      return h(
+        'DescriptionList.Root',
+        { orientation: typeof p.orientation === 'string' ? p.orientation : 'horizontal' },
+        items.map((item) =>
+          h('DescriptionList.Item', undefined, [
+            h('DescriptionList.Term', undefined, item.term),
+            h('DescriptionList.Description', undefined, item.description),
+          ]),
+        ),
+      );
     }
 
     case 'List': {
       const variant = typeof p.variant === 'string' ? p.variant : 'bullet';
-      const items = stringArraySchema.catch([]).parse(p.items);
-      return [
-        `${i}<List.Root${formatAttrs({ variant })}>`,
-        ...items.map(
-          (item) =>
-            `${pad(depth + 1)}<List.Item${formatAttrs({ variant })}>${jsxText(item)}</List.Item>`,
-        ),
-        `${i}</List.Root>`,
-      ].join('\n');
+      return h(
+        'List.Root',
+        { variant },
+        stringArraySchema
+          .catch([])
+          .parse(p.items)
+          .map((item) => h('List.Item', { variant }, item)),
+      );
     }
 
     case 'Kbd':
-      return `${i}<Kbd${formatAttrs({ size: p.size && p.size !== 'sm' ? p.size : undefined })}>${jsxText(p.keys)}</Kbd>`;
+      return h('Kbd', { size: anyUnless(p.size, 'sm') }, toText(p.keys));
 
     case 'Spinner':
-      return `${i}<Spinner${formatAttrs({
-        size: p.size && p.size !== 'md' ? p.size : undefined,
-        intent: p.intent && p.intent !== 'primary' ? p.intent : undefined,
+      return h('Spinner', {
+        size: anyUnless(p.size, 'md'),
+        intent: anyUnless(p.intent, 'primary'),
         label: p.label,
-      })} />`;
+      });
 
     case 'Skeleton':
-      return `${i}<Skeleton${formatAttrs({
-        variant: typeof p.variant === 'string' && p.variant !== 'rect' ? p.variant : undefined,
-        size: typeof p.size === 'string' && p.size !== 'md' ? p.size : undefined,
+      return h('Skeleton', {
+        variant: strUnless(p.variant, 'rect'),
+        size: strUnless(p.size, 'md'),
         lines: typeof p.lines === 'number' && p.lines > 1 ? p.lines : undefined,
         width: typeof p.width === 'string' ? p.width : undefined,
         height: typeof p.height === 'string' ? p.height : undefined,
         radius: typeof p.radius === 'string' ? p.radius : undefined,
-      })} />`;
-
-    case 'Shimmer': {
-      const children = renderChildren(spec, element, ctx, depth + 1, visiting);
-      const shimmerAttrs = formatAttrs({
-        active: p.active === false ? false : undefined,
-        intensity:
-          typeof p.intensity === 'string' && p.intensity !== 'medium' ? p.intensity : undefined,
       });
-      return [
-        `${i}<VStack gap="md" style={{ position: 'relative' }}>`,
-        ...children,
-        `${pad(depth + 1)}<Shimmer${shimmerAttrs} />`,
-        `${i}</VStack>`,
-      ].join('\n');
-    }
+
+    case 'Shimmer':
+      return h('VStack', { gap: 'md', style: raw("{ position: 'relative' }") }, [
+        ...renderChildren(rc, element),
+        h('Shimmer', {
+          active: p.active === false ? false : undefined,
+          intensity: strUnless(p.intensity, 'medium'),
+        }),
+      ]);
 
     case 'Input':
-      return [
-        `${i}<Field.Root>`,
-        `${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
-        `${pad(depth + 1)}<Field.Input${formatAttrs({
+      return field([
+        fieldLabel(p.label),
+        h('Field.Input', {
           name: p.name,
-          type: p.type && p.type !== 'text' ? p.type : undefined,
+          type: anyUnless(p.type, 'text'),
           placeholder: p.placeholder,
           defaultValue: typeof p.value === 'string' && p.value ? p.value : undefined,
-        })} />`,
-        `${i}</Field.Root>`,
-      ].join('\n');
+        }),
+      ]);
 
     case 'Textarea':
-      return [
-        `${i}<Field.Root>`,
-        `${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
-        `${pad(depth + 1)}<Field.Textarea${formatAttrs({
+      return field([
+        fieldLabel(p.label),
+        h('Field.Textarea', {
           name: p.name,
           rows: p.rows,
           placeholder: p.placeholder,
           defaultValue: typeof p.value === 'string' && p.value ? p.value : undefined,
-        })} />`,
-        `${i}</Field.Root>`,
-      ].join('\n');
+        }),
+      ]);
 
     case 'Select': {
       const options = stringArraySchema.catch([]).parse(p.options);
-      const defaultValue = typeof p.value === 'string' ? p.value : options[0];
-      return [
-        `${i}<Field.Root>`,
-        `${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
-        `${pad(depth + 1)}<Field.Select${formatAttrs({ name: p.name, defaultValue })}>`,
-        ...options.map(
-          (opt) =>
-            `${pad(depth + 2)}<Select.Option${formatAttrs({ value: opt })}>${jsxText(opt)}</Select.Option>`,
+      return field([
+        fieldLabel(p.label),
+        h(
+          'Field.Select',
+          { name: p.name, defaultValue: typeof p.value === 'string' ? p.value : options[0] },
+          options.map((opt) => h('Select.Option', { value: opt }, opt)),
         ),
-        `${pad(depth + 1)}</Field.Select>`,
-        `${i}</Field.Root>`,
-      ].join('\n');
+      ]);
     }
 
     case 'Checkbox':
-      return [
-        `${i}<Field.Root>`,
-        `${pad(depth + 1)}<HStack gap="sm" align="center">`,
-        `${pad(depth + 2)}<Field.Checkbox${formatAttrs({ name: p.name, defaultChecked: p.checked === true ? true : undefined })} />`,
-        `${pad(depth + 2)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
-        `${pad(depth + 1)}</HStack>`,
-        `${i}</Field.Root>`,
-      ].join('\n');
+      return field([
+        h('HStack', { gap: 'sm', align: 'center' }, [
+          h('Field.Checkbox', {
+            name: p.name,
+            defaultChecked: p.checked === true ? true : undefined,
+          }),
+          fieldLabel(p.label),
+        ]),
+      ]);
 
     case 'RadioGroup': {
       const options = stringArraySchema.catch([]).parse(p.options);
-      const defaultValue = typeof p.value === 'string' ? p.value : options[0];
-      const orientation = normalizeOrientation(p.orientation);
-      return [
-        `${i}<Field.Root>`,
-        `${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
-        `${pad(depth + 1)}<Field.RadioGroup${formatAttrs({
-          name: p.name,
-          orientation: orientation === 'horizontal' ? 'horizontal' : undefined,
-          defaultValue,
-        })}>`,
-        ...options.flatMap((opt) => [
-          `${pad(depth + 2)}<Field.Root direction="row" gap="xs" align="center">`,
-          `${pad(depth + 3)}<Field.Radio${formatAttrs({ value: opt })} />`,
-          `${pad(depth + 3)}<Field.Label>${jsxText(opt)}</Field.Label>`,
-          `${pad(depth + 2)}</Field.Root>`,
-        ]),
-        `${pad(depth + 1)}</Field.RadioGroup>`,
-        `${i}</Field.Root>`,
-      ].join('\n');
+      return field([
+        fieldLabel(p.label),
+        h(
+          'Field.RadioGroup',
+          {
+            name: p.name,
+            orientation:
+              parseOrientation(p.orientation) === 'horizontal' ? 'horizontal' : undefined,
+            defaultValue: typeof p.value === 'string' ? p.value : options[0],
+          },
+          options.map((opt) =>
+            h('Field.Root', { direction: 'row', gap: 'xs', align: 'center' }, [
+              h('Field.Radio', { value: opt }),
+              fieldLabel(opt),
+            ]),
+          ),
+        ),
+      ]);
     }
 
     case 'Switch':
-      return [
-        `${i}<Field.Root>`,
-        `${pad(depth + 1)}<HStack justify="between" align="center" gap="md" width="full">`,
-        `${pad(depth + 2)}<VStack gap="sm">`,
-        `${pad(depth + 3)}<Field.Label>${jsxText(p.label)}</Field.Label>`,
-        ...(typeof p.description === 'string'
-          ? [`${pad(depth + 3)}<Field.Description>${jsxText(p.description)}</Field.Description>`]
-          : []),
-        `${pad(depth + 2)}</VStack>`,
-        `${pad(depth + 2)}<Field.Switch${formatAttrs({ name: p.name, defaultChecked: p.checked === true ? true : undefined })} />`,
-        `${pad(depth + 1)}</HStack>`,
-        `${i}</Field.Root>`,
-      ].join('\n');
+      return field([
+        h('HStack', { justify: 'between', align: 'center', gap: 'md', width: 'full' }, [
+          h('VStack', { gap: 'sm' }, [
+            fieldLabel(p.label),
+            ...(typeof p.description === 'string'
+              ? [h('Field.Description', undefined, p.description)]
+              : []),
+          ]),
+          h('Field.Switch', {
+            name: p.name,
+            defaultChecked: p.checked === true ? true : undefined,
+          }),
+        ]),
+      ]);
 
     case 'Slider': {
       const min = typeof p.min === 'number' ? p.min : 0;
-      return [
-        `${i}<Field.Root>`,
-        ...(typeof p.label === 'string'
-          ? [`${pad(depth + 1)}<Field.Label>${jsxText(p.label)}</Field.Label>`]
-          : []),
-        `${pad(depth + 1)}<Field.Slider${formatAttrs({
+      return field([
+        ...(typeof p.label === 'string' ? [fieldLabel(p.label)] : []),
+        h('Field.Slider', {
           min,
           max: typeof p.max === 'number' ? p.max : 100,
           step: typeof p.step === 'number' ? p.step : 1,
           defaultValue: typeof p.value === 'number' ? p.value : min,
-        })} />`,
-        `${i}</Field.Root>`,
-      ].join('\n');
+        }),
+      ]);
     }
 
     case 'Button':
-      return `${i}<Button${formatAttrs({
-        variant: typeof p.variant === 'string' ? p.variant : 'primary',
-        intent: p.intent && p.intent !== 'primary' ? p.intent : undefined,
-        size: p.size && p.size !== 'md' ? p.size : undefined,
-        shape: p.shape === 'round' ? 'round' : undefined,
-        width: p.width && p.width !== 'auto' ? p.width : undefined,
-        disabled: p.disabled === true ? true : undefined,
-      })}>${jsxText(p.label ?? 'Button')}</Button>`;
+      return h(
+        'Button',
+        {
+          variant: typeof p.variant === 'string' ? p.variant : 'primary',
+          intent: anyUnless(p.intent, 'primary'),
+          size: anyUnless(p.size, 'md'),
+          shape: p.shape === 'round' ? 'round' : undefined,
+          width: anyUnless(p.width, 'auto'),
+          disabled: p.disabled === true ? true : undefined,
+        },
+        toText(p.label ?? 'Button'),
+      );
 
     case 'ButtonGroup': {
       const buttons = z.array(labeledOptionSchema).catch([]).parse(p.buttons);
-      const defaultValue = typeof p.value === 'string' ? p.value : buttons[0]?.value;
-      const orientation = normalizeOrientation(p.orientation);
-      return [
-        `${i}<ButtonGroup.Root${formatAttrs({
-          defaultValue,
-          orientation: orientation === 'vertical' ? 'vertical' : undefined,
-          size: typeof p.size === 'string' && p.size !== 'sm' ? p.size : undefined,
+      return h(
+        'ButtonGroup.Root',
+        {
+          defaultValue: typeof p.value === 'string' ? p.value : buttons[0]?.value,
+          orientation: parseOrientation(p.orientation) === 'vertical' ? 'vertical' : undefined,
+          size: strUnless(p.size, 'sm'),
           attached: p.attached === true ? true : undefined,
-        })}>`,
-        ...buttons.map(
-          (btn) =>
-            `${pad(depth + 1)}<ButtonGroup.Item${formatAttrs({ value: btn.value })}>${jsxText(btn.label)}</ButtonGroup.Item>`,
-        ),
-        `${i}</ButtonGroup.Root>`,
-      ].join('\n');
+        },
+        buttons.map((btn) => h('ButtonGroup.Item', { value: btn.value }, btn.label)),
+      );
     }
 
     case 'Link':
-      return `${i}<Link${formatAttrs({ href: typeof p.href === 'string' ? p.href : '#' })}>${jsxText(p.label ?? 'Link')}</Link>`;
+      return h(
+        'Link',
+        { href: typeof p.href === 'string' ? p.href : '#' },
+        toText(p.label ?? 'Link'),
+      );
 
     default:
-      return `${i}{/* ${element.type} */}`;
+      return { comment: element.type };
   }
 }
 
-function buildImportLines(spec: Spec, jsxBody: string): string[] {
-  const usedTypes = collectUsedComponents(spec);
-  const byPackage = new Map<string, { ns?: string; named: Set<string> }>();
+/** Maps the tags used in the tree to sorted, de-duplicated `@cumulo/core` import lines. */
+function buildImportLines(tree: JsxChild): string[] {
+  const byModule = new Map<string, { namespace: boolean; named: Set<string> }>();
+  for (const root of collectTagRoots(tree)) {
+    if (!root) continue;
+    const isNamespace = NAMESPACE_IMPORTS.has(root);
+    const module = `@cumulo/core/components/${SHARED_MODULES[root] ?? root}`;
+    const entry = byModule.get(module) ?? { namespace: false, named: new Set<string>() };
+    if (isNamespace) entry.namespace = true;
+    else entry.named.add(root);
+    byModule.set(module, entry);
+  }
 
-  for (const type of usedTypes) {
-    for (const statement of COMPONENT_IMPORTS[type] ?? []) {
-      const nsMatch = /^import \* as (\w+) from '([^']+)';$/.exec(statement);
-      if (nsMatch) {
-        const [, alias, pkg] = nsMatch;
-        if (!jsxBody.includes(`<${alias}.`)) continue;
-        const entry = byPackage.get(pkg) ?? { named: new Set<string>() };
-        entry.ns = alias;
-        byPackage.set(pkg, entry);
-        continue;
-      }
-      const namedMatch = /^import \{ ([^}]+) \} from '([^']+)';$/.exec(statement);
-      if (namedMatch) {
-        const [, symbols, pkg] = namedMatch;
-        const entry = byPackage.get(pkg) ?? { named: new Set<string>() };
-        for (const sym of symbols.split(',').map((s) => s.trim())) {
-          if (jsxBody.includes(`<${sym}`)) entry.named.add(sym);
-        }
-        if (entry.named.size > 0 || entry.ns) byPackage.set(pkg, entry);
-      }
+  const lines: string[] = [];
+  for (const module of Array.from(byModule.keys()).toSorted()) {
+    const entry = byModule.get(module);
+    if (!entry) continue;
+    if (entry.namespace) lines.push(`import * as ${module.split('/').pop()} from '${module}';`);
+    if (entry.named.size > 0) {
+      lines.push(`import { ${Array.from(entry.named).toSorted().join(', ')} } from '${module}';`);
     }
   }
-
-  return Array.from(byPackage.keys())
-    .toSorted()
-    .flatMap((pkg) => {
-      const entry = byPackage.get(pkg);
-      if (!entry) return [];
-      const lines: string[] = [];
-      if (entry.ns) lines.push(`import * as ${entry.ns} from '${pkg}';`);
-      if (entry.named.size > 0) {
-        lines.push(`import { ${Array.from(entry.named).toSorted().join(', ')} } from '${pkg}';`);
-      }
-      return lines;
-    });
+  return lines;
 }
 
-/** Converts a `@json-render/core` Spec into copy-pasteable Cumulo React TSX using `@json-render/codegen`. */
+/** Converts a `@json-render/core` Spec into copy-pasteable Cumulo React TSX. */
 export function specToCumuloTsx(spec: Spec): string {
   const rootElement = spec.elements[spec.root];
   if (!rootElement) return '';
 
-  const jsxBody = renderElement(
+  const tree = renderElement(rootElement, {
     spec,
-    rootElement,
-    { stateModel: spec.state ?? {} },
-    2,
-    new Set([spec.root]),
-  );
-  if (!jsxBody) return '';
+    props: { stateModel: spec.state ?? {} },
+    visiting: new Set([spec.root]),
+  });
+  if (!tree) return '';
 
-  const imports = buildImportLines(spec, jsxBody);
   return [
-    ...imports,
+    ...buildImportLines(tree),
     '',
     'export function GeneratedView() {',
     '  return (',
-    jsxBody,
+    printJsx(tree, 2),
     '  );',
     '}',
   ].join('\n');

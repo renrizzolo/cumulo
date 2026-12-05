@@ -11,28 +11,6 @@ patchedDependencies:
 importers:
 
   .:
-    dependencies:
-      '@ai-sdk/google':
-        specifier: ^4.0.130
-        version: 4.0.130(zod@4.6.7)
-      '@json-render/codegen':
-        specifier: 0.23.2
-        version: 0.23.2(zod@4.6.7)
-      '@json-render/core':
-        specifier: 0.23.2
-        version: 0.23.2(zod@4.6.7)
-      '@json-render/react':
-        specifier: 0.23.2
-        version: 0.23.2(react@19.2.8)(zod@4.6.7)
-      ai:
-        specifier: ^7.0.187
-        version: 7.0.187(zod@4.6.7)
-      shiki:
-        specifier: ^4.4.3
-        version: 4.4.3
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
     devDependencies:
       '@changesets/cli':
         specifier: ^3.1.0
@@ -109,6 +87,9 @@ importers:
       react-server-dom-parcel:
         specifier: ^19.2.8
         version: 19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      sugar-high:
+        specifier: ^2.7.0
+        version: 2.7.0
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -3997,6 +3978,9 @@ packages:
       babel-plugin-macros:
         optional: true
 
+  sugar-high@2.7.0:
+    resolution: {integrity: sha512-N9Ed+lQ3lvmWVKf+TBXgp5p2Lfwqx8VIInD8K1BvWvkyLuEZ7mjPB2KFa5vuAs71T4P16hAcI4343Y3pD0zddw==}
+
   supports-color@7.2.0:
     resolution: {integrity: sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==}
     engines: {node: '>=8'}
@@ -7604,6 +7588,8 @@ snapshots:
     dependencies:
       client-only: 0.0.1
       react: 19.2.8
+
+  sugar-high@2.7.0: {}
 
   supports-color@7.2.0:
     dependencies:
