@@ -105,6 +105,15 @@ export function selectBasePromptInfo(context: GenerativeUiContext): BasePromptIn
   return null;
 }
 
+export function areBasePromptInfoEqual(
+  a: BasePromptInfo | null | undefined,
+  b: BasePromptInfo | null,
+): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.prompt === b.prompt && a.label === b.label;
+}
+
 export function selectTotalVersions(context: GenerativeUiContext): number {
   return context.groups.reduce((sum, group) => sum + group.versions.length, 0);
 }
