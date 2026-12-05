@@ -58,6 +58,10 @@ const containerRecipe = recipe(
           ...containerContract.$set({ maxWidth: vars.container['2xl'] }),
           gridTemplateColumns: fixedGridTemplateColumns,
         },
+        '3xl': {
+          ...containerContract.$set({ maxWidth: vars.container['3xl'] }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
         full: {
           ...containerContract.$set({ maxWidth: '100vw' }),
           gridTemplateColumns: fullGridTemplateColumns,
