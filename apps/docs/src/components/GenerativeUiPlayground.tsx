@@ -20,17 +20,26 @@ import { Text } from '@cumulo/core/components/Text';
 import { vars } from '@cumulo/core/contract';
 import { createTheme, createThemeContract, cx, style } from '@cumulo/css';
 import { JSONUIProvider, Renderer, type Spec } from '@json-render/react';
-import React, { useMemo, useState } from 'react';
+import { useSelector } from '@xstate/store-react';
+import React, { useMemo } from 'react';
 import { highlight } from 'sugar-high';
 
 import { EXAMPLE_PROMPTS } from '../generative-ui/examples';
+import {
+  selectActiveGroup,
+  selectActiveVersion,
+  selectActiveVersionIndex,
+  selectBasePromptInfo,
+  selectTotalVersions,
+  serializeSpec,
+  type GenerationGroup,
+  type GenerativeUiStore,
+  type WorkspaceTab,
+} from '../generative-ui/generativeUiStore';
 import { specToCumuloTsx } from '../generative-ui/specToTsx';
 import { useCompose } from '../generative-ui/useCompose';
-import type { GenerationGroup } from '../generative-ui/useSpecHistory';
 import { ComponentPreviewClient } from './ComponentPreviewClient';
 import { CopyButton } from './CopyButton';
-
-type WorkspaceTab = 'preview' | 'json';
 
 const WorkspaceTabs = Tabs.create<WorkspaceTab>();
 
@@ -358,28 +367,26 @@ function HistoryList({
 }
 
 function SpecJsonEditor({
-  displaySpec,
+  store,
+  streamingPreviewSpec,
   disabled,
   onApply,
 }: {
-  displaySpec: Spec | null;
+  store: GenerativeUiStore;
+  streamingPreviewSpec: Spec | null;
   disabled: boolean;
-  onApply: (rawJson: string) => string | null;
+  onApply: () => void;
 }): React.JSX.Element {
-  const serialized = useMemo(
-    () => (displaySpec ? JSON.stringify(displaySpec, null, 2) : ''),
-    [displaySpec],
+  const specDraft = useSelector(store, (snapshot) => snapshot.context.specDraft);
+  const specDraftError = useSelector(store, (snapshot) => snapshot.context.specDraftError);
+  const activeSpec = useSelector(
+    store,
+    (snapshot) => selectActiveVersion(snapshot.context)?.spec ?? null,
   );
-  const [editState, setEditState] = useState<{
-    base: string;
-    text: string;
-    error: string | null;
-  } | null>(null);
 
-  const activeEdit = editState?.base === serialized ? editState : null;
-  const draft = activeEdit ? activeEdit.text : serialized;
-  const error = activeEdit ? activeEdit.error : null;
-  const isDirty = draft !== serialized;
+  const baseline = useMemo(() => serializeSpec(activeSpec), [activeSpec]);
+  const draft = streamingPreviewSpec ? serializeSpec(streamingPreviewSpec) : specDraft;
+  const isDirty = !streamingPreviewSpec && specDraft !== baseline;
 
   return (
     <VStack gap="sm" flex={1} width="full" className={minWidthZeroStyle.className}>
@@ -390,14 +397,7 @@ function SpecJsonEditor({
             size="xs"
             variant="primary"
             disabled={disabled || !draft.trim()}
-            onClick={() => {
-              const validationError = onApply(draft);
-              if (validationError) {
-                setEditState({ base: serialized, text: draft, error: validationError });
-              } else {
-                setEditState(null);
-              }
-            }}
+            onClick={onApply}
           >
             Apply
           </Button>
@@ -406,7 +406,7 @@ function SpecJsonEditor({
             size="xs"
             variant="outline"
             disabled={disabled || !isDirty}
-            onClick={() => setEditState(null)}
+            onClick={() => store.trigger.specDraftReset()}
           >
             Reset
           </Button>
@@ -414,32 +414,41 @@ function SpecJsonEditor({
         {draft.trim() ? <CopyButton text={draft} /> : null}
       </HStack>
 
-      <Field.Root isInvalid={Boolean(error)} className={specEditorFieldStyle.className}>
+      <Field.Root isInvalid={Boolean(specDraftError)} className={specEditorFieldStyle.className}>
         <Field.Textarea
           aria-label="Spec JSON"
           className={specEditorTextareaStyle.className}
           value={draft}
           disabled={disabled}
           placeholder={'{\n  "root": "main",\n  "elements": { ... }\n}'}
-          onValueChange={(value) => {
-            setEditState({ base: serialized, text: value, error: null });
-          }}
+          onValueChange={(text) => store.trigger.specDraftChanged({ text })}
         />
-        {error ? <Field.Error>{error}</Field.Error> : null}
+        {specDraftError ? <Field.Error>{specDraftError}</Field.Error> : null}
       </Field.Root>
     </VStack>
   );
 }
 
 export function GenerativeUiPlayground(): React.JSX.Element {
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('preview');
   const compose = useCompose();
-  const { history } = compose;
+  const { store } = compose;
 
-  const totalVersions = useMemo(
-    () => history.groups.reduce((sum, group) => sum + group.versions.length, 0),
-    [history.groups],
+  const activeTab = useSelector(store, (snapshot) => snapshot.context.activeTab);
+  const prompt = useSelector(store, (snapshot) => snapshot.context.prompt);
+  const groups = useSelector(store, (snapshot) => snapshot.context.groups);
+  const activeGroupId = useSelector(store, (snapshot) => snapshot.context.activeGroupId);
+  const activeVersionId = useSelector(store, (snapshot) => snapshot.context.activeVersionId);
+  const errorMessage = useSelector(store, (snapshot) => snapshot.context.errorMessage);
+  const unchangedNotice = useSelector(store, (snapshot) => snapshot.context.unchangedNotice);
+  const actionNotice = useSelector(store, (snapshot) => snapshot.context.actionNotice);
+
+  const activeGroup = useSelector(store, (snapshot) => selectActiveGroup(snapshot.context));
+  const activeVersionIndex = useSelector(store, (snapshot) =>
+    selectActiveVersionIndex(snapshot.context),
   );
+  const activeVersion = useSelector(store, (snapshot) => selectActiveVersion(snapshot.context));
+  const basePromptInfo = useSelector(store, (snapshot) => selectBasePromptInfo(snapshot.context));
+  const totalVersions = useSelector(store, (snapshot) => selectTotalVersions(snapshot.context));
 
   return (
     <Panel flex={1} width="full" className={cx(layoutTheme, workbenchStyle)}>
@@ -455,39 +464,39 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               description="Describe an interface and iterate on it with Cumulo components."
             />
 
-            {compose.basePromptInfo ? (
+            {basePromptInfo ? (
               <Surface level={1} bordered={false} padding="sm" radius="md">
                 <VStack gap="sm" width="full">
                   <HStack justify="between" align="center" gap="sm" width="full">
                     <Text type="caption" color="muted">
-                      {compose.basePromptInfo.label
-                        ? `Base prompt · ${compose.basePromptInfo.label}`
+                      {basePromptInfo.label
+                        ? `Base prompt · ${basePromptInfo.label}`
                         : 'Base prompt'}
                     </Text>
-                    {history.activeGroup && history.activeGroup.versions.length > 1 ? (
+                    {activeGroup && activeGroup.versions.length > 1 ? (
                       <Badge variant="secondary" intent="primary">
-                        v{history.activeVersionIndex + 1} of {history.activeGroup.versions.length}
+                        v{activeVersionIndex + 1} of {activeGroup.versions.length}
                       </Badge>
                     ) : null}
                   </HStack>
                   <Text type="body" size="sm">
-                    {compose.basePromptInfo.prompt}
+                    {basePromptInfo.prompt}
                   </Text>
                 </VStack>
               </Surface>
             ) : null}
 
             <Field.Root>
-              <Field.Label>{history.activeVersion ? 'Update prompt' : 'Prompt'}</Field.Label>
+              <Field.Label>{activeVersion ? 'Update prompt' : 'Prompt'}</Field.Label>
               <Field.Textarea
                 className={promptInputStyle.className}
-                value={compose.prompt}
+                value={prompt}
                 placeholder={
-                  history.activeVersion
+                  activeVersion
                     ? 'Describe a change, e.g. "Make the avatar yellow" or "Remove Reset"...'
                     : 'Describe the UI you want to build...'
                 }
-                onValueChange={compose.setPrompt}
+                onValueChange={(value) => store.trigger.promptChanged({ prompt: value })}
               />
             </Field.Root>
 
@@ -498,20 +507,20 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                 loading={compose.isStreaming}
                 onClick={() =>
                   compose.runCompose(
-                    compose.prompt,
-                    history.activeVersion && history.activeGroup
+                    prompt,
+                    activeVersion && activeGroup
                       ? {
-                          targetGroupId: history.activeGroup.id,
-                          baseSpec: history.activeVersion.spec,
+                          targetGroupId: activeGroup.id,
+                          baseSpec: activeVersion.spec,
                         }
                       : undefined,
                   )
                 }
               >
-                {history.activeVersion ? 'Update UI' : 'Generate UI'}
+                {activeVersion ? 'Update UI' : 'Generate UI'}
               </Button>
 
-              {history.activeVersion || compose.isStreaming ? (
+              {activeVersion || compose.isStreaming ? (
                 <Button type="button" variant="outline" onClick={compose.startOver}>
                   Start over
                 </Button>
@@ -520,7 +529,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
           </VStack>
         </Panel>
 
-        <Panel divider={history.groups.length > 0 ? 'bottom' : false} padding="lg" flex="none">
+        <Panel divider={groups.length > 0 ? 'bottom' : false} padding="lg" flex="none">
           <VStack gap="sm" width="full">
             <Text type="caption" color="muted">
               Examples
@@ -532,15 +541,17 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                   type="button"
                   size="xs"
                   variant={
-                    compose.basePromptInfo?.label === example.label ||
-                    (!compose.basePromptInfo && compose.prompt === example.prompt)
+                    basePromptInfo?.label === example.label ||
+                    (!basePromptInfo && prompt === example.prompt)
                       ? 'secondary'
                       : 'outline'
                   }
-                  onClick={() => {
-                    compose.setPrompt('');
-                    compose.runCompose(example.prompt, { label: example.label });
-                  }}
+                  onClick={() =>
+                    compose.runCompose(example.prompt, {
+                      label: example.label,
+                      clearPrompt: true,
+                    })
+                  }
                 >
                   {example.label}
                 </Button>
@@ -549,7 +560,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
           </VStack>
         </Panel>
 
-        {history.groups.length > 0 ? (
+        {groups.length > 0 ? (
           <>
             {/* Desktop: expanded History panel */}
             <Panel flex={1} padding="lg" className={cx(minWidthZeroStyle, desktopOnlyStyle)}>
@@ -565,10 +576,12 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                   }
                 />
                 <HistoryList
-                  groups={history.groups}
-                  activeGroupId={history.activeGroupId}
-                  activeVersionId={history.activeVersionId}
-                  onSelect={compose.selectVersion}
+                  groups={groups}
+                  activeGroupId={activeGroupId}
+                  activeVersionId={activeVersionId}
+                  onSelect={(groupId, versionId) =>
+                    store.trigger.versionSelected({ groupId, versionId })
+                  }
                 />
               </VStack>
             </Panel>
@@ -588,10 +601,12 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                     </Button>
                   </HStack>
                   <HistoryList
-                    groups={history.groups}
-                    activeGroupId={history.activeGroupId}
-                    activeVersionId={history.activeVersionId}
-                    onSelect={compose.selectVersion}
+                    groups={groups}
+                    activeGroupId={activeGroupId}
+                    activeVersionId={activeVersionId}
+                    onSelect={(groupId, versionId) =>
+                      store.trigger.versionSelected({ groupId, versionId })
+                    }
                   />
                 </VStack>
               </Details>
@@ -604,7 +619,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
       <Panel flex={1} className={canvasPaneStyle.className}>
         <WorkspaceTabs.Root
           value={activeTab}
-          onValueChange={setActiveTab}
+          onValueChange={(tab) => store.trigger.tabChanged({ tab })}
           variant="pill"
           className={workspaceTabsStyle.className}
         >
@@ -623,31 +638,31 @@ export function GenerativeUiPlayground(): React.JSX.Element {
 
           <Panel flex={1} scrollbar="thin" className={canvasBodyPanelStyle.className}>
             <VStack gap="md" width="full" className={canvasBodyStackStyle.className}>
-              {compose.errorMessage ? (
+              {errorMessage ? (
                 <Alert.Root intent="error">
                   <Alert.Icon />
                   <Alert.Content>
                     <Alert.Title>Generation error</Alert.Title>
-                    <Alert.Description>{compose.errorMessage}</Alert.Description>
+                    <Alert.Description>{errorMessage}</Alert.Description>
                   </Alert.Content>
                 </Alert.Root>
               ) : null}
 
-              {compose.unchangedNotice ? (
+              {unchangedNotice ? (
                 <Alert.Root intent="info">
                   <Alert.Icon />
                   <Alert.Content>
                     <Alert.Title>No changes applied</Alert.Title>
-                    <Alert.Description>{compose.unchangedNotice}</Alert.Description>
+                    <Alert.Description>{unchangedNotice}</Alert.Description>
                   </Alert.Content>
                 </Alert.Root>
               ) : null}
 
-              {compose.actionNotice ? (
+              {actionNotice ? (
                 <Alert.Root intent="success">
                   <Alert.Icon />
                   <Alert.Content>
-                    <Alert.Title>{compose.actionNotice}</Alert.Title>
+                    <Alert.Title>{actionNotice}</Alert.Title>
                   </Alert.Content>
                 </Alert.Root>
               ) : null}
@@ -674,7 +689,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                         code={
                           compose.streamingPreviewSpec !== null
                             ? specToCumuloTsx(compose.streamingPreviewSpec)
-                            : (history.activeVersion?.code ?? specToCumuloTsx(compose.displaySpec))
+                            : (activeVersion?.code ?? specToCumuloTsx(compose.displaySpec))
                         }
                       />
                     }
@@ -688,7 +703,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                     >
                       <JSONUIProvider
                         registry={compose.registry}
-                        store={compose.store}
+                        store={compose.jsonUiStore}
                         handlers={compose.actionHandlers}
                       >
                         <Renderer
@@ -720,13 +735,10 @@ export function GenerativeUiPlayground(): React.JSX.Element {
 
               <WorkspaceTabs.Content value="json" className={tabPanelFillStyle.className}>
                 <SpecJsonEditor
-                  displaySpec={compose.displaySpec}
+                  store={store}
+                  streamingPreviewSpec={compose.streamingPreviewSpec}
                   disabled={compose.isStreaming}
-                  onApply={(rawJson) => {
-                    const err = compose.applyPastedSpec(rawJson);
-                    if (!err) setActiveTab('preview');
-                    return err;
-                  }}
+                  onApply={compose.applySpecDraft}
                 />
               </WorkspaceTabs.Content>
             </VStack>

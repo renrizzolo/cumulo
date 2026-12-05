@@ -1,6 +1,5 @@
 'use client';
 
-import { validateSpec } from '@json-render/core';
 import {
   createStateStore,
   useUIStream,
@@ -8,61 +7,40 @@ import {
   type StateModel,
   type StateStore,
 } from '@json-render/react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useSelector, useStore } from '@xstate/store-react';
+import { useCallback, useMemo } from 'react';
 
-import { EXAMPLE_PROMPTS } from './examples';
+import {
+  generativeUiStoreLogic,
+  selectActiveVersion,
+  type GenerativeUiStore,
+} from './generativeUiStore';
 import { createCumuloRegistry } from './registry';
-import { normalizeSpec, parseAndValidateSpec } from './spec';
-import { areSpecsEqual, useSpecHistory, type SpecHistoryState } from './useSpecHistory';
-
-interface PendingRun {
-  prompt: string;
-  label?: string;
-  targetGroupId?: string;
-  baseSpec?: Spec;
-}
-
-export interface BasePromptInfo {
-  prompt: string;
-  label?: string;
-}
+import { normalizeSpec } from './spec';
 
 export interface ComposeRunOptions {
   targetGroupId?: string;
   baseSpec?: Spec;
   label?: string;
+  clearPrompt?: boolean;
 }
 
-export interface ComposeSession {
-  prompt: string;
-  setPrompt: (value: string) => void;
+export interface ComposeRuntime {
+  store: GenerativeUiStore;
   isStreaming: boolean;
-  errorMessage: string | null;
-  unchangedNotice: string | null;
-  actionNotice: string | null;
-  basePromptInfo: BasePromptInfo | null;
   streamingPreviewSpec: Spec | null;
   displaySpec: Spec | null;
-  history: SpecHistoryState;
   registry: ReturnType<typeof createCumuloRegistry>['registry'];
-  store: StateStore;
+  jsonUiStore: StateStore;
   actionHandlers: ReturnType<ReturnType<typeof createCumuloRegistry>['handlers']>;
   runCompose: (rawPrompt: string, options?: ComposeRunOptions) => void;
-  applyPastedSpec: (rawJson: string) => string | null;
-  selectVersion: (groupId: string, versionId: string) => void;
+  applySpecDraft: () => void;
   startOver: () => void;
   clearHistory: () => void;
 }
 
-export function useCompose(): ComposeSession {
-  const [prompt, setPrompt] = useState(EXAMPLE_PROMPTS[0].prompt);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [unchangedNotice, setUnchangedNotice] = useState<string | null>(null);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [pendingInitialPrompt, setPendingInitialPrompt] = useState<BasePromptInfo | null>(null);
-  const pendingRunRef = useRef<PendingRun | null>(null);
-
-  const history = useSpecHistory();
+export function useCompose(): ComposeRuntime {
+  const store = useStore(generativeUiStoreLogic);
 
   const {
     spec: streamSpec,
@@ -72,56 +50,14 @@ export function useCompose(): ComposeSession {
   } = useUIStream({
     api: '/api/compose',
     onComplete: (rawSpec) => {
-      const pending = pendingRunRef.current;
-      pendingRunRef.current = null;
-      setPendingInitialPrompt(null);
-      if (!pending) return;
-
-      const normalized = normalizeSpec(rawSpec);
-      const validation = validateSpec(normalized);
-      if (!normalized.root || !validation.valid) {
-        const issue = validation.issues[0]?.message;
-        setErrorMessage(
-          issue
-            ? `Unable to generate a valid UI (${issue}).`
-            : 'Unable to generate UI for this prompt. Try rephrasing.',
-        );
-        return;
-      }
-
-      if (pending.baseSpec && pending.targetGroupId) {
-        if (areSpecsEqual(normalized, pending.baseSpec)) {
-          setUnchangedNotice(
-            'No changes were made to the current UI, so no new version was added. Try asking for a different component, color, size, or layout.',
-          );
-          return;
-        }
-        history.appendVersion(pending.targetGroupId, pending.prompt, normalized);
-        setPrompt('');
-        return;
-      }
-
-      history.addGroup({
-        initialPrompt: pending.prompt,
-        label: pending.label,
-        spec: normalized,
-      });
-      setPrompt('');
+      store.trigger.streamCompleted({ rawSpec });
     },
     onError: (err) => {
-      pendingRunRef.current = null;
-      setPendingInitialPrompt(null);
-      setErrorMessage(err.message || 'Unable to generate UI right now. Please try again.');
+      store.trigger.streamFailed({ message: err.message });
     },
   });
 
-  const basePromptInfo = useMemo(
-    (): BasePromptInfo | null =>
-      history.activeGroup
-        ? { prompt: history.activeGroup.initialPrompt, label: history.activeGroup.label }
-        : pendingInitialPrompt,
-    [history.activeGroup, pendingInitialPrompt],
-  );
+  const activeVersion = useSelector(store, (snapshot) => selectActiveVersion(snapshot.context));
 
   const streamingPreviewSpec = useMemo(
     (): Spec | null =>
@@ -131,148 +67,87 @@ export function useCompose(): ComposeSession {
     [isStreaming, streamSpec],
   );
 
-  const displaySpec = streamingPreviewSpec ?? history.activeVersion?.spec ?? null;
+  const displaySpec = streamingPreviewSpec ?? activeVersion?.spec ?? null;
 
   const registryResult = useMemo(
-    () => createCumuloRegistry((message) => setActionNotice(message)),
-    [],
+    () => createCumuloRegistry((message) => store.trigger.actionNotified({ message })),
+    [store],
   );
 
-  const store = useMemo(() => createStateStore(displaySpec?.state ?? {}), [displaySpec]);
+  const jsonUiStore = useMemo(() => createStateStore(displaySpec?.state ?? {}), [displaySpec]);
 
   const setState = useCallback(
     (updater: (prev: StateModel) => StateModel): void => {
-      const next = updater(store.getSnapshot());
+      const next = updater(jsonUiStore.getSnapshot());
       const updates: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(next)) {
         updates[`/${key}`] = value;
       }
-      store.update(updates);
+      jsonUiStore.update(updates);
     },
-    [store],
+    [jsonUiStore],
   );
 
   const actionHandlers = useMemo(
     () =>
       registryResult.handlers(
         () => setState,
-        () => store.getSnapshot(),
+        () => jsonUiStore.getSnapshot(),
       ),
-    [registryResult, setState, store],
+    [registryResult, setState, jsonUiStore],
   );
-
-  const resetNotices = useCallback((): void => {
-    setErrorMessage(null);
-    setUnchangedNotice(null);
-    setActionNotice(null);
-  }, []);
 
   const runCompose = useCallback(
     (rawPrompt: string, options?: ComposeRunOptions): void => {
       const trimmed = rawPrompt.trim();
       if (!trimmed) return;
 
-      if (!options?.baseSpec) {
-        history.clearSelection();
-        setPendingInitialPrompt({
-          prompt: trimmed,
-          ...(options?.label ? { label: options.label } : {}),
-        });
-      }
-
-      resetNotices();
-
       const baseSpecSnapshot = options?.baseSpec ? structuredClone(options.baseSpec) : undefined;
-      pendingRunRef.current = {
+      store.trigger.composeStarted({
         prompt: trimmed,
         label: options?.label,
         targetGroupId: options?.targetGroupId,
         baseSpec: baseSpecSnapshot,
-      };
+        clearPrompt: options?.clearPrompt,
+      });
 
       void send(
         trimmed,
         baseSpecSnapshot ? { previousSpec: structuredClone(baseSpecSnapshot) } : undefined,
       );
     },
-    [history, resetNotices, send],
+    [send, store],
   );
 
-  const applyPastedSpec = useCallback(
-    (rawJson: string): string | null => {
-      const trimmed = rawJson.trim();
-      if (!trimmed) return 'Paste a Spec JSON object to load.';
-
-      let parsedJson: unknown;
-      try {
-        parsedJson = JSON.parse(trimmed);
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : 'Invalid JSON.';
-        return `Invalid JSON: ${reason}`;
-      }
-
-      const validated = parseAndValidateSpec(parsedJson);
-      if (validated.error !== undefined) return validated.error;
-
-      pendingRunRef.current = null;
+  const applySpecDraft = useCallback((): void => {
+    const prevVersionId = store.getSnapshot().context.activeVersionId;
+    store.trigger.specDraftApplied();
+    const next = store.getSnapshot().context;
+    if (next.specDraftError === null && next.activeVersionId !== prevVersionId) {
       clear();
-      setPendingInitialPrompt(null);
-      resetNotices();
-
-      history.addGroup({
-        initialPrompt: `Loaded spec (${validated.spec.root})`,
-        versionPrompt: 'Pasted spec',
-        label: 'Pasted spec',
-        spec: validated.spec,
-      });
-      setPrompt('');
-      return null;
-    },
-    [clear, history, resetNotices],
-  );
-
-  const selectVersion = useCallback(
-    (groupId: string, versionId: string): void => {
-      history.selectVersion(groupId, versionId);
-      setUnchangedNotice(null);
-      setActionNotice(null);
-    },
-    [history],
-  );
+    }
+  }, [clear, store]);
 
   const startOver = useCallback((): void => {
-    pendingRunRef.current = null;
     clear();
-    setPendingInitialPrompt(null);
-    history.clearSelection();
-    resetNotices();
-  }, [clear, history, resetNotices]);
+    store.trigger.startedOver();
+  }, [clear, store]);
 
   const clearHistory = useCallback((): void => {
-    pendingRunRef.current = null;
     clear();
-    setPendingInitialPrompt(null);
-    history.clearHistory();
-    resetNotices();
-  }, [clear, history, resetNotices]);
+    store.trigger.historyCleared();
+  }, [clear, store]);
 
   return {
-    prompt,
-    setPrompt,
+    store,
     isStreaming,
-    errorMessage,
-    unchangedNotice,
-    actionNotice,
-    basePromptInfo,
     streamingPreviewSpec,
     displaySpec,
-    history,
     registry: registryResult.registry,
-    store,
+    jsonUiStore,
     actionHandlers,
     runCompose,
-    applyPastedSpec,
-    selectVersion,
+    applySpecDraft,
     startOver,
     clearHistory,
   };
