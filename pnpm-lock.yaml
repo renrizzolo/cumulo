@@ -75,6 +75,9 @@ importers:
       '@renr/parcel-rsc-router':
         specifier: ^1.0.0-beta.15
         version: 1.0.0-beta.15(@parcel/rsc@3.0.0-alpha.5(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-server-dom-parcel@19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@xstate/store':
+        specifier: ^4.3.0
+        version: 4.3.0
       '@xstate/store-react':
         specifier: ^2.1.0
         version: 2.1.0(react@19.2.8)

@@ -1,5 +1,7 @@
 import type { AlertVariant } from '@cumulo/core/components/Alert';
-import { createStoreLogic } from '@xstate/store-react';
+import { createStore } from '@xstate/store';
+import { createJSONStorage, persist, type StateStorage } from '@xstate/store/persist';
+import { undoRedo } from '@xstate/store/undo';
 import { z } from 'zod';
 
 export interface SurfaceLevels {
@@ -498,41 +500,154 @@ export function deriveNestedBgSteps(
   return { level3, level4 };
 }
 
-const recordSchema = z.record(z.string(), z.unknown());
-const intentStyleSchema = z.enum(['solid', 'pastel', 'pastel-dark']);
-const controlStyleSchema = z.enum(['flat', 'raised', '3d']);
+const plainObjectSchema = z.record(z.string(), z.unknown());
 
-function readString(source: unknown, key: string, fallback: string): string {
-  const rec = recordSchema.safeParse(source);
-  if (!rec.success) return fallback;
-  const parsed = z
+function nonEmptyString(fallback: string): z.ZodCatch<z.ZodString> {
+  return z
     .string()
-    .refine((s) => s.trim() !== '')
-    .safeParse(rec.data[key]);
-  return parsed.success ? parsed.data : fallback;
+    .refine((value) => value.trim() !== '')
+    .catch(fallback);
 }
 
-function readNumber(source: unknown, key: string, fallback: number): number {
-  const rec = recordSchema.safeParse(source);
-  if (!rec.success) return fallback;
-  const parsed = z.number().finite().safeParse(rec.data[key]);
-  return parsed.success ? parsed.data : fallback;
+function finiteNumber(fallback: number): z.ZodCatch<z.ZodNumber> {
+  return z.number().finite().catch(fallback);
 }
 
-function readBoolean(source: unknown, key: string, fallback: boolean): boolean {
-  const rec = recordSchema.safeParse(source);
-  if (!rec.success) return fallback;
-  const parsed = z.boolean().safeParse(rec.data[key]);
-  return parsed.success ? parsed.data : fallback;
+function createSurfaceLevelsSchema(fallback: SurfaceLevels): z.ZodType<SurfaceLevels> {
+  return z
+    .object({
+      level0: finiteNumber(fallback.level0),
+      level1: finiteNumber(fallback.level1),
+      level2: finiteNumber(fallback.level2),
+    })
+    .catch(fallback);
 }
 
-function readSurfaceLevels(source: unknown, fallback: SurfaceLevels): SurfaceLevels {
-  return {
-    level0: readNumber(source, 'level0', fallback.level0),
-    level1: readNumber(source, 'level1', fallback.level1),
-    level2: readNumber(source, 'level2', fallback.level2),
-  };
-}
+const scalesSchema: z.ZodType<ThemeConfig['scales']> = z
+  .object({
+    chroma: finiteNumber(DEFAULT_THEME.scales.chroma),
+    contrast: finiteNumber(DEFAULT_THEME.scales.contrast),
+    lightness: finiteNumber(DEFAULT_THEME.scales.lightness),
+    sameAsLight: z.boolean().optional().catch(undefined),
+    chromaDark: z.number().finite().optional().catch(undefined),
+    contrastDark: z.number().finite().optional().catch(undefined),
+    lightnessDark: z.number().finite().optional().catch(undefined),
+  })
+  .transform((raw): ThemeConfig['scales'] => {
+    const hasDarkOverrides =
+      raw.chromaDark !== undefined ||
+      raw.contrastDark !== undefined ||
+      raw.lightnessDark !== undefined;
+    const sameAsLight =
+      raw.sameAsLight ?? (hasDarkOverrides ? false : DEFAULT_THEME.scales.sameAsLight);
+    return {
+      chroma: raw.chroma,
+      contrast: raw.contrast,
+      lightness: raw.lightness,
+      sameAsLight,
+      chromaDark: sameAsLight ? raw.chroma : (raw.chromaDark ?? raw.chroma),
+      contrastDark: sameAsLight ? raw.contrast : (raw.contrastDark ?? raw.contrast),
+      lightnessDark: sameAsLight ? raw.lightness : (raw.lightnessDark ?? raw.lightness),
+    };
+  })
+  .catch(DEFAULT_THEME.scales);
+
+export const themeConfigSchema: z.ZodType<ThemeConfig> = z
+  .object({
+    name: nonEmptyString(DEFAULT_THEME.name),
+    intentStyle: z.enum(['solid', 'pastel', 'pastel-dark']).catch(DEFAULT_THEME.intentStyle),
+    controlStyle: z.enum(['flat', 'raised', '3d']).catch(DEFAULT_THEME.controlStyle),
+    controlDepth: finiteNumber(DEFAULT_THEME.controlDepth),
+    borders: z
+      .object({
+        controlWidth: nonEmptyString(DEFAULT_THEME.borders.controlWidth),
+        fieldWidth: nonEmptyString(DEFAULT_THEME.borders.fieldWidth),
+        surfaceWidth: nonEmptyString(DEFAULT_THEME.borders.surfaceWidth),
+      })
+      .catch(DEFAULT_THEME.borders),
+    colors: z
+      .object({
+        primary: nonEmptyString(DEFAULT_THEME.colors.primary),
+        success: nonEmptyString(DEFAULT_THEME.colors.success),
+        warning: nonEmptyString(DEFAULT_THEME.colors.warning),
+        error: nonEmptyString(DEFAULT_THEME.colors.error),
+        info: nonEmptyString(DEFAULT_THEME.colors.info),
+        grey: nonEmptyString(DEFAULT_THEME.colors.grey),
+      })
+      .catch(DEFAULT_THEME.colors),
+    scales: scalesSchema,
+    surfaces: z
+      .object({
+        light: createSurfaceLevelsSchema(DEFAULT_THEME.surfaces.light),
+        dark: createSurfaceLevelsSchema(DEFAULT_THEME.surfaces.dark),
+      })
+      .catch(DEFAULT_THEME.surfaces),
+    radii: z
+      .object({
+        control: nonEmptyString(DEFAULT_THEME.radii.control),
+        md: nonEmptyString(DEFAULT_THEME.radii.md),
+        lg: nonEmptyString(DEFAULT_THEME.radii.lg),
+        xl: nonEmptyString(DEFAULT_THEME.radii.xl),
+        '2xl': nonEmptyString(DEFAULT_THEME.radii['2xl']),
+      })
+      .catch(DEFAULT_THEME.radii),
+    spacing: z
+      .object({
+        xs: nonEmptyString(DEFAULT_THEME.spacing.xs),
+        sm: nonEmptyString(DEFAULT_THEME.spacing.sm),
+        md: nonEmptyString(DEFAULT_THEME.spacing.md),
+        lg: nonEmptyString(DEFAULT_THEME.spacing.lg),
+        xl: nonEmptyString(DEFAULT_THEME.spacing.xl),
+      })
+      .catch(DEFAULT_THEME.spacing),
+    fonts: z
+      .object({
+        sans: nonEmptyString(DEFAULT_THEME.fonts.sans),
+        mono: nonEmptyString(DEFAULT_THEME.fonts.mono),
+      })
+      .catch(DEFAULT_THEME.fonts),
+    durations: z
+      .object({
+        snappy: nonEmptyString(DEFAULT_THEME.durations.snappy),
+        fast: nonEmptyString(DEFAULT_THEME.durations.fast),
+        normal: nonEmptyString(DEFAULT_THEME.durations.normal),
+        slow: nonEmptyString(DEFAULT_THEME.durations.slow),
+      })
+      .catch(DEFAULT_THEME.durations),
+  })
+  .catch(DEFAULT_THEME);
+
+const KNOWN_THEME_KEYS = [
+  'name',
+  'intentStyle',
+  'controlStyle',
+  'controlDepth',
+  'borders',
+  'colors',
+  'scales',
+  'surfaces',
+  'radii',
+  'spacing',
+  'fonts',
+  'durations',
+] as const;
+
+const persistedThemeBuilderSchema = z.object({
+  theme: themeConfigSchema.optional(),
+  appliedPreset: z
+    .object({
+      id: z.string(),
+      key: z.string(),
+    })
+    .optional()
+    .catch(undefined),
+  applyToSite: z.boolean().optional().catch(undefined),
+});
+
+const undoStacksSchema = z.object({
+  past: z.array(z.unknown()),
+  future: z.array(z.unknown()),
+});
 
 export type ParseThemeResult = { ok: true; theme: ThemeConfig } | { ok: false; error: string };
 
@@ -543,114 +658,19 @@ export function parseThemeJson(text: string): ParseThemeResult {
   } catch {
     return { ok: false, error: 'Invalid JSON. Check for missing quotes or trailing commas.' };
   }
-  const parsedRecord = recordSchema.safeParse(raw);
-  if (!parsedRecord.success) {
+  const parsedObject = plainObjectSchema.safeParse(raw);
+  if (!parsedObject.success) {
     return { ok: false, error: 'Expected a JSON object exported from the theme builder.' };
   }
-  const data = parsedRecord.data;
-  const d = DEFAULT_THEME;
-  const { colors, scales, surfaces, radii, spacing, fonts, borders, durations } = data;
-  if (
-    ![
-      colors,
-      scales,
-      surfaces,
-      radii,
-      spacing,
-      fonts,
-      borders,
-      durations,
-      data.intentStyle,
-      data.controlStyle,
-      data.name,
-    ].some(Boolean)
-  ) {
+  const hasKnownField = KNOWN_THEME_KEYS.some(
+    (key) => parsedObject.data[key] !== undefined && parsedObject.data[key] !== null,
+  );
+  if (!hasKnownField) {
     return { ok: false, error: 'No theme fields found (name, colors, radii, spacing, fonts…).' };
   }
-
-  const chroma = readNumber(scales, 'chroma', d.scales.chroma);
-  const contrast = readNumber(scales, 'contrast', d.scales.contrast);
-  const lightness = readNumber(scales, 'lightness', d.scales.lightness);
-  const scalesRecord = recordSchema.safeParse(scales);
-  const hasDarkOverrides =
-    scalesRecord.success &&
-    ('chromaDark' in scalesRecord.data ||
-      'contrastDark' in scalesRecord.data ||
-      'lightnessDark' in scalesRecord.data);
-  const sameAsLight = readBoolean(
-    scales,
-    'sameAsLight',
-    hasDarkOverrides ? false : d.scales.sameAsLight,
-  );
-  const chromaDark = sameAsLight ? chroma : readNumber(scales, 'chromaDark', chroma);
-  const contrastDark = sameAsLight ? contrast : readNumber(scales, 'contrastDark', contrast);
-  const lightnessDark = sameAsLight ? lightness : readNumber(scales, 'lightnessDark', lightness);
-
-  const surfacesRecord = recordSchema.safeParse(surfaces);
-  const surfacesLight = surfacesRecord.success ? surfacesRecord.data.light : undefined;
-  const surfacesDark = surfacesRecord.success ? surfacesRecord.data.dark : undefined;
-
-  const parsedIntent = intentStyleSchema.safeParse(data.intentStyle);
-  const parsedControl = controlStyleSchema.safeParse(data.controlStyle);
-
   return {
     ok: true,
-    theme: {
-      name: readString(data, 'name', d.name),
-      intentStyle: parsedIntent.success ? parsedIntent.data : d.intentStyle,
-      controlStyle: parsedControl.success ? parsedControl.data : d.controlStyle,
-      controlDepth: readNumber(data, 'controlDepth', d.controlDepth),
-      borders: {
-        controlWidth: readString(borders, 'controlWidth', d.borders.controlWidth),
-        fieldWidth: readString(borders, 'fieldWidth', d.borders.fieldWidth),
-        surfaceWidth: readString(borders, 'surfaceWidth', d.borders.surfaceWidth),
-      },
-      colors: {
-        primary: readString(colors, 'primary', d.colors.primary),
-        success: readString(colors, 'success', d.colors.success),
-        warning: readString(colors, 'warning', d.colors.warning),
-        error: readString(colors, 'error', d.colors.error),
-        info: readString(colors, 'info', d.colors.info),
-        grey: readString(colors, 'grey', d.colors.grey),
-      },
-      scales: {
-        chroma,
-        contrast,
-        lightness,
-        sameAsLight,
-        chromaDark,
-        contrastDark,
-        lightnessDark,
-      },
-      surfaces: {
-        light: readSurfaceLevels(surfacesLight, d.surfaces.light),
-        dark: readSurfaceLevels(surfacesDark, d.surfaces.dark),
-      },
-      radii: {
-        control: readString(radii, 'control', d.radii.control),
-        md: readString(radii, 'md', d.radii.md),
-        lg: readString(radii, 'lg', d.radii.lg),
-        xl: readString(radii, 'xl', d.radii.xl),
-        '2xl': readString(radii, '2xl', d.radii['2xl']),
-      },
-      spacing: {
-        xs: readString(spacing, 'xs', d.spacing.xs),
-        sm: readString(spacing, 'sm', d.spacing.sm),
-        md: readString(spacing, 'md', d.spacing.md),
-        lg: readString(spacing, 'lg', d.spacing.lg),
-        xl: readString(spacing, 'xl', d.spacing.xl),
-      },
-      fonts: {
-        sans: readString(fonts, 'sans', d.fonts.sans),
-        mono: readString(fonts, 'mono', d.fonts.mono),
-      },
-      durations: {
-        snappy: readString(durations, 'snappy', d.durations.snappy),
-        fast: readString(durations, 'fast', d.durations.fast),
-        normal: readString(durations, 'normal', d.durations.normal),
-        slow: readString(durations, 'slow', d.durations.slow),
-      },
-    },
+    theme: themeConfigSchema.parse(parsedObject.data),
   };
 }
 
@@ -718,6 +738,7 @@ export interface ThemeBuilderContext {
   theme: ThemeConfig;
   localColors: ThemeConfig['colors'];
   appliedPreset: { id: string; key: string };
+  applyToSite: boolean;
   surfaceModeOverride: {
     mode: 'light' | 'dark';
     forResolvedMode: 'light' | 'dark';
@@ -749,6 +770,7 @@ function createInitialContext(): ThemeBuilderContext {
       id: 'default',
       key: themeKey(DEFAULT_THEME),
     },
+    applyToSite: false,
     surfaceModeOverride: null,
     copied: false,
     activeTab: 'colors',
@@ -766,6 +788,25 @@ function createInitialContext(): ThemeBuilderContext {
 
 export function selectActivePresetId(context: ThemeBuilderContext): string {
   return themeKey(context.theme) === context.appliedPreset.key ? context.appliedPreset.id : '';
+}
+
+export function selectActiveThemeLabel(context: ThemeBuilderContext): string {
+  const presetId = selectActivePresetId(context);
+  if (presetId) {
+    const preset = PRESET_THEMES.find((p) => p.id === presetId);
+    if (preset) return preset.name;
+  }
+  return context.theme.name.trim() || 'Custom';
+}
+
+export function selectCanUndo(snapshot: unknown): boolean {
+  const parsed = undoStacksSchema.safeParse(snapshot);
+  return parsed.success && parsed.data.past.length > 0;
+}
+
+export function selectCanRedo(snapshot: unknown): boolean {
+  const parsed = undoStacksSchema.safeParse(snapshot);
+  return parsed.success && parsed.data.future.length > 0;
 }
 
 export function selectActiveRadiusPreset(
@@ -811,398 +852,508 @@ export function selectSurfaceMode(
     : resolvedMode;
 }
 
-export const themeBuilderStoreLogic = createStoreLogic({
-  context: createInitialContext,
-  on: {
-    nameChanged: (context, event: { name: string }): ThemeBuilderContext => ({
-      ...context,
-      theme: { ...context.theme, name: event.name },
-    }),
+export const THEME_BUILDER_STORAGE_KEY = 'cumulo-docs-theme-builder';
 
-    colorDraftChanged: (context, event: { key: ColorKey; value: string }): ThemeBuilderContext => ({
-      ...context,
-      localColors: { ...context.localColors, [event.key]: event.value },
-    }),
+const SKIP_UNDO_EVENTS: ReadonlySet<string> = new Set([
+  'colorDraftChanged',
+  'copiedChanged',
+  'activeTabChanged',
+  'previewTabChanged',
+  'customFontsToggled',
+  'importDialogToggled',
+  'importTextChanged',
+  'surfaceModeSelected',
+  'alertVariantChanged',
+  'previewCardMinWidthChanged',
+  'previewSurfaceLevelChanged',
+  'previewCardLevelChanged',
+  'applyToSiteToggled',
+  'globalThemeReset',
+]);
 
-    colorCommitted: (context, event: { key: ColorKey; value: string }): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        colors: { ...context.theme.colors, [event.key]: event.value },
-      },
-    }),
+export interface CreateThemeBuilderStoreOptions {
+  storage?: StateStorage;
+  skipHydration?: boolean;
+  throttle?: number;
+}
 
-    intentStyleChanged: (
-      context,
-      event: { intentStyle: ThemeConfig['intentStyle'] },
-    ): ThemeBuilderContext => ({
-      ...context,
-      theme: { ...context.theme, intentStyle: event.intentStyle },
-    }),
+export function createThemeBuilderStore(options?: CreateThemeBuilderStoreOptions) {
+  const storage = options?.storage ?? createJSONStorage(() => localStorage);
+  const skipHydration = options?.skipHydration ?? true;
+  const throttle = options?.throttle ?? 150;
 
-    controlStyleChanged: (
-      context,
-      event: { controlStyle: ThemeConfig['controlStyle'] },
-    ): ThemeBuilderContext => ({
-      ...context,
-      theme: { ...context.theme, controlStyle: event.controlStyle },
-    }),
+  return createStore({
+    context: createInitialContext(),
+    on: {
+      nameChanged: (context, event: { name: string }): ThemeBuilderContext => ({
+        ...context,
+        theme: { ...context.theme, name: event.name },
+      }),
 
-    controlDepthChanged: (context, event: { controlDepth: number }): ThemeBuilderContext => ({
-      ...context,
-      theme: { ...context.theme, controlDepth: event.controlDepth },
-    }),
+      colorDraftChanged: (
+        context,
+        event: { key: ColorKey; value: string },
+      ): ThemeBuilderContext => ({
+        ...context,
+        localColors: { ...context.localColors, [event.key]: event.value },
+      }),
 
-    borderWidthChanged: (
-      context,
-      event: { key: BorderKey; widthPx: number },
-    ): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        borders: {
-          ...context.theme.borders,
-          [event.key]: `${event.widthPx}px`,
+      colorCommitted: (context, event: { key: ColorKey; value: string }): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          colors: { ...context.theme.colors, [event.key]: event.value },
         },
-      },
-    }),
+      }),
 
-    scaleChanged: (context, event: { key: LightScaleKey; value: number }): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        scales: {
-          ...context.theme.scales,
-          [event.key]: event.value,
-          ...(context.theme.scales.sameAsLight
-            ? { [LIGHT_TO_DARK_SCALE_KEY[event.key]]: event.value }
-            : {}),
+      intentStyleChanged: (
+        context,
+        event: { intentStyle: ThemeConfig['intentStyle'] },
+      ): ThemeBuilderContext => ({
+        ...context,
+        theme: { ...context.theme, intentStyle: event.intentStyle },
+      }),
+
+      controlStyleChanged: (
+        context,
+        event: { controlStyle: ThemeConfig['controlStyle'] },
+      ): ThemeBuilderContext => ({
+        ...context,
+        theme: { ...context.theme, controlStyle: event.controlStyle },
+      }),
+
+      controlDepthChanged: (context, event: { controlDepth: number }): ThemeBuilderContext => ({
+        ...context,
+        theme: { ...context.theme, controlDepth: event.controlDepth },
+      }),
+
+      borderWidthChanged: (
+        context,
+        event: { key: BorderKey; widthPx: number },
+      ): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          borders: {
+            ...context.theme.borders,
+            [event.key]: `${event.widthPx}px`,
+          },
         },
-      },
-    }),
+      }),
 
-    darkScaleChanged: (
-      context,
-      event: { key: DarkScaleKey; value: number },
-    ): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        scales: {
-          ...context.theme.scales,
-          [event.key]: event.value,
+      scaleChanged: (
+        context,
+        event: { key: LightScaleKey; value: number },
+      ): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          scales: {
+            ...context.theme.scales,
+            [event.key]: event.value,
+            ...(context.theme.scales.sameAsLight
+              ? { [LIGHT_TO_DARK_SCALE_KEY[event.key]]: event.value }
+              : {}),
+          },
         },
-      },
-    }),
+      }),
 
-    sameAsLightToggled: (context, event: { sameAsLight: boolean }): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        scales: {
-          ...context.theme.scales,
-          sameAsLight: event.sameAsLight,
-          ...(event.sameAsLight
-            ? {
-                chromaDark: context.theme.scales.chroma,
-                contrastDark: context.theme.scales.contrast,
-                lightnessDark: context.theme.scales.lightness,
-              }
-            : {}),
-        },
-      },
-    }),
-
-    surfaceLevelChanged: (
-      context,
-      event: { mode: 'light' | 'dark'; key: keyof SurfaceLevels; value: number },
-    ): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        surfaces: {
-          ...context.theme.surfaces,
-          [event.mode]: {
-            ...context.theme.surfaces[event.mode],
+      darkScaleChanged: (
+        context,
+        event: { key: DarkScaleKey; value: number },
+      ): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          scales: {
+            ...context.theme.scales,
             [event.key]: event.value,
           },
         },
-      },
-    }),
+      }),
 
-    surfacesReset: (context): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        surfaces: {
-          light: { ...DEFAULT_THEME.surfaces.light },
-          dark: { ...DEFAULT_THEME.surfaces.dark },
-        },
-      },
-    }),
-
-    radiusChanged: (context, event: { key: RadiusKey; value: string }): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        radii: { ...context.theme.radii, [event.key]: event.value },
-      },
-    }),
-
-    radiiPresetApplied: (context, event: { label: string }): ThemeBuilderContext => {
-      const preset = RADIUS_PRESETS.find((p) => p.label === event.label);
-      if (!preset) return context;
-      return {
+      sameAsLightToggled: (context, event: { sameAsLight: boolean }): ThemeBuilderContext => ({
         ...context,
-        theme: { ...context.theme, radii: { ...preset.values } },
-      };
-    },
-
-    radiiScaled: (context, event: { controlRem: number }): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        radii: {
-          control: formatRem(event.controlRem),
-          md: formatRem(event.controlRem),
-          lg: formatRem(event.controlRem * 1.333),
-          xl: formatRem(event.controlRem * 2),
-          '2xl': formatRem(event.controlRem * 2.667),
-        },
-      },
-    }),
-
-    spacingChanged: (context, event: { key: SpacingKey; value: string }): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        spacing: { ...context.theme.spacing, [event.key]: event.value },
-      },
-    }),
-
-    spacingPresetApplied: (context, event: { label: string }): ThemeBuilderContext => {
-      const preset = SPACING_PRESETS.find((p) => p.label === event.label);
-      if (!preset) return context;
-      return {
-        ...context,
-        theme: { ...context.theme, spacing: { ...preset.values } },
-      };
-    },
-
-    spacingScaled: (context, event: { mdRem: number }): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        spacing: {
-          xs: formatRem(event.mdRem * 0.5),
-          sm: formatRem(event.mdRem * 0.75),
-          md: formatRem(event.mdRem),
-          lg: formatRem(event.mdRem * 1.5),
-          xl: formatRem(event.mdRem * 2),
-        },
-      },
-    }),
-
-    fontPresetSelected: (context, event: { label: string }): ThemeBuilderContext => {
-      if (event.label === CUSTOM_FONT_VALUE) {
-        return { ...context, customFontsOpen: true };
-      }
-      const preset = FONT_PRESETS.find((p) => p.label === event.label);
-      if (!preset) {
-        return { ...context, customFontsOpen: false };
-      }
-      return {
-        ...context,
-        customFontsOpen: false,
         theme: {
           ...context.theme,
-          fonts: { sans: preset.sans, mono: preset.mono },
+          scales: {
+            ...context.theme.scales,
+            sameAsLight: event.sameAsLight,
+            ...(event.sameAsLight
+              ? {
+                  chromaDark: context.theme.scales.chroma,
+                  contrastDark: context.theme.scales.contrast,
+                  lightnessDark: context.theme.scales.lightness,
+                }
+              : {}),
+          },
         },
-      };
-    },
+      }),
 
-    fontStackChanged: (context, event: { key: FontKey; value: string }): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        fonts: { ...context.theme.fonts, [event.key]: event.value },
-      },
-    }),
-
-    customFontsToggled: (context, event: { open: boolean }): ThemeBuilderContext => ({
-      ...context,
-      customFontsOpen: event.open,
-    }),
-
-    durationChanged: (context, event: { key: DurationKey; ms: number }): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        durations: {
-          ...context.theme.durations,
-          [event.key]: `${Math.round(event.ms)}ms`,
-        },
-      },
-    }),
-
-    durationsPresetApplied: (context, event: { label: string }): ThemeBuilderContext => {
-      const preset = DURATION_PRESETS.find((p) => p.label === event.label);
-      if (!preset) return context;
-      return {
+      surfaceLevelChanged: (
+        context,
+        event: { mode: 'light' | 'dark'; key: keyof SurfaceLevels; value: number },
+      ): ThemeBuilderContext => ({
         ...context,
-        theme: { ...context.theme, durations: { ...preset.values } },
-      };
-    },
-
-    durationsScaled: (context, event: { normalMs: number }): ThemeBuilderContext => ({
-      ...context,
-      theme: {
-        ...context.theme,
-        durations: {
-          snappy: `${Math.round(event.normalMs * 0.275)}ms`,
-          fast: `${Math.round(event.normalMs * 0.625)}ms`,
-          normal: `${Math.round(event.normalMs)}ms`,
-          slow: `${Math.round(event.normalMs * 1.4)}ms`,
-        },
-      },
-    }),
-
-    presetApplied: (context, event: { presetId: string }): ThemeBuilderContext => {
-      const preset = PRESET_THEMES.find((p) => p.id === event.presetId);
-      if (!preset) return context;
-      const nextTheme = buildPresetTheme(context.theme, preset);
-      return {
-        ...context,
-        theme: nextTheme,
-        localColors: nextTheme.colors,
-        appliedPreset: { id: preset.id, key: themeKey(nextTheme) },
-      };
-    },
-
-    randomized: (context): ThemeBuilderContext => {
-      const baseHue = Math.floor(Math.random() * 360);
-      const sat = 68 + Math.floor(Math.random() * 20);
-      const light = 44 + Math.floor(Math.random() * 12);
-      const nextColors: ThemeConfig['colors'] = {
-        primary: hslToHex(baseHue, sat, light),
-        success: hslToHex(142 + Math.floor(Math.random() * 24), 72, 38),
-        warning: hslToHex(32 + Math.floor(Math.random() * 14), 88, 48),
-        error: hslToHex(348 + Math.floor(Math.random() * 18), 82, 46),
-        info: hslToHex(192 + Math.floor(Math.random() * 20), 84, 44),
-        grey: hslToHex(baseHue, 8, 52),
-      };
-      const randomRadius =
-        RADIUS_PRESETS[Math.floor(Math.random() * RADIUS_PRESETS.length)] ?? RADIUS_PRESETS[2];
-      const intentChoices: Array<ThemeConfig['intentStyle']> = ['solid', 'pastel', 'pastel-dark'];
-      const randomIntent =
-        intentChoices[Math.floor(Math.random() * intentChoices.length)] ?? 'solid';
-      const controlChoices: Array<ThemeConfig['controlStyle']> = ['flat', 'raised', '3d'];
-      const randomControl =
-        controlChoices[Math.floor(Math.random() * controlChoices.length)] ?? 'flat';
-      return {
-        ...context,
-        localColors: nextColors,
         theme: {
           ...context.theme,
-          intentStyle: randomIntent,
-          controlStyle: randomControl,
-          colors: nextColors,
-          radii: { ...randomRadius.values },
+          surfaces: {
+            ...context.theme.surfaces,
+            [event.mode]: {
+              ...context.theme.surfaces[event.mode],
+              [event.key]: event.value,
+            },
+          },
         },
-      };
-    },
+      }),
 
-    reset: (context): ThemeBuilderContext => ({
-      ...context,
-      theme: DEFAULT_THEME,
-      localColors: DEFAULT_THEME.colors,
-      appliedPreset: { id: 'default', key: themeKey(DEFAULT_THEME) },
-    }),
+      surfacesReset: (context): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          surfaces: {
+            light: { ...DEFAULT_THEME.surfaces.light },
+            dark: { ...DEFAULT_THEME.surfaces.dark },
+          },
+        },
+      }),
 
-    surfaceModeSelected: (
-      context,
-      event: { mode: 'light' | 'dark'; forResolvedMode: 'light' | 'dark' },
-    ): ThemeBuilderContext => ({
-      ...context,
-      surfaceModeOverride: {
-        mode: event.mode,
-        forResolvedMode: event.forResolvedMode,
-      },
-    }),
+      radiusChanged: (context, event: { key: RadiusKey; value: string }): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          radii: { ...context.theme.radii, [event.key]: event.value },
+        },
+      }),
 
-    activeTabChanged: (context, event: { tab: string }): ThemeBuilderContext => ({
-      ...context,
-      activeTab: event.tab,
-    }),
-
-    previewTabChanged: (context, event: { tab: string }): ThemeBuilderContext => ({
-      ...context,
-      previewTab: event.tab,
-    }),
-
-    alertVariantChanged: (context, event: { variant: AlertVariant }): ThemeBuilderContext => ({
-      ...context,
-      alertVariant: event.variant,
-    }),
-
-    previewCardMinWidthChanged: (
-      context,
-      event: { width: PreviewCardMinWidth },
-    ): ThemeBuilderContext => ({
-      ...context,
-      previewCardMinWidth: event.width,
-    }),
-
-    previewSurfaceLevelChanged: (
-      context,
-      event: { level: SurfaceLevelNumber },
-    ): ThemeBuilderContext => ({
-      ...context,
-      previewSurfaceLevel: event.level,
-    }),
-
-    previewCardLevelChanged: (
-      context,
-      event: { level: SurfaceLevelNumber },
-    ): ThemeBuilderContext => ({
-      ...context,
-      previewCardLevel: event.level,
-    }),
-
-    importDialogToggled: (context, event: { open: boolean }): ThemeBuilderContext => ({
-      ...context,
-      importOpen: event.open,
-    }),
-
-    importTextChanged: (context, event: { text: string }): ThemeBuilderContext => ({
-      ...context,
-      importText: event.text,
-      importError: null,
-    }),
-
-    importApplied: (context): ThemeBuilderContext => {
-      const result = parseThemeJson(context.importText);
-      if (!result.ok) {
+      radiiPresetApplied: (context, event: { label: string }): ThemeBuilderContext => {
+        const preset = RADIUS_PRESETS.find((p) => p.label === event.label);
+        if (!preset) return context;
         return {
           ...context,
-          importError: result.error,
+          theme: { ...context.theme, radii: { ...preset.values } },
         };
-      }
-      return {
+      },
+
+      radiiScaled: (context, event: { controlRem: number }): ThemeBuilderContext => ({
         ...context,
-        theme: result.theme,
-        localColors: result.theme.colors,
-        importText: '',
+        theme: {
+          ...context.theme,
+          radii: {
+            control: formatRem(event.controlRem),
+            md: formatRem(event.controlRem),
+            lg: formatRem(event.controlRem * 1.333),
+            xl: formatRem(event.controlRem * 2),
+            '2xl': formatRem(event.controlRem * 2.667),
+          },
+        },
+      }),
+
+      spacingChanged: (
+        context,
+        event: { key: SpacingKey; value: string },
+      ): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          spacing: { ...context.theme.spacing, [event.key]: event.value },
+        },
+      }),
+
+      spacingPresetApplied: (context, event: { label: string }): ThemeBuilderContext => {
+        const preset = SPACING_PRESETS.find((p) => p.label === event.label);
+        if (!preset) return context;
+        return {
+          ...context,
+          theme: { ...context.theme, spacing: { ...preset.values } },
+        };
+      },
+
+      spacingScaled: (context, event: { mdRem: number }): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          spacing: {
+            xs: formatRem(event.mdRem * 0.5),
+            sm: formatRem(event.mdRem * 0.75),
+            md: formatRem(event.mdRem),
+            lg: formatRem(event.mdRem * 1.5),
+            xl: formatRem(event.mdRem * 2),
+          },
+        },
+      }),
+
+      fontPresetSelected: (context, event: { label: string }): ThemeBuilderContext => {
+        if (event.label === CUSTOM_FONT_VALUE) {
+          return { ...context, customFontsOpen: true };
+        }
+        const preset = FONT_PRESETS.find((p) => p.label === event.label);
+        if (!preset) {
+          return { ...context, customFontsOpen: false };
+        }
+        return {
+          ...context,
+          customFontsOpen: false,
+          theme: {
+            ...context.theme,
+            fonts: { sans: preset.sans, mono: preset.mono },
+          },
+        };
+      },
+
+      fontStackChanged: (context, event: { key: FontKey; value: string }): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          fonts: { ...context.theme.fonts, [event.key]: event.value },
+        },
+      }),
+
+      customFontsToggled: (context, event: { open: boolean }): ThemeBuilderContext => ({
+        ...context,
+        customFontsOpen: event.open,
+      }),
+
+      durationChanged: (context, event: { key: DurationKey; ms: number }): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          durations: {
+            ...context.theme.durations,
+            [event.key]: `${Math.round(event.ms)}ms`,
+          },
+        },
+      }),
+
+      durationsPresetApplied: (context, event: { label: string }): ThemeBuilderContext => {
+        const preset = DURATION_PRESETS.find((p) => p.label === event.label);
+        if (!preset) return context;
+        return {
+          ...context,
+          theme: { ...context.theme, durations: { ...preset.values } },
+        };
+      },
+
+      durationsScaled: (context, event: { normalMs: number }): ThemeBuilderContext => ({
+        ...context,
+        theme: {
+          ...context.theme,
+          durations: {
+            snappy: `${Math.round(event.normalMs * 0.275)}ms`,
+            fast: `${Math.round(event.normalMs * 0.625)}ms`,
+            normal: `${Math.round(event.normalMs)}ms`,
+            slow: `${Math.round(event.normalMs * 1.4)}ms`,
+          },
+        },
+      }),
+
+      presetApplied: (
+        context,
+        event: { presetId: string; applyToSite?: boolean },
+      ): ThemeBuilderContext => {
+        const preset = PRESET_THEMES.find((p) => p.id === event.presetId);
+        if (!preset) return context;
+        const nextTheme = buildPresetTheme(context.theme, preset);
+        return {
+          ...context,
+          theme: nextTheme,
+          localColors: nextTheme.colors,
+          appliedPreset: { id: preset.id, key: themeKey(nextTheme) },
+          ...(event.applyToSite !== undefined ? { applyToSite: event.applyToSite } : {}),
+        };
+      },
+
+      randomized: (context): ThemeBuilderContext => {
+        const baseHue = Math.floor(Math.random() * 360);
+        const sat = 68 + Math.floor(Math.random() * 20);
+        const light = 44 + Math.floor(Math.random() * 12);
+        const nextColors: ThemeConfig['colors'] = {
+          primary: hslToHex(baseHue, sat, light),
+          success: hslToHex(142 + Math.floor(Math.random() * 24), 72, 38),
+          warning: hslToHex(32 + Math.floor(Math.random() * 14), 88, 48),
+          error: hslToHex(348 + Math.floor(Math.random() * 18), 82, 46),
+          info: hslToHex(192 + Math.floor(Math.random() * 20), 84, 44),
+          grey: hslToHex(baseHue, 8, 52),
+        };
+        const randomRadius =
+          RADIUS_PRESETS[Math.floor(Math.random() * RADIUS_PRESETS.length)] ?? RADIUS_PRESETS[2];
+        const intentChoices: Array<ThemeConfig['intentStyle']> = ['solid', 'pastel', 'pastel-dark'];
+        const randomIntent =
+          intentChoices[Math.floor(Math.random() * intentChoices.length)] ?? 'solid';
+        const controlChoices: Array<ThemeConfig['controlStyle']> = ['flat', 'raised', '3d'];
+        const randomControl =
+          controlChoices[Math.floor(Math.random() * controlChoices.length)] ?? 'flat';
+        return {
+          ...context,
+          localColors: nextColors,
+          theme: {
+            ...context.theme,
+            intentStyle: randomIntent,
+            controlStyle: randomControl,
+            colors: nextColors,
+            radii: { ...randomRadius.values },
+          },
+        };
+      },
+
+      reset: (context): ThemeBuilderContext => ({
+        ...context,
+        theme: DEFAULT_THEME,
+        localColors: DEFAULT_THEME.colors,
+        appliedPreset: { id: 'default', key: themeKey(DEFAULT_THEME) },
+      }),
+
+      applyToSiteToggled: (context, event: { apply: boolean }): ThemeBuilderContext => ({
+        ...context,
+        applyToSite: event.apply,
+      }),
+
+      globalThemeReset: (context): ThemeBuilderContext => ({
+        ...context,
+        applyToSite: false,
+      }),
+
+      surfaceModeSelected: (
+        context,
+        event: { mode: 'light' | 'dark'; forResolvedMode: 'light' | 'dark' },
+      ): ThemeBuilderContext => ({
+        ...context,
+        surfaceModeOverride: {
+          mode: event.mode,
+          forResolvedMode: event.forResolvedMode,
+        },
+      }),
+
+      activeTabChanged: (context, event: { tab: string }): ThemeBuilderContext => ({
+        ...context,
+        activeTab: event.tab,
+      }),
+
+      previewTabChanged: (context, event: { tab: string }): ThemeBuilderContext => ({
+        ...context,
+        previewTab: event.tab,
+      }),
+
+      alertVariantChanged: (context, event: { variant: AlertVariant }): ThemeBuilderContext => ({
+        ...context,
+        alertVariant: event.variant,
+      }),
+
+      previewCardMinWidthChanged: (
+        context,
+        event: { width: PreviewCardMinWidth },
+      ): ThemeBuilderContext => ({
+        ...context,
+        previewCardMinWidth: event.width,
+      }),
+
+      previewSurfaceLevelChanged: (
+        context,
+        event: { level: SurfaceLevelNumber },
+      ): ThemeBuilderContext => ({
+        ...context,
+        previewSurfaceLevel: event.level,
+      }),
+
+      previewCardLevelChanged: (
+        context,
+        event: { level: SurfaceLevelNumber },
+      ): ThemeBuilderContext => ({
+        ...context,
+        previewCardLevel: event.level,
+      }),
+
+      importDialogToggled: (context, event: { open: boolean }): ThemeBuilderContext => ({
+        ...context,
+        importOpen: event.open,
+      }),
+
+      importTextChanged: (context, event: { text: string }): ThemeBuilderContext => ({
+        ...context,
+        importText: event.text,
         importError: null,
-        importOpen: false,
-      };
+      }),
+
+      importApplied: (context): ThemeBuilderContext => {
+        const result = parseThemeJson(context.importText);
+        if (!result.ok) {
+          return {
+            ...context,
+            importError: result.error,
+          };
+        }
+        return {
+          ...context,
+          theme: result.theme,
+          localColors: result.theme.colors,
+          importText: '',
+          importError: null,
+          importOpen: false,
+        };
+      },
+
+      copiedChanged: (context, event: { copied: boolean }): ThemeBuilderContext => ({
+        ...context,
+        copied: event.copied,
+      }),
     },
+  })
+    .with(
+      undoRedo({
+        strategy: 'snapshot',
+        historyLimit: 50,
+        skipEvent: (event, snapshot): boolean => {
+          if (SKIP_UNDO_EVENTS.has(event.type)) return true;
+          if (event.type === 'fontPresetSelected' && event.label === CUSTOM_FONT_VALUE) {
+            return true;
+          }
+          if (event.type === 'importApplied') {
+            return !parseThemeJson(snapshot.context.importText).ok;
+          }
+          if (event.type === 'reset') {
+            return JSON.stringify(snapshot.context.theme) === JSON.stringify(DEFAULT_THEME);
+          }
+          return false;
+        },
+        compare: (pastSnapshot, currentSnapshot): boolean =>
+          JSON.stringify(pastSnapshot.context.theme) ===
+          JSON.stringify(currentSnapshot.context.theme),
+        restore: ({ current, next }): ThemeBuilderContext => ({
+          ...current,
+          theme: next.theme,
+          localColors: next.theme.colors,
+          appliedPreset: next.appliedPreset,
+        }),
+      }),
+    )
+    .with(
+      persist({
+        name: THEME_BUILDER_STORAGE_KEY,
+        version: 1,
+        storage,
+        skipHydration,
+        throttle,
+        pick: (context): Partial<ThemeBuilderContext> => ({
+          theme: context.theme,
+          appliedPreset: context.appliedPreset,
+          applyToSite: context.applyToSite,
+        }),
+        merge: (persisted, current): ThemeBuilderContext => {
+          const parsed = persistedThemeBuilderSchema.safeParse(persisted);
+          if (!parsed.success) return current;
+          const nextTheme = parsed.data.theme ?? current.theme;
+          return {
+            ...current,
+            theme: nextTheme,
+            localColors: nextTheme.colors,
+            appliedPreset: parsed.data.appliedPreset ?? current.appliedPreset,
+            applyToSite: parsed.data.applyToSite ?? current.applyToSite,
+          };
+        },
+      }),
+    );
+}
 
-    copiedChanged: (context, event: { copied: boolean }): ThemeBuilderContext => ({
-      ...context,
-      copied: event.copied,
-    }),
-  },
-});
+export type ThemeBuilderStore = ReturnType<typeof createThemeBuilderStore>;
 
-export type ThemeBuilderStore = ReturnType<typeof themeBuilderStoreLogic.createStore>;
+export const themeBuilderStore: ThemeBuilderStore = createThemeBuilderStore();

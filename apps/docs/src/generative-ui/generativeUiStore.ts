@@ -1,9 +1,12 @@
 import { validateSpec } from '@json-render/core';
 import type { Spec } from '@json-render/react';
-import { createStoreLogic } from '@xstate/store-react';
+import { createStore } from '@xstate/store';
+import { createJSONStorage, persist, type StateStorage } from '@xstate/store/persist';
+import { undoRedo } from '@xstate/store/undo';
+import { z } from 'zod';
 
 import { EXAMPLE_PROMPTS } from './examples';
-import { normalizeSpec, parseAndValidateSpec } from './spec';
+import { normalizeSpec, parseAndValidateSpec, specSchema } from './spec';
 import { specToCumuloTsx } from './specToTsx';
 
 export type WorkspaceTab = 'preview' | 'json';
@@ -106,6 +109,61 @@ export function selectTotalVersions(context: GenerativeUiContext): number {
   return context.groups.reduce((sum, group) => sum + group.versions.length, 0);
 }
 
+const undoStacksSchema = z.object({
+  past: z.array(z.unknown()),
+  future: z.array(z.unknown()),
+});
+
+export function selectCanUndo(snapshot: unknown): boolean {
+  const parsed = undoStacksSchema.safeParse(snapshot);
+  return parsed.success && parsed.data.past.length > 0;
+}
+
+export function selectCanRedo(snapshot: unknown): boolean {
+  const parsed = undoStacksSchema.safeParse(snapshot);
+  return parsed.success && parsed.data.future.length > 0;
+}
+
+const specVersionSchema: z.ZodType<SpecVersion> = z.object({
+  id: z.string().min(1),
+  prompt: z.string(),
+  spec: specSchema,
+  code: z.string(),
+});
+
+const generationGroupSchema: z.ZodType<GenerationGroup> = z.object({
+  id: z.string().min(1),
+  initialPrompt: z.string(),
+  label: z.string().optional(),
+  versions: z.array(specVersionSchema).min(1),
+});
+
+const persistedGenerativeUiSchema = z.object({
+  groups: z.array(generationGroupSchema).optional().catch(undefined),
+  activeGroupId: z.string().nullable().optional().catch(undefined),
+  activeVersionId: z.string().nullable().optional().catch(undefined),
+  prompt: z.string().optional().catch(undefined),
+});
+
+function validateSpecDraft(
+  draft: string,
+): { spec: Spec; error?: never } | { spec?: never; error: string } {
+  const trimmed = draft.trim();
+  if (!trimmed) {
+    return { error: 'Paste a Spec JSON object to load.' };
+  }
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(trimmed);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'Invalid JSON.';
+    return { error: `Invalid JSON: ${reason}` };
+  }
+
+  return parseAndValidateSpec(parsedJson);
+}
+
 function createInitialContext(): GenerativeUiContext {
   return {
     activeTab: 'preview',
@@ -131,78 +189,125 @@ function clearNotices(context: GenerativeUiContext): GenerativeUiContext {
   };
 }
 
-export const generativeUiStoreLogic = createStoreLogic({
-  context: createInitialContext,
-  on: {
-    tabChanged: (context, event: { tab: WorkspaceTab }): GenerativeUiContext => ({
-      ...context,
-      activeTab: event.tab,
-    }),
+export const GENERATIVE_UI_STORAGE_KEY = 'cumulo-docs-generative-ui';
 
-    promptChanged: (context, event: { prompt: string }): GenerativeUiContext => ({
-      ...context,
-      prompt: event.prompt,
-    }),
+const SKIP_UNDO_EVENTS: ReadonlySet<string> = new Set([
+  'tabChanged',
+  'promptChanged',
+  'composeStarted',
+  'streamFailed',
+  'actionNotified',
+  'specDraftChanged',
+  'specDraftReset',
+]);
 
-    composeStarted: (
-      context,
-      event: {
-        prompt: string;
-        label?: string;
-        targetGroupId?: string;
-        baseSpec?: Spec;
-        clearPrompt?: boolean;
-      },
-    ): GenerativeUiContext => {
-      const next: GenerativeUiContext = {
-        ...clearNotices(context),
-        pendingRun: {
-          prompt: event.prompt,
-          ...(event.label ? { label: event.label } : {}),
-          ...(event.targetGroupId ? { targetGroupId: event.targetGroupId } : {}),
-          ...(event.baseSpec ? { baseSpec: event.baseSpec } : {}),
+export interface CreateGenerativeUiStoreOptions {
+  storage?: StateStorage;
+  skipHydration?: boolean;
+  throttle?: number;
+}
+
+export function createGenerativeUiStore(options?: CreateGenerativeUiStoreOptions) {
+  const storage = options?.storage ?? createJSONStorage(() => localStorage);
+  const skipHydration = options?.skipHydration ?? true;
+  const throttle = options?.throttle ?? 0;
+
+  return createStore({
+    context: createInitialContext(),
+    on: {
+      tabChanged: (context, event: { tab: WorkspaceTab }): GenerativeUiContext => ({
+        ...context,
+        activeTab: event.tab,
+      }),
+
+      promptChanged: (context, event: { prompt: string }): GenerativeUiContext => ({
+        ...context,
+        prompt: event.prompt,
+      }),
+
+      composeStarted: (
+        context,
+        event: {
+          prompt: string;
+          label?: string;
+          targetGroupId?: string;
+          baseSpec?: Spec;
+          clearPrompt?: boolean;
         },
-        ...(event.clearPrompt ? { prompt: '' } : {}),
-      };
-      if (!event.baseSpec) {
-        return {
-          ...next,
-          activeGroupId: null,
-          activeVersionId: null,
-          specDraft: '',
-          specDraftError: null,
+      ): GenerativeUiContext => {
+        const next: GenerativeUiContext = {
+          ...clearNotices(context),
+          pendingRun: {
+            prompt: event.prompt,
+            ...(event.label ? { label: event.label } : {}),
+            ...(event.targetGroupId ? { targetGroupId: event.targetGroupId } : {}),
+            ...(event.baseSpec ? { baseSpec: event.baseSpec } : {}),
+          },
+          ...(event.clearPrompt ? { prompt: '' } : {}),
         };
-      }
-      return next;
-    },
+        if (!event.baseSpec) {
+          return {
+            ...next,
+            activeGroupId: null,
+            activeVersionId: null,
+            specDraft: '',
+            specDraftError: null,
+          };
+        }
+        return next;
+      },
 
-    streamCompleted: (context, event: { rawSpec: Spec }): GenerativeUiContext => {
-      const pending = context.pendingRun;
-      if (!pending) return context;
+      streamCompleted: (context, event: { rawSpec: Spec }): GenerativeUiContext => {
+        const pending = context.pendingRun;
+        if (!pending) return context;
 
-      const normalized = normalizeSpec(event.rawSpec);
-      const validation = validateSpec(normalized);
-      if (!normalized.root || !validation.valid) {
-        const issue = validation.issues[0]?.message;
-        return {
-          ...context,
-          pendingRun: null,
-          errorMessage: issue
-            ? `Unable to generate a valid UI (${issue}).`
-            : 'Unable to generate UI for this prompt. Try rephrasing.',
-        };
-      }
-
-      if (pending.baseSpec && pending.targetGroupId) {
-        if (areSpecsEqual(normalized, pending.baseSpec)) {
+        const normalized = normalizeSpec(event.rawSpec);
+        const validation = validateSpec(normalized);
+        if (!normalized.root || !validation.valid) {
+          const issue = validation.issues[0]?.message;
           return {
             ...context,
             pendingRun: null,
-            unchangedNotice:
-              'No changes were made to the current UI, so no new version was added. Try asking for a different component, color, size, or layout.',
+            errorMessage: issue
+              ? `Unable to generate a valid UI (${issue}).`
+              : 'Unable to generate UI for this prompt. Try rephrasing.',
           };
         }
 
+        if (pending.baseSpec && pending.targetGroupId) {
+          if (areSpecsEqual(normalized, pending.baseSpec)) {
+            return {
+              ...context,
+              pendingRun: null,
+              unchangedNotice:
+                'No changes were made to the current UI, so no new version was added. Try asking for a different component, color, size, or layout.',
+            };
+          }
+
+          const versionId = createId();
+          const version: SpecVersion = {
+            id: versionId,
+            prompt: pending.prompt,
+            spec: normalized,
+            code: specToCumuloTsx(normalized),
+          };
+          return {
+            ...context,
+            pendingRun: null,
+            prompt: '',
+            groups: context.groups.map((group) =>
+              group.id === pending.targetGroupId
+                ? { ...group, versions: [...group.versions, version] }
+                : group,
+            ),
+            activeGroupId: pending.targetGroupId,
+            activeVersionId: versionId,
+            specDraft: serializeSpec(normalized),
+            specDraftError: null,
+          };
+        }
+
+        const groupId = createId();
         const versionId = createId();
         const version: SpecVersion = {
           id: versionId,
@@ -210,167 +315,213 @@ export const generativeUiStoreLogic = createStoreLogic({
           spec: normalized,
           code: specToCumuloTsx(normalized),
         };
+        const newGroup: GenerationGroup = {
+          id: groupId,
+          initialPrompt: pending.prompt,
+          ...(pending.label ? { label: pending.label } : {}),
+          versions: [version],
+        };
+
         return {
           ...context,
           pendingRun: null,
           prompt: '',
-          groups: context.groups.map((group) =>
-            group.id === pending.targetGroupId
-              ? { ...group, versions: [...group.versions, version] }
-              : group,
-          ),
-          activeGroupId: pending.targetGroupId,
+          groups: [newGroup, ...context.groups],
+          activeGroupId: groupId,
           activeVersionId: versionId,
           specDraft: serializeSpec(normalized),
           specDraftError: null,
         };
-      }
+      },
 
-      const groupId = createId();
-      const versionId = createId();
-      const version: SpecVersion = {
-        id: versionId,
-        prompt: pending.prompt,
-        spec: normalized,
-        code: specToCumuloTsx(normalized),
-      };
-      const newGroup: GenerationGroup = {
-        id: groupId,
-        initialPrompt: pending.prompt,
-        ...(pending.label ? { label: pending.label } : {}),
-        versions: [version],
-      };
-
-      return {
+      streamFailed: (context, event: { message: string }): GenerativeUiContext => ({
         ...context,
         pendingRun: null,
-        prompt: '',
-        groups: [newGroup, ...context.groups],
-        activeGroupId: groupId,
-        activeVersionId: versionId,
-        specDraft: serializeSpec(normalized),
-        specDraftError: null,
-      };
-    },
+        errorMessage: event.message || 'Unable to generate UI right now. Please try again.',
+      }),
 
-    streamFailed: (context, event: { message: string }): GenerativeUiContext => ({
-      ...context,
-      pendingRun: null,
-      errorMessage: event.message || 'Unable to generate UI right now. Please try again.',
-    }),
+      versionSelected: (
+        context,
+        event: { groupId: string; versionId: string },
+      ): GenerativeUiContext => {
+        const group = context.groups.find((item) => item.id === event.groupId);
+        const version = group?.versions.find((item) => item.id === event.versionId) ?? null;
+        return {
+          ...context,
+          activeGroupId: event.groupId,
+          activeVersionId: event.versionId,
+          unchangedNotice: null,
+          actionNotice: null,
+          specDraft: serializeSpec(version?.spec ?? null),
+          specDraftError: null,
+        };
+      },
 
-    versionSelected: (
-      context,
-      event: { groupId: string; versionId: string },
-    ): GenerativeUiContext => {
-      const group = context.groups.find((item) => item.id === event.groupId);
-      const version = group?.versions.find((item) => item.id === event.versionId) ?? null;
-      return {
+      actionNotified: (context, event: { message: string }): GenerativeUiContext => ({
         ...context,
-        activeGroupId: event.groupId,
-        activeVersionId: event.versionId,
-        unchangedNotice: null,
-        actionNotice: null,
-        specDraft: serializeSpec(version?.spec ?? null),
-        specDraftError: null,
-      };
-    },
+        actionNotice: event.message,
+      }),
 
-    actionNotified: (context, event: { message: string }): GenerativeUiContext => ({
-      ...context,
-      actionNotice: event.message,
-    }),
-
-    specDraftChanged: (context, event: { text: string }): GenerativeUiContext => ({
-      ...context,
-      specDraft: event.text,
-      specDraftError: null,
-    }),
-
-    specDraftReset: (context): GenerativeUiContext => {
-      const activeVersion = selectActiveVersion(context);
-      return {
+      specDraftChanged: (context, event: { text: string }): GenerativeUiContext => ({
         ...context,
-        specDraft: serializeSpec(activeVersion?.spec ?? null),
+        specDraft: event.text,
         specDraftError: null,
-      };
-    },
+      }),
 
-    specDraftApplied: (context): GenerativeUiContext => {
-      const trimmed = context.specDraft.trim();
-      if (!trimmed) {
+      specDraftReset: (context): GenerativeUiContext => {
+        const activeVersion = selectActiveVersion(context);
         return {
           ...context,
-          specDraftError: 'Paste a Spec JSON object to load.',
+          specDraft: serializeSpec(activeVersion?.spec ?? null),
+          specDraftError: null,
         };
-      }
+      },
 
-      let parsedJson: unknown;
-      try {
-        parsedJson = JSON.parse(trimmed);
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : 'Invalid JSON.';
+      specDraftApplied: (context): GenerativeUiContext => {
+        const validated = validateSpecDraft(context.specDraft);
+        if (validated.error !== undefined) {
+          return {
+            ...context,
+            specDraftError: validated.error,
+          };
+        }
+
+        const groupId = createId();
+        const versionId = createId();
+        const version: SpecVersion = {
+          id: versionId,
+          prompt: 'Pasted spec',
+          spec: validated.spec,
+          code: specToCumuloTsx(validated.spec),
+        };
+        const newGroup: GenerationGroup = {
+          id: groupId,
+          initialPrompt: `Loaded spec (${validated.spec.root})`,
+          label: 'Pasted spec',
+          versions: [version],
+        };
+
         return {
-          ...context,
-          specDraftError: `Invalid JSON: ${reason}`,
+          ...clearNotices(context),
+          activeTab: 'preview',
+          prompt: '',
+          pendingRun: null,
+          groups: [newGroup, ...context.groups],
+          activeGroupId: groupId,
+          activeVersionId: versionId,
+          specDraft: serializeSpec(validated.spec),
+          specDraftError: null,
         };
-      }
+      },
 
-      const validated = parseAndValidateSpec(parsedJson);
-      if (validated.error !== undefined) {
-        return {
-          ...context,
-          specDraftError: validated.error,
-        };
-      }
-
-      const groupId = createId();
-      const versionId = createId();
-      const version: SpecVersion = {
-        id: versionId,
-        prompt: 'Pasted spec',
-        spec: validated.spec,
-        code: specToCumuloTsx(validated.spec),
-      };
-      const newGroup: GenerationGroup = {
-        id: groupId,
-        initialPrompt: `Loaded spec (${validated.spec.root})`,
-        label: 'Pasted spec',
-        versions: [version],
-      };
-
-      return {
+      startedOver: (context): GenerativeUiContext => ({
         ...clearNotices(context),
-        activeTab: 'preview',
-        prompt: '',
         pendingRun: null,
-        groups: [newGroup, ...context.groups],
-        activeGroupId: groupId,
-        activeVersionId: versionId,
-        specDraft: serializeSpec(validated.spec),
+        activeGroupId: null,
+        activeVersionId: null,
+        specDraft: '',
         specDraftError: null,
-      };
+      }),
+
+      historyCleared: (context): GenerativeUiContext => ({
+        ...clearNotices(context),
+        groups: [],
+        pendingRun: null,
+        activeGroupId: null,
+        activeVersionId: null,
+        specDraft: '',
+        specDraftError: null,
+      }),
     },
+  })
+    .with(
+      undoRedo({
+        strategy: 'snapshot',
+        historyLimit: 30,
+        skipEvent: (event, snapshot): boolean => {
+          if (SKIP_UNDO_EVENTS.has(event.type)) return true;
+          if (event.type === 'specDraftApplied') {
+            return validateSpecDraft(snapshot.context.specDraft).error !== undefined;
+          }
+          if (event.type === 'streamCompleted') {
+            const pending = snapshot.context.pendingRun;
+            if (!pending) return true;
+            const normalized = normalizeSpec(event.rawSpec);
+            const validation = validateSpec(normalized);
+            if (!normalized.root || !validation.valid) return true;
+            if (
+              pending.baseSpec &&
+              pending.targetGroupId &&
+              areSpecsEqual(normalized, pending.baseSpec)
+            ) {
+              return true;
+            }
+            return false;
+          }
+          if (event.type === 'startedOver') {
+            return (
+              snapshot.context.activeGroupId === null && snapshot.context.activeVersionId === null
+            );
+          }
+          if (event.type === 'historyCleared') {
+            return snapshot.context.groups.length === 0;
+          }
+          if (event.type === 'versionSelected') {
+            return (
+              snapshot.context.activeGroupId === event.groupId &&
+              snapshot.context.activeVersionId === event.versionId
+            );
+          }
+          return false;
+        },
+        restore: ({ current, next }): GenerativeUiContext => {
+          const nextActiveVersion = selectActiveVersion(next);
+          return {
+            ...current,
+            groups: next.groups,
+            activeGroupId: next.activeGroupId,
+            activeVersionId: next.activeVersionId,
+            specDraft: serializeSpec(nextActiveVersion?.spec ?? null),
+            specDraftError: null,
+          };
+        },
+      }),
+    )
+    .with(
+      persist({
+        name: GENERATIVE_UI_STORAGE_KEY,
+        version: 1,
+        storage,
+        skipHydration,
+        throttle,
+        pick: (context): Partial<GenerativeUiContext> => ({
+          groups: context.groups,
+          activeGroupId: context.activeGroupId,
+          activeVersionId: context.activeVersionId,
+          prompt: context.prompt,
+        }),
+        merge: (persisted, current): GenerativeUiContext => {
+          const parsed = persistedGenerativeUiSchema.safeParse(persisted);
+          if (!parsed.success) return current;
+          const groups = parsed.data.groups ?? current.groups;
+          const matchedGroup = groups.find((group) => group.id === parsed.data.activeGroupId);
+          const matchedVersion = matchedGroup?.versions.find(
+            (version) => version.id === parsed.data.activeVersionId,
+          );
+          return {
+            ...current,
+            groups,
+            activeGroupId: matchedGroup && matchedVersion ? matchedGroup.id : null,
+            activeVersionId: matchedGroup && matchedVersion ? matchedVersion.id : null,
+            prompt: parsed.data.prompt ?? current.prompt,
+            specDraft: serializeSpec(matchedVersion?.spec ?? null),
+            specDraftError: null,
+          };
+        },
+      }),
+    );
+}
 
-    startedOver: (context): GenerativeUiContext => ({
-      ...clearNotices(context),
-      pendingRun: null,
-      activeGroupId: null,
-      activeVersionId: null,
-      specDraft: '',
-      specDraftError: null,
-    }),
+export type GenerativeUiStore = ReturnType<typeof createGenerativeUiStore>;
 
-    historyCleared: (context): GenerativeUiContext => ({
-      ...clearNotices(context),
-      groups: [],
-      pendingRun: null,
-      activeGroupId: null,
-      activeVersionId: null,
-      specDraft: '',
-      specDraftError: null,
-    }),
-  },
-});
-
-export type GenerativeUiStore = ReturnType<typeof generativeUiStoreLogic.createStore>;
+export const generativeUiStore: GenerativeUiStore = createGenerativeUiStore();
