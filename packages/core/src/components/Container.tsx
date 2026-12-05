@@ -12,6 +12,9 @@ export const containerContract = createThemeContract(
   'container',
 );
 
+const fixedGridTemplateColumns = `[full-start] minmax(${containerContract.padding}, 1fr) [content-start] minmax(0, calc(${containerContract.maxWidth} - 2 * ${containerContract.padding})) [content-end] minmax(${containerContract.padding}, 1fr) [full-end]`;
+const fullGridTemplateColumns = `[full-start] ${containerContract.padding} [content-start] minmax(0, 1fr) [content-end] ${containerContract.padding} [full-end]`;
+
 const containerRecipe = recipe(
   {
     layer: 'components',
@@ -21,11 +24,11 @@ const containerRecipe = recipe(
       containerType: 'inline-size',
       containerName: 'cumulo-container',
       ...containerContract.$set({
-        maxWidth: '100vw',
+        maxWidth: vars.container.lg,
         padding: '0px',
       }),
       display: 'grid',
-      gridTemplateColumns: `[full-start] minmax(${containerContract.padding}, 1fr) [content-start] minmax(0, calc(min(100%, ${containerContract.maxWidth}) - 2 * ${containerContract.padding})) [content-end] minmax(${containerContract.padding}, 1fr) [full-end]`,
+      gridTemplateColumns: fixedGridTemplateColumns,
       selectors: {
         '& > *': {
           gridColumn: 'content',
@@ -35,12 +38,30 @@ const containerRecipe = recipe(
     responsiveVariants: ['size', 'padding'],
     variants: {
       size: {
-        sm: containerContract.$set({ maxWidth: vars.container.sm }),
-        md: containerContract.$set({ maxWidth: vars.container.md }),
-        lg: containerContract.$set({ maxWidth: vars.container.lg }),
-        xl: containerContract.$set({ maxWidth: vars.container.xl }),
-        '2xl': containerContract.$set({ maxWidth: vars.container['2xl'] }),
-        full: containerContract.$set({ maxWidth: '100vw' }),
+        sm: {
+          ...containerContract.$set({ maxWidth: vars.container.sm }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
+        md: {
+          ...containerContract.$set({ maxWidth: vars.container.md }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
+        lg: {
+          ...containerContract.$set({ maxWidth: vars.container.lg }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
+        xl: {
+          ...containerContract.$set({ maxWidth: vars.container.xl }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
+        '2xl': {
+          ...containerContract.$set({ maxWidth: vars.container['2xl'] }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
+        full: {
+          ...containerContract.$set({ maxWidth: '100vw' }),
+          gridTemplateColumns: fullGridTemplateColumns,
+        },
       },
       padding: {
         none: containerContract.$set({ padding: '0px' }),

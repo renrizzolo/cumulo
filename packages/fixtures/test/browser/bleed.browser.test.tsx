@@ -139,4 +139,31 @@ describe('Bleed & Container Browser Layout Tests', () => {
     expect(Math.round(bleedInFullInnerRect.left)).toBe(Math.round(fullBodyRect.left));
     expect(Math.round(bleedInFullInnerRect.width)).toBe(Math.round(fullBodyRect.width));
   });
+
+  it('preserves intrinsic width when Container is inside a shrink-to-fit flex child', async () => {
+    if (!rootEl) throw new Error('Root not initialized');
+    await page.viewport(1280, 800);
+
+    const root = createRoot(rootEl);
+    root.render(
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        <div data-testid="shrink-wrapper">
+          <Container size="sm" padding="md" data-testid="shrink-container">
+            <Bleed data-testid="shrink-bleed">
+              <div>Content</div>
+            </Bleed>
+          </Container>
+        </div>
+      </div>,
+    );
+
+    await expect.element(page.getByTestId('shrink-bleed')).toBeVisible();
+
+    const containerRect = page.getByTestId('shrink-container').element().getBoundingClientRect();
+    const bleedRect = page.getByTestId('shrink-bleed').element().getBoundingClientRect();
+
+    // Container size="sm" is 640px and must not collapse to 2 * padding (32px)
+    expect(Math.round(containerRect.width)).toBe(640);
+    expect(Math.round(bleedRect.width)).toBe(640);
+  });
 });

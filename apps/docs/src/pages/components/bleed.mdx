@@ -23,23 +23,21 @@ import { Bleed } from '@cumulo/core/components/Bleed';
 By default, `Bleed` spans 100% of the enclosing `Container`'s outer width (`size="full"`), making it ideal for full-width banners, media, and dividers.
 
 <ComponentPreview>
-  <Surface level={0} padding="none" overflow="hidden">
-    <Container size="sm" padding="md">
-      <Flow>
-        <Surface level={1} padding="md" radius="md">
-          <Text>Constrained to Container size="sm"</Text>
+  <Container size="sm" padding="md">
+    <Flow>
+      <Surface level={1} padding="md" radius="md">
+        <Text>Constrained to Container size="sm"</Text>
+      </Surface>
+      <Bleed>
+        <Surface level={2} padding="md" radius="none" bordered={false}>
+          <Text>Full-bleed band spanning the Container's full outer width</Text>
         </Surface>
-        <Bleed>
-          <Surface level={2} padding="md" radius="none" bordered={false}>
-            <Text>Full-bleed band spanning the Container's full outer width</Text>
-          </Surface>
-        </Bleed>
-        <Surface level={1} padding="md" radius="md">
-          <Text>Back inside Container size="sm"</Text>
-        </Surface>
-      </Flow>
-    </Container>
-  </Surface>
+      </Bleed>
+      <Surface level={1} padding="md" radius="md">
+        <Text>Back inside Container size="sm"</Text>
+      </Surface>
+    </Flow>
+  </Container>
 </ComponentPreview>
 
 ### Contained inner content
@@ -47,25 +45,23 @@ By default, `Bleed` spans 100% of the enclosing `Container`'s outer width (`size
 Set `contain` to bleed a section's background and borders edge-to-edge while keeping its inner content aligned with the enclosing `Container`'s content column. The header at the top of this page uses `<Bleed as="header" contain>`.
 
 <ComponentPreview>
-  <Surface level={0} padding="none" overflow="hidden">
-    <Container size="sm" padding="md">
-      <Flow>
-        <Bleed as="header" contain>
-          <Surface level={1} padding="md" radius="none" bordered={false}>
-            <Header
-              headingAs="h3"
-              size="lg"
-              title="Full-bleed header"
-              description="Inner content stays aligned with the Container column below."
-            />
-          </Surface>
-        </Bleed>
-        <Surface level={1} padding="md" radius="md">
-          <Text>Aligned body content inside Container size="sm"</Text>
+  <Container size="sm" padding="md">
+    <Flow>
+      <Bleed as="header" contain>
+        <Surface level={1} padding="md" radius="none" bordered={false}>
+          <Header
+            headingAs="h3"
+            size="lg"
+            title="Full-bleed header"
+            description="Inner content stays aligned with the Container column below."
+          />
         </Surface>
-      </Flow>
-    </Container>
-  </Surface>
+      </Bleed>
+      <Surface level={1} padding="md" radius="md">
+        <Text>Aligned body content inside Container size="sm"</Text>
+      </Surface>
+    </Flow>
+  </Container>
 </ComponentPreview>
 
 ### Partial breakout
@@ -73,20 +69,18 @@ Set `contain` to bleed a section's background and borders edge-to-edge while kee
 Use `size` (`sm`, `md`, `lg`, `xl`, `2xl`, or `full`) to expand beyond a narrower `Container` up to a specific maximum width while staying centered.
 
 <ComponentPreview>
-  <Surface level={0} padding="none" overflow="hidden">
-    <Container size="sm" padding="md">
-      <Flow>
-        <Surface level={1} padding="md" radius="md">
-          <Text>Container size="sm"</Text>
+  <Container size="sm" padding="md">
+    <Flow>
+      <Surface level={1} padding="md" radius="md">
+        <Text>Container size="sm"</Text>
+      </Surface>
+      <Bleed size="md">
+        <Surface level={2} padding="md" radius="md">
+          <Text>Bleed size="md" centered within the outer area</Text>
         </Surface>
-        <Bleed size="md">
-          <Surface level={2} padding="md" radius="md">
-            <Text>Bleed size="md" centered within the outer area</Text>
-          </Surface>
-        </Bleed>
-      </Flow>
-    </Container>
-  </Surface>
+      </Bleed>
+    </Flow>
+  </Container>
 </ComponentPreview>
 
 Both `size` and `contain` accept responsive breakpoint objects (for example, `size={{ initial: 'full', lg: 'xl' }}`). See [responsive variants](/responsive) for details.
