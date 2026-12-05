@@ -1,0 +1,919 @@
+'use client';
+
+import * as Alert from '@cumulo/core/components/Alert';
+import * as Avatar from '@cumulo/core/components/Avatar';
+import { Badge } from '@cumulo/core/components/Badge';
+import { Button } from '@cumulo/core/components/Button';
+import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
+import * as Card from '@cumulo/core/components/Card';
+import { Code } from '@cumulo/core/components/Code';
+import * as Collapsible from '@cumulo/core/components/Collapsible';
+import { Container } from '@cumulo/core/components/Container';
+import * as DescriptionList from '@cumulo/core/components/DescriptionList';
+import * as Dialog from '@cumulo/core/components/Dialog';
+import { Divider } from '@cumulo/core/components/Divider';
+import * as Field from '@cumulo/core/components/Field';
+import { Flow } from '@cumulo/core/components/Flow';
+import * as Grid from '@cumulo/core/components/Grid';
+import { Header } from '@cumulo/core/components/Header';
+import { Heading } from '@cumulo/core/components/Heading';
+import { Kbd } from '@cumulo/core/components/Kbd';
+import { Link } from '@cumulo/core/components/Link';
+import * as List from '@cumulo/core/components/List';
+import * as Menu from '@cumulo/core/components/Menu';
+import { Panel, type PanelDividerProp } from '@cumulo/core/components/Panel';
+import * as Popover from '@cumulo/core/components/Popover';
+import { Progress } from '@cumulo/core/components/Progress';
+import * as Select from '@cumulo/core/components/Select';
+import { Shimmer } from '@cumulo/core/components/Shimmer';
+import { Skeleton } from '@cumulo/core/components/Skeleton';
+import { Spinner } from '@cumulo/core/components/Spinner';
+import { HStack, Stack, VStack } from '@cumulo/core/components/Stack';
+import { Surface } from '@cumulo/core/components/Surface';
+import * as Table from '@cumulo/core/components/Table';
+import * as Tabs from '@cumulo/core/components/Tabs';
+import { Text } from '@cumulo/core/components/Text';
+import * as Tooltip from '@cumulo/core/components/Tooltip';
+import { style } from '@cumulo/css';
+import { defineRegistry, useBoundProp } from '@json-render/react';
+import React from 'react';
+
+import { catalog } from './catalog';
+import {
+  normalizeAlign,
+  normalizeAvatarColor,
+  normalizeBadgeColor,
+  normalizeDirection,
+  normalizeJustify,
+  normalizeOrientation,
+  normalizePanelDirection,
+} from './spec';
+
+const tooltipInlineTriggerStyle = style({ display: 'inline-flex' });
+const shimmerHostStyle = style({ position: 'relative', width: '100%' });
+
+function toSurfaceLevel(value: number | null | undefined): 0 | 1 | 2 | undefined {
+  if (value === 0 || value === 1 || value === 2) return value;
+  return undefined;
+}
+
+function toFlexProp(value: unknown): 1 | 'auto' | 'initial' | 'none' | undefined {
+  if (value === 1 || value === '1') return 1;
+  if (value === 'auto' || value === 'initial' || value === 'none') return value;
+  return undefined;
+}
+
+function toPanelDivider(value: string | null | undefined): PanelDividerProp | undefined {
+  switch (value) {
+    case 'all':
+      return true;
+    case 'bottom':
+      return 'bottom';
+    case 'top':
+      return ['top'];
+    case 'left':
+      return ['left'];
+    case 'right':
+      return ['right'];
+    case 'x':
+      return ['left', 'right'];
+    case 'y':
+      return ['top', 'bottom'];
+    default:
+      return undefined;
+  }
+}
+
+function withUniqueKeys<T>(
+  items: readonly T[],
+  getBaseKey: (item: T) => string,
+): Array<{
+  key: string;
+  item: T;
+}> {
+  const counts = new Map<string, number>();
+  return items.map((item) => {
+    const base = getBaseKey(item) || 'item';
+    const count = (counts.get(base) ?? 0) + 1;
+    counts.set(base, count);
+    return {
+      key: count === 1 ? base : `${base}#${count}`,
+      item,
+    };
+  });
+}
+
+export function createCumuloRegistry(onActionMessage: (message: string) => void) {
+  return defineRegistry(catalog, {
+    components: {
+      // ── Layout ────────────────────────────────────────────────────────
+      Card: ({ props, children, slots }) => {
+        const footerCount = React.Children.count(slots?.footer);
+        const bodyCount = React.Children.count(children);
+        return (
+          <Card.Root
+            padding={props.padding ?? 'lg'}
+            level={toSurfaceLevel(props.level)}
+            flex={toFlexProp(props.flex)}
+            gap="md"
+          >
+            {props.title || props.description ? (
+              <Card.Header
+                title={
+                  props.title ? (
+                    <Heading as="h3" size="md">
+                      {props.title}
+                    </Heading>
+                  ) : undefined
+                }
+                description={
+                  props.description ? (
+                    <Text type="caption" color="muted">
+                      {props.description}
+                    </Text>
+                  ) : undefined
+                }
+              />
+            ) : null}
+            {bodyCount > 0 ? (
+              <Card.Body gap="md" width="full">
+                {children}
+              </Card.Body>
+            ) : null}
+            {footerCount > 0 ? (
+              <Card.Footer
+                gap="sm"
+                justify={footerCount === 1 ? 'end' : 'between'}
+                align="center"
+                wrap="wrap"
+                width="full"
+              >
+                {slots?.footer}
+              </Card.Footer>
+            ) : null}
+          </Card.Root>
+        );
+      },
+
+      Header: ({ props, slots }) => {
+        const level = props.level ?? 'h2';
+        const size = level === 'h1' ? '2xl' : level === 'h2' ? 'xl' : level === 'h3' ? 'lg' : 'md';
+        const actionsCount = React.Children.count(slots?.actions);
+        const actions =
+          actionsCount > 1 ? (
+            <HStack gap="sm" align="center" wrap="wrap">
+              {slots?.actions}
+            </HStack>
+          ) : actionsCount === 1 ? (
+            slots?.actions
+          ) : undefined;
+
+        return (
+          <Header
+            title={props.title}
+            description={props.description ?? undefined}
+            headingAs={level}
+            size={size}
+            gap="sm"
+            actions={actions}
+          />
+        );
+      },
+
+      Panel: ({ props, children }) => (
+        <Panel
+          divider={toPanelDivider(props.divider)}
+          direction={normalizePanelDirection(props.direction) ?? 'column'}
+          padding={props.padding ?? 'md'}
+          scrollbar={props.scrollbar ?? 'none'}
+          flex={toFlexProp(props.flex)}
+          width={props.width === 'full' ? 'full' : undefined}
+        >
+          {children}
+        </Panel>
+      ),
+
+      Surface: ({ props, children }) => {
+        const direction = normalizeDirection(props.direction) ?? 'column';
+        const gap =
+          props.gap === 'sm' || props.gap === 'md' || props.gap === 'lg' ? props.gap : 'sm';
+        return (
+          <Surface
+            level={toSurfaceLevel(props.level) ?? 1}
+            bordered={props.bordered ?? true}
+            variant={props.variant ?? 'default'}
+            padding={props.padding ?? 'md'}
+            radius={props.radius ?? 'lg'}
+            direction={direction}
+            gap={gap}
+            flex={toFlexProp(props.flex)}
+          >
+            {children}
+          </Surface>
+        );
+      },
+
+      Stack: ({ props, children }) => {
+        const direction = normalizeDirection(props.direction) ?? 'column';
+        const isRow = direction === 'row' || direction === 'row-reverse';
+        const gap =
+          props.gap === 'sm' || props.gap === 'md' || props.gap === 'lg' ? props.gap : 'sm';
+        const flex = toFlexProp(props.flex);
+        const width =
+          props.width === 'auto'
+            ? undefined
+            : props.width === 'full'
+              ? 'full'
+              : flex !== undefined
+                ? undefined
+                : 'full';
+        return (
+          <Stack
+            direction={direction}
+            gap={gap}
+            align={normalizeAlign(props.align) ?? (isRow ? 'center' : 'stretch')}
+            justify={normalizeJustify(props.justify) ?? 'start'}
+            wrap={props.wrap ?? (isRow ? 'wrap' : 'nowrap')}
+            flex={flex}
+            width={width}
+          >
+            {children}
+          </Stack>
+        );
+      },
+
+      Grid: ({ props, children }) => {
+        const cols = props.columns ?? 2;
+        const align = normalizeAlign(props.align);
+        const justify = normalizeJustify(props.justify);
+        return (
+          <Grid.Root
+            columns={
+              cols >= 4
+                ? { initial: 1, sm: 2, lg: 4 }
+                : cols === 3
+                  ? { initial: 1, sm: 2, lg: 3 }
+                  : cols === 2
+                    ? { initial: 1, md: 2 }
+                    : 1
+            }
+            gap={props.gap ?? 'md'}
+            align={align && align !== 'baseline' ? align : undefined}
+            justify={
+              justify === 'start' || justify === 'center' || justify === 'end' ? justify : undefined
+            }
+            flex={toFlexProp(props.flex)}
+          >
+            {children}
+          </Grid.Root>
+        );
+      },
+
+      Container: ({ props, children }) => (
+        <Container size={props.size ?? 'lg'} padding={props.padding ?? 'md'}>
+          {children}
+        </Container>
+      ),
+
+      Flow: ({ props, children }) => <Flow space={props.space ?? 'lg'}>{children}</Flow>,
+
+      Divider: ({ props }) => (
+        <Divider orientation={normalizeOrientation(props.orientation) ?? 'horizontal'} />
+      ),
+
+      Tabs: ({ props, children, bindings, emit }) => {
+        const tabs = Array.isArray(props.tabs) ? props.tabs : [];
+        const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
+        const active = value ?? tabs[0]?.value;
+        const keyedTabs = withUniqueKeys(tabs, (tab) => tab.value);
+        const hasChildren = React.Children.count(children) > 0;
+        const orientation = normalizeOrientation(props.orientation) ?? 'horizontal';
+        const variant = props.variant ?? 'line';
+        const tabsRoot = (
+          <Tabs.Root
+            orientation={orientation}
+            variant={variant}
+            value={active}
+            onValueChange={(next) => {
+              setValue(next);
+              emit('change');
+            }}
+          >
+            <Tabs.List>
+              {keyedTabs.map(({ key, item: tab }) => (
+                <Tabs.Trigger key={key} value={tab.value}>
+                  {tab.label}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+          </Tabs.Root>
+        );
+        if (orientation === 'vertical' && hasChildren) {
+          return (
+            <HStack gap="lg" align="start" width="full">
+              {tabsRoot}
+              <VStack gap="md" flex={1}>
+                {children}
+              </VStack>
+            </HStack>
+          );
+        }
+        return (
+          <VStack gap="md" width="full">
+            {tabsRoot}
+            {hasChildren ? children : null}
+          </VStack>
+        );
+      },
+
+      Collapsible: ({ props, children }) => (
+        <Collapsible.Root defaultOpen={props.defaultOpen ?? false}>
+          <Collapsible.Trigger width="full">{props.title}</Collapsible.Trigger>
+          <Collapsible.Content width="full">
+            <VStack gap="md" width="full">
+              {children}
+            </VStack>
+          </Collapsible.Content>
+        </Collapsible.Root>
+      ),
+
+      // ── Overlays ──────────────────────────────────────────────────────
+      Tooltip: ({ props, children }) => {
+        const hasChildren = React.Children.count(children) > 0;
+        return (
+          <Tooltip.Root delay={props.delay ?? 0}>
+            {hasChildren ? (
+              <Tooltip.Trigger
+                as="span"
+                tabIndex={0}
+                className={tooltipInlineTriggerStyle.className}
+              >
+                {children}
+              </Tooltip.Trigger>
+            ) : (
+              <Tooltip.Trigger
+                variant={props.triggerVariant ?? 'outline'}
+                size={props.triggerSize ?? 'sm'}
+              >
+                {props.triggerLabel ?? 'Info'}
+              </Tooltip.Trigger>
+            )}
+            <Tooltip.Content placement={props.placement ?? 'top'}>{props.content}</Tooltip.Content>
+          </Tooltip.Root>
+        );
+      },
+
+      Popover: ({ props, children }) => (
+        <Popover.Root>
+          <Popover.Trigger
+            variant={props.triggerVariant ?? 'outline'}
+            size={props.triggerSize ?? 'md'}
+          >
+            {props.triggerLabel}
+          </Popover.Trigger>
+          <Popover.Content placement={props.placement ?? 'bottom-start'} size={props.size ?? 'md'}>
+            <VStack gap="sm" width="full">
+              {children}
+            </VStack>
+          </Popover.Content>
+        </Popover.Root>
+      ),
+
+      Dialog: ({ props, children, slots }) => {
+        const placement = props.placement ?? 'center';
+        const footerCount = React.Children.count(slots?.footer);
+        return (
+          <Dialog.Root>
+            <Dialog.Trigger
+              variant={props.triggerVariant ?? 'primary'}
+              intent={props.triggerIntent ?? 'primary'}
+              size={props.triggerSize ?? 'md'}
+            >
+              {props.triggerLabel}
+            </Dialog.Trigger>
+            <Dialog.Content placement={placement} size={props.size ?? 'md'}>
+              {placement !== 'center' ? <Dialog.Handle /> : null}
+              <Dialog.Header>
+                <Dialog.Title>{props.title}</Dialog.Title>
+                {props.description ? (
+                  <Dialog.Description>{props.description}</Dialog.Description>
+                ) : null}
+              </Dialog.Header>
+              {React.Children.count(children) > 0 ? <Dialog.Body>{children}</Dialog.Body> : null}
+              <Dialog.Footer gap="sm">
+                <Dialog.Close variant="outline">Close</Dialog.Close>
+                {footerCount > 0 ? slots?.footer : null}
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog.Root>
+        );
+      },
+
+      Menu: ({ props, emit, on }) => {
+        const items = Array.isArray(props.items) ? props.items : [];
+        const keyedItems = withUniqueKeys(items, (item) => item.value || item.label);
+        const selectEvent = on('select');
+        return (
+          <Menu.Root>
+            <Menu.Trigger
+              variant={props.triggerVariant ?? 'outline'}
+              size={props.triggerSize ?? 'md'}
+            >
+              {props.triggerLabel}
+            </Menu.Trigger>
+            <Menu.Content placement={props.placement ?? 'bottom-start'}>
+              {keyedItems.map(({ key, item }) => (
+                <Menu.Item
+                  key={key}
+                  intent={item.intent ?? 'default'}
+                  shortcut={item.shortcut ?? undefined}
+                  disabled={item.disabled ?? false}
+                  onSelect={() => {
+                    if (selectEvent.bound) {
+                      emit('select');
+                    } else {
+                      onActionMessage(`Selected "${item.label}".`);
+                    }
+                  }}
+                >
+                  {item.label}
+                </Menu.Item>
+              ))}
+            </Menu.Content>
+          </Menu.Root>
+        );
+      },
+
+      // ── Data Display & Feedback ───────────────────────────────────────
+      Heading: ({ props }) => {
+        const level = props.level ?? 'h2';
+        const size = level === 'h1' ? '2xl' : level === 'h2' ? 'xl' : level === 'h3' ? 'lg' : 'md';
+        return (
+          <Heading as={level} size={size}>
+            {props.text}
+          </Heading>
+        );
+      },
+
+      Text: ({ props }) => {
+        if (props.variant === 'code') {
+          return <Code>{props.text}</Code>;
+        }
+        if (props.variant === 'muted') {
+          return (
+            <Text
+              type="caption"
+              color="muted"
+              size={props.size ?? undefined}
+              weight={props.weight ?? undefined}
+            >
+              {props.text}
+            </Text>
+          );
+        }
+        const textType =
+          props.variant === 'caption' || props.variant === 'label' || props.variant === 'body'
+            ? props.variant
+            : 'body';
+        return (
+          <Text type={textType} size={props.size ?? undefined} weight={props.weight ?? undefined}>
+            {props.text}
+          </Text>
+        );
+      },
+
+      Code: ({ props }) => <Code variant={props.variant ?? 'subtle'}>{props.text}</Code>,
+
+      Badge: ({ props }) => {
+        const color = normalizeBadgeColor(props.color);
+        return (
+          <Badge
+            color={color}
+            size={props.size ?? undefined}
+            intent={color ? undefined : (props.intent ?? 'primary')}
+            variant={color ? undefined : (props.variant ?? 'secondary')}
+          >
+            {props.text}
+          </Badge>
+        );
+      },
+
+      Avatar: ({ props }) => (
+        <Avatar.Root
+          name={props.name || 'User'}
+          src={props.src ?? undefined}
+          size={props.size ?? 'md'}
+          color={normalizeAvatarColor(props.color)}
+          shape={props.shape ?? undefined}
+        />
+      ),
+
+      Alert: ({ props }) => (
+        <Alert.Root intent={props.intent ?? 'info'} variant={props.variant ?? undefined}>
+          <Alert.Icon />
+          <Alert.Content>
+            <Alert.Title>{props.title}</Alert.Title>
+            {props.description ? <Alert.Description>{props.description}</Alert.Description> : null}
+          </Alert.Content>
+        </Alert.Root>
+      ),
+
+      Metric: ({ props }) => {
+        const badgeIntent =
+          props.changeType === 'positive'
+            ? 'success'
+            : props.changeType === 'negative'
+              ? 'error'
+              : 'info';
+        return (
+          <Card.Root padding="md">
+            <Card.Body gap="sm" width="full">
+              <HStack justify="between" align="center" gap="sm" wrap="wrap">
+                <Text type="caption" color="muted">
+                  {props.label}
+                </Text>
+                {props.change ? (
+                  <Badge intent={badgeIntent} variant="secondary">
+                    {props.change}
+                  </Badge>
+                ) : null}
+              </HStack>
+              <Heading as="h3" size="2xl">
+                {props.prefix ?? ''}
+                {props.value}
+                {props.suffix ?? ''}
+              </Heading>
+            </Card.Body>
+          </Card.Root>
+        );
+      },
+
+      Progress: ({ props }) => {
+        const numericValue = typeof props.value === 'number' ? props.value : null;
+        return (
+          <VStack gap="sm" width="full">
+            {props.label || numericValue !== null ? (
+              <HStack justify="between" align="center" gap="sm">
+                {props.label ? <Text type="label">{props.label}</Text> : null}
+                {numericValue !== null ? (
+                  <Text type="caption" color="muted">
+                    {numericValue}%
+                  </Text>
+                ) : null}
+              </HStack>
+            ) : null}
+            <Progress
+              label={props.label ?? 'Progress'}
+              value={numericValue}
+              size={props.size ?? undefined}
+              intent={props.intent ?? 'primary'}
+            />
+          </VStack>
+        );
+      },
+
+      Table: ({ props }) => {
+        const columns = Array.isArray(props.columns) ? props.columns : [];
+        const rawRows: unknown[] = Array.isArray(props.rows) ? props.rows : [];
+        const rows = rawRows
+          .map((row): string[] | null => {
+            if (Array.isArray(row)) {
+              return row.map((cell) => String(cell ?? ''));
+            }
+            if (typeof row === 'object' && row !== null) {
+              return Object.values(row).map((cell) => String(cell ?? ''));
+            }
+            return null;
+          })
+          .filter((row): row is string[] => row !== null);
+        const keyedColumns = withUniqueKeys(columns, (col) => col);
+        const keyedRows = withUniqueKeys(rows, (row) => row.join('|'));
+        return (
+          <Table.Root interactive>
+            {props.caption ? <Table.Caption>{props.caption}</Table.Caption> : null}
+            <Table.Header>
+              <Table.Row>
+                {keyedColumns.map(({ key, item: column }) => (
+                  <Table.Head key={key}>{column}</Table.Head>
+                ))}
+              </Table.Row>
+            </Table.Header>
+            <Table.Body>
+              {keyedRows.map(({ key: rowKey, item: row }) => {
+                const keyedCells = withUniqueKeys(row, (cell) => `${rowKey}:${cell}`);
+                return (
+                  <Table.Row key={rowKey}>
+                    {keyedCells.map(({ key: cellKey, item: cell }) => (
+                      <Table.Cell key={cellKey}>{cell}</Table.Cell>
+                    ))}
+                  </Table.Row>
+                );
+              })}
+            </Table.Body>
+          </Table.Root>
+        );
+      },
+
+      DescriptionList: ({ props }) => {
+        const items = Array.isArray(props.items) ? props.items : [];
+        const keyedItems = withUniqueKeys(items, (item) => item.term);
+        return (
+          <DescriptionList.Root orientation={props.orientation ?? 'horizontal'}>
+            {keyedItems.map(({ key, item }) => (
+              <DescriptionList.Item key={key}>
+                <DescriptionList.Term>{item.term}</DescriptionList.Term>
+                <DescriptionList.Description>{item.description}</DescriptionList.Description>
+              </DescriptionList.Item>
+            ))}
+          </DescriptionList.Root>
+        );
+      },
+
+      List: ({ props }) => {
+        const variant = props.variant ?? 'bullet';
+        const items = Array.isArray(props.items) ? props.items : [];
+        const keyedItems = withUniqueKeys(items, (item) => item);
+        if (variant === 'ordered') {
+          return (
+            <List.Root variant="ordered">
+              {keyedItems.map(({ key, item }) => (
+                <List.Item key={key} variant="ordered">
+                  {item}
+                </List.Item>
+              ))}
+            </List.Root>
+          );
+        }
+        return (
+          <List.Root variant={variant}>
+            {keyedItems.map(({ key, item }) => (
+              <List.Item key={key} variant={variant}>
+                {item}
+              </List.Item>
+            ))}
+          </List.Root>
+        );
+      },
+
+      Kbd: ({ props }) => <Kbd size={props.size ?? 'sm'}>{props.keys}</Kbd>,
+
+      Spinner: ({ props }) => (
+        <Spinner
+          size={props.size ?? 'md'}
+          intent={props.intent ?? 'primary'}
+          label={props.label ?? undefined}
+        />
+      ),
+
+      Skeleton: ({ props }) => (
+        <Skeleton
+          variant={props.variant ?? 'rect'}
+          size={props.size ?? 'md'}
+          lines={props.lines ?? undefined}
+          width={props.width ?? undefined}
+          height={props.height ?? undefined}
+          radius={props.radius ?? undefined}
+        />
+      ),
+
+      Shimmer: ({ props, children }) => (
+        <VStack gap="md" className={shimmerHostStyle.className}>
+          {children}
+          <Shimmer active={props.active ?? true} intensity={props.intensity ?? 'medium'} />
+        </VStack>
+      ),
+
+      // ── Form Inputs ───────────────────────────────────────────────────
+      Input: ({ props, bindings, emit }) => {
+        const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
+        return (
+          <Field.Root>
+            <Field.Label>{props.label}</Field.Label>
+            <Field.Input
+              name={props.name}
+              type={props.type ?? 'text'}
+              value={value ?? ''}
+              placeholder={props.placeholder ?? undefined}
+              onValueChange={setValue}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  emit('submit');
+                }
+              }}
+            />
+          </Field.Root>
+        );
+      },
+
+      Textarea: ({ props, bindings }) => {
+        const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
+        return (
+          <Field.Root>
+            <Field.Label>{props.label}</Field.Label>
+            <Field.Textarea
+              name={props.name}
+              rows={props.rows ?? undefined}
+              value={value ?? ''}
+              placeholder={props.placeholder ?? undefined}
+              onValueChange={setValue}
+            />
+          </Field.Root>
+        );
+      },
+
+      Select: ({ props, bindings, emit }) => {
+        const options = Array.isArray(props.options) ? props.options : [];
+        const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
+        const keyedOptions = withUniqueKeys(options, (option) => option);
+        return (
+          <Field.Root>
+            <Field.Label>{props.label}</Field.Label>
+            <Field.Select
+              name={props.name}
+              value={value ?? options[0] ?? ''}
+              onValueChange={(next) => {
+                setValue(next);
+                emit('change');
+              }}
+            >
+              {keyedOptions.map(({ key, item: option }) => (
+                <Select.Option key={key} value={option}>
+                  {option}
+                </Select.Option>
+              ))}
+            </Field.Select>
+          </Field.Root>
+        );
+      },
+
+      Checkbox: ({ props, bindings, emit }) => {
+        const [checked, setChecked] = useBoundProp<boolean | null>(
+          props.checked,
+          bindings?.checked,
+        );
+        return (
+          <Field.Root>
+            <HStack gap="sm" align="center">
+              <Field.Checkbox
+                name={props.name}
+                checked={checked ?? false}
+                onCheckedChange={(next) => {
+                  setChecked(next);
+                  emit('change');
+                }}
+              />
+              <Field.Label>{props.label}</Field.Label>
+            </HStack>
+          </Field.Root>
+        );
+      },
+
+      RadioGroup: ({ props, bindings, emit }) => {
+        const options = Array.isArray(props.options) ? props.options : [];
+        const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
+        const keyedOptions = withUniqueKeys(options, (option) => option);
+        return (
+          <Field.Root>
+            <Field.Label>{props.label}</Field.Label>
+            <Field.RadioGroup
+              name={props.name}
+              orientation={normalizeOrientation(props.orientation) ?? 'vertical'}
+              value={value ?? options[0] ?? ''}
+              onValueChange={(next) => {
+                setValue(next);
+                emit('change');
+              }}
+            >
+              {keyedOptions.map(({ key, item: option }) => (
+                <Field.Root key={key} direction="row" gap="xs" align="center">
+                  <Field.Radio value={option} />
+                  <Field.Label>{option}</Field.Label>
+                </Field.Root>
+              ))}
+            </Field.RadioGroup>
+          </Field.Root>
+        );
+      },
+
+      Switch: ({ props, bindings, emit }) => {
+        const [checked, setChecked] = useBoundProp<boolean | null>(
+          props.checked,
+          bindings?.checked,
+        );
+        return (
+          <Field.Root>
+            <HStack justify="between" align="center" gap="md" width="full">
+              <VStack gap="sm">
+                <Field.Label>{props.label}</Field.Label>
+                {props.description ? (
+                  <Field.Description>{props.description}</Field.Description>
+                ) : null}
+              </VStack>
+              <Field.Switch
+                name={props.name}
+                checked={checked ?? false}
+                onCheckedChange={(next) => {
+                  setChecked(next);
+                  emit('change');
+                }}
+              />
+            </HStack>
+          </Field.Root>
+        );
+      },
+
+      Slider: ({ props, bindings, emit }) => {
+        const [value, setValue] = useBoundProp<number | null>(props.value, bindings?.value);
+        const min = props.min ?? 0;
+        const max = props.max ?? 100;
+        const current = value ?? min;
+        return (
+          <Field.Root>
+            <HStack justify="between" align="center" gap="sm">
+              {props.label ? <Field.Label>{props.label}</Field.Label> : null}
+              <Text type="caption" color="muted">
+                {current}
+              </Text>
+            </HStack>
+            <Field.Slider
+              min={min}
+              max={max}
+              step={props.step ?? 1}
+              value={current}
+              onValueChange={(next) => {
+                setValue(next);
+                emit('change');
+              }}
+            />
+          </Field.Root>
+        );
+      },
+
+      // ── Actions ───────────────────────────────────────────────────────
+      Button: ({ props, emit }) => (
+        <Button
+          type="button"
+          variant={props.variant ?? 'primary'}
+          intent={props.intent ?? 'primary'}
+          size={props.size ?? 'md'}
+          shape={props.shape ?? 'default'}
+          width={props.width ?? 'auto'}
+          disabled={props.disabled ?? false}
+          onClick={() => emit('press')}
+        >
+          {props.label}
+        </Button>
+      ),
+
+      ButtonGroup: ({ props, bindings, emit }) => {
+        const buttons = Array.isArray(props.buttons) ? props.buttons : [];
+        const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
+        const keyedButtons = withUniqueKeys(buttons, (button) => button.value);
+        return (
+          <ButtonGroup.Root
+            orientation={normalizeOrientation(props.orientation) ?? 'horizontal'}
+            size={props.size ?? 'sm'}
+            attached={props.attached ?? false}
+            value={value ?? buttons[0]?.value}
+            onValueChange={(next) => {
+              setValue(next);
+              emit('change');
+            }}
+          >
+            {keyedButtons.map(({ key, item: button }) => (
+              <ButtonGroup.Item key={key} value={button.value}>
+                {button.label}
+              </ButtonGroup.Item>
+            ))}
+          </ButtonGroup.Root>
+        );
+      },
+
+      Link: ({ props, emit }) => (
+        <Link
+          href={props.href}
+          onClick={(event) => {
+            event.preventDefault();
+            emit('press');
+          }}
+        >
+          {props.label}
+        </Link>
+      ),
+    },
+
+    actions: {
+      formSubmit: async (params) => {
+        const label = params?.formName ? `${params.formName} submitted.` : 'Form submitted.';
+        onActionMessage(label);
+      },
+      buttonClick: async (params) => {
+        onActionMessage(params?.message ?? 'Action triggered.');
+      },
+      linkClick: async (params) => {
+        onActionMessage(`Navigated to ${params?.href ?? '#'}.`);
+      },
+    },
+  });
+}

@@ -11,6 +11,7 @@ allowBuilds:
   esbuild: true
   lmdb: true
   msgpackr-extract: true
+  protobufjs: false
 
 minimumReleaseAgeExclude:
   - '@renr/*'

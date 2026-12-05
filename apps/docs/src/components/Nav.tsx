@@ -341,6 +341,13 @@ const DOC_SECTIONS = defineNavSections<GuideRoutePath>()([
         keywords: ['llm', 'agents', 'cursor', 'claude', 'copilot', 'prompts', 'rules'],
       },
       {
+        label: 'Generative UI',
+        path: '/generative-ui',
+        htmlPath: '/generative-ui.html',
+        badge: 'Playground',
+        keywords: ['generative ui', 'playground', 'compose', 'builder', 'interactive'],
+      },
+      {
         label: 'Theme Builder',
         path: '/theme-builder',
         htmlPath: '/theme-builder.html',
