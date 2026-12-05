@@ -1,8 +1,16 @@
-import { recipe, cx, type RecipeVariants } from '@cumulo/css';
+import { createThemeContract, recipe, cx, type RecipeVariants } from '@cumulo/css';
 import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+
+export const containerContract = createThemeContract(
+  {
+    maxWidth: null,
+    padding: null,
+  },
+  'container',
+);
 
 const containerRecipe = recipe(
   {
@@ -12,9 +20,12 @@ const containerRecipe = recipe(
       boxSizing: 'border-box',
       containerType: 'inline-size',
       containerName: 'cumulo-container',
+      ...containerContract.$set({
+        maxWidth: '100vw',
+        padding: '0px',
+      }),
       display: 'grid',
-      gridTemplateColumns:
-        '[full-start] minmax(var(--cumulo-container-padding, 0px), 1fr) [content-start] minmax(0, calc(var(--cumulo-container-max-width, 100%) - 2 * var(--cumulo-container-padding, 0px))) [content-end] minmax(var(--cumulo-container-padding, 0px), 1fr) [full-end]',
+      gridTemplateColumns: `[full-start] minmax(${containerContract.padding}, 1fr) [content-start] minmax(0, calc(min(100%, ${containerContract.maxWidth}) - 2 * ${containerContract.padding})) [content-end] minmax(${containerContract.padding}, 1fr) [full-end]`,
       selectors: {
         '& > *': {
           gridColumn: 'content',
@@ -24,21 +35,21 @@ const containerRecipe = recipe(
     responsiveVariants: ['size', 'padding'],
     variants: {
       size: {
-        sm: { '--cumulo-container-max-width': vars.container.sm },
-        md: { '--cumulo-container-max-width': vars.container.md },
-        lg: { '--cumulo-container-max-width': vars.container.lg },
-        xl: { '--cumulo-container-max-width': vars.container.xl },
-        '2xl': { '--cumulo-container-max-width': vars.container['2xl'] },
-        full: { '--cumulo-container-max-width': 'initial' },
+        sm: containerContract.$set({ maxWidth: vars.container.sm }),
+        md: containerContract.$set({ maxWidth: vars.container.md }),
+        lg: containerContract.$set({ maxWidth: vars.container.lg }),
+        xl: containerContract.$set({ maxWidth: vars.container.xl }),
+        '2xl': containerContract.$set({ maxWidth: vars.container['2xl'] }),
+        full: containerContract.$set({ maxWidth: '100vw' }),
       },
       padding: {
-        none: { '--cumulo-container-padding': '0px' },
-        xs: { '--cumulo-container-padding': vars.spacing.xs },
-        sm: { '--cumulo-container-padding': vars.spacing.sm },
-        md: { '--cumulo-container-padding': vars.spacing.md },
-        lg: { '--cumulo-container-padding': vars.spacing.lg },
-        xl: { '--cumulo-container-padding': vars.spacing.xl },
-        '2xl': { '--cumulo-container-padding': vars.spacing['2xl'] },
+        none: containerContract.$set({ padding: '0px' }),
+        xs: containerContract.$set({ padding: vars.spacing.xs }),
+        sm: containerContract.$set({ padding: vars.spacing.sm }),
+        md: containerContract.$set({ padding: vars.spacing.md }),
+        lg: containerContract.$set({ padding: vars.spacing.lg }),
+        xl: containerContract.$set({ padding: vars.spacing.xl }),
+        '2xl': containerContract.$set({ padding: vars.spacing['2xl'] }),
       },
     },
     defaultVariants: {

@@ -1,31 +1,41 @@
-import { recipe, cx, type RecipeVariants } from '@cumulo/css';
+import { createThemeContract, recipe, cx, type RecipeVariants } from '@cumulo/css';
 import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { containerContract } from './Container.js';
+
+export const bleedContract = createThemeContract(
+  {
+    width: null,
+  },
+  'bleed',
+);
 
 const bleedRecipe = recipe(
   {
     layer: 'components',
     base: {
       boxSizing: 'border-box',
-      width: 'var(--cumulo-bleed-width, 100cqi)',
-      marginInline: 'calc((100% - var(--cumulo-bleed-width, 100cqi)) / 2)',
+      ...bleedContract.$set({
+        width: '100cqi',
+      }),
+      width: bleedContract.width,
+      marginInline: `calc((100% - ${bleedContract.width}) / 2)`,
     },
     responsiveVariants: ['size', 'contain'],
     variants: {
       size: {
-        full: { '--cumulo-bleed-width': '100cqi' },
-        sm: { '--cumulo-bleed-width': `min(100cqi, ${vars.container.sm})` },
-        md: { '--cumulo-bleed-width': `min(100cqi, ${vars.container.md})` },
-        lg: { '--cumulo-bleed-width': `min(100cqi, ${vars.container.lg})` },
-        xl: { '--cumulo-bleed-width': `min(100cqi, ${vars.container.xl})` },
-        '2xl': { '--cumulo-bleed-width': `min(100cqi, ${vars.container['2xl']})` },
+        full: bleedContract.$set({ width: '100cqi' }),
+        sm: bleedContract.$set({ width: `min(100cqi, ${vars.container.sm})` }),
+        md: bleedContract.$set({ width: `min(100cqi, ${vars.container.md})` }),
+        lg: bleedContract.$set({ width: `min(100cqi, ${vars.container.lg})` }),
+        xl: bleedContract.$set({ width: `min(100cqi, ${vars.container.xl})` }),
+        '2xl': bleedContract.$set({ width: `min(100cqi, ${vars.container['2xl']})` }),
       },
       contain: {
         true: {
-          paddingInline:
-            'max(var(--cumulo-container-padding, 0px), calc((var(--cumulo-bleed-width, 100cqi) - var(--cumulo-container-max-width, 100cqi)) / 2 + var(--cumulo-container-padding, 0px)))',
+          paddingInline: `max(${containerContract.padding}, calc((${bleedContract.width} - min(100cqi, ${containerContract.maxWidth})) / 2 + ${containerContract.padding}))`,
         },
         false: {},
       },
