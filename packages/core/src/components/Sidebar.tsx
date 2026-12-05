@@ -17,19 +17,13 @@ import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
   useBelowBreakpoint,
-  useOptionalAppFrame,
   type AppFrameBreakpoint,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { paddingStyles } from '../layout.js';
 import { Button, type ButtonProps } from './Button.js';
-import {
-  PanelSplitterContext,
-  type PanelSplitterContextValue,
-  type PanelSplitterResizeEndArgs,
-  type PanelSplitterResizeStartArgs,
-} from './PanelSplitter.js';
+import { PanelSplitterContext, usePanelResize } from './PanelSplitter.js';
 import { HStack } from './Stack.js';
 
 export const sidebarContract = createThemeContract(
@@ -606,14 +600,6 @@ interface SidebarRootProps extends ElementProps<HTMLDivElement> {
    */
   onWidthChange?: (width: number) => void;
   /**
-   * Called when a `PanelSplitter` resize gesture starts.
-   */
-  onResizeStart?: (args: PanelSplitterResizeStartArgs) => void;
-  /**
-   * Called when a `PanelSplitter` resize gesture ends.
-   */
-  onResizeEnd?: (args: PanelSplitterResizeEndArgs) => void;
-  /**
    * Custom collapsed width override.
    * @default var(--theme-size-xl)
    */
@@ -659,8 +645,6 @@ function SidebarRoot({
   minWidth = 180,
   maxWidth = 480,
   onWidthChange,
-  onResizeStart,
-  onResizeEnd,
   collapsedWidth: collapsedWidthProp,
   level: levelProp,
   floatingMargin,
@@ -682,7 +666,6 @@ function SidebarRoot({
     setCollapsed,
     hoverBehaviour,
   } = useSidebar();
-  const appFrame = useOptionalAppFrame();
   const internalContext = use(SidebarInternalContext);
   const generatedId = useId();
   const id = providedId ?? `sidebar-${generatedId}`;
@@ -699,34 +682,30 @@ function SidebarRoot({
   const collapsedWidth = collapsedWidthProp ?? (isResponsiveOverlay ? '0px' : undefined);
 
   const initialNumericWidth = defaultWidth ?? parsePixelWidth(width, DEFAULT_SIDEBAR_WIDTH_PX);
-  const [resizedWidth, setResizedWidth] = useState<number | null>(null);
-  const [isResizing, setIsResizing] = useState(false);
+  const controlledNumericWidth =
+    typeof width === 'number' && onWidthChange !== undefined ? width : undefined;
 
-  const isControlledNumericWidth = typeof width === 'number' && onWidthChange !== undefined;
-  const numericWidth = isControlledNumericWidth ? width : (resizedWidth ?? initialNumericWidth);
-
-  const effectiveMaxWidth = useMemo((): number => {
-    if (!appFrame || appFrame.containerWidth === null) {
-      return maxWidth;
-    }
-    if (type === 'overlay') {
-      return Math.max(minWidth, Math.min(maxWidth, Math.floor(appFrame.containerWidth * 0.85)));
-    }
-    const otherSlotsWidth = Object.entries(appFrame.slotWidths).reduce((sum, [key, value]) => {
-      if (key === 'sidebar' || value === undefined) return sum;
-      return sum + value;
-    }, 0);
-    const available = appFrame.containerWidth - otherSlotsWidth - appFrame.mainMinWidth;
-    return Math.max(minWidth, Math.min(maxWidth, Math.floor(available)));
-  }, [appFrame, maxWidth, minWidth, type]);
-
-  const clampedNumericWidth = Math.round(
-    Math.min(Math.max(minWidth, effectiveMaxWidth), Math.max(minWidth, numericWidth)),
-  );
+  const {
+    width: resizedNumericWidth,
+    hasResized,
+    isResizing,
+    splitterContextValue,
+  } = usePanelResize({
+    edge: position === 'right' ? 'start' : 'end',
+    slot: position === 'left' ? 'sidebar' : undefined,
+    width: controlledNumericWidth,
+    defaultWidth: initialNumericWidth,
+    minWidth,
+    maxWidth,
+    onWidthChange,
+    isOverlay: type === 'overlay',
+    hidden: visuallyCollapsed,
+    panelId: id,
+  });
 
   const resolvedWidthCss = useMemo((): string | undefined => {
-    if (isControlledNumericWidth || resizedWidth !== null) {
-      return `${clampedNumericWidth}px`;
+    if (hasResized) {
+      return `${resizedNumericWidth}px`;
     }
     if (typeof width === 'number') {
       return `${width}px`;
@@ -738,62 +717,7 @@ function SidebarRoot({
       return `${defaultWidth}px`;
     }
     return undefined;
-  }, [clampedNumericWidth, defaultWidth, isControlledNumericWidth, resizedWidth, width]);
-
-  const setSlotWidth = appFrame?.setSlotWidth;
-  const registerSkipLink = appFrame?.registerSkipLink;
-
-  // Report active inline width to AppFrame for space-sharing calculations
-  useEffect(() => {
-    if (!setSlotWidth || position !== 'left') return;
-    if (type === 'push') {
-      const activeWidth = visuallyCollapsed
-        ? parsePixelWidth(collapsedWidth, 56)
-        : clampedNumericWidth;
-      setSlotWidth('sidebar', activeWidth);
-    } else {
-      setSlotWidth('sidebar', null);
-    }
-    return () => {
-      setSlotWidth('sidebar', null);
-    };
-  }, [setSlotWidth, clampedNumericWidth, collapsedWidth, position, type, visuallyCollapsed]);
-
-  // Register skip link in AppFrame
-  useEffect(() => {
-    if (!registerSkipLink || !skipLinkLabel) return;
-    return registerSkipLink({ id, label: skipLinkLabel, order: 2 });
-  }, [registerSkipLink, id, skipLinkLabel]);
-
-  const handleWidthChange = useCallback(
-    (nextWidth: number): void => {
-      if (!isControlledNumericWidth) {
-        setResizedWidth(nextWidth);
-      }
-      onWidthChange?.(nextWidth);
-    },
-    [isControlledNumericWidth, onWidthChange],
-  );
-
-  const handleResizeStart = useCallback(
-    (initialWidth: number): void => {
-      setIsResizing(true);
-      onResizeStart?.({ initialWidth });
-    },
-    [onResizeStart],
-  );
-
-  const handleResizeEnd = useCallback(
-    (initialWidth: number, finalWidth: number): void => {
-      setIsResizing(false);
-      onResizeEnd?.({ initialWidth, finalWidth });
-    },
-    [onResizeEnd],
-  );
-
-  const handleResetWidth = useCallback((): void => {
-    handleWidthChange(initialNumericWidth);
-  }, [handleWidthChange, initialNumericWidth]);
+  }, [defaultWidth, hasResized, resizedNumericWidth, width]);
 
   const dismissOverlay = useCallback((): void => {
     setCollapsed(true);
@@ -824,35 +748,6 @@ function SidebarRoot({
     });
   }, [resolvedWidthCss, collapsedWidth, floatingMargin]);
 
-  const splitterContextValue = useMemo(
-    (): PanelSplitterContextValue => ({
-      edge: position === 'right' ? 'start' : 'end',
-      width: clampedNumericWidth,
-      minWidth,
-      maxWidth: effectiveMaxWidth,
-      defaultWidth: initialNumericWidth,
-      hidden: visuallyCollapsed,
-      panelId: id,
-      onResize: handleWidthChange,
-      onResizeStart: handleResizeStart,
-      onResizeEnd: handleResizeEnd,
-      onResetWidth: handleResetWidth,
-    }),
-    [
-      clampedNumericWidth,
-      effectiveMaxWidth,
-      handleResetWidth,
-      handleResizeEnd,
-      handleResizeStart,
-      handleWidthChange,
-      id,
-      initialNumericWidth,
-      minWidth,
-      position,
-      visuallyCollapsed,
-    ],
-  );
-
   const isZeroCollapsedWidth = collapsedWidth !== undefined && parseFloat(collapsedWidth) === 0;
 
   return (
@@ -869,6 +764,8 @@ function SidebarRoot({
           data-zero-collapsed-width={isZeroCollapsedWidth ? 'true' : undefined}
           data-hover-behavior={hoverBehaviour}
           data-resizing={isResizing ? 'true' : undefined}
+          data-skip-link={skipLinkLabel || undefined}
+          data-skip-order={skipLinkLabel ? '2' : undefined}
           style={{
             ...customWidths,
             ...styleProp,
@@ -1604,8 +1501,6 @@ function SidebarCombined({
   minWidth,
   maxWidth,
   onWidthChange,
-  onResizeStart,
-  onResizeEnd,
   collapsedWidth,
   floatingMargin,
   level,
@@ -1637,8 +1532,6 @@ function SidebarCombined({
         minWidth={minWidth}
         maxWidth={maxWidth}
         onWidthChange={onWidthChange}
-        onResizeStart={onResizeStart}
-        onResizeEnd={onResizeEnd}
         collapsedWidth={collapsedWidth}
         floatingMargin={floatingMargin}
         level={level}

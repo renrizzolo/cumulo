@@ -1,23 +1,13 @@
 'use client';
 
 import { createThemeContract, cx, recipe, style, type RecipeVariants } from '@cumulo/css';
-import React, {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { createContext, use, useCallback, useId, useMemo, useState } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
   useBelowBreakpoint,
-  useOptionalAppFrame,
   type AppFrameBreakpoint,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
@@ -25,12 +15,7 @@ import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { paddingStyles } from '../layout.js';
 import { Button, type ButtonProps } from './Button.js';
 import { Heading } from './Heading.js';
-import {
-  PanelSplitterContext,
-  type PanelSplitterContextValue,
-  type PanelSplitterResizeEndArgs,
-  type PanelSplitterResizeStartArgs,
-} from './PanelSplitter.js';
+import { PanelSplitterContext, usePanelResize } from './PanelSplitter.js';
 import { HStack, VStack } from './Stack.js';
 import { Text } from './Text.js';
 
@@ -272,14 +257,6 @@ interface SidePanelRootProps extends ElementProps<HTMLElement> {
    */
   maxWidth?: number;
   /**
-   * Called when a `PanelSplitter` resize gesture begins.
-   */
-  onResizeStart?: (args: PanelSplitterResizeStartArgs) => void;
-  /**
-   * Called when a `PanelSplitter` resize gesture finishes.
-   */
-  onResizeEnd?: (args: PanelSplitterResizeEndArgs) => void;
-  /**
    * Draws a 1px divider along the inner edge of the panel.
    * @default true
    */
@@ -328,8 +305,6 @@ function SidePanelRoot({
   onWidthChange,
   minWidth = 240,
   maxWidth = 640,
-  onResizeStart,
-  onResizeEnd,
   bordered = true,
   level,
   label = 'Side panel',
@@ -343,7 +318,6 @@ function SidePanelRoot({
   ref,
   ...props
 }: SidePanelRootProps): React.JSX.Element {
-  const appFrame = useOptionalAppFrame();
   const generatedId = useId();
   const id = providedId ?? `side-panel-${generatedId}`;
 
@@ -369,91 +343,28 @@ function SidePanelRoot({
     setOpen(!isOpen);
   }, [isOpen, setOpen]);
 
-  const [uncontrolledWidth, setUncontrolledWidth] = useState(defaultWidth);
-  const [isResizing, setIsResizing] = useState(false);
-  const isWidthControlled = controlledWidth !== undefined;
-  const currentWidth = isWidthControlled ? controlledWidth : uncontrolledWidth;
-
   const isResponsiveOverlay = useBelowBreakpoint(overlayBelow);
-
   const effectiveType: SidePanelType =
     type === 'overlay' || isResponsiveOverlay ? 'overlay' : 'push';
   const isOverlay = effectiveType === 'overlay';
 
-  // Calculate effective max width respecting available AppFrame width so Main isn't crushed
-  const effectiveMaxWidth = useMemo((): number => {
-    if (!appFrame || appFrame.containerWidth === null) {
-      return maxWidth;
-    }
-    if (isOverlay) {
-      return Math.max(minWidth, Math.min(maxWidth, Math.floor(appFrame.containerWidth * 0.9)));
-    }
-    const otherSlotsWidth = Object.entries(appFrame.slotWidths).reduce((sum, [key, value]) => {
-      if (key === slot || value === undefined) return sum;
-      return sum + value;
-    }, 0);
-    const available = appFrame.containerWidth - otherSlotsWidth - appFrame.mainMinWidth;
-    return Math.max(minWidth, Math.min(maxWidth, Math.floor(available)));
-  }, [appFrame, isOverlay, maxWidth, minWidth, slot]);
-
-  const clampedWidth = Math.round(
-    Math.min(Math.max(minWidth, effectiveMaxWidth), Math.max(minWidth, currentWidth)),
-  );
-
-  const setSlotWidth = appFrame?.setSlotWidth;
-  const registerSkipLink = appFrame?.registerSkipLink;
-
-  // Report active inline width to AppFrame for space-sharing calculations
-  useEffect(() => {
-    if (!setSlotWidth) return;
-    if (isOpen && !isOverlay) {
-      setSlotWidth(slot, clampedWidth);
-    } else {
-      setSlotWidth(slot, null);
-    }
-    return () => {
-      setSlotWidth(slot, null);
-    };
-  }, [setSlotWidth, clampedWidth, isOpen, isOverlay, slot]);
-
-  // Register skip link when open
-  useEffect(() => {
-    if (!registerSkipLink || !isOpen) return;
-    const linkLabel = skipLinkLabel ?? label;
-    if (!linkLabel) return;
-    const order = slot === 'aside' ? 5 : 4;
-    return registerSkipLink({ id, label: linkLabel, order });
-  }, [registerSkipLink, id, isOpen, label, skipLinkLabel, slot]);
-
-  const setWidth = useCallback(
-    (nextWidth: number): void => {
-      if (!isWidthControlled) {
-        setUncontrolledWidth(nextWidth);
-      }
-      onWidthChange?.(nextWidth);
-    },
-    [isWidthControlled, onWidthChange],
-  );
-
-  const handleResizeStart = useCallback(
-    (initialWidth: number): void => {
-      setIsResizing(true);
-      onResizeStart?.({ initialWidth });
-    },
-    [onResizeStart],
-  );
-
-  const handleResizeEnd = useCallback(
-    (initialWidth: number, finalWidth: number): void => {
-      setIsResizing(false);
-      onResizeEnd?.({ initialWidth, finalWidth });
-    },
-    [onResizeEnd],
-  );
-
-  const handleResetWidth = useCallback((): void => {
-    setWidth(defaultWidth);
-  }, [defaultWidth, setWidth]);
+  const {
+    width: clampedWidth,
+    isResizing,
+    setWidth,
+    splitterContextValue,
+  } = usePanelResize({
+    edge: position === 'left' ? 'end' : 'start',
+    slot,
+    width: controlledWidth,
+    defaultWidth,
+    minWidth,
+    maxWidth,
+    onWidthChange,
+    isOverlay,
+    hidden: !isOpen,
+    panelId: id,
+  });
 
   const dismissRef = useDismissible<HTMLElement>({
     open: isOverlay && isOpen && dismissOnEscape,
@@ -461,37 +372,7 @@ function SidePanelRoot({
     dismissOnClickOutside: false,
   });
 
-  const panelElementRef = useRef<HTMLElement | null>(null);
-  const mergedRef = useMergeRefs(ref, panelElementRef, dismissRef);
-
-  const splitterContextValue = useMemo(
-    (): PanelSplitterContextValue => ({
-      edge: position === 'left' ? 'end' : 'start',
-      width: clampedWidth,
-      minWidth,
-      maxWidth: effectiveMaxWidth,
-      defaultWidth,
-      hidden: !isOpen,
-      panelId: id,
-      onResize: setWidth,
-      onResizeStart: handleResizeStart,
-      onResizeEnd: handleResizeEnd,
-      onResetWidth: handleResetWidth,
-    }),
-    [
-      clampedWidth,
-      defaultWidth,
-      effectiveMaxWidth,
-      handleResetWidth,
-      handleResizeEnd,
-      handleResizeStart,
-      id,
-      isOpen,
-      minWidth,
-      position,
-      setWidth,
-    ],
-  );
+  const mergedRef = useMergeRefs(ref, dismissRef);
 
   const sidePanelContextValue = useMemo(
     (): SidePanelContextValue => ({
@@ -522,6 +403,8 @@ function SidePanelRoot({
     className,
   );
 
+  const resolvedSkipLabel = skipLinkLabel ?? label;
+
   return (
     <SidePanelContext value={sidePanelContextValue}>
       <PanelSplitterContext value={splitterContextValue}>
@@ -538,6 +421,8 @@ function SidePanelRoot({
             'data-type': effectiveType,
             'data-state': isOpen ? 'open' : 'closed',
             'data-resizing': isResizing ? 'true' : undefined,
+            'data-skip-link': resolvedSkipLabel || undefined,
+            'data-skip-order': resolvedSkipLabel ? (slot === 'aside' ? '5' : '4') : undefined,
             style: customStyle,
             className: classes,
             ...props,

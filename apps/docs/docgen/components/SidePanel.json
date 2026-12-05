@@ -270,54 +270,6 @@
       },
       "shortPropTypeName": "function"
     },
-    "onResizeEnd": {
-      "defaultValue": null,
-      "description": "Called when a `PanelSplitter` resize gesture finishes.",
-      "name": "onResizeEnd",
-      "parent": {
-        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-        "name": "SidePanelRootProps"
-      },
-      "declarations": [
-        {
-          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-          "name": "SidePanelRootProps"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "((args: PanelSplitterResizeEndArgs) => void) | undefined",
-        "expanded": {
-          "kind": "function",
-          "formatted": "(args: {\n  finalWidth: number;\n  initialWidth: number;\n}) => void"
-        }
-      },
-      "shortPropTypeName": "function"
-    },
-    "onResizeStart": {
-      "defaultValue": null,
-      "description": "Called when a `PanelSplitter` resize gesture begins.",
-      "name": "onResizeStart",
-      "parent": {
-        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-        "name": "SidePanelRootProps"
-      },
-      "declarations": [
-        {
-          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-          "name": "SidePanelRootProps"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "((args: PanelSplitterResizeStartArgs) => void) | undefined",
-        "expanded": {
-          "kind": "function",
-          "formatted": "(args: {\n  initialWidth: number;\n}) => void"
-        }
-      },
-      "shortPropTypeName": "function"
-    },
     "onWidthChange": {
       "defaultValue": null,
       "description": "Called whenever width changes via `PanelSplitter` drag or keyboard resizing.",

@@ -6,10 +6,9 @@ import React, {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
-  useState,
+  useSyncExternalStore,
 } from 'react';
 
 import { vars } from '../contract.js';
@@ -18,7 +17,7 @@ import {
   appFrameContract,
   AppFrameContext,
   useAppFrame,
-  useOptionalAppFrame,
+  useSyncSlotHeight,
   type AppFrameBreakpoint,
   type AppFrameContextValue,
   type AppFrameHeight,
@@ -31,8 +30,6 @@ import { focusRingStyles } from '../intents.js';
 import { paddingStyles } from '../layout.js';
 import * as Sidebar from './Sidebar.js';
 import { SidebarContext, useSidebar, type SidebarHoverBehavior } from './Sidebar.js';
-
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /* -------------------------------------------------------------------------------------------------
  * AppFrame.Root
@@ -190,6 +187,89 @@ const skipLinkAnchorStyle = style(
 
 type AppFrameVariants = RecipeVariants<typeof appFrameRecipe>;
 
+const EMPTY_SKIP_LINKS: readonly SkipLinkEntry[] = [];
+const getEmptySkipLinks = (): readonly SkipLinkEntry[] => EMPTY_SKIP_LINKS;
+
+function readSkipLinks(frameEl: HTMLElement | null): SkipLinkEntry[] {
+  if (!frameEl) return [];
+  const nodes = frameEl.querySelectorAll('[id][data-skip-link]:not([aria-hidden="true"])');
+  const entries: SkipLinkEntry[] = [];
+  for (const node of Array.from(nodes)) {
+    if (!(node instanceof HTMLElement)) continue;
+    const label = node.dataset.skipLink;
+    if (!label || !node.id) continue;
+    const parsedOrder = Number(node.dataset.skipOrder);
+    entries.push({
+      id: node.id,
+      label,
+      order: Number.isFinite(parsedOrder) ? parsedOrder : 100,
+    });
+  }
+  return entries.toSorted((a, b) => a.order - b.order);
+}
+
+interface AppFrameSkipLinksProps {
+  frameRef: React.RefObject<HTMLDivElement | null>;
+  label: string;
+}
+
+function AppFrameSkipLinks({ frameRef, label }: AppFrameSkipLinksProps): React.JSX.Element | null {
+  const cacheRef = useRef<{ key: string; entries: readonly SkipLinkEntry[] }>({
+    key: '',
+    entries: EMPTY_SKIP_LINKS,
+  });
+
+  const subscribe = useCallback(
+    (onStoreChange: () => void): (() => void) => {
+      const frameEl = frameRef.current;
+      if (!frameEl || typeof MutationObserver === 'undefined') {
+        return () => {};
+      }
+      const observer = new MutationObserver(onStoreChange);
+      observer.observe(frameEl, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['id', 'data-skip-link', 'data-skip-order', 'aria-hidden'],
+      });
+      return () => observer.disconnect();
+    },
+    [frameRef],
+  );
+
+  const getSnapshot = useCallback((): readonly SkipLinkEntry[] => {
+    const entries = readSkipLinks(frameRef.current);
+    const key = entries.map((entry) => `${entry.id}\0${entry.label}\0${entry.order}`).join('\n');
+    if (key === cacheRef.current.key) {
+      return cacheRef.current.entries;
+    }
+    const next = entries.length > 0 ? entries : EMPTY_SKIP_LINKS;
+    cacheRef.current = { key, entries: next };
+    return next;
+  }, [frameRef]);
+
+  const entries = useSyncExternalStore(subscribe, getSnapshot, getEmptySkipLinks);
+
+  if (entries.length === 0) {
+    return null;
+  }
+
+  return (
+    <nav aria-label={label} className={skipLinksNavStyle.className}>
+      <span className={skipLinksTitleStyle.className}>{label}</span>
+      <ul className={skipLinksListStyle.className}>
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <a href={`#${entry.id}`} className={skipLinkAnchorStyle.className}>
+              {entry.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
@@ -328,80 +408,15 @@ function AppFrameRoot({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const mergedRef = useMergeRefs(ref, rootRef);
 
-  const [containerWidth, setContainerWidth] = useState<number | null>(null);
-  const [bannerHeight, setBannerHeight] = useState<number | null>(null);
-  const [topNavHeight, setTopNavHeight] = useState<number | null>(null);
-  const [slotWidths, setSlotWidths] = useState<Partial<Record<AppFrameSlot, number>>>({});
-  const [skipLinkEntries, setSkipLinkEntries] = useState<SkipLinkEntry[]>([]);
-
-  useIsomorphicLayoutEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
-
-    const updateWidth = (): void => {
-      const measured = el.getBoundingClientRect().width;
-      if (measured > 0) {
-        setContainerWidth(measured);
-      }
-    };
-
-    updateWidth();
-
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => {
-      updateWidth();
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const setSlotWidth = useCallback((slot: AppFrameSlot, widthPx: number | null): void => {
-    setSlotWidths((prev) => {
-      const nextValue = widthPx === null ? undefined : widthPx;
-      if (prev[slot] === nextValue) return prev;
-      return { ...prev, [slot]: nextValue };
-    });
-  }, []);
-
-  const registerSkipLink = useCallback((entry: SkipLinkEntry): (() => void) => {
-    setSkipLinkEntries((prev) => {
-      const filtered = prev.filter((item) => item.id !== entry.id);
-      return [...filtered, entry].toSorted((a, b) => a.order - b.order);
-    });
-    return () => {
-      setSkipLinkEntries((prev) => prev.filter((item) => item.id !== entry.id));
-    };
-  }, []);
-
   const contextValue = useMemo(
     (): AppFrameContextValue => ({
       layout,
       height,
-      containerWidth,
       mainMinWidth,
-      setBannerHeight,
-      setTopNavHeight,
-      registerSkipLink,
-      slotWidths,
-      setSlotWidth,
+      frameRef: rootRef,
     }),
-    [containerWidth, height, layout, mainMinWidth, registerSkipLink, setSlotWidth, slotWidths],
+    [height, layout, mainMinWidth],
   );
-
-  const dynamicContractStyle = useMemo((): React.CSSProperties | undefined => {
-    if (bannerHeight === null && topNavHeight === null && !styleProp) {
-      return undefined;
-    }
-    return {
-      ...(bannerHeight !== null
-        ? appFrameContract.$set({ bannerHeight: `${bannerHeight}px` })
-        : {}),
-      ...(topNavHeight !== null
-        ? appFrameContract.$set({ topNavHeight: `${topNavHeight}px` })
-        : {}),
-      ...styleProp,
-    };
-  }, [bannerHeight, styleProp, topNavHeight]);
 
   const hasSidebarProps =
     sidebarCollapsed !== undefined ||
@@ -419,24 +434,11 @@ function AppFrameRoot({
       data-app-frame="true"
       data-layout={layout}
       data-height={height}
-      style={dynamicContractStyle}
+      style={styleProp}
       className={cx(appFrameRecipe({ layout, height }), className)}
       {...props}
     >
-      {skipLinks && skipLinkEntries.length > 0 && (
-        <nav aria-label={skipLinksLabel} className={skipLinksNavStyle.className}>
-          <span className={skipLinksTitleStyle.className}>{skipLinksLabel}</span>
-          <ul className={skipLinksListStyle.className}>
-            {skipLinkEntries.map((entry) => (
-              <li key={entry.id}>
-                <a href={`#${entry.id}`} className={skipLinkAnchorStyle.className}>
-                  {entry.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      {skipLinks && <AppFrameSkipLinks frameRef={rootRef} label={skipLinksLabel} />}
       {sidebarShortcut && (
         <SidebarShortcutListener
           enabled={sidebarShortcut}
@@ -512,61 +514,10 @@ function AppFrameBanner({
   ref,
   ...props
 }: AppFrameBannerProps): React.JSX.Element {
-  const appFrame = useOptionalAppFrame();
   const generatedId = useId();
   const id = providedId ?? `app-frame-banner-${generatedId}`;
-  const internalRef = useRef<HTMLDivElement | null>(null);
-  const mergedRef = useMergeRefs(ref, internalRef);
-
-  const setBannerHeight = appFrame?.setBannerHeight;
-  const registerSkipLink = appFrame?.registerSkipLink;
-
-  useIsomorphicLayoutEffect(() => {
-    if (!setBannerHeight) return;
-
-    const reportHeight = (): void => {
-      const el = internalRef.current;
-      if (el) {
-        const measured = el.getBoundingClientRect().height;
-        if (measured > 0) {
-          setBannerHeight(measured);
-          return;
-        }
-      }
-      if (typeof height === 'number') {
-        setBannerHeight(height);
-      } else if (typeof height === 'string') {
-        const parsed = Number.parseFloat(height);
-        if (Number.isFinite(parsed)) {
-          setBannerHeight(parsed);
-        }
-      }
-    };
-
-    reportHeight();
-
-    const el = internalRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') {
-      return () => {
-        setBannerHeight(null);
-      };
-    }
-
-    const observer = new ResizeObserver(() => {
-      reportHeight();
-    });
-    observer.observe(el);
-
-    return () => {
-      observer.disconnect();
-      setBannerHeight(null);
-    };
-  }, [setBannerHeight, height]);
-
-  useEffect(() => {
-    if (!registerSkipLink || !skipLinkLabel) return;
-    return registerSkipLink({ id, label: skipLinkLabel, order: 0 });
-  }, [registerSkipLink, id, skipLinkLabel]);
+  const heightRef = useSyncSlotHeight<HTMLDivElement>(appFrameContract.bannerHeight, height);
+  const mergedRef = useMergeRefs(ref, heightRef);
 
   const heightCss = typeof height === 'number' ? `${height}px` : height;
   const customStyle = useMemo((): React.CSSProperties | undefined => {
@@ -582,6 +533,8 @@ function AppFrameBanner({
       ref={mergedRef}
       id={id}
       data-part="app-frame-banner"
+      data-skip-link={skipLinkLabel || undefined}
+      data-skip-order={skipLinkLabel ? '0' : undefined}
       style={customStyle}
       className={cx(appFrameBannerStyle.className, className)}
       {...props}
@@ -637,15 +590,8 @@ function AppFrameMain({
   ref,
   ...props
 }: AppFrameMainProps): React.JSX.Element {
-  const appFrame = useOptionalAppFrame();
   const generatedId = useId();
   const id = providedId ?? `app-frame-main-${generatedId}`;
-  const registerSkipLink = appFrame?.registerSkipLink;
-
-  useEffect(() => {
-    if (!registerSkipLink || !skipLinkLabel) return;
-    return registerSkipLink({ id, label: skipLinkLabel, order: 3 });
-  }, [registerSkipLink, id, skipLinkLabel]);
 
   return React.createElement(
     Component,
@@ -653,6 +599,8 @@ function AppFrameMain({
       ref,
       id,
       'data-part': 'app-frame-main',
+      'data-skip-link': skipLinkLabel || undefined,
+      'data-skip-order': skipLinkLabel ? '3' : undefined,
       className: cx(appFrameMainStyle.className, className),
       ...props,
     },

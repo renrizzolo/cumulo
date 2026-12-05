@@ -1,11 +1,11 @@
 'use client';
 
 import { createThemeContract, cx, recipe, style, type RecipeVariants } from '@cumulo/css';
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useId, useMemo } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
-import { appFrameContract, useOptionalAppFrame } from '../hooks/useAppFrame.js';
+import { appFrameContract, useOptionalAppFrame, useSyncSlotHeight } from '../hooks/useAppFrame.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { focusRing } from '../intents.js';
 
@@ -122,8 +122,6 @@ interface TopNavRootProps extends ElementProps<HTMLElement> {
   children?: React.ReactNode;
 }
 
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-
 /**
  * Top-level horizontal navigation bar. When rendered as a direct child of `AppFrame.Root`,
  * slots into the `top-nav` grid area, sticks below any `AppFrame.Banner`, and automatically
@@ -147,63 +145,10 @@ function TopNavRoot({
   const appFrame = useOptionalAppFrame();
   const generatedId = useId();
   const id = providedId ?? `top-nav-${generatedId}`;
-  const internalRef = useRef<HTMLElement | null>(null);
-  const mergedRef = useMergeRefs(ref, internalRef);
+  const heightRef = useSyncSlotHeight<HTMLElement>(appFrameContract.topNavHeight, height);
+  const mergedRef = useMergeRefs(ref, heightRef);
 
   const isSticky = stickyProp ?? appFrame !== null;
-
-  const setTopNavHeight = appFrame?.setTopNavHeight;
-  const registerSkipLink = appFrame?.registerSkipLink;
-
-  // Report rendered height to AppFrame so sticky slots sit flush below TopNav
-  useIsomorphicLayoutEffect(() => {
-    if (!setTopNavHeight) return;
-
-    const reportHeight = (): void => {
-      const el = internalRef.current;
-      if (el) {
-        const measured = el.getBoundingClientRect().height;
-        if (measured > 0) {
-          setTopNavHeight(measured);
-          return;
-        }
-      }
-      if (typeof height === 'number') {
-        setTopNavHeight(height);
-      } else if (typeof height === 'string') {
-        const parsed = Number.parseFloat(height);
-        if (Number.isFinite(parsed)) {
-          setTopNavHeight(parsed);
-        }
-      }
-    };
-
-    reportHeight();
-
-    const el = internalRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') {
-      return () => {
-        setTopNavHeight(null);
-      };
-    }
-
-    const observer = new ResizeObserver(() => {
-      reportHeight();
-    });
-    observer.observe(el);
-
-    return () => {
-      observer.disconnect();
-      setTopNavHeight(null);
-    };
-  }, [setTopNavHeight, height]);
-
-  // Register skip link in AppFrame
-  useEffect(() => {
-    if (!registerSkipLink || !skipLinkLabel) return;
-    return registerSkipLink({ id, label: skipLinkLabel, order: 1 });
-  }, [registerSkipLink, id, skipLinkLabel]);
-
   const heightCss = typeof height === 'number' ? `${height}px` : height;
 
   const customStyle = useMemo((): React.CSSProperties | undefined => {
@@ -226,6 +171,8 @@ function TopNavRoot({
       ref: mergedRef,
       id,
       'data-part': 'top-nav',
+      'data-skip-link': skipLinkLabel || undefined,
+      'data-skip-order': skipLinkLabel ? '1' : undefined,
       style: customStyle,
       className: classes,
       ...props,

@@ -52,9 +52,6 @@ export function ResizablePanelsExample(): React.JSX.Element {
           minWidth={140}
           maxWidth={300}
           onWidthChange={setSidebarWidth}
-          onResizeEnd={({ initialWidth, finalWidth }) =>
-            setLastCommit(`Sidebar resized ${initialWidth}px → ${finalWidth}px`)
-          }
         >
           <Sidebar.Body padding="sm">
             <SideNav.Root aria-label="Resizable navigation">
@@ -63,7 +60,13 @@ export function ResizablePanelsExample(): React.JSX.Element {
               <SideNav.Item label="Source Control" />
             </SideNav.Root>
           </Sidebar.Body>
-          <PanelSplitter label="Resize sidebar" tooltip="Drag or double-click to reset" />
+          <PanelSplitter
+            label="Resize sidebar"
+            tooltip="Drag or double-click to reset"
+            onResizeEnd={({ initialWidth, finalWidth }) =>
+              setLastCommit(`Sidebar resized ${initialWidth}px → ${finalWidth}px`)
+            }
+          />
         </Sidebar.Root>
 
         <AppFrame.Main as="div">
@@ -95,9 +98,6 @@ export function ResizablePanelsExample(): React.JSX.Element {
           minWidth={170}
           maxWidth={320}
           onWidthChange={setPanelWidth}
-          onResizeEnd={({ initialWidth, finalWidth }) =>
-            setLastCommit(`SidePanel resized ${initialWidth}px → ${finalWidth}px`)
-          }
           label="Properties panel"
         >
           <SidePanel.Header title="Properties" description={`${panelWidth}px wide`} />
@@ -107,7 +107,13 @@ export function ResizablePanelsExample(): React.JSX.Element {
               when resizing adjacent panels.
             </Text>
           </SidePanel.Body>
-          <PanelSplitter label="Resize properties panel" tooltip="Drag or double-click to reset" />
+          <PanelSplitter
+            label="Resize properties panel"
+            tooltip="Drag or double-click to reset"
+            onResizeEnd={({ initialWidth, finalWidth }) =>
+              setLastCommit(`SidePanel resized ${initialWidth}px → ${finalWidth}px`)
+            }
+          />
         </SidePanel.Root>
       </AppFrame.Root>
     </div>

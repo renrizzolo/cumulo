@@ -254,6 +254,7 @@ export {
   PanelSplitter,
   PanelSplitterContext,
   usePanelSplitter,
+  usePanelResize,
   panelSplitterContract,
   type PanelSplitterProps,
   type PanelSplitterVariants,
@@ -261,6 +262,8 @@ export {
   type PanelSplitterContextValue,
   type PanelSplitterResizeStartArgs,
   type PanelSplitterResizeEndArgs,
+  type UsePanelResizeOptions,
+  type UsePanelResizeReturn,
 } from './components/PanelSplitter.js';
 
 export * as Sidebar from './components/Sidebar.js';

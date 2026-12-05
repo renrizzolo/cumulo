@@ -1,7 +1,15 @@
 'use client';
 
 import { createThemeContract } from '@cumulo/css';
-import { createContext, use, useCallback, useSyncExternalStore } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useSyncExternalStore,
+} from 'react';
 
 import { vars, type ThemeBreakpoints } from '../contract.js';
 
@@ -38,33 +46,13 @@ export interface AppFrameContextValue {
    */
   height: AppFrameHeight;
   /**
-   * Measured width of the `AppFrame.Root` element in pixels (`null` before measurement).
-   */
-  containerWidth: number | null;
-  /**
    * Minimum width reserved for `AppFrame.Main` when calculating panel resize limits.
    */
   mainMinWidth: number;
   /**
-   * Registers or clears the measured height of the banner slot in pixels.
+   * Ref to the `AppFrame.Root` grid element for direct CSS variable updates and live geometry reads.
    */
-  setBannerHeight: (heightPx: number | null) => void;
-  /**
-   * Registers or clears the measured height of the top navigation slot in pixels.
-   */
-  setTopNavHeight: (heightPx: number | null) => void;
-  /**
-   * Registers a skip link target for keyboard accessibility. Returns a cleanup callback.
-   */
-  registerSkipLink: (entry: SkipLinkEntry) => () => void;
-  /**
-   * Current inline pixel widths of mounted collapsible/resizable slots.
-   */
-  slotWidths: Partial<Record<AppFrameSlot, number>>;
-  /**
-   * Reports a slot's active inline width in pixels (or `null` when closed/overlay/unmounted).
-   */
-  setSlotWidth: (slot: AppFrameSlot, widthPx: number | null) => void;
+  frameRef: React.RefObject<HTMLDivElement | null>;
 }
 
 export const AppFrameContext = createContext<AppFrameContextValue | null>(null);
@@ -98,42 +86,154 @@ export function resolveBreakpointPx(breakpoint: AppFrameBreakpoint): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+
+function extractCssVarName(varRef: string): string {
+  const match = /^var\((--[^,)]+)/.exec(varRef);
+  return match?.[1] ?? varRef;
+}
+
+/**
+ * Synchronizes a slot element's rendered height directly to a CSS custom property on `AppFrame.Root`
+ * without triggering React re-renders.
+ */
+export function useSyncSlotHeight<T extends HTMLElement>(
+  contractVar: string,
+  explicitHeight?: number | string,
+): React.RefObject<T | null> {
+  const appFrame = useOptionalAppFrame();
+  const slotRef = useRef<T | null>(null);
+  const frameRef = appFrame?.frameRef;
+
+  useIsomorphicLayoutEffect(() => {
+    const slotEl = slotRef.current;
+    if (!slotEl) return;
+    const candidate = frameRef?.current ?? slotEl.closest('[data-app-frame="true"]');
+    const frameEl = candidate instanceof HTMLElement ? candidate : null;
+    if (!frameEl) return;
+
+    const varName = extractCssVarName(contractVar);
+
+    const sync = (): void => {
+      const measured = slotEl.getBoundingClientRect().height;
+      if (measured > 0) {
+        frameEl.style.setProperty(varName, `${measured}px`);
+        return;
+      }
+      if (typeof explicitHeight === 'number') {
+        frameEl.style.setProperty(varName, `${explicitHeight}px`);
+      } else if (typeof explicitHeight === 'string') {
+        frameEl.style.setProperty(varName, explicitHeight);
+      }
+    };
+
+    sync();
+
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        frameEl.style.removeProperty(varName);
+      };
+    }
+
+    const observer = new ResizeObserver(sync);
+    observer.observe(slotEl);
+
+    return () => {
+      observer.disconnect();
+      frameEl.style.removeProperty(varName);
+    };
+  }, [contractVar, explicitHeight, frameRef]);
+
+  return slotRef;
+}
+
 const getServerBelowSnapshot = (): boolean => false;
 
 /**
  * Returns `true` when the enclosing `AppFrame.Root` container width (or `window.innerWidth`
  * when standalone) is narrower than the given breakpoint token or pixel threshold.
+ * Lazily subscribes only when `breakpoint` is provided and only triggers renders when the
+ * boolean threshold crosses.
  */
 export function useBelowBreakpoint(breakpoint: AppFrameBreakpoint | undefined): boolean {
   const appFrame = useOptionalAppFrame();
+  const frameRef = appFrame?.frameRef;
   const thresholdPx = breakpoint !== undefined ? resolveBreakpointPx(breakpoint) : null;
-  const shouldObserveWindow = thresholdPx !== null && appFrame === null;
 
   const subscribe = useCallback(
     (onStoreChange: () => void): (() => void) => {
-      if (!shouldObserveWindow || typeof window === 'undefined') {
+      if (thresholdPx === null || typeof window === 'undefined') {
         return () => {};
       }
+
+      const frameEl = frameRef?.current;
+      if (frameEl && typeof ResizeObserver !== 'undefined') {
+        const observer = new ResizeObserver(onStoreChange);
+        observer.observe(frameEl);
+        return () => observer.disconnect();
+      }
+
       window.addEventListener('resize', onStoreChange);
       return () => window.removeEventListener('resize', onStoreChange);
     },
-    [shouldObserveWindow],
+    [frameRef, thresholdPx],
   );
 
   const getSnapshot = useCallback((): boolean => {
-    if (!shouldObserveWindow || thresholdPx === null || typeof window === 'undefined') {
+    if (thresholdPx === null || typeof window === 'undefined') {
       return false;
     }
+
+    const frameEl = frameRef?.current;
+    if (frameEl) {
+      const width = frameEl.getBoundingClientRect().width;
+      return width > 0 && width < thresholdPx;
+    }
+
     return window.innerWidth < thresholdPx;
-  }, [shouldObserveWindow, thresholdPx]);
+  }, [frameRef, thresholdPx]);
 
-  const belowWindow = useSyncExternalStore(subscribe, getSnapshot, getServerBelowSnapshot);
+  return useSyncExternalStore(subscribe, getSnapshot, getServerBelowSnapshot);
+}
 
-  if (thresholdPx === null) {
-    return false;
+/**
+ * Synchronously calculates the maximum width a resizable `AppFrame` slot may grow to
+ * without compressing `AppFrame.Main` below `mainMinWidth` or overlapping sibling inline slots.
+ */
+export function computeAvailableSlotMaxWidth({
+  frameEl,
+  slot,
+  minWidth,
+  maxWidth,
+  mainMinWidth,
+  isOverlay,
+}: {
+  frameEl: HTMLElement | null;
+  slot?: AppFrameSlot;
+  minWidth: number;
+  maxWidth: number;
+  mainMinWidth: number;
+  isOverlay: boolean;
+}): number {
+  if (!frameEl) return maxWidth;
+  const containerWidth = frameEl.getBoundingClientRect().width;
+  if (containerWidth <= 0) return maxWidth;
+
+  if (isOverlay) {
+    return Math.max(minWidth, Math.min(maxWidth, Math.floor(containerWidth * 0.9)));
   }
-  if (appFrame !== null) {
-    return appFrame.containerWidth !== null && appFrame.containerWidth < thresholdPx;
+
+  let otherSlotsWidth = 0;
+  for (const child of Array.from(frameEl.children)) {
+    if (!(child instanceof HTMLElement)) continue;
+    const part = child.dataset.part;
+    const childSlot =
+      part === 'sidebar' ? 'sidebar' : part === 'side-panel' ? child.dataset.slot : undefined;
+    if (!childSlot || childSlot === slot) continue;
+    if (child.dataset.type === 'overlay' || child.dataset.state === 'closed') continue;
+    otherSlotsWidth += child.getBoundingClientRect().width;
   }
-  return belowWindow;
+
+  const available = containerWidth - otherSlotsWidth - mainMinWidth;
+  return Math.max(minWidth, Math.min(maxWidth, Math.floor(available)));
 }
