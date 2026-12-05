@@ -1,6 +1,5 @@
 'use client';
 
-import { Badge } from '@cumulo/core/components/Badge';
 import * as Menu from '@cumulo/core/components/Menu';
 import { HStack } from '@cumulo/core/components/Stack';
 import { ThemeToggle } from '@cumulo/core/components/ThemeToggle';
@@ -12,12 +11,7 @@ import { useSelector } from '@xstate/store-react';
 import { isHydrated, rehydrateStore } from '@xstate/store/persist';
 import React, { useEffect } from 'react';
 
-import {
-  PRESET_THEMES,
-  selectActivePresetId,
-  selectActiveThemeLabel,
-  themeBuilderStore,
-} from '../theme-builder/themeBuilderStore';
+import { selectActiveThemeLabel, themeBuilderStore } from '../theme-builder/themeBuilderStore';
 import { syncGlobalDocsTheme } from '../theme-builder/themeCss';
 
 setDefaultTheme('docs');
@@ -39,19 +33,9 @@ const swatchDotStyle = style(
 
 const menuContentStyle = style(
   {
-    minWidth: '220px',
+    minWidth: '210px',
   },
   'docs-theme-menu',
-);
-
-const triggerLabelStyle = style(
-  {
-    maxWidth: '120px',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-  },
-  'docs-theme-trigger-label',
 );
 
 function PaletteIcon(): React.JSX.Element {
@@ -81,9 +65,6 @@ export function ThemeSwitcher(): React.JSX.Element {
 
   const theme = useSelector(themeBuilderStore, (snapshot) => snapshot.context.theme);
   const applyToSite = useSelector(themeBuilderStore, (snapshot) => snapshot.context.applyToSite);
-  const activePresetId = useSelector(themeBuilderStore, (snapshot) =>
-    selectActivePresetId(snapshot.context),
-  );
   const activeThemeLabel = useSelector(themeBuilderStore, (snapshot) =>
     selectActiveThemeLabel(snapshot.context),
   );
@@ -103,9 +84,11 @@ export function ThemeSwitcher(): React.JSX.Element {
       <Menu.Root>
         <Menu.Trigger
           size="sm"
+          shape="round"
           variant={applyToSite ? 'secondary' : 'ghost'}
+          width={applyToSite ? undefined : 'square'}
           aria-label={
-            applyToSite ? `Site theme: ${activeThemeLabel} (custom)` : 'Configure site theme'
+            applyToSite ? `Custom site theme active (${activeThemeLabel})` : 'Configure site theme'
           }
         >
           {applyToSite ? (
@@ -115,22 +98,18 @@ export function ThemeSwitcher(): React.JSX.Element {
                 className={swatchDotStyle.className}
                 style={swatchContract.$set({ swatchColor: theme.colors.primary })}
               />
-              <span className={triggerLabelStyle.className}>{activeThemeLabel}</span>
-              <Badge variant="primary" intent="primary" size="xs">
-                Custom
-              </Badge>
+              <span>Custom</span>
             </HStack>
           ) : (
-            <HStack gap="xs" align="center">
-              <PaletteIcon />
-              <span>Theme</span>
-            </HStack>
+            <PaletteIcon />
           )}
         </Menu.Trigger>
 
         <Menu.Content placement="bottom-end" className={menuContentStyle.className}>
           <Menu.Group>
-            <Menu.Label>Site theme</Menu.Label>
+            <Menu.Label>
+              {applyToSite ? `Custom theme · ${activeThemeLabel}` : 'Site theme'}
+            </Menu.Label>
             {applyToSite ? (
               <Menu.Item
                 intent="error"
@@ -148,32 +127,6 @@ export function ThemeSwitcher(): React.JSX.Element {
             <Menu.Item onSelect={() => router.navigate('/theme-builder')}>
               Customize in Theme Builder…
             </Menu.Item>
-          </Menu.Group>
-
-          <Menu.Separator />
-
-          <Menu.Group>
-            <Menu.Label>Presets</Menu.Label>
-            {PRESET_THEMES.map((preset) => (
-              <Menu.Item
-                key={preset.id}
-                icon={
-                  <span
-                    className={swatchDotStyle.className}
-                    style={swatchContract.$set({ swatchColor: preset.config.colors.primary })}
-                  />
-                }
-                shortcut={applyToSite && activePresetId === preset.id ? 'Active' : undefined}
-                onSelect={() =>
-                  themeBuilderStore.trigger.presetApplied({
-                    presetId: preset.id,
-                    applyToSite: true,
-                  })
-                }
-              >
-                {preset.name}
-              </Menu.Item>
-            ))}
           </Menu.Group>
         </Menu.Content>
       </Menu.Root>

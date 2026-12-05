@@ -15,6 +15,7 @@ import {
   selectCanUndo,
   selectSurfaceMode,
 } from './themeBuilderStore';
+import { buildThemeCss } from './themeCss';
 
 function createMemoryStorage(): StateStorage & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -275,5 +276,18 @@ describe('themeBuilderStore', () => {
     expect(recovered.getSnapshot().context.theme.name).toBe('broken');
     expect(recovered.getSnapshot().context.theme.colors).toEqual(DEFAULT_THEME.colors);
     expect(recovered.getSnapshot().context.applyToSite).toBe(false);
+  });
+
+  it('generates valid pastel-dark foreground tokens without undefined CSS variables', () => {
+    const css = buildThemeCss({
+      ...DEFAULT_THEME,
+      intentStyle: 'pastel-dark',
+    });
+
+    for (const sheet of [css.exportCss, css.previewCss, css.globalCss]) {
+      expect(sheet).toContain('--theme-primary-fg: light-dark(#ffffff, var(--theme-primary-100));');
+      expect(sheet).not.toContain('var(--color-white)');
+    }
+    expect(css.globalCss).toContain("html[data-theme='docs'][data-custom-theme='true']");
   });
 });
