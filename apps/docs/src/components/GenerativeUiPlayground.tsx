@@ -154,7 +154,7 @@ const canvasBodyPanelStyle = style(
 
 const canvasBodyStackStyle = style(
   {
-    minHeight: '100%',
+    flex: '1 0 auto',
     minWidth: 0,
   },
   'genui-canvas-body-stack',
@@ -164,8 +164,7 @@ const tabPanelFillStyle = style(
   {
     display: 'flex',
     flexDirection: 'column',
-    flex: 1,
-    minHeight: 0,
+    flex: '1 0 auto',
     width: '100%',
     selectors: {
       '&[hidden]': {
@@ -632,7 +631,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
           </Panel>
 
           <Panel flex={1} scrollbar="thin" className={canvasBodyPanelStyle.className}>
-            <VStack gap="md" flex={1} width="full" className={canvasBodyStackStyle.className}>
+            <VStack gap="md" width="full" className={canvasBodyStackStyle.className}>
               {compose.errorMessage ? (
                 <Alert.Root intent="error">
                   <Alert.Icon />
