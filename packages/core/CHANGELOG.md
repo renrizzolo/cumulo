@@ -1,5 +1,11 @@
 # @cumulo/core
 
+## 0.2.0-alpha.5
+
+### Minor Changes
+
+- 904ac79: Add `Bleed` layout component for breaking out of `Container` bounds (with optional `contain` alignment and responsive `size`/`contain` variants), add `3xl` (`1680px`) container size token/variant, and update `Container` to provide inline-size containment and grid tracks for nested `Bleed` elements.
+
 ## 0.2.0-alpha.4
 
 ### Minor Changes
