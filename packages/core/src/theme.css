@@ -131,6 +131,7 @@
     --theme-container-lg: 1024px;
     --theme-container-xl: 1280px;
     --theme-container-2xl: 1440px;
+    --theme-container-3xl: 1680px;
 
     /* Breakpoints (matching container sizes) */
     --theme-breakpoint-sm: 640px;

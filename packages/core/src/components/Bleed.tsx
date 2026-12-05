@@ -32,6 +32,7 @@ const bleedRecipe = recipe(
         lg: bleedContract.$set({ width: `min(100cqi, ${vars.container.lg})` }),
         xl: bleedContract.$set({ width: `min(100cqi, ${vars.container.xl})` }),
         '2xl': bleedContract.$set({ width: `min(100cqi, ${vars.container['2xl']})` }),
+        '3xl': bleedContract.$set({ width: `min(100cqi, ${vars.container['3xl']})` }),
       },
       contain: {
         true: {

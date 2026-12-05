@@ -187,6 +187,11 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
       variable: 'var(--theme-container-2xl)',
       value: '1440px',
     },
+    {
+      name: 'vars.container["3xl"]',
+      variable: 'var(--theme-container-3xl)',
+      value: '1680px',
+    },
   ],
   breakpoint: [
     {
