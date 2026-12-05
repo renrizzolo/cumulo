@@ -7,11 +7,12 @@ import {
   type StateModel,
   type StateStore,
 } from '@json-render/react';
-import { useSelector, useStore } from '@xstate/store-react';
-import { useCallback, useMemo } from 'react';
+import { useSelector } from '@xstate/store-react';
+import { isHydrated, rehydrateStore } from '@xstate/store/persist';
+import { useCallback, useEffect, useMemo } from 'react';
 
 import {
-  generativeUiStoreLogic,
+  generativeUiStore,
   selectActiveVersion,
   type GenerativeUiStore,
 } from './generativeUiStore';
@@ -40,7 +41,11 @@ export interface ComposeRuntime {
 }
 
 export function useCompose(): ComposeRuntime {
-  const store = useStore(generativeUiStoreLogic);
+  useEffect(() => {
+    if (!isHydrated(generativeUiStore)) {
+      void rehydrateStore(generativeUiStore);
+    }
+  }, []);
 
   const {
     spec: streamSpec,
@@ -50,14 +55,16 @@ export function useCompose(): ComposeRuntime {
   } = useUIStream({
     api: '/api/compose',
     onComplete: (rawSpec) => {
-      store.trigger.streamCompleted({ rawSpec });
+      generativeUiStore.trigger.streamCompleted({ rawSpec });
     },
     onError: (err) => {
-      store.trigger.streamFailed({ message: err.message });
+      generativeUiStore.trigger.streamFailed({ message: err.message });
     },
   });
 
-  const activeVersion = useSelector(store, (snapshot) => selectActiveVersion(snapshot.context));
+  const activeVersion = useSelector(generativeUiStore, (snapshot) =>
+    selectActiveVersion(snapshot.context),
+  );
 
   const streamingPreviewSpec = useMemo(
     (): Spec | null =>
@@ -70,8 +77,8 @@ export function useCompose(): ComposeRuntime {
   const displaySpec = streamingPreviewSpec ?? activeVersion?.spec ?? null;
 
   const registryResult = useMemo(
-    () => createCumuloRegistry((message) => store.trigger.actionNotified({ message })),
-    [store],
+    () => createCumuloRegistry((message) => generativeUiStore.trigger.actionNotified({ message })),
+    [],
   );
 
   const jsonUiStore = useMemo(() => createStateStore(displaySpec?.state ?? {}), [displaySpec]);
@@ -103,7 +110,7 @@ export function useCompose(): ComposeRuntime {
       if (!trimmed) return;
 
       const baseSpecSnapshot = options?.baseSpec ? structuredClone(options.baseSpec) : undefined;
-      store.trigger.composeStarted({
+      generativeUiStore.trigger.composeStarted({
         prompt: trimmed,
         label: options?.label,
         targetGroupId: options?.targetGroupId,
@@ -116,30 +123,30 @@ export function useCompose(): ComposeRuntime {
         baseSpecSnapshot ? { previousSpec: structuredClone(baseSpecSnapshot) } : undefined,
       );
     },
-    [send, store],
+    [send],
   );
 
   const applySpecDraft = useCallback((): void => {
-    const prevVersionId = store.getSnapshot().context.activeVersionId;
-    store.trigger.specDraftApplied();
-    const next = store.getSnapshot().context;
+    const prevVersionId = generativeUiStore.getSnapshot().context.activeVersionId;
+    generativeUiStore.trigger.specDraftApplied();
+    const next = generativeUiStore.getSnapshot().context;
     if (next.specDraftError === null && next.activeVersionId !== prevVersionId) {
       clear();
     }
-  }, [clear, store]);
+  }, [clear]);
 
   const startOver = useCallback((): void => {
     clear();
-    store.trigger.startedOver();
-  }, [clear, store]);
+    generativeUiStore.trigger.startedOver();
+  }, [clear]);
 
   const clearHistory = useCallback((): void => {
     clear();
-    store.trigger.historyCleared();
-  }, [clear, store]);
+    generativeUiStore.trigger.historyCleared();
+  }, [clear]);
 
   return {
-    store,
+    store: generativeUiStore,
     isStreaming,
     streamingPreviewSpec,
     displaySpec,

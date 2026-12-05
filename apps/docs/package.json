@@ -19,6 +19,7 @@
     "@json-render/react": "0.23.2",
     "@parcel/rsc": "^3.0.0-alpha.5",
     "@renr/parcel-rsc-router": "^1.0.0-beta.15",
+    "@xstate/store": "^4.3.0",
     "@xstate/store-react": "^2.1.0",
     "ai": "^7.0.187",
     "react": "^19.2.8",

@@ -17,6 +17,7 @@ import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
 import * as Tabs from '@cumulo/core/components/Tabs';
 import { Text } from '@cumulo/core/components/Text';
+import * as Tooltip from '@cumulo/core/components/Tooltip';
 import { vars } from '@cumulo/core/contract';
 import { createTheme, createThemeContract, cx, style } from '@cumulo/css';
 import { JSONUIProvider, Renderer, type Spec } from '@json-render/react';
@@ -30,6 +31,8 @@ import {
   selectActiveVersion,
   selectActiveVersionIndex,
   selectBasePromptInfo,
+  selectCanRedo,
+  selectCanUndo,
   selectTotalVersions,
   serializeSpec,
   type GenerationGroup,
@@ -449,6 +452,8 @@ export function GenerativeUiPlayground(): React.JSX.Element {
   const activeVersion = useSelector(store, (snapshot) => selectActiveVersion(snapshot.context));
   const basePromptInfo = useSelector(store, (snapshot) => selectBasePromptInfo(snapshot.context));
   const totalVersions = useSelector(store, (snapshot) => selectTotalVersions(snapshot.context));
+  const canUndo = useSelector(store, selectCanUndo);
+  const canRedo = useSelector(store, selectCanRedo);
 
   return (
     <Panel flex={1} width="full" className={cx(layoutTheme, workbenchStyle)}>
@@ -634,6 +639,61 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               <WorkspaceTabs.Trigger value="preview">Preview</WorkspaceTabs.Trigger>
               <WorkspaceTabs.Trigger value="json">Spec JSON</WorkspaceTabs.Trigger>
             </WorkspaceTabs.List>
+
+            <HStack gap="xs" align="center">
+              <Tooltip.Root>
+                <Tooltip.Trigger
+                  variant="ghost"
+                  size="sm"
+                  width="square"
+                  aria-label="Undo change"
+                  disabled={compose.isStreaming || !canUndo}
+                  onClick={() => store.trigger.undo()}
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 14 4 9l5-5" />
+                    <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+                  </svg>
+                </Tooltip.Trigger>
+                <Tooltip.Content>Undo</Tooltip.Content>
+              </Tooltip.Root>
+              <Tooltip.Root>
+                <Tooltip.Trigger
+                  variant="ghost"
+                  size="sm"
+                  width="square"
+                  aria-label="Redo change"
+                  disabled={compose.isStreaming || !canRedo}
+                  onClick={() => store.trigger.redo()}
+                >
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m15 14 5-5-5-5" />
+                    <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />
+                  </svg>
+                </Tooltip.Trigger>
+                <Tooltip.Content>Redo</Tooltip.Content>
+              </Tooltip.Root>
+            </HStack>
           </Panel>
 
           <Panel flex={1} scrollbar="thin" className={canvasBodyPanelStyle.className}>
