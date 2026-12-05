@@ -93,6 +93,20 @@ const summaryRecipe = recipe(
       },
     },
     variants: {
+      size: {
+        sm: {
+          paddingBlock: vars.spacing.xs,
+          paddingInline: vars.spacing.sm,
+        },
+        md: {
+          paddingBlock: vars.spacing.sm,
+          paddingInline: vars.spacing.md,
+        },
+        lg: {
+          paddingBlock: vars.spacing.md,
+          paddingInline: vars.spacing.lg,
+        },
+      },
       variant: {
         bordered: {},
         subtle: {},
@@ -103,17 +117,6 @@ const summaryRecipe = recipe(
             backgroundColor: 'transparent',
             color: vars.primary.DEFAULT,
           },
-        },
-      },
-      size: {
-        sm: {
-          padding: `${vars.spacing.xs} ${vars.spacing.sm}`,
-        },
-        md: {
-          padding: `${vars.spacing.sm} ${vars.spacing.md}`,
-        },
-        lg: {
-          padding: `${vars.spacing.md} ${vars.spacing.lg}`,
         },
       },
     },
