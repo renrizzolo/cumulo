@@ -96,14 +96,22 @@ const summaryRecipe = recipe(
       size: {
         sm: {
           paddingBlock: vars.spacing.xs,
-          paddingInline: vars.spacing.sm,
         },
         md: {
           paddingBlock: vars.spacing.sm,
-          paddingInline: vars.spacing.md,
         },
         lg: {
           paddingBlock: vars.spacing.md,
+        },
+      },
+      inlinePadding: {
+        sm: {
+          paddingInline: vars.spacing.sm,
+        },
+        md: {
+          paddingInline: vars.spacing.md,
+        },
+        lg: {
           paddingInline: vars.spacing.lg,
         },
       },
@@ -166,6 +174,11 @@ const contentRecipe = recipe(
       width: '100%',
     },
     variants: {
+      paddingBlock: {
+        sm: { paddingBlock: vars.spacing.sm },
+        md: { paddingBlock: vars.spacing.md },
+        lg: { paddingBlock: vars.spacing.lg },
+      },
       variant: {
         bordered: {
           borderTopWidth: vars.surface.stroke.width,
@@ -180,7 +193,6 @@ const contentRecipe = recipe(
     },
     defaultVariants: {
       variant: 'bordered',
-      padding: 'md',
     },
   },
   'details-content',
@@ -288,7 +300,13 @@ export function Details({
       className={cx(detailsRecipe({ variant, radius: resolvedRadius, flex }), className)}
       {...props}
     >
-      <summary className={summaryRecipe({ variant, size })}>
+      <summary
+        className={summaryRecipe({
+          variant,
+          size,
+          inlinePadding: variant === 'ghost' ? undefined : size,
+        })}
+      >
         {typeof summary === 'string' ? (
           <Text
             as="span"
@@ -320,7 +338,15 @@ export function Details({
           <polyline points="9 18 15 12 9 6" />
         </svg>
       </summary>
-      <div className={contentRecipe({ variant, padding: size })}>{children}</div>
+      <div
+        className={contentRecipe({
+          variant,
+          padding: variant === 'ghost' ? undefined : size,
+          paddingBlock: variant === 'ghost' ? size : undefined,
+        })}
+      >
+        {children}
+      </div>
     </details>
   );
 }
