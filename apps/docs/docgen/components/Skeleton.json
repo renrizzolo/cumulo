@@ -1,0 +1,251 @@
+{
+  "name": "Skeleton",
+  "path": "../../packages/core/src/components/Skeleton.tsx",
+  "fileName": "Skeleton.tsx",
+  "props": {
+    "animated": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Enables subtle loading pulse animation.",
+      "name": "animated",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+        "name": "SkeletonProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+          "name": "SkeletonProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "height": {
+      "defaultValue": null,
+      "description": "Optional explicit height (e.g. `'8rem'`, `120`).",
+      "name": "height",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+        "name": "SkeletonProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+          "name": "SkeletonProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | string | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "lines": {
+      "defaultValue": {
+        "value": "1"
+      },
+      "description": "Renders stacked text placeholder lines (with a shorter final line) when `variant=\"text\"`.",
+      "name": "lines",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+        "name": "SkeletonProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+          "name": "SkeletonProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "radius": {
+      "defaultValue": null,
+      "description": "Border radius token (ignored when `variant=\"circle\"`).",
+      "name": "radius",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+        "name": "SkeletonProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+          "name": "SkeletonProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"2xl\" | \"full\" | \"lg\" | \"md\" | \"none\" | \"xl\" | undefined",
+        "value": [
+          {
+            "value": "\"2xl\""
+          },
+          {
+            "value": "\"full\""
+          },
+          {
+            "value": "\"lg\""
+          },
+          {
+            "value": "\"md\""
+          },
+          {
+            "value": "\"none\""
+          },
+          {
+            "value": "\"xl\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLDivElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "size": {
+      "defaultValue": {
+        "value": "md"
+      },
+      "description": "Preset scale for circle diameters, block heights, or text line heights.",
+      "name": "size",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+        "name": "SkeletonProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+          "name": "SkeletonProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"lg\" | \"md\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+        "value": [
+          {
+            "value": "\"lg\""
+          },
+          {
+            "value": "\"md\""
+          },
+          {
+            "value": "\"sm\""
+          },
+          {
+            "value": "\"xl\""
+          },
+          {
+            "value": "\"xs\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "variant": {
+      "defaultValue": {
+        "value": "rect"
+      },
+      "description": "Visual placeholder geometry.",
+      "name": "variant",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+        "name": "SkeletonProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+          "name": "SkeletonProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"circle\" | \"rect\" | \"text\" | undefined",
+        "value": [
+          {
+            "value": "\"circle\""
+          },
+          {
+            "value": "\"rect\""
+          },
+          {
+            "value": "\"text\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "width": {
+      "defaultValue": null,
+      "description": "Optional explicit width (e.g. `'100%'`, `'12rem'`, `160`).",
+      "name": "width",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+        "name": "SkeletonProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Skeleton.tsx",
+          "name": "SkeletonProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | string | undefined"
+      },
+      "shortPropTypeName": null
+    }
+  }
+}

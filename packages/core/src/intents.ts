@@ -424,7 +424,7 @@ export const fieldVariantStyles = recipe(
           backgroundColor: vars.surface.bg.DEFAULT,
           backgroundImage: vars.field.bg.image,
           color: vars.surface.fg,
-          borderColor: vars.surface.border,
+          borderColor: vars.surface.control.border,
           boxShadow: vars.field.shadow,
           ':hover': {
             backgroundColor: vars.surface.bg.x1,
@@ -483,7 +483,7 @@ export const controlIntent = recipe(
       alignItems: 'center',
       position: 'relative',
       borderStyle: 'solid',
-      borderColor: vars.surface.border,
+      borderColor: vars.surface.control.border,
       cursor: 'pointer',
       userSelect: 'none',
       boxSizing: 'border-box',

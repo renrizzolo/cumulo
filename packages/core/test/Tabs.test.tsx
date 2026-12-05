@@ -1,11 +1,15 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 
 import * as Tabs from '../src/components/Tabs.js';
 import { createTabs } from '../src/components/Tabs.js';
+
+afterEach(() => {
+  cleanup();
+});
 
 describe('Tabs Component', () => {
   it('renders tab list, triggers and default selected content', () => {
@@ -125,5 +129,110 @@ describe('Tabs Component', () => {
     await user.click(screen.getByRole('tab', { name: 'Metrics' }));
     expect(onValueChange).toHaveBeenCalledWith('metrics');
     expect(screen.getByText('Metrics Body')).toBeInTheDocument();
+  });
+
+  it('adopts a late-arriving defaultValue when mounted without one and ignores later changes', () => {
+    const { rerender } = render(
+      <Tabs.Root defaultValue={undefined}>
+        <Tabs.List>
+          <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+          <Tabs.Trigger value="details">Details</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="overview">Overview Content</Tabs.Content>
+        <Tabs.Content value="details">Details Content</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    expect(screen.queryByText('Overview Content')).not.toBeInTheDocument();
+    expect(screen.queryByText('Details Content')).not.toBeInTheDocument();
+
+    rerender(
+      <Tabs.Root defaultValue="details">
+        <Tabs.List>
+          <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+          <Tabs.Trigger value="details">Details</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="overview">Overview Content</Tabs.Content>
+        <Tabs.Content value="details">Details Content</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    expect(screen.getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Details Content')).toBeInTheDocument();
+
+    rerender(
+      <Tabs.Root defaultValue="overview">
+        <Tabs.List>
+          <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
+          <Tabs.Trigger value="details">Details</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="overview">Overview Content</Tabs.Content>
+        <Tabs.Content value="details">Details Content</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    expect(screen.getByRole('tab', { name: 'Details' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Details Content')).toBeInTheDocument();
+  });
+
+  it('preserves user tab selection over a subsequently arriving defaultValue', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <Tabs.Root defaultValue={undefined}>
+        <Tabs.List>
+          <Tabs.Trigger value="first">First</Tabs.Trigger>
+          <Tabs.Trigger value="second">Second</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="first">First Content</Tabs.Content>
+        <Tabs.Content value="second">Second Content</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    await user.click(screen.getByRole('tab', { name: 'First' }));
+    expect(screen.getByRole('tab', { name: 'First' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('First Content')).toBeInTheDocument();
+
+    rerender(
+      <Tabs.Root defaultValue="second">
+        <Tabs.List>
+          <Tabs.Trigger value="first">First</Tabs.Trigger>
+          <Tabs.Trigger value="second">Second</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="first">First Content</Tabs.Content>
+        <Tabs.Content value="second">Second Content</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    expect(screen.getByRole('tab', { name: 'First' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('First Content')).toBeInTheDocument();
+  });
+
+  it('ignores subsequent defaultValue changes when initialized with a defaultValue', () => {
+    const { rerender } = render(
+      <Tabs.Root defaultValue="first">
+        <Tabs.List>
+          <Tabs.Trigger value="first">First</Tabs.Trigger>
+          <Tabs.Trigger value="second">Second</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="first">First Content</Tabs.Content>
+        <Tabs.Content value="second">Second Content</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    expect(screen.getByRole('tab', { name: 'First' })).toHaveAttribute('aria-selected', 'true');
+
+    rerender(
+      <Tabs.Root defaultValue="second">
+        <Tabs.List>
+          <Tabs.Trigger value="first">First</Tabs.Trigger>
+          <Tabs.Trigger value="second">Second</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="first">First Content</Tabs.Content>
+        <Tabs.Content value="second">Second Content</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    expect(screen.getByRole('tab', { name: 'First' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('First Content')).toBeInTheDocument();
   });
 });

@@ -160,22 +160,32 @@ export const vars = {
   bg: {
     /** light-dark(#ffffff, #030712) */
     '0': 'var(--theme-bg-0)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 2%), color-mix(in oklch, var(--theme-bg-0), white 10%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 1.2%), color-mix(in oklch, var(--theme-bg-0), white 8%) ) */
     '1': 'var(--theme-bg-1)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 4%), color-mix(in oklch, var(--theme-bg-0), white 14%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 3%), color-mix(in oklch, var(--theme-bg-0), white 12%) ) */
     '2': 'var(--theme-bg-2)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 6%), color-mix(in oklch, var(--theme-bg-0), white 18%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 5.5%), color-mix(in oklch, var(--theme-bg-0), white 16%) ) */
     '3': 'var(--theme-bg-3)',
-    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 11%), color-mix(in oklch, var(--theme-bg-0), white 24%) ) */
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 9%), color-mix(in oklch, var(--theme-bg-0), white 21%) ) */
     '4': 'var(--theme-bg-4)',
+  },
+  secondary: {
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 4.5%), color-mix(in oklch, var(--theme-bg-0), white 13%) ) */
+    '0': 'var(--theme-secondary-0)',
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 7%), color-mix(in oklch, var(--theme-bg-0), white 17.5%) ) */
+    '1': 'var(--theme-secondary-1)',
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 9.5%), color-mix(in oklch, var(--theme-bg-0), white 22%) ) */
+    '2': 'var(--theme-secondary-2)',
+    /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 12.5%), color-mix(in oklch, var(--theme-bg-0), white 26.5%) ) */
+    '3': 'var(--theme-secondary-3)',
   },
   /** light-dark(#0f172a, #f8fafc) */
   fg: 'var(--theme-fg)',
   /** var(--theme-grey-700) */
   muted: 'var(--theme-muted)',
-  /** var(--theme-grey-500) */
+  /** light-dark(var(--theme-grey-500), var(--theme-grey-600)) */
   subtle: 'var(--theme-subtle)',
-  /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 12%), color-mix(in oklch, var(--theme-bg-0), white 17%) ) */
+  /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 12%), color-mix(in oklch, var(--theme-bg-0), white 18%) ) */
   border: 'var(--theme-border)',
   seed: {
     /** #2563eb */
@@ -648,14 +658,18 @@ export const vars = {
     subtle: 'var(--surface-subtle)',
     /** var(--theme-border) */
     border: 'var(--surface-border)',
+    control: {
+      /** var(--theme-control-border) */
+      border: 'var(--surface-control-border)',
+    },
     secondary: {
-      /** var(--surface-bg-x1) */
+      /** var(--theme-secondary-0) */
       DEFAULT: 'var(--surface-secondary)',
-      /** var(--surface-bg-x2) */
+      /** var(--theme-secondary-1) */
       hover: 'var(--surface-secondary-hover)',
       /** var(--theme-fg) */
       fg: 'var(--surface-secondary-fg)',
-      /** var(--theme-border) */
+      /** var(--surface-control-border) */
       border: 'var(--surface-secondary-border)',
     },
     /** none */
@@ -707,6 +721,8 @@ export const vars = {
     /** 1 */
     depth: 'var(--theme-control-depth)',
     border: {
+      /** light-dark( color-mix(in oklch, var(--theme-bg-0), black 18%), color-mix(in oklch, var(--theme-bg-0), white 29%) ) */
+      DEFAULT: 'var(--theme-control-border)',
       /** 1px */
       width: 'var(--theme-control-border-width)',
     },
