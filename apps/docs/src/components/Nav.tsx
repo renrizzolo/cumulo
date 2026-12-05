@@ -344,6 +344,12 @@ const COMPONENT_SECTIONS: NavSection[] = [
         keywords: ['shell', 'application', 'layout', 'main', 'header'],
       },
       {
+        label: 'Bleed',
+        path: '/components/bleed',
+        htmlPath: '/components/bleed.html',
+        keywords: ['breakout', 'full-width', 'container', 'edge-to-edge', 'layout'],
+      },
+      {
         label: 'Container',
         path: '/components/container',
         htmlPath: '/components/container.html',

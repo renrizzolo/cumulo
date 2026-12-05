@@ -31,18 +31,34 @@ const contentWrapperStyle = style(
     flex: 1,
     width: '100%',
     minWidth: 0,
-    padding: `${vars.spacing['2xl']} ${vars.spacing['2xl']} 120px`,
+    paddingTop: vars.spacing['2xl'],
+    paddingBottom: '120px',
     boxSizing: 'border-box',
     '@media': {
       '(max-width: 1200px)': {
-        padding: `${vars.spacing.lg} ${vars.spacing.md} 80px`,
-      },
-      '(max-width: 768px)': {
-        padding: `${vars.spacing.lg} 0 80px`,
+        paddingTop: vars.spacing.lg,
+        paddingBottom: '80px',
       },
     },
   },
   'layout-content-wrapper',
+);
+
+const componentContentWrapperStyle = style(
+  {
+    flex: 1,
+    width: '100%',
+    minWidth: 0,
+    paddingTop: 0,
+    paddingBottom: '120px',
+    boxSizing: 'border-box',
+    '@media': {
+      '(max-width: 1200px)': {
+        paddingBottom: '80px',
+      },
+    },
+  },
+  'layout-component-content-wrapper',
 );
 
 const builderWrapperStyle = style(
@@ -184,7 +200,13 @@ export default function Layout({
                     {isFullWidth ? (
                       <div className={builderWrapperStyle.className}>{children}</div>
                     ) : (
-                      <div className={contentWrapperStyle.className}>
+                      <div
+                        className={
+                          currentPage?.url.startsWith('/components/')
+                            ? componentContentWrapperStyle.className
+                            : contentWrapperStyle.className
+                        }
+                      >
                         <Container
                           // prose pages (overview etc.) have a smaller width than component docs
                           size={
@@ -193,6 +215,7 @@ export default function Layout({
                               ? 'lg'
                               : 'md'
                           }
+                          padding={{ initial: 'md', md: 'lg', xl: '2xl' }}
                         >
                           {children}
                         </Container>

@@ -1,8 +1,19 @@
-import { recipe, cx, type RecipeVariants } from '@cumulo/css';
+import { createThemeContract, recipe, cx, type RecipeVariants } from '@cumulo/css';
 import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+
+export const containerContract = createThemeContract(
+  {
+    maxWidth: null,
+    padding: null,
+  },
+  'container',
+);
+
+const fixedGridTemplateColumns = `[full-start] minmax(${containerContract.padding}, 1fr) [content-start] minmax(0, calc(${containerContract.maxWidth} - 2 * ${containerContract.padding})) [content-end] minmax(${containerContract.padding}, 1fr) [full-end]`;
+const fullGridTemplateColumns = `[full-start] ${containerContract.padding} [content-start] minmax(0, 1fr) [content-end] ${containerContract.padding} [full-end]`;
 
 const containerRecipe = recipe(
   {
@@ -10,26 +21,56 @@ const containerRecipe = recipe(
     base: {
       width: '100%',
       boxSizing: 'border-box',
-      marginLeft: 'auto',
-      marginRight: 'auto',
+      containerType: 'inline-size',
+      containerName: 'cumulo-container',
+      ...containerContract.$set({
+        maxWidth: vars.container.lg,
+        padding: '0px',
+      }),
+      display: 'grid',
+      gridTemplateColumns: fixedGridTemplateColumns,
+      selectors: {
+        '& > *': {
+          gridColumn: 'content',
+        },
+      },
     },
     responsiveVariants: ['size', 'padding'],
     variants: {
       size: {
-        sm: { maxWidth: vars.container.sm },
-        md: { maxWidth: vars.container.md },
-        lg: { maxWidth: vars.container.lg },
-        xl: { maxWidth: vars.container.xl },
-        '2xl': { maxWidth: vars.container['2xl'] },
-        full: { maxWidth: '100%' },
+        sm: {
+          ...containerContract.$set({ maxWidth: vars.container.sm }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
+        md: {
+          ...containerContract.$set({ maxWidth: vars.container.md }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
+        lg: {
+          ...containerContract.$set({ maxWidth: vars.container.lg }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
+        xl: {
+          ...containerContract.$set({ maxWidth: vars.container.xl }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
+        '2xl': {
+          ...containerContract.$set({ maxWidth: vars.container['2xl'] }),
+          gridTemplateColumns: fixedGridTemplateColumns,
+        },
+        full: {
+          ...containerContract.$set({ maxWidth: '100vw' }),
+          gridTemplateColumns: fullGridTemplateColumns,
+        },
       },
       padding: {
-        none: { paddingInline: 0 },
-        xs: { paddingInline: vars.spacing.xs },
-        sm: { paddingInline: vars.spacing.sm },
-        md: { paddingInline: vars.spacing.md },
-        lg: { paddingInline: vars.spacing.lg },
-        xl: { paddingInline: vars.spacing.xl },
+        none: containerContract.$set({ padding: '0px' }),
+        xs: containerContract.$set({ padding: vars.spacing.xs }),
+        sm: containerContract.$set({ padding: vars.spacing.sm }),
+        md: containerContract.$set({ padding: vars.spacing.md }),
+        lg: containerContract.$set({ padding: vars.spacing.lg }),
+        xl: containerContract.$set({ padding: vars.spacing.xl }),
+        '2xl': containerContract.$set({ padding: vars.spacing['2xl'] }),
       },
     },
     defaultVariants: {
@@ -43,7 +84,9 @@ const containerRecipe = recipe(
 export type ContainerVariants = RecipeVariants<typeof containerRecipe>;
 
 export interface ContainerProps extends ElementProps<HTMLDivElement> {
+  /** Maximum width of the centered content column. Supports responsive breakpoint objects. */
   size?: ContainerVariants['size'];
+  /** Minimum horizontal padding applied on each side. Supports responsive breakpoint objects. */
   padding?: ContainerVariants['padding'];
   children?: React.ReactNode;
 }
