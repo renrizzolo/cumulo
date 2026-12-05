@@ -84,6 +84,9 @@ importers:
       ai:
         specifier: ^7.0.187
         version: 7.0.187(zod@4.6.7)
+      dequal:
+        specifier: ^2.0.3
+        version: 2.0.3
       react:
         specifier: ^19.2.8
         version: 19.2.8

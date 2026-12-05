@@ -22,6 +22,7 @@
     "@xstate/store": "^4.3.0",
     "@xstate/store-react": "^2.1.0",
     "ai": "^7.0.187",
+    "dequal": "^2.0.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-server-dom-parcel": "^19.2.8",

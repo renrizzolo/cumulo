@@ -21,13 +21,12 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
 import { vars } from '@cumulo/core/contract';
 import { createTheme, createThemeContract, cx, style } from '@cumulo/css';
 import { JSONUIProvider, Renderer, type Spec } from '@json-render/react';
-import { useSelector } from '@xstate/store-react';
+import { shallowEqual, useSelector } from '@xstate/store-react';
 import React, { useMemo } from 'react';
 import { highlight } from 'sugar-high';
 
 import { EXAMPLE_PROMPTS } from '../generative-ui/examples';
 import {
-  areBasePromptInfoEqual,
   selectActiveGroup,
   selectActiveVersion,
   selectActiveVersionIndex,
@@ -454,7 +453,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
   const basePromptInfo = useSelector(
     store,
     (snapshot) => selectBasePromptInfo(snapshot.context),
-    areBasePromptInfoEqual,
+    shallowEqual,
   );
   const totalVersions = useSelector(store, (snapshot) => selectTotalVersions(snapshot.context));
   const canUndo = useSelector(store, selectCanUndo);
