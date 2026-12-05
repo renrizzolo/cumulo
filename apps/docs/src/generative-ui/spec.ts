@@ -8,7 +8,7 @@ import {
 } from '@json-render/core';
 import { z } from 'zod';
 
-import { catalog, parseDirection, parseFlex } from './catalog';
+import { catalog, parseDirection, parseFlex, parsePanelDirection } from './catalog';
 
 const ALLOWED_COMPONENT_TYPES: ReadonlySet<string> = new Set(catalog.componentNames);
 const GAP_SENSITIVE_TYPES: ReadonlySet<string> = new Set(['Stack', 'Surface']);
@@ -177,12 +177,56 @@ export function normalizeSpec(input: Spec): Spec {
   if (fixed.state) {
     recoverOrphanedRepeats(fixed.root, elements, fixed.state);
   }
+  ensurePanelContentSpacing(elements);
 
   return {
     root: fixed.root,
     elements,
     ...(fixed.state ? { state: fixed.state } : {}),
   };
+}
+
+/**
+ * `Panel` is a structural divider/scroll container with no CSS `gap`.
+ * When a `Panel` directly holds multiple non-`Panel` children (or repeats a non-`Panel` child),
+ * wrap those children in a spaced `Stack` so sections/cards/dividers never touch with 0px gap.
+ * Split-pane `Panel`s whose children are all `Panel`s are left untouched so dividers sit flush.
+ */
+function ensurePanelContentSpacing(elements: Record<string, UIElement>): void {
+  for (const [id, element] of Object.entries(elements)) {
+    if (element.type !== 'Panel') continue;
+    const children = element.children ?? [];
+    const hasMultiple = children.length > 1 || (Boolean(element.repeat) && children.length > 0);
+    if (!hasMultiple) continue;
+
+    const allPanels = children.every((childId) => elements[childId]?.type === 'Panel');
+    if (allPanels) continue;
+
+    let wrapperId = `${id}__content`;
+    let suffix = 2;
+    while (Object.hasOwn(elements, wrapperId)) {
+      wrapperId = `${id}__content_${suffix}`;
+      suffix += 1;
+    }
+
+    const direction = parsePanelDirection(element.props.direction) ?? 'column';
+    const wrapper: UIElement = {
+      type: 'Stack',
+      props: {
+        direction,
+        gap: direction === 'row' ? 'md' : 'lg',
+        width: 'full',
+      },
+      children: [...children],
+    };
+    if (element.repeat) {
+      wrapper.repeat = element.repeat;
+      delete element.repeat;
+    }
+
+    elements[wrapperId] = wrapper;
+    element.children = [wrapperId];
+  }
 }
 
 interface StateArrayCandidate {

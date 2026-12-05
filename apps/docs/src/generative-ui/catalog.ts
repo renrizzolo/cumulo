@@ -132,7 +132,7 @@ export const catalog = defineCatalog(schema, {
       }),
       slots: ['default'],
       description:
-        'Structural layout panel with optional 1px edge dividers ("bottom", "right", "left", "top", "x", "y", "all"), direction, padding, flex (1 | "auto" | "initial" | "none"), and optional thin/default scrollbar. Use Panel to divide split-pane workspaces, sidebars, toolbars, and stacked sections cleanly without Card chrome.',
+        'Structural layout panel with optional 1px edge dividers ("bottom", "right", "left", "top", "x", "y", "all"), direction, padding, flex (1 | "auto" | "initial" | "none"), and optional thin/default scrollbar. Panel has NO gap between children — use it to hold child Panels with flush dividers, or wrap a single Stack/Grid child inside Panel for spacing.',
     },
 
     Surface: {
