@@ -194,4 +194,71 @@ describe('AppFrame component', () => {
     expect(screen.getByRole('separator', { name: 'Resize sidebar' })).toBeInTheDocument();
     expect(screen.getByRole('separator', { name: 'Resize details' })).toBeInTheDocument();
   });
+
+  it('isolates nested AppFrame and Sidebar instances inside AppFrame.Main from the outer Sidebar.Provider', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <Sidebar.Provider>
+        <AppFrame.Root>
+          <Sidebar.Root data-testid="outer-sidebar">
+            <Sidebar.Body>Outer Nav</Sidebar.Body>
+          </Sidebar.Root>
+          <AppFrame.Main>
+            {/* A toggle directly inside AppFrame.Main still controls the outer sidebar */}
+            <Sidebar.Toggle collapseLabel="Collapse outer" expandLabel="Expand outer" />
+
+            {/* Nested AppFrame.Root gets its own isolated Sidebar.Provider */}
+            <AppFrame.Root>
+              <TopNav.Root>
+                <TopNav.Start
+                  sideNavToggle={
+                    <Sidebar.Toggle
+                      collapseLabel="Collapse nested frame"
+                      expandLabel="Expand nested frame"
+                    />
+                  }
+                />
+              </TopNav.Root>
+              <Sidebar.Root data-testid="nested-frame-sidebar">
+                <Sidebar.Body>Nested Frame Nav</Sidebar.Body>
+              </Sidebar.Root>
+              <AppFrame.Main as="div">Nested Content</AppFrame.Main>
+            </AppFrame.Root>
+
+            {/* Standalone Sidebar.Root inside AppFrame.Main gets its own isolated Sidebar.Provider */}
+            <Sidebar.Root data-testid="nested-standalone-sidebar">
+              <Sidebar.Header title="Local">
+                <Sidebar.Toggle collapseLabel="Collapse local" expandLabel="Expand local" />
+              </Sidebar.Header>
+              <Sidebar.Body>Local Nav</Sidebar.Body>
+            </Sidebar.Root>
+          </AppFrame.Main>
+        </AppFrame.Root>
+      </Sidebar.Provider>,
+    );
+
+    const outerSidebar = screen.getByTestId('outer-sidebar');
+    const nestedFrameSidebar = screen.getByTestId('nested-frame-sidebar');
+    const nestedStandaloneSidebar = screen.getByTestId('nested-standalone-sidebar');
+
+    expect(outerSidebar).toHaveAttribute('data-collapsed', 'false');
+    expect(nestedFrameSidebar).toHaveAttribute('data-collapsed', 'false');
+    expect(nestedStandaloneSidebar).toHaveAttribute('data-collapsed', 'false');
+
+    // Toggling the nested AppFrame's sidebar does NOT affect the outer or local sidebars
+    await user.click(screen.getByRole('button', { name: 'Collapse nested frame' }));
+    expect(nestedFrameSidebar).toHaveAttribute('data-collapsed', 'true');
+    expect(outerSidebar).toHaveAttribute('data-collapsed', 'false');
+    expect(nestedStandaloneSidebar).toHaveAttribute('data-collapsed', 'false');
+
+    // Toggling the local standalone sidebar does NOT affect the outer sidebar
+    await user.click(screen.getByRole('button', { name: 'Collapse local' }));
+    expect(nestedStandaloneSidebar).toHaveAttribute('data-collapsed', 'true');
+    expect(outerSidebar).toHaveAttribute('data-collapsed', 'false');
+
+    // Toggling the direct AppFrame.Main toggle still collapses the outer sidebar
+    await user.click(screen.getByRole('button', { name: 'Collapse outer' }));
+    expect(outerSidebar).toHaveAttribute('data-collapsed', 'true');
+  });
 });

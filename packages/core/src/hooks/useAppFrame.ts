@@ -56,6 +56,7 @@ export interface AppFrameContextValue {
 }
 
 export const AppFrameContext = createContext<AppFrameContextValue | null>(null);
+export const AppFrameMainScopeContext = createContext<string | null>(null);
 
 /**
  * Accesses the enclosing `AppFrame.Root` layout context. Throws if called outside `AppFrame.Root`.
@@ -107,10 +108,11 @@ export function useSyncSlotHeight<T extends HTMLElement>(
 
   useIsomorphicLayoutEffect(() => {
     const slotEl = slotRef.current;
-    if (!slotEl) return;
-    const candidate = frameRef?.current ?? slotEl.closest('[data-app-frame="true"]');
-    const frameEl = candidate instanceof HTMLElement ? candidate : null;
-    if (!frameEl) return;
+    if (!frameRef || !slotEl) return;
+    const candidate = frameRef.current ?? slotEl.parentElement;
+    const frameEl =
+      candidate instanceof HTMLElement && candidate.dataset.appFrame === 'true' ? candidate : null;
+    if (!frameEl || slotEl.parentElement !== frameEl) return;
 
     const varName = extractCssVarName(contractVar);
 

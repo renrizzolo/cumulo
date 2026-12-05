@@ -16,6 +16,7 @@ import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
+  AppFrameMainScopeContext,
   useBelowBreakpoint,
   type AppFrameBreakpoint,
 } from '../hooks/useAppFrame.js';
@@ -300,10 +301,11 @@ interface SidebarInternalContextValue {
   setHovered: (hovered: boolean) => void;
   setFocused: (focused: boolean) => void;
   isResponsiveOverlay: boolean;
+  mainScopeId: string | null;
 }
 
 export const SidebarContext = createContext<SidebarContextValue | null>(null);
-const SidebarInternalContext = createContext<SidebarInternalContextValue | null>(null);
+export const SidebarInternalContext = createContext<SidebarInternalContextValue | null>(null);
 
 /**
  * Accesses the active sidebar state and controls.
@@ -519,14 +521,17 @@ function SidebarProvider({
     ],
   );
 
+  const mainScopeId = use(AppFrameMainScopeContext);
+
   const internalContextValue = useMemo(
     (): SidebarInternalContextValue => ({
       setHoverSuppressed,
       setHovered,
       setFocused,
       isResponsiveOverlay,
+      mainScopeId,
     }),
-    [isResponsiveOverlay, setHovered, setFocused],
+    [isResponsiveOverlay, mainScopeId, setHovered, setFocused],
   );
 
   return (
@@ -1548,6 +1553,8 @@ SidebarCombined.displayName = 'Sidebar';
 
 function SidebarSmartRoot(props: SidebarProps): React.JSX.Element {
   const context = use(SidebarContext);
+  const internalContext = use(SidebarInternalContext);
+  const mainScopeId = use(AppFrameMainScopeContext);
   const hasProviderProps =
     props.collapsed !== undefined ||
     props.defaultCollapsed !== undefined ||
@@ -1556,7 +1563,10 @@ function SidebarSmartRoot(props: SidebarProps): React.JSX.Element {
     props.hoverBehaviour !== undefined ||
     props.hoverLeaveDelay !== undefined;
 
-  if (context && !hasProviderProps) {
+  const hasSameScopeProvider =
+    context !== null && (internalContext?.mainScopeId ?? null) === mainScopeId;
+
+  if (hasSameScopeProvider && !hasProviderProps) {
     return <SidebarRoot {...props} />;
   }
   return <SidebarCombined {...props} />;

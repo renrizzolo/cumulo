@@ -16,6 +16,7 @@ import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
   AppFrameContext,
+  AppFrameMainScopeContext,
   useAppFrame,
   useSyncSlotHeight,
   type AppFrameBreakpoint,
@@ -29,7 +30,12 @@ import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { focusRingStyles } from '../intents.js';
 import { paddingStyles } from '../layout.js';
 import * as Sidebar from './Sidebar.js';
-import { SidebarContext, useSidebar, type SidebarHoverBehavior } from './Sidebar.js';
+import {
+  SidebarContext,
+  SidebarInternalContext,
+  useSidebar,
+  type SidebarHoverBehavior,
+} from './Sidebar.js';
 
 /* -------------------------------------------------------------------------------------------------
  * AppFrame.Root
@@ -405,6 +411,8 @@ function AppFrameRoot({
   ...props
 }: AppFrameProps): React.JSX.Element {
   const existingSidebarContext = use(SidebarContext);
+  const existingSidebarInternal = use(SidebarInternalContext);
+  const mainScopeId = use(AppFrameMainScopeContext);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const mergedRef = useMergeRefs(ref, rootRef);
 
@@ -426,7 +434,11 @@ function AppFrameRoot({
     sidebarHoverLeaveDelay !== undefined ||
     sidebarCollapseBelow !== undefined;
 
-  const shouldWrapSidebarProvider = existingSidebarContext === null || hasSidebarProps;
+  const hasSameScopeSidebarProvider =
+    existingSidebarContext !== null &&
+    (existingSidebarInternal?.mainScopeId ?? null) === mainScopeId;
+
+  const shouldWrapSidebarProvider = !hasSameScopeSidebarProvider || hasSidebarProps;
 
   const frameContent = (
     <div
@@ -604,7 +616,7 @@ function AppFrameMain({
       className: cx(appFrameMainStyle.className, className),
       ...props,
     },
-    children,
+    <AppFrameMainScopeContext value={id}>{children}</AppFrameMainScopeContext>,
   );
 }
 
