@@ -1,0 +1,202 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import React, { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import '@testing-library/jest-dom/vitest';
+
+import { PanelSplitter } from '../src/components/PanelSplitter.js';
+import * as Sidebar from '../src/components/Sidebar.js';
+
+function dispatchPointer(
+  target: Element,
+  type: string,
+  options: { clientX?: number; clientY?: number; pointerId?: number; button?: number } = {},
+): void {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperties(event, {
+    clientX: { value: options.clientX ?? 0 },
+    clientY: { value: options.clientY ?? 0 },
+    pointerId: { value: options.pointerId ?? 1 },
+    button: { value: options.button ?? 0 },
+  });
+  fireEvent(target, event);
+}
+
+function StandaloneSplitterHarness({
+  edge = 'end',
+  initialWidth = 280,
+  minWidth = 200,
+  maxWidth = 400,
+  onResizeStart,
+  onResizeEnd,
+}: {
+  edge?: 'start' | 'end';
+  initialWidth?: number;
+  minWidth?: number;
+  maxWidth?: number;
+  onResizeStart?: (args: { initialWidth: number }) => void;
+  onResizeEnd?: (args: { initialWidth: number; finalWidth: number }) => void;
+}) {
+  const [width, setWidth] = useState(initialWidth);
+
+  return (
+    <div>
+      <span data-testid="width-readout">{width}</span>
+      <PanelSplitter
+        label="Resize pane"
+        edge={edge}
+        width={width}
+        minWidth={minWidth}
+        maxWidth={maxWidth}
+        onResize={setWidth}
+        onResetWidth={() => setWidth(initialWidth)}
+        onResizeStart={onResizeStart}
+        onResizeEnd={onResizeEnd}
+      />
+    </div>
+  );
+}
+
+describe('PanelSplitter component', () => {
+  it('exposes accessible separator semantics and resizes via keyboard arrows, Shift, Home, End, and Enter', () => {
+    const onResizeStart = vi.fn();
+    const onResizeEnd = vi.fn();
+
+    render(
+      <StandaloneSplitterHarness
+        edge="end"
+        initialWidth={280}
+        minWidth={200}
+        maxWidth={400}
+        onResizeStart={onResizeStart}
+        onResizeEnd={onResizeEnd}
+      />,
+    );
+
+    const separator = screen.getByRole('separator', { name: 'Resize pane' });
+    expect(separator).toHaveAttribute('aria-orientation', 'vertical');
+    expect(separator).toHaveAttribute('aria-valuenow', '280');
+    expect(separator).toHaveAttribute('aria-valuemin', '200');
+    expect(separator).toHaveAttribute('aria-valuemax', '400');
+
+    // ArrowRight widens an 'end' edge panel by 16px
+    fireEvent.keyDown(separator, { key: 'ArrowRight' });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('296');
+    expect(separator).toHaveAttribute('aria-valuenow', '296');
+    expect(onResizeStart).toHaveBeenCalledWith({ initialWidth: 280 });
+    expect(onResizeEnd).toHaveBeenCalledWith({ initialWidth: 280, finalWidth: 296 });
+
+    // Shift+ArrowLeft narrows by 48px
+    fireEvent.keyDown(separator, { key: 'ArrowLeft', shiftKey: true });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('248');
+
+    // Home jumps to minWidth, End jumps to maxWidth
+    fireEvent.keyDown(separator, { key: 'Home' });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('200');
+
+    fireEvent.keyDown(separator, { key: 'End' });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('400');
+
+    // Enter resets to default width
+    fireEvent.keyDown(separator, { key: 'Enter' });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('280');
+  });
+
+  it('inverts resize direction for start-edge splitters (right-side panels)', () => {
+    render(<StandaloneSplitterHarness edge="start" initialWidth={300} />);
+
+    const separator = screen.getByRole('separator', { name: 'Resize pane' });
+
+    // Dragging/pressing ArrowLeft widens a right-side panel
+    fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('316');
+
+    // ArrowRight narrows a right-side panel
+    fireEvent.keyDown(separator, { key: 'ArrowRight' });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('300');
+  });
+
+  it('resizes via pointer drag, clamps to bounds, and restores initial width on cancel', () => {
+    const onResizeStart = vi.fn();
+    const onResizeEnd = vi.fn();
+
+    render(
+      <StandaloneSplitterHarness
+        edge="end"
+        initialWidth={260}
+        minWidth={200}
+        maxWidth={340}
+        onResizeStart={onResizeStart}
+        onResizeEnd={onResizeEnd}
+      />,
+    );
+
+    const separator = screen.getByRole('separator', { name: 'Resize pane' });
+
+    // Pointer drag +40px -> 300px
+    dispatchPointer(separator, 'pointerdown', { clientX: 260, pointerId: 1 });
+    dispatchPointer(separator, 'pointermove', { clientX: 300, pointerId: 1 });
+    expect(separator).toHaveAttribute('data-resizing', 'true');
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('300');
+
+    // Overshoot past maxWidth -> clamps at 340
+    dispatchPointer(separator, 'pointermove', { clientX: 600, pointerId: 1 });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('340');
+
+    dispatchPointer(separator, 'pointerup', { clientX: 600, pointerId: 1 });
+    expect(separator).not.toHaveAttribute('data-resizing');
+    expect(onResizeStart).toHaveBeenCalledWith({ initialWidth: 260 });
+    expect(onResizeEnd).toHaveBeenCalledWith({ initialWidth: 260, finalWidth: 340 });
+
+    // Pointer cancel restores width from drag start (340)
+    dispatchPointer(separator, 'pointerdown', { clientX: 340, pointerId: 2 });
+    dispatchPointer(separator, 'pointermove', { clientX: 240, pointerId: 2 });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('240');
+
+    dispatchPointer(separator, 'pointercancel', { clientX: 240, pointerId: 2 });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('340');
+  });
+
+  it('integrates with Sidebar.Root, updates width on drag/double-click, and hides when sidebar is collapsed', () => {
+    const onWidthChange = vi.fn();
+
+    render(
+      <Sidebar.Root
+        defaultWidth={240}
+        minWidth={180}
+        maxWidth={360}
+        onWidthChange={onWidthChange}
+        data-testid="sidebar"
+      >
+        <Sidebar.Header title="Workspace">
+          <Sidebar.Toggle />
+        </Sidebar.Header>
+        <Sidebar.Body>Nav</Sidebar.Body>
+        <PanelSplitter label="Resize sidebar" />
+      </Sidebar.Root>,
+    );
+
+    const separator = screen.getByRole('separator', { name: 'Resize sidebar' });
+    expect(separator).toHaveAttribute('aria-valuenow', '240');
+    expect(separator).toHaveAttribute('data-edge', 'end');
+
+    dispatchPointer(separator, 'pointerdown', { clientX: 240, pointerId: 1 });
+    dispatchPointer(separator, 'pointermove', { clientX: 290, pointerId: 1 });
+    dispatchPointer(separator, 'pointerup', { clientX: 290, pointerId: 1 });
+
+    expect(onWidthChange).toHaveBeenLastCalledWith(290);
+    expect(separator).toHaveAttribute('aria-valuenow', '290');
+
+    // Double-click resets back to defaultWidth (240)
+    fireEvent.doubleClick(separator);
+    expect(onWidthChange).toHaveBeenLastCalledWith(240);
+    expect(separator).toHaveAttribute('aria-valuenow', '240');
+
+    // Collapsing the sidebar hides the splitter
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(screen.queryByRole('separator', { name: 'Resize sidebar' })).not.toBeInTheDocument();
+
+    // Expanding restores it
+    fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
+    expect(screen.getByRole('separator', { name: 'Resize sidebar' })).toBeInTheDocument();
+  });
+});

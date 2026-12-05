@@ -1,0 +1,146 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { TopNavInteractiveExample } from '../../components/examples/TopNavInteractiveExample.tsx';
+import { readSourceFile } from '../../utils/readSourceFile.ts';
+import { Badge } from '@cumulo/core/components/Badge';
+import { Button } from '@cumulo/core/components/Button';
+import { Code } from '@cumulo/core/components/Code';
+import { Input } from '@cumulo/core/components/Input';
+import { VStack } from '@cumulo/core/components/Stack';
+import * as TopNav from '@cumulo/core/components/TopNav';
+import * as Table from '@cumulo/core/components/Table';
+import topNavDoc from '../../../docgen/components/TopNav.json';
+export default Layout;
+export { TopNavInteractiveExample };
+export const topNavInteractiveCode = readSourceFile(
+  'components/examples/TopNavInteractiveExample.tsx',
+);
+
+# TopNav
+
+Horizontal application navigation bar with structured `Start`, `Middle`, and `End` grid slots. When placed as a direct child of [`AppFrame.Root`](/components/app-frame), `TopNav.Root` slots into the `top-nav` grid area, sticks below any `AppFrame.Banner`, and automatically coordinates its rendered height with `Sidebar`, `SidePanel`, and `AppFrame.StickyHeader`.
+
+```tsx
+import * as TopNav from '@cumulo/core/components/TopNav';
+```
+
+## Anatomy
+
+```tsx
+<TopNav.Root>
+  <TopNav.Start sideNavToggle={<Sidebar.Toggle />}>
+    <TopNav.Brand href="/">Acme</TopNav.Brand>
+    <TopNav.Nav aria-label="Primary">
+      <TopNav.Item href="/projects" label="Projects" active />
+      <TopNav.Item href="/reports" label="Reports" />
+    </TopNav.Nav>
+  </TopNav.Start>
+
+  <TopNav.Middle>
+    <Input size="sm" placeholder="Search..." />
+  </TopNav.Middle>
+
+  <TopNav.End>
+    <Button size="sm" variant="primary">
+      Create
+    </Button>
+  </TopNav.End>
+</TopNav.Root>
+```
+
+## Examples
+
+<ComponentPreview frame title="Interactive top navigation bar" code={topNavInteractiveCode}>
+  <TopNavInteractiveExample />
+</ComponentPreview>
+
+<ComponentPreview frame title="Compact height and surface levels">
+  <VStack gap="md" width="full">
+    <TopNav.Root height={44} level={1}>
+      <TopNav.Start>
+        <TopNav.Brand>Compact (44px)</TopNav.Brand>
+      </TopNav.Start>
+      <TopNav.End>
+        <Badge variant="outline" size="xs">
+          level=1
+        </Badge>
+      </TopNav.End>
+    </TopNav.Root>
+
+    <TopNav.Root height={56} translucent>
+      <TopNav.Start>
+        <TopNav.Brand>Translucent (56px)</TopNav.Brand>
+      </TopNav.Start>
+      <TopNav.Middle maxWidth="240px">
+        <Input size="sm" placeholder="Search workspace..." aria-label="Search workspace" />
+      </TopNav.Middle>
+      <TopNav.End>
+        <Button size="xs" variant="secondary">
+          Invite
+        </Button>
+      </TopNav.End>
+    </TopNav.Root>
+
+  </VStack>
+</ComponentPreview>
+
+## Slots
+
+<Table.Root variant="bordered">
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Subcomponent</Table.Head>
+      <Table.Head>Purpose</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>
+        <Code>TopNav.Start</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Inline-start zone for <Code>sideNavToggle</Code>, <Code>TopNav.Brand</Code>, and primary
+        navigation items.
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>TopNav.Middle</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Flexible center zone for global search, breadcrumbs, or quick-create controls.
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>TopNav.End</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Inline-end zone for actions, side panel toggles, notifications, and profile menus.
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>TopNav.Brand</Code>
+      </Table.Cell>
+      <Table.Cell>Product mark or workspace title link.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>TopNav.Nav</Code> / <Code>TopNav.Item</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Accessible horizontal <Code>&lt;nav&gt;</Code> landmark and active-aware links/buttons.
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>TopNav.Divider</Code>
+      </Table.Cell>
+      <Table.Cell>Subtle vertical separator between logical groups of controls.</Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+## Component API
+
+<PropsTable data={topNavDoc} />

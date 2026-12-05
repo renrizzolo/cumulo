@@ -1,0 +1,116 @@
+import React from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { page } from 'vitest/browser';
+
+import '../../../core/src/theme.css';
+import { AppFrameStickyFixture } from '../../src/shared/AppFrameFixture.js';
+
+describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
+  let container: HTMLDivElement | null = null;
+  let root: Root | null = null;
+
+  beforeEach(async () => {
+    await page.viewport(1280, 720);
+    document.body.style.margin = '0';
+    container = document.createElement('div');
+    container.id = 'root';
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    root?.unmount();
+    root = null;
+    if (container && container.parentNode) {
+      container.parentNode.removeChild(container);
+    }
+    window.scrollTo(0, 0);
+  });
+
+  it('keeps Banner, TopNav, StickyHeader, Sidebar, SidePanel, and Aside pinned during document scroll (height="auto")', async () => {
+    if (!root) throw new Error('Root not initialized');
+    root.render(<AppFrameStickyFixture height="auto" />);
+
+    await expect.element(page.getByTestId('sticky-header')).toBeVisible();
+
+    const bannerEl = page.getByTestId('banner').element();
+    const topNavEl = page.getByTestId('top-nav').element();
+    const sidebarEl = page.getByTestId('sidebar').element();
+    const stickyHeaderEl = page.getByTestId('sticky-header').element();
+    const sidePanelEl = page.getByTestId('side-panel').element();
+    const asidePanelEl = page.getByTestId('aside-panel').element();
+
+    // Wait for ResizeObserver height coordination to settle
+    await expect.poll(() => Math.round(topNavEl.getBoundingClientRect().top)).toBe(36);
+
+    // Scroll document down by 500px
+    window.scrollTo(0, 500);
+    await expect.poll(() => window.scrollY).toBeGreaterThanOrEqual(450);
+
+    // Banner stays pinned at 0; TopNav stays pinned at 36; Sidebar, StickyHeader, SidePanel stay pinned at 92 (36+56); Aside pins at 36 (below Banner)
+    expect(Math.round(bannerEl.getBoundingClientRect().top)).toBe(0);
+    expect(Math.round(topNavEl.getBoundingClientRect().top)).toBe(36);
+    expect(Math.round(sidebarEl.getBoundingClientRect().top)).toBe(92);
+    expect(Math.round(stickyHeaderEl.getBoundingClientRect().top)).toBe(92);
+    expect(Math.round(sidePanelEl.getBoundingClientRect().top)).toBe(92);
+    expect(Math.round(asidePanelEl.getBoundingClientRect().top)).toBe(36);
+  });
+
+  it('keeps sticky slots pinned inside a contained frame (height="full")', async () => {
+    if (!root) throw new Error('Root not initialized');
+    root.render(<AppFrameStickyFixture height="full" />);
+
+    await expect.element(page.getByTestId('app-frame')).toBeVisible();
+
+    const frameEl = page.getByTestId('app-frame').element();
+    const bannerEl = page.getByTestId('banner').element();
+    const topNavEl = page.getByTestId('top-nav').element();
+    const stickyHeaderEl = page.getByTestId('sticky-header').element();
+    const sidebarEl = page.getByTestId('sidebar').element();
+
+    const frameTop = Math.round(frameEl.getBoundingClientRect().top);
+
+    // Scroll the contained frame down 400px
+    frameEl.scrollTop = 400;
+    await expect.poll(() => frameEl.scrollTop).toBeGreaterThanOrEqual(350);
+
+    expect(Math.round(bannerEl.getBoundingClientRect().top) - frameTop).toBe(0);
+    expect(Math.round(topNavEl.getBoundingClientRect().top) - frameTop).toBe(36);
+    expect(Math.round(stickyHeaderEl.getBoundingClientRect().top) - frameTop).toBe(92);
+    expect(Math.round(sidebarEl.getBoundingClientRect().top) - frameTop).toBe(92);
+  });
+
+  it('updates rendered pixel width of Sidebar and SidePanel when resizing via PanelSplitter', async () => {
+    if (!root) throw new Error('Root not initialized');
+    root.render(<AppFrameStickyFixture height="auto" />);
+
+    await expect.element(page.getByTestId('sidebar')).toBeVisible();
+
+    const sidebarEl = page.getByTestId('sidebar').element();
+    const sidePanelEl = page.getByTestId('side-panel').element();
+
+    expect(Math.round(sidebarEl.getBoundingClientRect().width)).toBe(220);
+    expect(Math.round(sidePanelEl.getBoundingClientRect().width)).toBe(260);
+
+    // Keyboard resize Sidebar splitter (+16px)
+    const sidebarSplitter = page.getByRole('separator', { name: 'Resize sidebar' }).element();
+    if (!(sidebarSplitter instanceof HTMLElement)) {
+      throw new Error('Expected sidebar splitter to be HTMLElement');
+    }
+    sidebarSplitter.focus();
+    sidebarSplitter.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+    );
+    await expect.poll(() => Math.round(sidebarEl.getBoundingClientRect().width)).toBe(236);
+
+    // Keyboard resize SidePanel splitter (ArrowLeft widens right-edge panel by +16px)
+    const panelSplitter = page.getByRole('separator', { name: 'Resize inspector' }).element();
+    if (!(panelSplitter instanceof HTMLElement)) {
+      throw new Error('Expected inspector splitter to be HTMLElement');
+    }
+    panelSplitter.focus();
+    panelSplitter.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    await expect.poll(() => Math.round(sidePanelEl.getBoundingClientRect().width)).toBe(276);
+  });
+});
