@@ -159,7 +159,7 @@ export function buildThemeCss(theme: ThemeConfig): GeneratedThemeCss {
   /* Intent Style: Pastel (Dark Mode Only) */
   --theme-primary: light-dark(var(--theme-primary-600), var(--theme-primary-900));
   --theme-primary-hover: light-dark(var(--theme-primary-700), var(--theme-primary-800));
-  --theme-primary-fg: light-dark(var(--color-white), var(--theme-primary-100));
+  --theme-primary-fg: light-dark(#ffffff, var(--theme-primary-100));
   --theme-primary-border: light-dark(var(--theme-primary-200), var(--theme-primary-700));
 
   --theme-success-bg: light-dark(var(--theme-success-600), var(--theme-success-900));
@@ -347,7 +347,11 @@ export function syncGlobalDocsTheme(theme: ThemeConfig, applyToSite: boolean): v
   styleEl.textContent = buildThemeCss(theme).globalCss;
 
   root.setAttribute('data-custom-theme', 'true');
-  root.setAttribute('data-intent-style', theme.intentStyle);
+  if (theme.intentStyle === 'solid') {
+    root.removeAttribute('data-intent-style');
+  } else {
+    root.setAttribute('data-intent-style', theme.intentStyle);
+  }
   if (theme.controlStyle === 'flat') {
     root.removeAttribute('data-control-style');
   } else {
