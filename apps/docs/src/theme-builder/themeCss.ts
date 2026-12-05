@@ -11,6 +11,9 @@ const SYSTEM_FONT_NAMES = new Set([
   'blinkmacsystemfont',
   'segoe ui',
   'roboto',
+  'helvetica neue',
+  'arial',
+  'noto sans',
   'sans-serif',
   'serif',
   'monospace',
@@ -26,6 +29,8 @@ const SYSTEM_FONT_NAMES = new Set([
 ]);
 
 const GOOGLE_FONT_SPECS: Record<string, string> = {
+  arimo: 'family=Arimo:ital,wght@0,400..700;1,400..700',
+  'ibm plex mono': 'family=IBM+Plex+Mono:wght@400;500;600;700',
   'dm sans': 'family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000',
   'cascadia code': 'family=Cascadia+Code:ital,wght@0,200..700;1,200..700',
   inter: 'family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900',
