@@ -740,4 +740,60 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     const normalized = normalizeSpec(spec);
     expect(normalized.elements['unmatched-grid']?.repeat).toBeUndefined();
   });
+
+  it('wraps multi-child non-Panel content inside Panel in a spaced Stack while keeping split-pane Panels flush', () => {
+    const spec: Spec = {
+      root: 'workspace',
+      elements: {
+        workspace: {
+          type: 'Panel',
+          props: { direction: 'row', padding: 'none' },
+          children: ['sidebar-panel', 'main-panel'],
+        },
+        'sidebar-panel': {
+          type: 'Panel',
+          props: { direction: 'column', divider: 'right', padding: 'md' },
+          children: ['sidebar-title'],
+        },
+        'sidebar-title': {
+          type: 'Heading',
+          props: { text: 'Status', level: 'h3' },
+          children: [],
+        },
+        'main-panel': {
+          type: 'Panel',
+          props: { direction: 'column', padding: 'lg' },
+          children: ['alert-1', 'divider-1', 'heading-1'],
+        },
+        'alert-1': {
+          type: 'Alert',
+          props: { title: 'High Latency', intent: 'warning' },
+          children: [],
+        },
+        'divider-1': {
+          type: 'Divider',
+          props: {},
+          children: [],
+        },
+        'heading-1': {
+          type: 'Heading',
+          props: { text: 'Regional Uptime', level: 'h2' },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(spec);
+    // Split-pane Panel holding child Panels stays flush (no extra Stack wrapper)
+    expect(normalized.elements.workspace?.children).toEqual(['sidebar-panel', 'main-panel']);
+    // Single-child Panel stays untouched
+    expect(normalized.elements['sidebar-panel']?.children).toEqual(['sidebar-title']);
+    // Multi-child content Panel gets a spaced Stack wrapper
+    expect(normalized.elements['main-panel']?.children).toEqual(['main-panel__content']);
+    expect(normalized.elements['main-panel__content']).toEqual({
+      type: 'Stack',
+      props: { direction: 'column', gap: 'lg', width: 'full' },
+      children: ['alert-1', 'divider-1', 'heading-1'],
+    });
+  });
 });
