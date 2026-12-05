@@ -215,7 +215,6 @@ export default function Layout({
                               ? 'lg'
                               : 'md'
                           }
-                          padding={{ initial: 'md', md: 'lg', xl: '2xl' }}
                         >
                           {children}
                         </Container>
