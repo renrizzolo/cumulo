@@ -27,6 +27,7 @@ import { highlight } from 'sugar-high';
 
 import { EXAMPLE_PROMPTS } from '../generative-ui/examples';
 import {
+  areBasePromptInfoEqual,
   selectActiveGroup,
   selectActiveVersion,
   selectActiveVersionIndex,
@@ -450,7 +451,11 @@ export function GenerativeUiPlayground(): React.JSX.Element {
     selectActiveVersionIndex(snapshot.context),
   );
   const activeVersion = useSelector(store, (snapshot) => selectActiveVersion(snapshot.context));
-  const basePromptInfo = useSelector(store, (snapshot) => selectBasePromptInfo(snapshot.context));
+  const basePromptInfo = useSelector(
+    store,
+    (snapshot) => selectBasePromptInfo(snapshot.context),
+    areBasePromptInfoEqual,
+  );
   const totalVersions = useSelector(store, (snapshot) => selectTotalVersions(snapshot.context));
   const canUndo = useSelector(store, selectCanUndo);
   const canRedo = useSelector(store, selectCanRedo);
