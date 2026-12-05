@@ -51,6 +51,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/badge.rsc";
         html: "/components/badge.html";
       };
+      "/components/bleed": {
+        slug: "bleed";
+        path: "/components/bleed";
+        rsc: "/components/bleed.rsc";
+        html: "/components/bleed.html";
+      };
       "/components/button": {
         slug: "button";
         path: "/components/button";
@@ -350,6 +356,12 @@ export const flatRoutes = [
     slug: "badge",
     rsc: "/components/badge.rsc",
     html: "/components/badge.html",
+  },
+  {
+    path: "/components/bleed",
+    slug: "bleed",
+    rsc: "/components/bleed.rsc",
+    html: "/components/bleed.html",
   },
   {
     path: "/components/button",
@@ -657,6 +669,13 @@ export const routeTree = {
       slug: "badge",
       html: "/components/badge.html",
       rsc: "/components/badge.rsc",
+      children: [],
+    },
+    {
+      path: "/components/bleed",
+      slug: "bleed",
+      html: "/components/bleed.html",
+      rsc: "/components/bleed.rsc",
       children: [],
     },
     {
@@ -1006,6 +1025,12 @@ export const routesByPage = {
     slug: "badge",
     rsc: "/components/badge.rsc",
     html: "/components/badge.html",
+  },
+  "/components/bleed.html": {
+    path: "/components/bleed",
+    slug: "bleed",
+    rsc: "/components/bleed.rsc",
+    html: "/components/bleed.html",
   },
   "/components/button.html": {
     path: "/components/button",

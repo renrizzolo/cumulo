@@ -1,0 +1,151 @@
+{
+  "name": "Bleed",
+  "path": "../../packages/core/src/components/Bleed.tsx",
+  "fileName": "Bleed.tsx",
+  "props": {
+    "as": {
+      "defaultValue": {
+        "value": "div"
+      },
+      "description": "Semantic HTML element to render. Defaults to `'div'`.",
+      "name": "as",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Bleed.tsx",
+        "name": "BleedProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Bleed.tsx",
+          "name": "BleedProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "BleedTag | undefined",
+        "value": [
+          {
+            "value": "\"article\""
+          },
+          {
+            "value": "\"aside\""
+          },
+          {
+            "value": "\"div\""
+          },
+          {
+            "value": "\"figure\""
+          },
+          {
+            "value": "\"footer\""
+          },
+          {
+            "value": "\"header\""
+          },
+          {
+            "value": "\"section\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "contain": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "When true, re-applies inline padding so children stay aligned with the enclosing `Container`'s content column. Supports responsive breakpoint objects.",
+      "name": "contain",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Bleed.tsx",
+        "name": "BleedProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Bleed.tsx",
+          "name": "BleedProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ResponsiveValue<\"false\" | \"true\" | boolean, DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "valueType": "\"false\" | \"true\" | boolean",
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"false\" | \"true\" | boolean;\n  sm?: \"false\" | \"true\" | boolean;\n  md?: \"false\" | \"true\" | boolean;\n  lg?: \"false\" | \"true\" | boolean;\n  xl?: \"false\" | \"true\" | boolean;\n  \"2xl\"?: \"false\" | \"true\" | boolean;\n}"
+        }
+      },
+      "shortPropTypeName": "ResponsiveValue"
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "size": {
+      "defaultValue": {
+        "value": "full"
+      },
+      "description": "Target breakout width (`'full'` spans the enclosing `Container`'s full outer width). Supports responsive breakpoint objects.",
+      "name": "size",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Bleed.tsx",
+        "name": "BleedProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Bleed.tsx",
+          "name": "BleedProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ResponsiveValue<\"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": ["\"2xl\"", "\"full\"", "\"lg\"", "\"md\"", "\"sm\"", "\"xl\""],
+          "valueType": "\"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\"",
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "formatted": "{\n  initial?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  sm?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  md?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  lg?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  xl?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  \"2xl\"?: \"2xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n}"
+        }
+      },
+      "shortPropTypeName": "ResponsiveValue"
+    }
+  }
+}
