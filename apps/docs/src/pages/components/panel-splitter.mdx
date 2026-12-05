@@ -1,0 +1,96 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { ResizablePanelsExample } from '../../components/examples/ResizablePanelsExample.tsx';
+import { StandaloneSplitterExample } from '../../components/examples/StandaloneSplitterExample.tsx';
+import { readSourceFile } from '../../utils/readSourceFile.ts';
+import { Code } from '@cumulo/core/components/Code';
+import { Kbd } from '@cumulo/core/components/Kbd';
+import * as Table from '@cumulo/core/components/Table';
+import panelSplitterDoc from '../../../docgen/components/PanelSplitter.json';
+export default Layout;
+export { ResizablePanelsExample, StandaloneSplitterExample };
+export const resizablePanelsCode = readSourceFile('components/examples/ResizablePanelsExample.tsx');
+export const standaloneSplitterCode = readSourceFile(
+  'components/examples/StandaloneSplitterExample.tsx',
+);
+
+# PanelSplitter
+
+Accessible pointer-drag and keyboard resize handle for [`Sidebar`](/components/sidebar), [`SidePanel`](/components/side-panel), and custom split-pane layouts. Built on Cumulo's `useDrag` pointer-capture primitive and the WAI-ARIA Window Splitter pattern.
+
+```tsx
+import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
+```
+
+## Context-driven usage
+
+Drop `<PanelSplitter />` directly inside `Sidebar.Root` or `SidePanel.Root`. It automatically detects the correct inner edge (`edge="end"` for left panels, `edge="start"` for right panels), reads min/max bounds and `AppFrame` space-sharing limits, disables width transitions while dragging, and hides automatically when a sidebar is collapsed.
+
+<ComponentPreview
+  frame
+  title="Resizable Sidebar and SidePanel inside AppFrame"
+  code={resizablePanelsCode}
+>
+  <ResizablePanelsExample />
+</ComponentPreview>
+
+## Standalone usage
+
+Pass `edge`, `width`, `minWidth`, `maxWidth`, `onResize`, and optional `onResetWidth` to resize any custom split pane outside `Sidebar` or `SidePanel`.
+
+<ComponentPreview title="Standalone dual-pane splitter" code={standaloneSplitterCode}>
+  <StandaloneSplitterExample />
+</ComponentPreview>
+
+## Keyboard and pointer interactions
+
+<Table.Root variant="bordered">
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Input</Table.Head>
+      <Table.Head>Action</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>Pointer drag</Table.Cell>
+      <Table.Cell>Resizes continuously while clamped to min/max bounds.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Kbd size="xs">←</Kbd> / <Kbd size="xs">→</Kbd>
+      </Table.Cell>
+      <Table.Cell>
+        Adjusts width by <Code>step</Code> pixels (default <Code>16</Code>), respecting panel edge
+        direction.
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Kbd size="xs">Shift</Kbd> + <Kbd size="xs">←</Kbd> / <Kbd size="xs">→</Kbd>
+      </Table.Cell>
+      <Table.Cell>
+        Adjusts width by <Code>step * 3</Code> pixels (default <Code>48</Code>).
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Kbd size="xs">Home</Kbd> / <Kbd size="xs">End</Kbd>
+      </Table.Cell>
+      <Table.Cell>
+        Jumps directly to <Code>minWidth</Code> or <Code>maxWidth</Code>.
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        Double-click or <Kbd size="xs">Enter</Kbd>
+      </Table.Cell>
+      <Table.Cell>
+        Resets the panel back to <Code>defaultWidth</Code> (via <Code>onResetWidth</Code>).
+      </Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+## Component API
+
+<PropsTable data={panelSplitterDoc} />

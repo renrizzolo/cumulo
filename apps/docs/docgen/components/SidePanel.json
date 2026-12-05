@@ -1,0 +1,1326 @@
+{
+  "name": "SidePanel.Root",
+  "description": "Resizable, collapsible side panel primitive for detail inspectors (`slot=\"panel\"`) or\nfull-height trailing assistants (`slot=\"aside\"`). Drop a `<PanelSplitter />` inside to\nenable pointer-drag and keyboard resizing.",
+  "path": "../../packages/core/src/components/SidePanel.tsx",
+  "fileName": "SidePanel.tsx",
+  "props": {
+    "as": {
+      "defaultValue": {
+        "value": "aside"
+      },
+      "description": "Semantic HTML tag to render.",
+      "name": "as",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "SidePanelTag | undefined",
+        "value": [
+          {
+            "value": "\"aside\""
+          },
+          {
+            "value": "\"div\""
+          },
+          {
+            "value": "\"section\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "bordered": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Draws a 1px divider along the inner edge of the panel.",
+      "name": "bordered",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "defaultOpen": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Initial uncontrolled open state.",
+      "name": "defaultOpen",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "defaultWidth": {
+      "defaultValue": {
+        "value": "320"
+      },
+      "description": "Initial uncontrolled panel width in pixels.",
+      "name": "defaultWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "dismissOnEscape": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Whether pressing Escape closes the panel when in overlay mode.",
+      "name": "dismissOnEscape",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "label": {
+      "defaultValue": {
+        "value": "Side panel"
+      },
+      "description": "Accessible label for the `<aside>` landmark (`aria-label`) and default skip link label.",
+      "name": "label",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "level": {
+      "defaultValue": null,
+      "description": "Surface elevation level (`0 | 1 | 2`).",
+      "name": "level",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "SidePanelLevel | undefined",
+        "value": [
+          {
+            "value": "0"
+          },
+          {
+            "value": "1"
+          },
+          {
+            "value": "2"
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "maxWidth": {
+      "defaultValue": {
+        "value": "640"
+      },
+      "description": "Maximum width in pixels allowed when resizing.",
+      "name": "maxWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "minWidth": {
+      "defaultValue": {
+        "value": "240"
+      },
+      "description": "Minimum width in pixels allowed when resizing.",
+      "name": "minWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "onOpenChange": {
+      "defaultValue": null,
+      "description": "Called when open state changes (e.g. via `SidePanel.Close` or Escape in overlay mode).",
+      "name": "onOpenChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((open: boolean) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "onResizeEnd": {
+      "defaultValue": null,
+      "description": "Called when a `PanelSplitter` resize gesture finishes.",
+      "name": "onResizeEnd",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((args: PanelSplitterResizeEndArgs) => void) | undefined",
+        "expanded": {
+          "kind": "function",
+          "formatted": "(args: {\n  finalWidth: number;\n  initialWidth: number;\n}) => void"
+        }
+      },
+      "shortPropTypeName": "function"
+    },
+    "onResizeStart": {
+      "defaultValue": null,
+      "description": "Called when a `PanelSplitter` resize gesture begins.",
+      "name": "onResizeStart",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((args: PanelSplitterResizeStartArgs) => void) | undefined",
+        "expanded": {
+          "kind": "function",
+          "formatted": "(args: {\n  initialWidth: number;\n}) => void"
+        }
+      },
+      "shortPropTypeName": "function"
+    },
+    "onWidthChange": {
+      "defaultValue": null,
+      "description": "Called whenever width changes via `PanelSplitter` drag or keyboard resizing.",
+      "name": "onWidthChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((width: number) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "open": {
+      "defaultValue": null,
+      "description": "Controlled open state. Keep `SidePanel.Root` mounted with `open={false}` to retain user-resized width across open/close cycles.",
+      "name": "open",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "overlayBelow": {
+      "defaultValue": null,
+      "description": "Breakpoint token (`'sm' | 'md' | 'lg' | 'xl' | '2xl'`) or pixel width below which\nthe panel automatically switches from `'push'` to `'overlay'` mode.",
+      "name": "overlayBelow",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "AppFrameBreakpoint | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| \"2xl\"\n| \"lg\"\n| \"md\"\n| \"sm\"\n| \"xl\"\n| number"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "position": {
+      "defaultValue": {
+        "value": "right"
+      },
+      "description": "Edge placement (`'right'` or `'left'`). Controls border side and `PanelSplitter` edge.",
+      "name": "position",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "SidePanelPosition | undefined",
+        "value": [
+          {
+            "value": "\"left\""
+          },
+          {
+            "value": "\"right\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "skipLinkLabel": {
+      "defaultValue": null,
+      "description": "Custom label for `AppFrame.Root`'s skip links bar. Defaults to `label`.",
+      "name": "skipLinkLabel",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "slot": {
+      "defaultValue": {
+        "value": "panel"
+      },
+      "description": "Grid slot occupied when rendered as a direct child of `AppFrame.Root`:\n- `'panel'`: Trailing side panel beside `AppFrame.Main`, below `TopNav` (ideal for inspectors/details).\n- `'aside'`: Full-height trailing panel alongside both `TopNav` and `AppFrame.Main`, below `AppFrame.Banner` (ideal for AI chat/assistants).",
+      "name": "slot",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "SidePanelSlot | undefined",
+        "value": [
+          {
+            "value": "\"aside\""
+          },
+          {
+            "value": "\"panel\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "type": {
+      "defaultValue": {
+        "value": "push"
+      },
+      "description": "Presentation mode:\n- `'push'`: Inline in layout flow, sharing horizontal space with `AppFrame.Main`.\n- `'overlay'`: Floats over `AppFrame.Main` with elevation shadow without shifting content.",
+      "name": "type",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "SidePanelType | undefined",
+        "value": [
+          {
+            "value": "\"overlay\""
+          },
+          {
+            "value": "\"push\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "width": {
+      "defaultValue": null,
+      "description": "Controlled panel width in pixels.",
+      "name": "width",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    }
+  },
+  "subcomponents": {
+    "Header": {
+      "name": "SidePanel.Header",
+      "description": "Pinned top header bar for `SidePanel.Root` with optional title, description, actions, and close button.",
+      "props": {
+        "bordered": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "Draws a 1px bottom border separating header from body.",
+          "name": "bordered",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "\"false\" | \"true\" | boolean | undefined"
+          },
+          "shortPropTypeName": "Union"
+        },
+        "children": {
+          "defaultValue": null,
+          "description": "Trailing action controls rendered before the close button.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "description": {
+          "defaultValue": null,
+          "description": "Optional subtitle or metadata displayed below `title`.",
+          "name": "description",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "onClose": {
+          "defaultValue": null,
+          "description": "Optional close handler; automatically shows the close button when provided.",
+          "name": "onClose",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "(() => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
+        "padding": {
+          "defaultValue": {
+            "value": "sm"
+          },
+          "description": "Padding scale for the header.",
+          "name": "padding",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xl\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "showClose": {
+          "defaultValue": null,
+          "description": "Renders a built-in close button (`SidePanel.Close`) at the trailing edge.\nDefaults to `true` when `onClose` is provided, `false` otherwise.",
+          "name": "showClose",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "title": {
+          "defaultValue": null,
+          "description": "Primary title displayed in the panel header.",
+          "name": "title",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Body": {
+      "name": "SidePanel.Body",
+      "description": "Scrollable middle content area inside `SidePanel.Root`. Grows (`flex: 1`) to push `SidePanel.Footer` to the bottom.",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "padding": {
+          "defaultValue": {
+            "value": "md"
+          },
+          "description": "Padding scale for the scrollable content region.",
+          "name": "padding",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelBodyProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelBodyProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xl\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "scrollbar": {
+          "defaultValue": {
+            "value": "thin"
+          },
+          "description": "Scrollbar style (`'thin'` or `'default'`).",
+          "name": "scrollbar",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelBodyProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelBodyProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"default\" | \"thin\" | undefined",
+            "value": [
+              {
+                "value": "\"default\""
+              },
+              {
+                "value": "\"thin\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Footer": {
+      "name": "SidePanel.Footer",
+      "description": "Pinned bottom bar inside `SidePanel.Root` (e.g. form actions or chat composer input).",
+      "props": {
+        "bordered": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "Draws a 1px top divider border.",
+          "name": "bordered",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelFooterProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelFooterProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "\"false\" | \"true\" | boolean | undefined"
+          },
+          "shortPropTypeName": "Union"
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "padding": {
+          "defaultValue": {
+            "value": "sm"
+          },
+          "description": "Padding scale for the footer bar.",
+          "name": "padding",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+            "name": "SidePanelFooterProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+              "name": "SidePanelFooterProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xl\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Close": {
+      "name": "SidePanel.Close",
+      "description": "Icon button that closes the enclosing `SidePanel.Root`.",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "disabled": {
+          "defaultValue": null,
+          "description": "",
+          "name": "disabled",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "icon": {
+          "defaultValue": null,
+          "description": "",
+          "name": "icon",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "iconPosition": {
+          "defaultValue": null,
+          "description": "",
+          "name": "iconPosition",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"end\" | \"start\" | undefined",
+            "value": [
+              {
+                "value": "\"end\""
+              },
+              {
+                "value": "\"start\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "intent": {
+          "defaultValue": null,
+          "description": "",
+          "name": "intent",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"error\" | \"info\" | \"primary\" | \"success\" | \"warning\" | undefined",
+            "value": [
+              {
+                "value": "\"error\""
+              },
+              {
+                "value": "\"info\""
+              },
+              {
+                "value": "\"primary\""
+              },
+              {
+                "value": "\"success\""
+              },
+              {
+                "value": "\"warning\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "loading": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Displays an inline loading spinner and disables user interaction while setting `aria-busy=\"true\"`.",
+          "name": "loading",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLButtonElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "shape": {
+          "defaultValue": null,
+          "description": "",
+          "name": "shape",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"default\" | \"round\" | undefined",
+            "value": [
+              {
+                "value": "\"default\""
+              },
+              {
+                "value": "\"round\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "size": {
+          "defaultValue": null,
+          "description": "",
+          "name": "size",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xs\" | \"lg\" | \"md\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xs\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "variant": {
+          "defaultValue": null,
+          "description": "",
+          "name": "variant",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"default\" | \"ghost\" | \"outline\" | \"primary\" | \"secondary\" | undefined",
+            "value": [
+              {
+                "value": "\"default\""
+              },
+              {
+                "value": "\"ghost\""
+              },
+              {
+                "value": "\"outline\""
+              },
+              {
+                "value": "\"primary\""
+              },
+              {
+                "value": "\"secondary\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "width": {
+          "defaultValue": null,
+          "description": "",
+          "name": "width",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"auto\" | \"full\" | \"square\" | undefined",
+            "value": [
+              {
+                "value": "\"auto\""
+              },
+              {
+                "value": "\"full\""
+              },
+              {
+                "value": "\"square\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        }
+      }
+    }
+  }
+}

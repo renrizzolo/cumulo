@@ -1,0 +1,98 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { DualSidePanelsExample } from '../../components/examples/DualSidePanelsExample.tsx';
+import { ResizablePanelsExample } from '../../components/examples/ResizablePanelsExample.tsx';
+import { readSourceFile } from '../../utils/readSourceFile.ts';
+import { Code } from '@cumulo/core/components/Code';
+import * as Table from '@cumulo/core/components/Table';
+import sidePanelDoc from '../../../docgen/components/SidePanel.json';
+export default Layout;
+export { DualSidePanelsExample, ResizablePanelsExample };
+export const dualSidePanelsCode = readSourceFile('components/examples/DualSidePanelsExample.tsx');
+export const resizablePanelsCode = readSourceFile('components/examples/ResizablePanelsExample.tsx');
+
+# SidePanel
+
+Collapsible, resizable side panel primitive for detail inspectors, context drawers, and full-height assistant panes inside [`AppFrame`](/components/app-frame) or standalone layouts.
+
+```tsx
+import * as SidePanel from '@cumulo/core/components/SidePanel';
+import { useSidePanel } from '@cumulo/core/components/SidePanel';
+import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
+```
+
+## Anatomy
+
+```tsx
+<SidePanel.Root
+  slot="panel"
+  open={open}
+  onOpenChange={setOpen}
+  defaultWidth={320}
+  minWidth={240}
+  maxWidth={520}
+  label="Issue details"
+>
+  <SidePanel.Header title="Details" description="Metadata" showClose />
+  <SidePanel.Body>{/* scrollable content */}</SidePanel.Body>
+  <SidePanel.Footer>{/* pinned actions */}</SidePanel.Footer>
+  <PanelSplitter label="Resize details panel" />
+</SidePanel.Root>
+```
+
+Keep `SidePanel.Root` mounted and toggle `open` rather than unmounting it so user-resized widths are retained across open/close cycles. When closed, `SidePanel.Root` sets `inert` and `aria-hidden="true"` so hidden controls are skipped by keyboard navigation.
+
+## Examples
+
+<ComponentPreview
+  frame
+  title="Inspector panel (panel) and full-height assistant (aside)"
+  code={dualSidePanelsCode}
+>
+  <DualSidePanelsExample />
+</ComponentPreview>
+
+<ComponentPreview frame title="Drag-to-resize with PanelSplitter" code={resizablePanelsCode}>
+  <ResizablePanelsExample />
+</ComponentPreview>
+
+## Slots inside AppFrame
+
+<Table.Root variant="bordered">
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Slot</Table.Head>
+      <Table.Head>Placement</Table.Head>
+      <Table.Head>Typical use</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>
+        <Code>slot=&quot;panel&quot;</Code> (default)
+      </Table.Cell>
+      <Table.Cell>
+        Inline-end of <Code>AppFrame.Main</Code>, below <Code>TopNav</Code> and{' '}
+        <Code>AppFrame.Banner</Code>.
+      </Table.Cell>
+      <Table.Cell>Issue inspectors, filters, properties, document comments.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>slot=&quot;aside&quot;</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Full trailing edge of <Code>AppFrame.Root</Code>, alongside both <Code>TopNav</Code> and{' '}
+        <Code>AppFrame.Main</Code>, below <Code>AppFrame.Banner</Code>.
+      </Table.Cell>
+      <Table.Cell>Persistent AI assistant chat, global activity feed, co-pilot panes.</Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+## Responsive overlay mode
+
+Pass `overlayBelow` (a breakpoint token such as `'lg'` or a pixel width such as `960`) to automatically switch `SidePanel.Root` from inline `'push'` mode to `'overlay'` mode on narrower viewports or containers. In overlay mode, pressing `Escape` while focused inside closes the panel.
+
+## Component API
+
+<PropsTable data={sidePanelDoc} />

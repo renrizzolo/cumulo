@@ -250,6 +250,19 @@ export {
   type PanelTag,
 } from './components/Panel.js';
 
+export {
+  PanelSplitter,
+  PanelSplitterContext,
+  usePanelSplitter,
+  panelSplitterContract,
+  type PanelSplitterProps,
+  type PanelSplitterVariants,
+  type PanelSplitterEdge,
+  type PanelSplitterContextValue,
+  type PanelSplitterResizeStartArgs,
+  type PanelSplitterResizeEndArgs,
+} from './components/PanelSplitter.js';
+
 export * as Sidebar from './components/Sidebar.js';
 export {
   sidebarContract,
@@ -263,4 +276,32 @@ export {
 export * as SideNav from './components/SideNav.js';
 export { sideNavContract } from './components/SideNav.js';
 
+export * as TopNav from './components/TopNav.js';
+export { topNavContract } from './components/TopNav.js';
+
+export * as SidePanel from './components/SidePanel.js';
+export {
+  sidePanelContract,
+  useSidePanel,
+  SidePanelContext,
+  type SidePanelContextValue,
+  type SidePanelSlot,
+  type SidePanelType,
+  type SidePanelPosition,
+  type SidePanelLevel,
+  type SidePanelTag,
+} from './components/SidePanel.js';
+
 export * as AppFrame from './components/AppFrame.js';
+export {
+  appFrameContract,
+  AppFrameContext,
+  useAppFrame,
+  useOptionalAppFrame,
+  type AppFrameContextValue,
+  type AppFrameLayout,
+  type AppFrameHeight,
+  type AppFrameSlot,
+  type AppFrameBreakpoint,
+  type SkipLinkEntry,
+} from './hooks/useAppFrame.js';
