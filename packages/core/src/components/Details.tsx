@@ -5,15 +5,17 @@ import React, { useCallback, useState, type ReactNode, type ToggleEvent } from '
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { focusRing } from '../intents.js';
+import { flexStyles, paddingStyles, radiusStyles } from '../layout.js';
+import { HStack } from './Stack.js';
+import { Text, type TextVariants } from './Text.js';
 
 const detailsRecipe = recipe(
   {
     layer: 'components',
+    extend: [radiusStyles, flexStyles],
     base: {
       width: '100%',
-      boxSizing: 'border-box',
-      fontFamily: vars.font.sans,
-      color: vars.surface.fg,
       interpolateSize: 'allow-keywords',
       selectors: {
         '&::details-content': {
@@ -36,20 +38,21 @@ const detailsRecipe = recipe(
     variants: {
       variant: {
         bordered: {
-          border: `1px solid ${vars.surface.border}`,
-          borderRadius: vars.radius.md,
+          borderWidth: vars.surface.stroke.width,
+          borderStyle: 'solid',
+          borderColor: vars.surface.border,
           backgroundColor: vars.surface.bg.DEFAULT,
           overflow: 'hidden',
         },
         subtle: {
           backgroundColor: vars.surface.bg.x1,
-          borderRadius: vars.radius.md,
           overflow: 'hidden',
         },
         ghost: {
           backgroundColor: 'transparent',
-          borderBottom: `1px solid ${vars.surface.border}`,
-          borderRadius: 0,
+          borderBottomWidth: vars.surface.stroke.width,
+          borderBottomStyle: 'solid',
+          borderBottomColor: vars.surface.border,
         },
       },
     },
@@ -63,20 +66,18 @@ const detailsRecipe = recipe(
 const summaryRecipe = recipe(
   {
     layer: 'components',
+    extend: [focusRing],
     base: {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: vars.spacing.sm,
       width: '100%',
-      boxSizing: 'border-box',
       textAlign: 'left',
       cursor: 'pointer',
       listStyle: 'none',
-      fontWeight: vars.font.weight.medium,
-      lineHeight: vars.line.height.tight,
-      color: vars.surface.fg,
       userSelect: 'none',
+      outlineOffset: '-2px',
       transition: `background-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
       selectors: {
         '&::-webkit-details-marker': {
@@ -89,10 +90,6 @@ const summaryRecipe = recipe(
       },
       ':hover': {
         backgroundColor: vars.surface.secondary.DEFAULT,
-      },
-      ':focus-visible': {
-        outline: `2px solid ${vars.primary.focus}`,
-        outlineOffset: '-2px',
       },
     },
     variants: {
@@ -111,15 +108,12 @@ const summaryRecipe = recipe(
       size: {
         sm: {
           padding: `${vars.spacing.xs} ${vars.spacing.sm}`,
-          fontSize: vars.font.size.sm,
         },
         md: {
           padding: `${vars.spacing.sm} ${vars.spacing.md}`,
-          fontSize: vars.font.size.base,
         },
         lg: {
           padding: `${vars.spacing.md} ${vars.spacing.lg}`,
-          fontSize: vars.font.size.md,
         },
       },
     },
@@ -139,20 +133,10 @@ const summaryLabelStyle = style(
   { layer: 'components' },
 );
 
-const summaryTrailingStyle = style(
-  {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: vars.spacing.xs,
-    flexShrink: 0,
-  },
-  { layer: 'components' },
-);
-
 const caretStyle = style(
   {
-    width: '16px',
-    height: '16px',
+    width: '1em',
+    height: '1em',
     flexShrink: 0,
     color: vars.surface.muted,
     transition: `transform ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
@@ -174,39 +158,39 @@ const caretStyle = style(
 const contentRecipe = recipe(
   {
     layer: 'components',
+    extend: [paddingStyles],
     base: {
       width: '100%',
-      boxSizing: 'border-box',
     },
     variants: {
       variant: {
         bordered: {
-          borderTop: `1px solid ${vars.surface.border}`,
+          borderTopWidth: vars.surface.stroke.width,
+          borderTopStyle: 'solid',
+          borderTopColor: vars.surface.border,
         },
         subtle: {},
         ghost: {
           paddingInline: 0,
         },
       },
-      size: {
-        sm: {
-          padding: vars.spacing.sm,
-        },
-        md: {
-          padding: vars.spacing.md,
-        },
-        lg: {
-          padding: vars.spacing.lg,
-        },
-      },
     },
     defaultVariants: {
       variant: 'bordered',
-      size: 'md',
+      padding: 'md',
     },
   },
   'details-content',
 );
+
+const SUMMARY_TEXT_SIZE: Record<
+  NonNullable<DetailsSummaryVariants['size']>,
+  TextVariants['size']
+> = {
+  sm: 'sm',
+  md: 'base',
+  lg: 'md',
+};
 
 export type DetailsVariants = RecipeVariants<typeof detailsRecipe>;
 export type DetailsSummaryVariants = RecipeVariants<typeof summaryRecipe>;
@@ -214,6 +198,8 @@ export type DetailsSummaryVariants = RecipeVariants<typeof summaryRecipe>;
 export interface DetailsProps extends Omit<ElementProps<HTMLDetailsElement>, 'children'> {
   /**
    * Clickable header label rendered inside `<summary>`.
+   * Plain strings render inside `<Text as="span" type="label" weight="medium">`;
+   * pass a `<Text>` element directly for custom typography.
    */
   summary: ReactNode;
   /**
@@ -230,6 +216,14 @@ export interface DetailsProps extends Omit<ElementProps<HTMLDetailsElement>, 'ch
    * @default 'md'
    */
   size?: DetailsSummaryVariants['size'];
+  /**
+   * Border radius override (defaults to `'none'` for `'ghost'`, `'md'` otherwise).
+   */
+  radius?: DetailsVariants['radius'];
+  /**
+   * Flex distribution variant.
+   */
+  flex?: DetailsVariants['flex'];
   /**
    * Initial open state when uncontrolled.
    * @default false
@@ -254,6 +248,8 @@ export function Details({
   trailing,
   variant = 'bordered',
   size = 'md',
+  radius,
+  flex,
   open: controlledOpen,
   defaultOpen = false,
   onOpenChange,
@@ -279,17 +275,35 @@ export function Details({
     [isControlled, onOpenChange, onToggle],
   );
 
+  const resolvedRadius = radius ?? (variant === 'ghost' ? 'none' : 'md');
+
   return (
     <details
       ref={ref}
       open={isOpen}
       onToggle={handleToggle}
-      className={cx(detailsRecipe({ variant }), className)}
+      className={cx(detailsRecipe({ variant, radius: resolvedRadius, flex }), className)}
       {...props}
     >
       <summary className={summaryRecipe({ variant, size })}>
-        <span className={summaryLabelStyle.className}>{summary}</span>
-        {trailing ? <span className={summaryTrailingStyle.className}>{trailing}</span> : null}
+        {typeof summary === 'string' ? (
+          <Text
+            as="span"
+            type="label"
+            weight="medium"
+            size={SUMMARY_TEXT_SIZE[size]}
+            className={summaryLabelStyle.className}
+          >
+            {summary}
+          </Text>
+        ) : (
+          <span className={summaryLabelStyle.className}>{summary}</span>
+        )}
+        {trailing ? (
+          <HStack as="span" align="center" gap="xs" flex="none">
+            {trailing}
+          </HStack>
+        ) : null}
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"
@@ -303,7 +317,7 @@ export function Details({
           <polyline points="9 18 15 12 9 6" />
         </svg>
       </summary>
-      <div className={contentRecipe({ variant, size })}>{children}</div>
+      <div className={contentRecipe({ variant, padding: size })}>{children}</div>
     </details>
   );
 }

@@ -66,6 +66,44 @@
       },
       "shortPropTypeName": null
     },
+    "flex": {
+      "defaultValue": null,
+      "description": "Flex distribution variant.",
+      "name": "flex",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"auto\" | \"initial\" | \"none\" | 1 | undefined",
+        "value": [
+          {
+            "value": "\"auto\""
+          },
+          {
+            "value": "\"initial\""
+          },
+          {
+            "value": "\"none\""
+          },
+          {
+            "value": "1"
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
     "onOpenChange": {
       "defaultValue": null,
       "description": "Callback fired when the disclosure opens or closes.",
@@ -85,6 +123,56 @@
         "name": "((open: boolean) => void) | undefined"
       },
       "shortPropTypeName": "function"
+    },
+    "radius": {
+      "defaultValue": null,
+      "description": "Border radius override (defaults to `'none'` for `'ghost'`, `'md'` otherwise).",
+      "name": "radius",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"2xl\" | \"auto\" | \"control\" | \"full\" | \"lg\" | \"md\" | \"none\" | \"xl\" | undefined",
+        "value": [
+          {
+            "value": "\"2xl\""
+          },
+          {
+            "value": "\"auto\""
+          },
+          {
+            "value": "\"control\""
+          },
+          {
+            "value": "\"full\""
+          },
+          {
+            "value": "\"lg\""
+          },
+          {
+            "value": "\"md\""
+          },
+          {
+            "value": "\"none\""
+          },
+          {
+            "value": "\"xl\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
     },
     "ref": {
       "defaultValue": null,
@@ -141,7 +229,7 @@
     },
     "summary": {
       "defaultValue": null,
-      "description": "Clickable header label rendered inside `<summary>`.",
+      "description": "Clickable header label rendered inside `<summary>`.\nPlain strings render inside `<Text as=\"span\" type=\"label\" weight=\"medium\">`;\npass a `<Text>` element directly for custom typography.",
       "name": "summary",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Details.tsx",
