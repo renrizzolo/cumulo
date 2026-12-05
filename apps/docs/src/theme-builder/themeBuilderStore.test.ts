@@ -15,7 +15,7 @@ import {
   selectCanUndo,
   selectSurfaceMode,
 } from './themeBuilderStore';
-import { buildThemeCss } from './themeCss';
+import { buildThemeCss, getGoogleFontsImportUrl } from './themeCss';
 
 function createMemoryStorage(): StateStorage & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -289,5 +289,19 @@ describe('themeBuilderStore', () => {
       expect(sheet).not.toContain('var(--color-white)');
     }
     expect(css.globalCss).toContain("html[data-theme='docs'][data-custom-theme='true']");
+  });
+
+  it('supports selecting the docs font stack preset with clean Google Fonts imports', () => {
+    const store = createThemeBuilderStore({ storage: createMemoryStorage(), throttle: 0 });
+    store.trigger.fontPresetSelected({ label: 'Arimo + IBM Plex Mono (Docs)' });
+
+    const { fonts } = store.getSnapshot().context.theme;
+    expect(fonts.sans).toContain("'Arimo'");
+    expect(fonts.mono).toContain("'IBM Plex Mono'");
+
+    const url = getGoogleFontsImportUrl([fonts.sans, fonts.mono]);
+    expect(url).toBe(
+      'https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap',
+    );
   });
 });
