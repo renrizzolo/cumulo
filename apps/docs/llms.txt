@@ -111,6 +111,7 @@ Before completing your response, re-read your generated code and verify:
 - `Card`: Surface container with border and elevation. Subcomponents: `Card.Root`, `Card.Header`, `Card.Body`, `Card.Footer`.
 - `Surface`: Polymorphic surface with elevation tokens. Props: `level` (0 | 1 | 2), `as`.
 - `Progress`: Accessible horizontal progress indicator (`role="progressbar"`). Props: `value`, `max`, `size` ('xs' | 'sm' | 'md' | 'lg'), `intent` ('primary' | 'success' | 'warning' | 'error' | 'info'), `label`, `valueText`.
+- `Shimmer`: Sweeping shimmer loading overlay for streaming or refreshing content. Props: `active`, `intensity` ('subtle' | 'medium' | 'strong'), `animated`.
 - `Skeleton`: Accessible streaming placeholder (`aria-hidden="true"`). Props: `variant` ('text' | 'rect' | 'circle'), `size` ('xs' | 'sm' | 'md' | 'lg' | 'xl'), `radius`, `lines`, `animated`, `width`, `height`.
 - `Spinner`: Accessible SVG loading indicator. Props: `size` ('xs' | 'sm' | 'md' | 'lg' | 'inherit'), `intent`.
 - `Collapsible`: Expandable disclosure panel. Subcomponents: `Collapsible.Root`, `Collapsible.Trigger`, `Collapsible.Content`.
