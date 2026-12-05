@@ -89,6 +89,7 @@ export {
   type GridItemVariants,
 } from './components/Grid.js';
 
+export { Bleed, type BleedProps, type BleedVariants, type BleedTag } from './components/Bleed.js';
 export { Container, type ContainerProps, type ContainerVariants } from './components/Container.js';
 
 export {

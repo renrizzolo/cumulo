@@ -1,5 +1,6 @@
 'use server-entry';
 
+import { Bleed } from '@cumulo/core/components/Bleed';
 import { Code } from '@cumulo/core/components/Code';
 import { Divider } from '@cumulo/core/components/Divider';
 import { Flow } from '@cumulo/core/components/Flow';
@@ -7,6 +8,7 @@ import { Heading } from '@cumulo/core/components/Heading';
 import { Link as CumuloLink } from '@cumulo/core/components/Link';
 import { HStack } from '@cumulo/core/components/Stack';
 import { Text } from '@cumulo/core/components/Text';
+import { vars } from '@cumulo/core/contract';
 import { textBase } from '@cumulo/core/typography';
 import { style } from '@cumulo/css';
 import type { PageProps } from '@renr/parcel-rsc-router';
@@ -63,6 +65,21 @@ const styles = style({
     '& > p, & > h1, & > h2, & > h3, & > h4': textBase,
   },
 });
+
+const componentHeaderStyle = style(
+  {
+    backgroundColor: vars.surface.bg.x1,
+    borderBottom: `1px solid ${vars.border}`,
+    paddingTop: vars.spacing['2xl'],
+    paddingBottom: vars.spacing.xl,
+    '@media': {
+      '(max-width: 1200px)': {
+        paddingBlock: vars.spacing.lg,
+      },
+    },
+  },
+  'mdx-component-header',
+);
 
 interface ComponentSourceInfo {
   name: string;
@@ -269,14 +286,31 @@ function injectComponentSourceLinks(
       (child) => React.isValidElement(child) && child.type === components.h1,
     );
     if (h1Index !== -1) {
-      const next = [...children];
-      next[h1Index] = (
-        <HStack key="__component-title-row" justify="between" align="start" gap="md" wrap="wrap">
+      const firstH2Index = children.findIndex(
+        (child, index) =>
+          index > h1Index && React.isValidElement(child) && child.type === components.h2,
+      );
+      const headerEndIndex = firstH2Index === -1 ? children.length : firstH2Index;
+      const headerChildren = [
+        <HStack key="__component-title-row" justify="between" align="center" gap="md" wrap="wrap">
           {children[h1Index]}
           {sourceLinksElement}
-        </HStack>
-      );
-      return next;
+        </HStack>,
+        ...children.slice(h1Index + 1, headerEndIndex),
+      ];
+
+      return [
+        ...children.slice(0, h1Index),
+        <Bleed
+          key="__component-header"
+          as="header"
+          contain
+          className={componentHeaderStyle.className}
+        >
+          <Flow className={styles.className}>{headerChildren}</Flow>
+        </Bleed>,
+        ...children.slice(headerEndIndex),
+      ];
     }
 
     return [sourceLinksElement, ...children];

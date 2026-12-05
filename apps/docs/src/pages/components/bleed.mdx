@@ -1,0 +1,96 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { Bleed } from '@cumulo/core/components/Bleed';
+import { Container } from '@cumulo/core/components/Container';
+import { Flow } from '@cumulo/core/components/Flow';
+import { Heading } from '@cumulo/core/components/Heading';
+import { Surface } from '@cumulo/core/components/Surface';
+import { Text } from '@cumulo/core/components/Text';
+import bleedDoc from '../../../docgen/components/Bleed.json';
+export default Layout;
+
+# Bleed
+
+Breaks out of the horizontal bounds of an enclosing [`Container`](/components/container) without overflowing parent columns or sidebars. Uses container inline-size units (`100cqi`) so it works at any nesting depth inside `Container`.
+
+```tsx
+import { Bleed } from '@cumulo/core/components/Bleed';
+```
+
+## Examples
+
+### Full breakout
+
+By default, `Bleed` spans 100% of the enclosing `Container`'s outer width (`size="full"`), making it ideal for full-width banners, media, and dividers.
+
+<ComponentPreview>
+  <Surface level={0} padding="none" overflow="hidden">
+    <Container size="sm" padding="md">
+      <Flow>
+        <Surface level={1} padding="md" radius="md">
+          <Text>Constrained to Container size="sm"</Text>
+        </Surface>
+        <Bleed>
+          <Surface level={2} padding="md" radius="none" bordered={false}>
+            <Text>Full-bleed band spanning the Container's full outer width</Text>
+          </Surface>
+        </Bleed>
+        <Surface level={1} padding="md" radius="md">
+          <Text>Back inside Container size="sm"</Text>
+        </Surface>
+      </Flow>
+    </Container>
+  </Surface>
+</ComponentPreview>
+
+### Contained inner content
+
+Set `contain` to bleed a section's background and borders edge-to-edge while keeping its inner content aligned with the enclosing `Container`'s content column. The header at the top of this page uses `<Bleed as="header" contain>`.
+
+<ComponentPreview>
+  <Surface level={0} padding="none" overflow="hidden">
+    <Container size="sm" padding="md">
+      <Flow>
+        <Bleed as="header" contain>
+          <Surface level={1} padding="md" radius="none" bordered={false}>
+            <Heading as="h3" size="lg">
+              Full-bleed header
+            </Heading>
+            <Text size="sm" intent="muted">
+              Inner content stays aligned with the Container column below.
+            </Text>
+          </Surface>
+        </Bleed>
+        <Surface level={1} padding="md" radius="md">
+          <Text>Aligned body content inside Container size="sm"</Text>
+        </Surface>
+      </Flow>
+    </Container>
+  </Surface>
+</ComponentPreview>
+
+### Partial breakout
+
+Use `size` (`sm`, `md`, `lg`, `xl`, `2xl`, or `full`) to expand beyond a narrower `Container` up to a specific maximum width while staying centered.
+
+<ComponentPreview>
+  <Surface level={0} padding="none" overflow="hidden">
+    <Container size="sm" padding="md">
+      <Flow>
+        <Surface level={1} padding="md" radius="md">
+          <Text>Container size="sm"</Text>
+        </Surface>
+        <Bleed size="md">
+          <Surface level={2} padding="md" radius="md">
+            <Text>Bleed size="md" centered within the outer area</Text>
+          </Surface>
+        </Bleed>
+      </Flow>
+    </Container>
+  </Surface>
+</ComponentPreview>
+
+Both `size` and `contain` accept responsive breakpoint objects (for example, `size={{ initial: 'full', lg: 'xl' }}`). See [responsive variants](/responsive) for details.
+
+## Component API
+
+<PropsTable data={bleedDoc} />

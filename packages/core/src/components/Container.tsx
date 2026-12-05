@@ -10,26 +10,35 @@ const containerRecipe = recipe(
     base: {
       width: '100%',
       boxSizing: 'border-box',
-      marginLeft: 'auto',
-      marginRight: 'auto',
+      containerType: 'inline-size',
+      containerName: 'cumulo-container',
+      display: 'grid',
+      gridTemplateColumns:
+        '[full-start] minmax(var(--cumulo-container-padding, 0px), 1fr) [content-start] minmax(0, calc(var(--cumulo-container-max-width, 100%) - 2 * var(--cumulo-container-padding, 0px))) [content-end] minmax(var(--cumulo-container-padding, 0px), 1fr) [full-end]',
+      selectors: {
+        '& > *': {
+          gridColumn: 'content',
+        },
+      },
     },
     responsiveVariants: ['size', 'padding'],
     variants: {
       size: {
-        sm: { maxWidth: vars.container.sm },
-        md: { maxWidth: vars.container.md },
-        lg: { maxWidth: vars.container.lg },
-        xl: { maxWidth: vars.container.xl },
-        '2xl': { maxWidth: vars.container['2xl'] },
-        full: { maxWidth: '100%' },
+        sm: { '--cumulo-container-max-width': vars.container.sm },
+        md: { '--cumulo-container-max-width': vars.container.md },
+        lg: { '--cumulo-container-max-width': vars.container.lg },
+        xl: { '--cumulo-container-max-width': vars.container.xl },
+        '2xl': { '--cumulo-container-max-width': vars.container['2xl'] },
+        full: { '--cumulo-container-max-width': 'initial' },
       },
       padding: {
-        none: { paddingInline: 0 },
-        xs: { paddingInline: vars.spacing.xs },
-        sm: { paddingInline: vars.spacing.sm },
-        md: { paddingInline: vars.spacing.md },
-        lg: { paddingInline: vars.spacing.lg },
-        xl: { paddingInline: vars.spacing.xl },
+        none: { '--cumulo-container-padding': '0px' },
+        xs: { '--cumulo-container-padding': vars.spacing.xs },
+        sm: { '--cumulo-container-padding': vars.spacing.sm },
+        md: { '--cumulo-container-padding': vars.spacing.md },
+        lg: { '--cumulo-container-padding': vars.spacing.lg },
+        xl: { '--cumulo-container-padding': vars.spacing.xl },
+        '2xl': { '--cumulo-container-padding': vars.spacing['2xl'] },
       },
     },
     defaultVariants: {
@@ -43,7 +52,9 @@ const containerRecipe = recipe(
 export type ContainerVariants = RecipeVariants<typeof containerRecipe>;
 
 export interface ContainerProps extends ElementProps<HTMLDivElement> {
+  /** Maximum width of the centered content column. Supports responsive breakpoint objects. */
   size?: ContainerVariants['size'];
+  /** Minimum horizontal padding applied on each side. Supports responsive breakpoint objects. */
   padding?: ContainerVariants['padding'];
   children?: React.ReactNode;
 }
