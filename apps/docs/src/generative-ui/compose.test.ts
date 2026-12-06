@@ -1,0 +1,636 @@
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
+import type { Spec } from '@json-render/core';
+import { APICallError } from 'ai';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import composeHandler, { config as composeConfig } from '../../../../netlify/functions/compose.mts';
+import highlightHandler, {
+  config as highlightConfig,
+} from '../../../../netlify/functions/highlight.mts';
+import {
+  CUMULO_SYSTEM_PROMPT,
+  DEFAULT_FAST_MODEL,
+  DEFAULT_QUALITY_MODEL,
+  buildComposePrompt,
+  createComposeStream,
+  formatErrorMessage,
+  selectGenerationTarget,
+} from './compose';
+import { highlightComposeOutputs } from './highlightServer';
+import { normalizeSpec, parseAndValidateSpec } from './spec';
+import { specToCumuloTsx } from './specToTsx';
+
+function createGeminiSseResponse(textChunks: readonly string[]): Response {
+  const body = textChunks
+    .map(
+      (text) =>
+        `data: ${JSON.stringify({
+          candidates: [
+            {
+              content: { role: 'model', parts: [{ text }] },
+              finishReason: 'STOP',
+            },
+          ],
+          usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 40, totalTokenCount: 140 },
+        })}\n\n`,
+    )
+    .join('');
+
+  return new Response(body, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream' },
+  });
+}
+
+function createDecisionResponse(options: {
+  noul: number;
+  complexity?: 'simple' | 'standard' | 'complex';
+  interaction?: 'static' | 'form' | 'app';
+}): Response {
+  const complexity = options.complexity ?? 'standard';
+  const interaction = options.interaction ?? 'form';
+  return Response.json({
+    answers: {
+      is_ui_request: {
+        type: 'noul',
+        noul: options.noul,
+        confidence: Math.max(options.noul, 1 - options.noul),
+      },
+      complexity: {
+        type: 'choice',
+        choice: complexity,
+        confidence: 0.8,
+        probabilities: {
+          simple: complexity === 'simple' ? 0.8 : 0.1,
+          standard: complexity === 'standard' ? 0.8 : 0.1,
+          complex: complexity === 'complex' ? 0.8 : 0.1,
+        },
+      },
+      interaction: {
+        type: 'choice',
+        choice: interaction,
+        confidence: 0.8,
+        probabilities: {
+          static: interaction === 'static' ? 0.8 : 0.1,
+          form: interaction === 'form' ? 0.8 : 0.1,
+          app: interaction === 'app' ? 0.8 : 0.1,
+        },
+      },
+    },
+    usage: { total_input_tokens: 180, total_output_tokens: 0, total_tokens: 180 },
+  });
+}
+
+describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
+  const originalGeminiKey = process.env.GEMINI_API_KEY;
+  const originalGoogleKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    if (originalGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = originalGeminiKey;
+    if (originalGoogleKey === undefined) delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    else process.env.GOOGLE_GENERATIVE_AI_API_KEY = originalGoogleKey;
+  });
+
+  it('routes complexity tiers to fast models and low-latency thinking levels', () => {
+    expect(selectGenerationTarget('simple', {})).toEqual({
+      model: DEFAULT_FAST_MODEL,
+      thinkingLevel: 'minimal',
+    });
+    expect(selectGenerationTarget('standard', {})).toEqual({
+      model: DEFAULT_FAST_MODEL,
+      thinkingLevel: 'minimal',
+    });
+    expect(selectGenerationTarget('complex', {})).toEqual({
+      model: DEFAULT_QUALITY_MODEL,
+      thinkingLevel: 'low',
+    });
+    expect(selectGenerationTarget('complex', { GEMINI_QUALITY_MODEL: 'gemini-3.6-flash' })).toEqual(
+      {
+        model: 'gemini-3.6-flash',
+        thinkingLevel: 'low',
+      },
+    );
+  });
+
+  it('rejects non-UI prompts via experimental_decide without streaming text', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        createDecisionResponse({ noul: 0.08, complexity: 'simple', interaction: 'static' }),
+      );
+    const google = createGoogleGenerativeAI({ apiKey: 'test-key', fetch: fetchMock });
+
+    const outcome = await createComposeStream({
+      google,
+      prompt: 'Write me a poem about the Roman Empire',
+    });
+
+    expect(outcome.rejected).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const requestInput = fetchMock.mock.calls[0][0];
+    const requestUrl =
+      typeof requestInput === 'string'
+        ? requestInput
+        : requestInput instanceof URL
+          ? requestInput.href
+          : requestInput.url;
+    expect(requestUrl).toContain('/decisions');
+  });
+
+  it('streams JSONL patches via AI SDK streamText after decision routing', async () => {
+    const patches = [
+      '{"op":"add","path":"/root","value":"profile"}\n',
+      '{"op":"add","path":"/elements/profile","value":{"type":"Header","props":{"title":"Maya Chen","description":"Product Designer","level":"h2"},"children":[]}}\n',
+    ];
+
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        createDecisionResponse({ noul: 0.97, complexity: 'simple', interaction: 'static' }),
+      )
+      .mockResolvedValueOnce(createGeminiSseResponse(patches));
+
+    const google = createGoogleGenerativeAI({ apiKey: 'test-key', fetch: fetchMock });
+    const outcome = await createComposeStream({
+      google,
+      prompt: 'Create a profile header',
+    });
+
+    expect(outcome.rejected).toBe(false);
+    if (outcome.rejected) throw new Error('Expected accepted stream');
+
+    const response = outcome.toTextStreamResponse();
+    const streamedText = await response.text();
+    expect(streamedText).toContain('"/root"');
+    expect(streamedText).toContain('"Maya Chen"');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('redacts API keys in formatted APICallError messages', () => {
+    const formatted = formatErrorMessage(
+      new APICallError({
+        message: 'Quota exceeded for key AIzaSySecretKeyValue1234567890',
+        url: 'https://generativelanguage.googleapis.com',
+        requestBodyValues: {},
+        statusCode: 429,
+      }),
+    );
+
+    expect(formatted).toEqual({
+      status: 429,
+      message: 'Quota exceeded for key [redacted-key]',
+    });
+  });
+
+  it('normalizes Table repeat, TabPanel aliases, and Stack gap:"none" cleanly', () => {
+    const messySpec: Spec = {
+      root: 'layout',
+      elements: {
+        layout: {
+          type: 'Stack',
+          props: { direction: 'vertical', gap: 'none' },
+          children: ['tabs', 'orders-table'],
+        },
+        tabs: {
+          type: 'Tabs',
+          props: {
+            tabs: [
+              { label: 'Overview', value: 'overview' },
+              { label: 'Settings', value: 'settings' },
+            ],
+            value: { $bindState: '/currentTab' },
+          },
+          children: ['overview-panel'],
+        },
+        'overview-panel': {
+          type: 'TabPanel',
+          props: { value: 'overview' },
+          children: ['note'],
+        },
+        note: {
+          type: 'Text',
+          props: { text: 'Welcome back' },
+          children: [],
+        },
+        'orders-table': {
+          type: 'Table',
+          props: { columns: ['ID', 'Customer'], rows: [] },
+          children: ['missing-row'],
+          repeat: { statePath: '/orders', key: 'id' },
+        },
+      },
+      state: {
+        currentTab: 'overview',
+        orders: [['#101', 'Sarah Jenkins']],
+      },
+    };
+
+    const normalized = normalizeSpec(messySpec);
+    expect(normalized.elements.layout?.props.gap).toBe('sm');
+    expect(normalized.elements['overview-panel']?.type).toBe('Stack');
+    expect(normalized.elements['overview-panel']?.visible).toEqual({
+      $state: '/currentTab',
+      eq: 'overview',
+    });
+    expect(normalized.elements['orders-table']?.repeat).toBeUndefined();
+    expect(normalized.elements['orders-table']?.children).toEqual([]);
+    expect(normalized.elements['orders-table']?.props.rows).toEqual({ $state: '/orders' });
+  });
+
+  it('generates clean Cumulo TSX via @json-render/codegen and highlights via Shiki', async () => {
+    const spec: Spec = {
+      root: 'page',
+      elements: {
+        page: {
+          type: 'Stack',
+          props: { direction: 'vertical', gap: 'md' },
+          children: ['hdr', 'delivery', 'tasks', 'badge', 'avatar'],
+        },
+        hdr: {
+          type: 'Header',
+          props: { title: 'Checkout', description: 'Confirm delivery options', level: 'h1' },
+          children: [],
+          slots: { actions: ['kbd'] },
+        },
+        kbd: {
+          type: 'Kbd',
+          props: { keys: '⌘K', size: 'sm' },
+          children: [],
+        },
+        delivery: {
+          type: 'RadioGroup',
+          props: {
+            label: 'Delivery speed',
+            name: 'deliverySpeed',
+            options: ['Standard', 'Express'],
+            value: 'Standard',
+          },
+          children: [],
+        },
+        tasks: {
+          type: 'Stack',
+          props: { direction: 'vertical', gap: 'sm' },
+          repeat: { statePath: '/items', key: 'id' },
+          children: ['task-check'],
+        },
+        'task-check': {
+          type: 'Checkbox',
+          props: { label: { $item: 'title' }, name: 'item', checked: { $bindItem: 'done' } },
+          children: [],
+        },
+        badge: {
+          type: 'Badge',
+          props: { text: 'Pro', color: 'yellow' },
+          children: [],
+        },
+        avatar: {
+          type: 'Avatar',
+          props: { name: 'Maya Chen', size: 'md', color: 'yellow' },
+          children: [],
+        },
+      },
+      state: {
+        items: [
+          { id: '1', title: 'Pack order', done: true },
+          { id: '2', title: 'Send tracking', done: false },
+        ],
+      },
+    };
+
+    const validated = parseAndValidateSpec(spec);
+    expect('spec' in validated).toBe(true);
+
+    const tsx = specToCumuloTsx(spec);
+    expect(tsx).toContain("import { Header } from '@cumulo/core/components/Header';");
+    expect(tsx).toContain("import * as Avatar from '@cumulo/core/components/Avatar';");
+    expect(tsx).toContain('<Field.Radio value="Standard" />');
+    expect(tsx).not.toContain('</Field.Radio>');
+    expect(tsx).toContain('Pack order');
+    expect(tsx).toContain('Send tracking');
+    expect(tsx).toContain('<Badge color="yellow">Pro</Badge>');
+    expect(tsx).toContain('color="yellow"');
+
+    const highlighted = await highlightComposeOutputs(spec);
+    expect(highlighted.codeHtml).toContain('class="shiki cumulo-theme"');
+    expect(highlighted.specHtml).toContain('class="shiki cumulo-theme"');
+  });
+
+  it('validates /api/compose and /api/highlight Netlify functions', async () => {
+    expect(composeConfig.path).toBe('/api/compose');
+    expect(highlightConfig.path).toBe('/api/highlight');
+
+    const getRes = await composeHandler(
+      new Request('https://cumulo.dev/api/compose', { method: 'GET' }),
+    );
+    expect(getRes.status).toBe(405);
+
+    const badPayloadRes = await composeHandler(
+      new Request('https://cumulo.dev/api/compose', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: '' }),
+      }),
+    );
+    expect(badPayloadRes.status).toBe(400);
+
+    delete process.env.GEMINI_API_KEY;
+    delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+
+    const missingKeyRes = await composeHandler(
+      new Request('https://cumulo.dev/api/compose', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: 'Account settings' }),
+      }),
+    );
+    expect(missingKeyRes.status).toBe(503);
+
+    const highlightRes = await highlightHandler(
+      new Request('https://cumulo.dev/api/highlight', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          spec: {
+            root: 'h',
+            elements: {
+              h: { type: 'Heading', props: { text: 'Hello', level: 'h2' }, children: [] },
+            },
+          },
+        }),
+      }),
+    );
+    expect(highlightRes.status).toBe(200);
+    expect(await highlightRes.json()).toMatchObject({
+      code: expect.stringContaining('<Heading'),
+      codeHtml: expect.stringContaining('shiki'),
+      specHtml: expect.stringContaining('shiki'),
+    });
+  });
+
+  it('supports Panel, Surface, Tooltip, Popover, Dialog, Menu, Skeleton, Shimmer, Code, Container, Flow, and flex prop', () => {
+    expect(CUMULO_SYSTEM_PROMPT).toContain('Panel');
+    expect(CUMULO_SYSTEM_PROMPT).toContain('Tooltip');
+    expect(CUMULO_SYSTEM_PROMPT).toContain('flex');
+
+    const rawSpec: Spec = {
+      root: 'shell',
+      elements: {
+        shell: {
+          type: 'Container',
+          props: { size: 'xl', padding: 'md' },
+          children: ['split'],
+        },
+        split: {
+          type: 'Panel',
+          props: { direction: 'row', divider: 'all', padding: 'none' },
+          children: ['sidebar', 'main'],
+        },
+        sidebar: {
+          type: 'Panel',
+          props: { divider: 'right', scrollbar: 'thin', padding: 'md', flex: 'none' },
+          children: ['callout', 'tip-wrap'],
+        },
+        callout: {
+          type: 'Surface',
+          props: { level: 1, bordered: false, gap: 'none', padding: 'sm', radius: 'md' },
+          children: ['cmd'],
+        },
+        cmd: {
+          type: 'Code',
+          props: { text: 'pnpm check', variant: 'primary' },
+          children: [],
+        },
+        'tip-wrap': {
+          type: 'Tooltip',
+          props: { content: 'Run full workspace validation', placement: 'right' },
+          children: ['tip-badge'],
+        },
+        'tip-badge': {
+          type: 'Badge',
+          props: { text: 'CI', intent: 'info', variant: 'secondary' },
+          children: [],
+        },
+        main: {
+          type: 'Panel',
+          props: { padding: 'lg', flex: '1' },
+          children: ['toolbar', 'prose', 'loading-box'],
+        },
+        toolbar: {
+          type: 'Stack',
+          props: { direction: 'horizontal', gap: 'sm', wrap: 'nowrap', flex: 'none' },
+          children: ['info-pop', 'actions-menu', 'drawer'],
+        },
+        'info-pop': {
+          type: 'Popover',
+          props: { triggerLabel: 'Details', placement: 'bottom-start', size: 'sm' },
+          children: ['pop-text'],
+        },
+        'pop-text': {
+          type: 'Text',
+          props: { text: 'Live telemetry enabled.' },
+          children: [],
+        },
+        'actions-menu': {
+          type: 'Menu',
+          props: {
+            triggerLabel: 'Actions',
+            items: [
+              { label: 'Duplicate', value: 'duplicate', shortcut: '⌘D' },
+              { label: 'Delete', value: 'delete', intent: 'error' },
+            ],
+          },
+          children: [],
+        },
+        drawer: {
+          type: 'Dialog',
+          props: {
+            triggerLabel: 'Inspect',
+            title: 'Deployment Inspector',
+            description: 'Review edge rollout details.',
+            placement: 'right',
+          },
+          children: ['drawer-note'],
+          slots: { footer: ['confirm-btn'] },
+        },
+        'drawer-note': {
+          type: 'Text',
+          props: { text: 'All regions healthy.' },
+          children: [],
+        },
+        'confirm-btn': {
+          type: 'Button',
+          props: { label: 'Promote', variant: 'primary' },
+          children: [],
+        },
+        prose: {
+          type: 'Flow',
+          props: { space: 'md' },
+          children: ['prose-text'],
+        },
+        'prose-text': {
+          type: 'Text',
+          props: { text: 'Release notes summary.' },
+          children: [],
+        },
+        'loading-box': {
+          type: 'Shimmer',
+          props: { active: true, intensity: 'subtle' },
+          children: ['skel'],
+        },
+        skel: {
+          type: 'Skeleton',
+          props: { variant: 'text', lines: 3, size: 'sm' },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(rawSpec);
+    expect(normalized.elements.callout?.props.gap).toBe('sm');
+    expect(normalized.elements.main?.props.flex).toBe(1);
+
+    const validated = parseAndValidateSpec(normalized);
+    expect('spec' in validated).toBe(true);
+
+    const tsx = specToCumuloTsx(normalized);
+    expect(tsx).toContain("import { Panel } from '@cumulo/core/components/Panel';");
+    expect(tsx).toContain("import { Surface } from '@cumulo/core/components/Surface';");
+    expect(tsx).toContain("import * as Tooltip from '@cumulo/core/components/Tooltip';");
+    expect(tsx).toContain("import * as Popover from '@cumulo/core/components/Popover';");
+    expect(tsx).toContain("import * as Dialog from '@cumulo/core/components/Dialog';");
+    expect(tsx).toContain("import * as Menu from '@cumulo/core/components/Menu';");
+    expect(tsx).toContain("import { Skeleton } from '@cumulo/core/components/Skeleton';");
+    expect(tsx).toContain("import { Shimmer } from '@cumulo/core/components/Shimmer';");
+    expect(tsx).toContain("import { Container } from '@cumulo/core/components/Container';");
+    expect(tsx).toContain("import { Flow } from '@cumulo/core/components/Flow';");
+    expect(tsx).toContain('flex={1}');
+    expect(tsx).toContain('flex="none"');
+    expect(tsx).toContain('bordered={false}');
+    expect(tsx).toContain('divider={["right"]}');
+    expect(tsx).toContain('<Dialog.Handle />');
+    expect(tsx).toContain('<Tooltip.Trigger as="span" tabIndex={0}>');
+    expect(tsx).toContain('<Menu.Item intent="error">Delete</Menu.Item>');
+    expect(tsx).toContain('<Shimmer intensity="subtle" />');
+  });
+
+  it('supports independent per-item Badge colors via repeat, normalizes color aliases, and guides repeat edits', () => {
+    expect(selectGenerationTarget('simple', {}, true)).toEqual({
+      model: DEFAULT_FAST_MODEL,
+      thinkingLevel: 'medium',
+    });
+
+    const repeatBadgesSpec: Spec = {
+      root: 'skills',
+      elements: {
+        skills: {
+          type: 'Stack',
+          props: { direction: 'row', gap: 'sm' },
+          repeat: { statePath: '/skills', key: 'label' },
+          children: ['skill-badge'],
+        },
+        'skill-badge': {
+          type: 'Badge',
+          props: {
+            text: { $item: 'label' },
+            color: { $item: 'color' },
+            intent: 'primary',
+            variant: 'secondary',
+          },
+          children: [],
+        },
+      },
+      state: {
+        skills: [
+          { label: 'React', color: 'blue' },
+          { label: 'TypeScript', color: 'indigo' },
+          { label: 'CSS', color: 'orange' },
+          { label: 'Accessibility', color: 'teal' },
+        ],
+      },
+    };
+
+    const normalized = normalizeSpec(repeatBadgesSpec);
+    const tsx = specToCumuloTsx(normalized);
+    expect(tsx).toContain('<HStack gap="sm" wrap="wrap" width="full">');
+    expect(tsx).toContain('<Badge color="blue">React</Badge>');
+    expect(tsx).toContain('<Badge color="purple">TypeScript</Badge>');
+    expect(tsx).toContain('<Badge color="yellow">CSS</Badge>');
+    expect(tsx).toContain('<Badge color="green">Accessibility</Badge>');
+
+    const editPrompt = buildComposePrompt(
+      'Give each skill badge a different color',
+      'static',
+      normalized,
+    );
+    expect(editPrompt).toContain('$item');
+    expect(editPrompt).toContain('repeat');
+    expect(editPrompt).toContain('\n  "root": "skills"');
+  });
+
+  it('normalizes Stack row/flexDirection/CSS aliases and renders vertical Tabs side-by-side', () => {
+    const spec: Spec = {
+      root: 'root',
+      elements: {
+        root: {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'lg' },
+          children: ['btn-row', 'nav-tabs'],
+        },
+        'btn-row': {
+          type: 'Stack',
+          props: { flexDirection: 'row', justify: 'space-between', align: 'flex-end', gap: 'sm' },
+          children: ['save-btn', 'cancel-btn'],
+        },
+        'save-btn': {
+          type: 'Button',
+          props: { label: 'Save', variant: 'primary', shape: 'round' },
+          children: [],
+        },
+        'cancel-btn': {
+          type: 'Button',
+          props: { label: 'Cancel', variant: 'outline' },
+          children: [],
+        },
+        'nav-tabs': {
+          type: 'Tabs',
+          props: {
+            orientation: 'vertical',
+            variant: 'pill',
+            tabs: [
+              { label: 'General', value: 'general' },
+              { label: 'Security', value: 'security' },
+            ],
+            value: { $bindState: '/activeTab' },
+          },
+          children: ['general-pane'],
+        },
+        'general-pane': {
+          type: 'Text',
+          props: { text: 'General settings' },
+          children: [],
+          visible: { $state: '/activeTab', eq: 'general' },
+        },
+      },
+      state: { activeTab: 'general' },
+    };
+
+    const normalized = normalizeSpec(spec);
+    expect(normalized.elements['btn-row']?.props.direction).toBe('row');
+    expect(normalized.elements['btn-row']?.props.flexDirection).toBeUndefined();
+    expect(normalized.elements['btn-row']?.props.justify).toBe('between');
+    expect(normalized.elements['btn-row']?.props.align).toBe('end');
+    expect(normalized.elements['nav-tabs']?.props.orientation).toBe('vertical');
+
+    const tsx = specToCumuloTsx(normalized);
+    expect(tsx).toContain(
+      '<HStack gap="sm" align="end" justify="between" wrap="wrap" width="full">',
+    );
+    expect(tsx).toContain('shape="round"');
+    expect(tsx).toContain(
+      '<Tabs.Root defaultValue="general" orientation="vertical" variant="pill">',
+    );
+    expect(tsx).toContain('<HStack gap="lg" align="start" width="full">');
+  });
+});

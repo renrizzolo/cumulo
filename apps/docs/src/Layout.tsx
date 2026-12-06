@@ -96,6 +96,29 @@ const frameFullStyle = style(
   'layout-frame-full',
 );
 
+const frameViewportAppStyle = style(
+  {
+    width: '100%',
+    minHeight: '100dvh',
+    '@media': {
+      '(min-width: 1024px)': {
+        height: '100dvh',
+        overflow: 'hidden',
+      },
+    },
+  },
+  'layout-frame-viewport-app',
+);
+
+const viewportAppMainStyle = style(
+  {
+    minHeight: 0,
+    minWidth: 0,
+    width: '100%',
+  },
+  'layout-viewport-app-main',
+);
+
 const docsHoverZoneRestrictedStyle = style(
   {
     width: `calc(max(0px, (100vw - ${vars.container['3xl']}) / 2) + ${vars.spacing.md})`,
@@ -128,7 +151,11 @@ export function isFullWidthLayout(
   currentPage?: PageProps['currentPage'],
   layout?: DocsLayoutMode,
 ): boolean {
-  return layout === 'full' || currentPage?.url === '/theme-builder.html';
+  return (
+    layout === 'full' ||
+    currentPage?.url === '/theme-builder.html' ||
+    currentPage?.url === '/generative-ui.html'
+  );
 }
 
 export interface LayoutProps {
@@ -145,6 +172,7 @@ export default function Layout({
   layout,
 }: LayoutProps): React.JSX.Element {
   const isFullWidth = isFullWidthLayout(currentPage, layout);
+  const isViewportApp = currentPage?.url === '/generative-ui.html';
 
   return (
     <html lang="en" data-theme="docs" suppressHydrationWarning>
@@ -188,7 +216,13 @@ export default function Layout({
               />
               <AppFrame.Root
                 height="auto"
-                className={isFullWidth ? frameFullStyle.className : frameRestrictedStyle.className}
+                className={
+                  isViewportApp
+                    ? frameViewportAppStyle.className
+                    : isFullWidth
+                      ? frameFullStyle.className
+                      : frameRestrictedStyle.className
+                }
               >
                 <SidebarNav currentPage={currentPage} />
                 <AppFrame.Main as="div">
@@ -196,8 +230,14 @@ export default function Layout({
                   <DocHeader />
 
                   {/* Main Content Area */}
-                  <Panel as="main" flex="auto">
-                    {isFullWidth ? (
+                  <Panel
+                    as="main"
+                    flex={isViewportApp ? 1 : 'auto'}
+                    className={isViewportApp ? viewportAppMainStyle.className : undefined}
+                  >
+                    {isViewportApp ? (
+                      children
+                    ) : isFullWidth ? (
                       <div className={builderWrapperStyle.className}>{children}</div>
                     ) : (
                       <div
