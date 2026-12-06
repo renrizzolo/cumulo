@@ -12,19 +12,14 @@ import React from 'react';
 
 import { highlightTypeTokens, type HighlightedTypeToken } from '../highlighter';
 
-export type DocgenExpandedType =
-  | {
-      kind: 'mapped-union';
-      alias?: string;
-      values?: string[];
-      valueType: string;
-      keys: string[];
-      formatted: string;
-    }
-  | {
-      kind: 'alias' | 'object' | 'union' | 'function';
-      formatted: string;
-    };
+export interface DocgenExpandedType {
+  kind: string;
+  alias?: string;
+  values?: string[];
+  valueType?: string;
+  keys?: string[];
+  formatted: string;
+}
 
 export interface DocgenPropType {
   name: string;
@@ -141,8 +136,8 @@ function TypeDetailPopover({
 }
 
 async function formatTypeValue(type: DocgenPropType): Promise<React.ReactNode> {
-  if (type.expanded?.kind === 'mapped-union') {
-    const { expanded } = type;
+  const { expanded } = type;
+  if (expanded?.kind === 'mapped-union' && expanded.valueType !== undefined) {
     const label = expanded.alias ?? 'Object';
     const [valueTokens, pipeTokens, labelTokens, expandedTokens] = await Promise.all([
       highlightTypeTokens(expanded.valueType),

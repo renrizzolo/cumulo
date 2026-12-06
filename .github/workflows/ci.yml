@@ -34,7 +34,7 @@ jobs:
         run: pnpm build
 
       - name: Lint & type check
-        run: pnpm lint
+        run: pnpm lint && pnpm type-check:mdx
 
       - name: Run tests
         run: pnpm test

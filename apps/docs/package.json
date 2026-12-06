@@ -8,7 +8,8 @@
     "dev": "parcel serve --config .parcelrc",
     "build": "rm -rf dist && parcel build --config .parcelrc",
     "start": "npx http-server ./dist",
-    "type-check": "oxlint"
+    "type-check:mdx": "node scripts/mdx-typecheck.mjs --noEmit",
+    "type-check": "oxlint && pnpm run type-check:mdx"
   },
   "dependencies": {
     "@cumulo/core": "workspace:*",
@@ -21,10 +22,13 @@
   },
   "devDependencies": {
     "@cumulo/parcel-plugin": "workspace:*",
+    "@mdx-js/language-service": "^0.7.4",
     "@renr/parcel-plugin-rsc-router": "^1.0.0-beta.22",
     "@renr/parcel-reporter-docgen": "^0.1.0-beta.15",
+    "@types/mdx": "^2.0.14",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "@volar/typescript": "^2.4.32",
     "parcel": "^3.0.0-alpha.3",
     "shiki": "^4.4.3",
     "typescript": "^5.8.2"
