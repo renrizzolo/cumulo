@@ -444,6 +444,13 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
       preview: 'color',
     },
     {
+      name: 'vars.surface.control.border',
+      variable: 'var(--surface-control-border)',
+      description:
+        'Higher-contrast border for interactive controls and inputs on the current surface',
+      preview: 'color',
+    },
+    {
       name: 'vars.surface.stroke.width',
       variable: 'var(--surface-stroke-width)',
       description: 'Surface border thickness (default: 1px)',
@@ -458,6 +465,12 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
       name: 'vars.surface.secondary.DEFAULT',
       variable: 'var(--surface-secondary)',
       description: 'Secondary button/chip container background',
+      preview: 'color',
+    },
+    {
+      name: 'vars.surface.secondary.hover',
+      variable: 'var(--surface-secondary-hover)',
+      description: 'Secondary button/control hover background',
       preview: 'color',
     },
     {
@@ -587,6 +600,12 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
       variable: 'var(--theme-control-depth)',
       value: '1',
       description: 'Scalar multiplier for raised / 3D control highlights and shadows',
+    },
+    {
+      name: 'vars.control.border.DEFAULT',
+      variable: 'var(--theme-control-border)',
+      description: 'Base border color for form fields, selection controls, and outline buttons',
+      preview: 'color',
     },
     {
       name: 'vars.control.border.width',

@@ -1,0 +1,82 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { Badge } from '@cumulo/core/components/Badge';
+import { Details } from '@cumulo/core/components/Details';
+import { VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+import detailsDoc from '../../../docgen/components/Details.json';
+export default Layout;
+
+# Details
+
+A native `<details>` and `<summary>` disclosure component with a left-aligned header, rotating caret, smooth height transition, and built-in exclusive accordion support via the `name` attribute.
+
+```tsx
+import { Details } from '@cumulo/core/components/Details';
+```
+
+## Examples
+
+<ComponentPreview title="FAQ accordion (exclusive via name)">
+  <VStack gap="sm" width="full">
+    <Details summary="How does billing work?" name="faq-demo" defaultOpen>
+      <Text size="sm" color="muted">
+        Plans are billed monthly or annually at the start of each billing cycle. You can upgrade,
+        downgrade, or cancel at any time from workspace settings.
+      </Text>
+    </Details>
+    <Details summary="Can I invite external collaborators?" name="faq-demo">
+      <Text size="sm" color="muted">
+        Yes. Invite guests to individual projects without adding paid seats to your organization.
+      </Text>
+    </Details>
+    <Details summary="How is my data backed up?" name="faq-demo">
+      <Text size="sm" color="muted">
+        All workspaces are encrypted at rest and backed up continuously across multiple regions.
+      </Text>
+    </Details>
+  </VStack>
+</ComponentPreview>
+
+<ComponentPreview title="Variants">
+  <VStack gap="sm" width="full">
+    <Details summary="Bordered (default)" variant="bordered" defaultOpen>
+      <Text size="sm" color="muted">
+        Outlined container with a subtle header divider when expanded.
+      </Text>
+    </Details>
+    <Details summary="Subtle" variant="subtle">
+      <Text size="sm" color="muted">
+        Tinted surface container without an outer border.
+      </Text>
+    </Details>
+    <Details summary="Ghost" variant="ghost">
+      <Text size="sm" color="muted">
+        Minimal bottom-bordered disclosure suited for dense FAQ lists.
+      </Text>
+    </Details>
+  </VStack>
+</ComponentPreview>
+
+<ComponentPreview title="Trailing slot & sizes">
+  <VStack gap="sm" width="full">
+    <Details
+      summary="Release notes"
+      trailing={<Badge size="sm">3 new</Badge>}
+      size="sm"
+      variant="subtle"
+    >
+      <Text size="sm" color="muted">
+        Compact header density with an optional trailing badge rendered before the caret.
+      </Text>
+    </Details>
+    <Details summary="Large disclosure" size="lg">
+      <Text size="sm" color="muted">
+        Larger typography and padding for prominent page sections.
+      </Text>
+    </Details>
+  </VStack>
+</ComponentPreview>
+
+## Component API
+
+<PropsTable data={detailsDoc} />

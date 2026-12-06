@@ -1,0 +1,75 @@
+import Layout from '../../components/MDXLayout.tsx';
+import * as Card from '@cumulo/core/components/Card';
+import { Container } from '@cumulo/core/components/Container';
+import { Skeleton } from '@cumulo/core/components/Skeleton';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+import skeletonDoc from '../../../docgen/components/Skeleton.json';
+export default Layout;
+
+# Skeleton
+
+Accessible loading placeholder (`aria-hidden="true"`) for streaming layouts, media blocks, avatars, and multi-line text with automatic `prefers-reduced-motion` support.
+
+```tsx
+import { Skeleton } from '@cumulo/core/components/Skeleton';
+```
+
+## Examples
+
+<ComponentPreview title="Skeleton variants">
+  <Container size="sm" padding="none">
+    <VStack gap="lg">
+      <HStack gap="md" align="center">
+        <Skeleton variant="circle" size="xs" />
+        <Skeleton variant="circle" size="sm" />
+        <Skeleton variant="circle" size="md" />
+        <Skeleton variant="circle" size="lg" />
+        <Skeleton variant="circle" size="xl" />
+      </HStack>
+
+      <Skeleton variant="rect" height="5rem" radius="lg" />
+
+      <Skeleton variant="text" size="md" lines={3} />
+    </VStack>
+
+  </Container>
+</ComponentPreview>
+
+## Streaming card composition
+
+Combine `circle`, `text`, and `rect` skeletons inside `<Card.Root>` and Cumulo layout primitives to mirror loaded card geometry during progressive streaming.
+
+<ComponentPreview title="Streaming card skeleton">
+  <Container size="sm" padding="none">
+    <Card.Root level={1}>
+      <VStack gap="md">
+        <HStack gap="md" align="center">
+          <Skeleton variant="circle" size="md" />
+          <VStack gap="sm" flex="1">
+            <Skeleton variant="text" size="md" width="45%" />
+            <Skeleton variant="text" size="xs" width="30%" />
+          </VStack>
+        </HStack>
+        <Skeleton variant="rect" height="7rem" radius="lg" />
+        <Skeleton variant="text" size="sm" lines={3} />
+      </VStack>
+    </Card.Root>
+  </Container>
+</ComponentPreview>
+
+## Static placeholders
+
+Set `animated={false}` to disable the pulse animation when rendering static wireframes or print previews. Animation is also automatically disabled when the user prefers reduced motion.
+
+<ComponentPreview title="Static skeleton">
+  <Container size="sm" padding="none">
+    <VStack gap="sm">
+      <Skeleton variant="text" size="lg" width="55%" animated={false} />
+      <Skeleton variant="text" size="sm" lines={2} animated={false} />
+    </VStack>
+  </Container>
+</ComponentPreview>
+
+## Component API
+
+<PropsTable data={skeletonDoc} />

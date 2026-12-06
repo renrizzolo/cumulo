@@ -15,7 +15,9 @@ type HTMLAttributesFor<T> = T extends HTMLInputElement
             ? React.OptionHTMLAttributes<T>
             : T extends HTMLOptGroupElement
               ? React.OptgroupHTMLAttributes<T>
-              : React.HTMLAttributes<T>;
+              : T extends HTMLDetailsElement
+                ? React.DetailsHTMLAttributes<T>
+                : React.HTMLAttributes<T>;
 
 /**
  * Components that extend HTML elements omit noisy/rarely-used global HTML attributes,

@@ -105,6 +105,10 @@ Supports `2xs`, `xs`, `sm`, `md`, and `lg` control heights matching `Button` and
   </Container>
 </ComponentPreview>
 
+## Value change callback
+
+In addition to the native `onChange` event handler, `Input` (and `Field.Input`) accepts `onValueChange?: (value: string) => void` for direct string state updates, matching `Textarea`, `Select`, `Slider`, and `Tabs`.
+
 ## Component API
 
 <PropsTable data={inputDoc} />

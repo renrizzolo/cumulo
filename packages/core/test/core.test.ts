@@ -19,6 +19,11 @@ describe('@cumulo/core', () => {
   it('exports theme contract dynamically matching CSS variables in theme.css', () => {
     expect(vars.surface.bg.DEFAULT).toBe('var(--surface-bg)');
     expect(vars.surface.bg.x1).toBe('var(--surface-bg-x1)');
+    expect(vars.surface.control.border).toBe('var(--surface-control-border)');
+    expect(vars.surface.secondary.DEFAULT).toBe('var(--surface-secondary)');
+    expect(vars.surface.secondary.hover).toBe('var(--surface-secondary-hover)');
+    expect(vars.secondary['0']).toBe('var(--theme-secondary-0)');
+    expect(vars.control.border.DEFAULT).toBe('var(--theme-control-border)');
     expect(vars.surface.subtle).toBe('var(--surface-subtle)');
     expect(vars.surface.muted).toBe('var(--surface-muted)');
     expect(vars.primary.DEFAULT).toBe('var(--theme-primary)');
