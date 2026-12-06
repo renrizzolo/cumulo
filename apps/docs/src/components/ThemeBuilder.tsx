@@ -1,7 +1,6 @@
 'use client';
 
 import * as Alert from '@cumulo/core/components/Alert';
-import { type AlertVariant } from '@cumulo/core/components/Alert';
 import * as Avatar from '@cumulo/core/components/Avatar';
 import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
@@ -32,8 +31,33 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
 import { vars } from '@cumulo/core/contract';
 import { useTheme } from '@cumulo/core/theme/useTheme';
 import { createTheme, createThemeContract, cx, style } from '@cumulo/css';
+import { useSelector } from '@xstate/store-react';
+import { isHydrated, rehydrateStore } from '@xstate/store/persist';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import {
+  CUSTOM_FONT_VALUE,
+  DURATION_PRESETS,
+  FONT_PRESETS,
+  PRESET_THEMES,
+  RADIUS_PRESETS,
+  SPACING_PRESETS,
+  formatRem,
+  hasCustomSurfaces,
+  roundPercent,
+  selectActiveDurationPreset,
+  selectActivePresetId,
+  selectActiveRadiusPreset,
+  selectActiveSpacingPreset,
+  selectCanRedo,
+  selectCanUndo,
+  selectSurfaceMode,
+  themeBuilderStore,
+  type ColorKey,
+  type SurfaceLevels,
+  type ThemeConfig,
+} from '../theme-builder/themeBuilderStore';
+import { buildThemeCss, loadGoogleFontsForStacks } from '../theme-builder/themeCss';
 import { ColorTokens } from './ColorTokens';
 import { CopyButton } from './CopyButton';
 import { HighlightedCss } from './HighlightedCss';
@@ -252,409 +276,6 @@ const preStyle = style(
   'theme-pre',
 );
 
-interface SurfaceLevels {
-  level0: number;
-  level1: number;
-  level2: number;
-}
-
-interface ThemeConfig {
-  name: string;
-  intentStyle: 'solid' | 'pastel' | 'pastel-dark';
-  controlStyle: 'flat' | 'raised' | '3d';
-  controlDepth: number;
-  borders: {
-    controlWidth: string;
-    fieldWidth: string;
-    surfaceWidth: string;
-  };
-  colors: {
-    primary: string;
-    success: string;
-    warning: string;
-    error: string;
-    info: string;
-    grey: string;
-  };
-  scales: {
-    chroma: number;
-    contrast: number;
-    lightness: number;
-    sameAsLight: boolean;
-    chromaDark: number;
-    contrastDark: number;
-    lightnessDark: number;
-  };
-  surfaces: {
-    light: SurfaceLevels;
-    dark: SurfaceLevels;
-  };
-  radii: {
-    control: string;
-    md: string;
-    lg: string;
-    xl: string;
-    '2xl': string;
-  };
-  spacing: {
-    xs: string;
-    sm: string;
-    md: string;
-    lg: string;
-    xl: string;
-  };
-  fonts: {
-    sans: string;
-    mono: string;
-  };
-  durations: {
-    snappy: string;
-    fast: string;
-    normal: string;
-    slow: string;
-  };
-}
-
-const DEFAULT_THEME: ThemeConfig = {
-  name: 'my-theme',
-  intentStyle: 'solid',
-  controlStyle: 'flat',
-  controlDepth: 1,
-  borders: {
-    controlWidth: '1px',
-    fieldWidth: '1px',
-    surfaceWidth: '1px',
-  },
-  colors: {
-    primary: '#2563eb',
-    success: '#009b50',
-    warning: '#e79212',
-    error: '#d10d27',
-    info: '#0284c7',
-    grey: '#96938e',
-  },
-  scales: {
-    chroma: 1,
-    contrast: 1,
-    lightness: 0,
-    sameAsLight: true,
-    chromaDark: 1,
-    contrastDark: 1,
-    lightnessDark: 0,
-  },
-  surfaces: {
-    light: {
-      level0: 0,
-      level1: 1.2,
-      level2: 3,
-    },
-    dark: {
-      level0: 0,
-      level1: 8,
-      level2: 12,
-    },
-  },
-  radii: {
-    control: '0.375rem',
-    md: '0.375rem',
-    lg: '0.5rem',
-    xl: '0.75rem',
-    '2xl': '1rem',
-  },
-  spacing: {
-    xs: '0.5rem',
-    sm: '0.75rem',
-    md: '1rem',
-    lg: '1.5rem',
-    xl: '2rem',
-  },
-  fonts: {
-    sans: "'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    mono: "'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-  },
-  durations: {
-    snappy: '55ms',
-    fast: '125ms',
-    normal: '200ms',
-    slow: '280ms',
-  },
-};
-
-interface PresetThemeShape {
-  id: string;
-  name: string;
-  badge: string;
-  config: Partial<Omit<ThemeConfig, 'scales' | 'surfaces' | 'fonts' | 'borders' | 'durations'>> & {
-    scales?: Partial<ThemeConfig['scales']>;
-    surfaces?: {
-      light?: Partial<SurfaceLevels>;
-      dark?: Partial<SurfaceLevels>;
-    };
-    fonts?: Partial<ThemeConfig['fonts']>;
-    borders?: Partial<ThemeConfig['borders']>;
-    durations?: Partial<ThemeConfig['durations']>;
-    intentStyle?: ThemeConfig['intentStyle'];
-    controlStyle?: ThemeConfig['controlStyle'];
-    controlDepth?: number;
-  };
-}
-
-const PRESET_THEMES = [
-  {
-    id: 'default',
-    name: 'Default Blue',
-    badge: 'Standard',
-    config: {
-      ...DEFAULT_THEME,
-      name: 'cumulo-blue',
-    },
-  },
-  {
-    id: 'pastel-bloom',
-    name: 'Pastel Bloom',
-    badge: 'Soft Pastel',
-    config: {
-      name: 'cumulo-pastel-bloom',
-      intentStyle: 'pastel',
-      colors: {
-        primary: '#8b5cf6',
-        success: '#10b981',
-        warning: '#f59e0b',
-        error: '#f43f5e',
-        info: '#06b6d4',
-        grey: '#64748b',
-      },
-      scales: { chroma: 1.05, contrast: 0.95, lightness: 0.04 },
-      radii: {
-        control: '0.375rem',
-        md: '0.5rem',
-        lg: '0.75rem',
-        xl: '1rem',
-        '2xl': '1.25rem',
-      },
-      fonts: {
-        sans: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-      },
-    },
-  },
-  {
-    id: 'emerald',
-    name: 'Emerald Forest',
-    badge: 'Organic',
-    config: {
-      name: 'cumulo-emerald',
-      colors: {
-        primary: '#059669',
-        success: '#16a34a',
-        warning: '#d97706',
-        error: '#dc2626',
-        info: '#0284c7',
-        grey: '#71717a',
-      },
-      scales: { chroma: 1, contrast: 1 },
-      radii: {
-        control: '0.5rem',
-        md: '0.5rem',
-        lg: '0.625rem',
-        xl: '0.875rem',
-        '2xl': '1.25rem',
-      },
-      fonts: {
-        sans: "'Newsreader', Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif",
-        mono: "'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace",
-      },
-    },
-  },
-  {
-    id: 'sunset',
-    name: 'Sunset Amber',
-    badge: 'Warm',
-    config: {
-      name: 'cumulo-sunset',
-      colors: {
-        primary: '#fdb51c',
-        success: '#16a34a',
-        warning: '#ca8a04',
-        error: '#b91c1c',
-        info: '#0284c7',
-        grey: '#78716c',
-      },
-      scales: { chroma: 1.05, contrast: 1 },
-      radii: {
-        control: '0.375rem',
-        md: '0.375rem',
-        lg: '0.5rem',
-        xl: '0.75rem',
-        '2xl': '1rem',
-      },
-      fonts: {
-        sans: "Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-        mono: "'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-      },
-    },
-  },
-  {
-    id: 'cyberpunk',
-    name: 'Cyberpunk Neon',
-    badge: 'Vivid',
-    config: {
-      name: 'cumulo-cyberpunk',
-      colors: {
-        primary: '#d946ef',
-        success: '#10b981',
-        warning: '#facc15',
-        error: '#ff0055',
-        info: '#00f0ff',
-        grey: '#64748b',
-      },
-      scales: { chroma: 1.25, contrast: 1.05 },
-      radii: {
-        control: '0.125rem',
-        md: '0.125rem',
-        lg: '0.25rem',
-        xl: '0.375rem',
-        '2xl': '0.5rem',
-      },
-      fonts: {
-        sans: "Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-        mono: "'Fira Code', ui-monospace, Menlo, Monaco, Consolas, monospace",
-      },
-    },
-  },
-  {
-    id: 'monotech',
-    name: 'Monotech Sharp',
-    badge: 'Brutalist',
-    config: {
-      name: 'cumulo-monotech',
-      colors: {
-        primary: '#18181b',
-        success: '#22c55e',
-        warning: '#eab308',
-        error: '#ef4444',
-        info: '#3b82f6',
-        grey: '#52525b',
-      },
-      scales: { chroma: 0.8, contrast: 1.1 },
-      radii: {
-        control: '0px',
-        md: '0px',
-        lg: '0px',
-        xl: '0px',
-        '2xl': '0px',
-      },
-      fonts: {
-        sans: "'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-        mono: "'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-      },
-    },
-  },
-  {
-    id: 'crimson',
-    name: 'Crimson Ruby',
-    badge: 'Bold',
-    config: {
-      name: 'cumulo-crimson',
-      colors: {
-        primary: '#e11d48',
-        success: '#059669',
-        warning: '#d97706',
-        error: '#9f1239',
-        info: '#0284c7',
-        grey: '#71717a',
-      },
-      scales: { chroma: 1.15, contrast: 0.85 },
-      radii: {
-        control: '0.5rem',
-        md: '0.5rem',
-        lg: '0.75rem',
-        xl: '1rem',
-        '2xl': '1.5rem',
-      },
-      fonts: {
-        sans: "'Newsreader', Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif",
-        mono: "'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace",
-      },
-    },
-  },
-] satisfies PresetThemeShape[];
-
-const RADIUS_PRESETS = [
-  {
-    label: 'Sharp (0px)',
-    values: { control: '0px', md: '0px', lg: '0px', xl: '0px', '2xl': '0px' },
-  },
-  {
-    label: 'Subtle',
-    values: { control: '0.25rem', md: '0.25rem', lg: '0.375rem', xl: '0.5rem', '2xl': '0.75rem' },
-  },
-  {
-    label: 'Balanced (Default)',
-    values: { control: '0.375rem', md: '0.375rem', lg: '0.5rem', xl: '0.75rem', '2xl': '1rem' },
-  },
-  {
-    label: 'Rounded',
-    values: { control: '0.625rem', md: '0.625rem', lg: '0.875rem', xl: '1.25rem', '2xl': '1.5rem' },
-  },
-  {
-    label: 'Pill',
-    values: { control: '9999px', md: '0.375rem', lg: '0.5rem', xl: '0.75rem', '2xl': '1rem' },
-  },
-];
-
-const SPACING_PRESETS = [
-  {
-    label: 'Compact',
-    values: {
-      xs: '0.375rem',
-      sm: '0.5rem',
-      md: '0.75rem',
-      lg: '1rem',
-      xl: '1.5rem',
-    },
-  },
-  {
-    label: 'Standard',
-    values: {
-      xs: '0.5rem',
-      sm: '0.75rem',
-      md: '1rem',
-      lg: '1.5rem',
-      xl: '2rem',
-    },
-  },
-  {
-    label: 'Spacious',
-    values: {
-      xs: '0.75rem',
-      sm: '1rem',
-      md: '1.5rem',
-      lg: '2rem',
-      xl: '3rem',
-    },
-  },
-];
-
-const DURATION_PRESETS = [
-  {
-    label: 'Instant (0ms)',
-    values: { snappy: '0ms', fast: '0ms', normal: '0ms', slow: '0ms' },
-  },
-  {
-    label: 'Snappy',
-    values: { snappy: '40ms', fast: '90ms', normal: '150ms', slow: '220ms' },
-  },
-  {
-    label: 'Standard (Default)',
-    values: { snappy: '55ms', fast: '125ms', normal: '200ms', slow: '280ms' },
-  },
-  {
-    label: 'Relaxed',
-    values: { snappy: '80ms', fast: '180ms', normal: '280ms', slow: '380ms' },
-  },
-];
-
 const DURATION_CONFIGS: Array<{
   label: string;
   key: keyof ThemeConfig['durations'];
@@ -666,155 +287,42 @@ const DURATION_CONFIGS: Array<{
   { label: 'Slow', key: 'slow', max: 600 },
 ];
 
-const FONT_PRESETS = [
-  {
-    label: 'System UI',
-    sans: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    mono: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-  },
-  {
-    label: 'DM Sans + Cascadia',
-    sans: "'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    mono: "'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
-  },
-  {
-    label: 'Inter (sans)',
-    sans: "Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    mono: "'Fira Code', ui-monospace, Menlo, Monaco, Consolas, monospace",
-  },
-  {
-    label: 'Newsreader (serif)',
-    sans: "'Newsreader', Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif",
-    mono: "'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace",
-  },
-];
-
-const CUSTOM_FONT_VALUE = 'custom';
-
-const SYSTEM_FONT_NAMES = new Set([
-  'system-ui',
-  '-apple-system',
-  'blinkmacsystemfont',
-  'segoe ui',
-  'roboto',
-  'sans-serif',
-  'serif',
-  'monospace',
-  'ui-monospace',
-  'sfmono-regular',
-  'menlo',
-  'monaco',
-  'consolas',
-  'charter',
-  'bitstream charter',
-  'sitka text',
-  'cambria',
-]);
-
-const GOOGLE_FONT_SPECS: Record<string, string> = {
-  'dm sans': 'family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000',
-  'cascadia code': 'family=Cascadia+Code:ital,wght@0,200..700;1,200..700',
-  inter: 'family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900',
-  'fira code': 'family=Fira+Code:wght@300..700',
-  newsreader: 'family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800',
-};
-
-function getGoogleFontQuery(family: string): string {
-  const normalized = family.toLowerCase().trim();
-  if (GOOGLE_FONT_SPECS[normalized]) {
-    return GOOGLE_FONT_SPECS[normalized];
-  }
-  const formatted = family.trim().replace(/\s+/g, '+');
-  return `family=${formatted}:wght@400;500;600;700`;
+function UndoIcon(): React.JSX.Element {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M9 14 4 9l5-5" />
+      <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
+    </svg>
+  );
 }
 
-function extractFontFamilies(fontStack: string): string[] {
-  return fontStack
-    .split(',')
-    .map((item) =>
-      item
-        .trim()
-        .replace(/^['"]|['"]$/g, '')
-        .trim(),
-    )
-    .filter((name) => name.length > 0 && !SYSTEM_FONT_NAMES.has(name.toLowerCase()));
-}
-
-const loadedGoogleFonts = new Set<string>();
-
-function loadGoogleFont(family: string): void {
-  if (typeof document === 'undefined') return;
-  const normalized = family.toLowerCase().trim();
-  if (loadedGoogleFonts.has(normalized)) return;
-
-  const id = `google-font-${normalized.replace(/[^a-z0-9]/g, '-')}`;
-  if (document.getElementById(id)) {
-    loadedGoogleFonts.add(normalized);
-    return;
-  }
-
-  if (!document.querySelector('link[data-cumulo-font-preconnect]')) {
-    const preconnect1 = document.createElement('link');
-    preconnect1.rel = 'preconnect';
-    preconnect1.href = 'https://fonts.googleapis.com';
-    preconnect1.setAttribute('data-cumulo-font-preconnect', 'true');
-    document.head.appendChild(preconnect1);
-
-    const preconnect2 = document.createElement('link');
-    preconnect2.rel = 'preconnect';
-    preconnect2.href = 'https://fonts.gstatic.com';
-    preconnect2.crossOrigin = 'anonymous';
-    preconnect2.setAttribute('data-cumulo-font-preconnect', 'true');
-    document.head.appendChild(preconnect2);
-  }
-
-  const query = getGoogleFontQuery(family);
-  const link = document.createElement('link');
-  link.id = id;
-  link.rel = 'stylesheet';
-  link.href = `https://fonts.googleapis.com/css2?${query}&display=swap`;
-  document.head.appendChild(link);
-  loadedGoogleFonts.add(normalized);
-}
-
-function loadGoogleFontsForStacks(stacks: string[]): void {
-  for (const stack of stacks) {
-    if (!stack) continue;
-    const families = extractFontFamilies(stack);
-    for (const family of families) {
-      loadGoogleFont(family);
-    }
-  }
-}
-
-function getGoogleFontsImportUrl(stacks: string[]): string | null {
-  const families: string[] = [];
-  for (const stack of stacks) {
-    if (!stack) continue;
-    for (const fam of extractFontFamilies(stack)) {
-      if (!families.some((f) => f.toLowerCase() === fam.toLowerCase())) {
-        families.push(fam);
-      }
-    }
-  }
-  if (families.length === 0) return null;
-  const queries = families.map((fam) => getGoogleFontQuery(fam)).join('&');
-  return `https://fonts.googleapis.com/css2?${queries}&display=swap`;
-}
-
-function hslToHex(h: number, s: number, l: number): string {
-  const normH = ((h % 360) + 360) % 360;
-  const normS = Math.max(0, Math.min(100, s)) / 100;
-  const normL = Math.max(0, Math.min(100, l)) / 100;
-  const a = normS * Math.min(normL, 1 - normL);
-  const channel = (n: number): string => {
-    const k = (n + normH / 30) % 12;
-    const color = normL - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-    return Math.round(255 * color)
-      .toString(16)
-      .padStart(2, '0');
-  };
-  return `#${channel(0)}${channel(8)}${channel(4)}`;
+function RedoIcon(): React.JSX.Element {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m15 14 5-5-5-5" />
+      <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />
+    </svg>
+  );
 }
 
 function downloadTextFile(filename: string, content: string, mimeType: string): void {
@@ -1160,10 +668,6 @@ function ScaleSliderField({
   );
 }
 
-function roundPercent(value: number): number {
-  return Math.round(value * 10) / 10;
-}
-
 interface PercentSliderFieldProps {
   label: string;
   code: string;
@@ -1209,10 +713,6 @@ function parseRem(value: string): number {
   return num;
 }
 
-function formatRem(rem: number): string {
-  return `${Math.round(rem * 10000) / 10000}rem`;
-}
-
 interface LengthSliderFieldProps {
   label: string;
   value: string;
@@ -1248,187 +748,6 @@ function LengthSliderField({
       />
     </Field.Root>
   );
-}
-
-function themeKey(config: ThemeConfig): string {
-  return JSON.stringify({ ...config, name: '' });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function readString(source: unknown, key: string, fallback: string): string {
-  if (!isRecord(source)) return fallback;
-  const value = source[key];
-  return typeof value === 'string' && value.trim() !== '' ? value : fallback;
-}
-
-function readNumber(source: unknown, key: string, fallback: number): number {
-  if (!isRecord(source)) return fallback;
-  const value = source[key];
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
-}
-
-function readBoolean(source: unknown, key: string, fallback: boolean): boolean {
-  if (!isRecord(source)) return fallback;
-  const value = source[key];
-  return typeof value === 'boolean' ? value : fallback;
-}
-
-function readSurfaceLevels(source: unknown, fallback: SurfaceLevels): SurfaceLevels {
-  return {
-    level0: readNumber(source, 'level0', fallback.level0),
-    level1: readNumber(source, 'level1', fallback.level1),
-    level2: readNumber(source, 'level2', fallback.level2),
-  };
-}
-
-function hasCustomSurfaces(surfaces: ThemeConfig['surfaces']): boolean {
-  const dl = DEFAULT_THEME.surfaces.light;
-  const dd = DEFAULT_THEME.surfaces.dark;
-  const l = surfaces.light;
-  const d = surfaces.dark;
-  return (
-    l.level0 !== dl.level0 ||
-    l.level1 !== dl.level1 ||
-    l.level2 !== dl.level2 ||
-    d.level0 !== dd.level0 ||
-    d.level1 !== dd.level1 ||
-    d.level2 !== dd.level2
-  );
-}
-
-function deriveNestedBgSteps(
-  levels: SurfaceLevels,
-  defaults: SurfaceLevels,
-  default3: number,
-  default4: number,
-): { level3: number; level4: number } {
-  if (levels.level1 === defaults.level1 && levels.level2 === defaults.level2) {
-    return { level3: default3, level4: default4 };
-  }
-  const step = Math.max(levels.level2 - levels.level1, defaults.level2 - defaults.level1);
-  const level3 = roundPercent(Math.min(levels.level2 + step, 35));
-  const level4 = roundPercent(Math.min(level3 + step * 1.25, 45));
-  return { level3, level4 };
-}
-
-function isIntentStyle(value: unknown): value is ThemeConfig['intentStyle'] {
-  return value === 'solid' || value === 'pastel' || value === 'pastel-dark';
-}
-
-function isControlStyle(value: unknown): value is ThemeConfig['controlStyle'] {
-  return value === 'flat' || value === 'raised' || value === '3d';
-}
-
-type ParseThemeResult = { ok: true; theme: ThemeConfig } | { ok: false; error: string };
-
-function parseThemeJson(text: string): ParseThemeResult {
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    return { ok: false, error: 'Invalid JSON. Check for missing quotes or trailing commas.' };
-  }
-  if (!isRecord(data)) {
-    return { ok: false, error: 'Expected a JSON object exported from the theme builder.' };
-  }
-  const d = DEFAULT_THEME;
-  const { colors, scales, surfaces, radii, spacing, fonts, borders, durations } = data;
-  if (
-    ![
-      colors,
-      scales,
-      surfaces,
-      radii,
-      spacing,
-      fonts,
-      borders,
-      durations,
-      data.intentStyle,
-      data.controlStyle,
-      data.name,
-    ].some(Boolean)
-  ) {
-    return { ok: false, error: 'No theme fields found (name, colors, radii, spacing, fonts…).' };
-  }
-  const chroma = readNumber(scales, 'chroma', d.scales.chroma);
-  const contrast = readNumber(scales, 'contrast', d.scales.contrast);
-  const lightness = readNumber(scales, 'lightness', d.scales.lightness);
-  const hasDarkOverrides =
-    isRecord(scales) &&
-    ('chromaDark' in scales || 'contrastDark' in scales || 'lightnessDark' in scales);
-  const sameAsLight = readBoolean(
-    scales,
-    'sameAsLight',
-    hasDarkOverrides ? false : d.scales.sameAsLight,
-  );
-  const chromaDark = sameAsLight ? chroma : readNumber(scales, 'chromaDark', chroma);
-  const contrastDark = sameAsLight ? contrast : readNumber(scales, 'contrastDark', contrast);
-  const lightnessDark = sameAsLight ? lightness : readNumber(scales, 'lightnessDark', lightness);
-  const surfacesLight = isRecord(surfaces) ? surfaces.light : undefined;
-  const surfacesDark = isRecord(surfaces) ? surfaces.dark : undefined;
-
-  return {
-    ok: true,
-    theme: {
-      name: readString(data, 'name', d.name),
-      intentStyle: isIntentStyle(data.intentStyle) ? data.intentStyle : d.intentStyle,
-      controlStyle: isControlStyle(data.controlStyle) ? data.controlStyle : d.controlStyle,
-      controlDepth: readNumber(data, 'controlDepth', d.controlDepth),
-      borders: {
-        controlWidth: readString(borders, 'controlWidth', d.borders.controlWidth),
-        fieldWidth: readString(borders, 'fieldWidth', d.borders.fieldWidth),
-        surfaceWidth: readString(borders, 'surfaceWidth', d.borders.surfaceWidth),
-      },
-      colors: {
-        primary: readString(colors, 'primary', d.colors.primary),
-        success: readString(colors, 'success', d.colors.success),
-        warning: readString(colors, 'warning', d.colors.warning),
-        error: readString(colors, 'error', d.colors.error),
-        info: readString(colors, 'info', d.colors.info),
-        grey: readString(colors, 'grey', d.colors.grey),
-      },
-      scales: {
-        chroma,
-        contrast,
-        lightness,
-        sameAsLight,
-        chromaDark,
-        contrastDark,
-        lightnessDark,
-      },
-      surfaces: {
-        light: readSurfaceLevels(surfacesLight, d.surfaces.light),
-        dark: readSurfaceLevels(surfacesDark, d.surfaces.dark),
-      },
-      radii: {
-        control: readString(radii, 'control', d.radii.control),
-        md: readString(radii, 'md', d.radii.md),
-        lg: readString(radii, 'lg', d.radii.lg),
-        xl: readString(radii, 'xl', d.radii.xl),
-        '2xl': readString(radii, '2xl', d.radii['2xl']),
-      },
-      spacing: {
-        xs: readString(spacing, 'xs', d.spacing.xs),
-        sm: readString(spacing, 'sm', d.spacing.sm),
-        md: readString(spacing, 'md', d.spacing.md),
-        lg: readString(spacing, 'lg', d.spacing.lg),
-        xl: readString(spacing, 'xl', d.spacing.xl),
-      },
-      fonts: {
-        sans: readString(fonts, 'sans', d.fonts.sans),
-        mono: readString(fonts, 'mono', d.fonts.mono),
-      },
-      durations: {
-        snappy: readString(durations, 'snappy', d.durations.snappy),
-        fast: readString(durations, 'fast', d.durations.fast),
-        normal: readString(durations, 'normal', d.durations.normal),
-        slow: readString(durations, 'slow', d.durations.slow),
-      },
-    },
-  };
 }
 
 const SURFACE_LEVEL_CONFIGS: Array<{
@@ -1500,230 +819,59 @@ const SPACING_CONFIGS: Array<{ key: keyof ThemeConfig['spacing']; label: string 
 
 export function ThemeBuilder(): React.JSX.Element {
   const { resolvedMode } = useTheme();
-  const [theme, setTheme] = useState<ThemeConfig>(DEFAULT_THEME);
-  const [appliedPreset, setAppliedPreset] = useState({
-    id: 'default',
-    key: themeKey(DEFAULT_THEME),
-  });
-  // Any edit after applying a preset makes the theme diverge, which reads as 'Custom' (empty id).
-  const activePresetId = themeKey(theme) === appliedPreset.key ? appliedPreset.id : '';
-  const activeRadiusPreset = RADIUS_PRESETS.find(
-    (p) =>
-      p.values.control === theme.radii.control &&
-      p.values.md === theme.radii.md &&
-      p.values.lg === theme.radii.lg,
+  const store = themeBuilderStore;
+
+  const theme = useSelector(store, (snapshot) => snapshot.context.theme);
+  const localColors = useSelector(store, (snapshot) => snapshot.context.localColors);
+  const applyToSite = useSelector(store, (snapshot) => snapshot.context.applyToSite);
+  const canUndo = useSelector(store, selectCanUndo);
+  const canRedo = useSelector(store, selectCanRedo);
+  const activePresetId = useSelector(store, (snapshot) => selectActivePresetId(snapshot.context));
+  const surfaceMode = useSelector(store, (snapshot) =>
+    selectSurfaceMode(snapshot.context, resolvedMode),
   );
-  const activeSpacingPreset = SPACING_PRESETS.find(
-    (p) =>
-      p.values.xs === theme.spacing.xs &&
-      p.values.md === theme.spacing.md &&
-      p.values.lg === theme.spacing.lg,
+  const copied = useSelector(store, (snapshot) => snapshot.context.copied);
+  const activeTab = useSelector(store, (snapshot) => snapshot.context.activeTab);
+  const previewTab = useSelector(store, (snapshot) => snapshot.context.previewTab);
+  const customFontsOpen = useSelector(store, (snapshot) => snapshot.context.customFontsOpen);
+  const importOpen = useSelector(store, (snapshot) => snapshot.context.importOpen);
+  const importText = useSelector(store, (snapshot) => snapshot.context.importText);
+  const importError = useSelector(store, (snapshot) => snapshot.context.importError);
+  const alertVariant = useSelector(store, (snapshot) => snapshot.context.alertVariant);
+  const previewCardMinWidth = useSelector(
+    store,
+    (snapshot) => snapshot.context.previewCardMinWidth,
   );
-  const [localColors, setLocalColors] = useState<ThemeConfig['colors']>(DEFAULT_THEME.colors);
-  const [surfaceModeOverride, setSurfaceModeOverride] = useState<{
-    mode: 'light' | 'dark';
-    forResolvedMode: 'light' | 'dark';
-  } | null>(null);
-  const surfaceMode: 'light' | 'dark' =
-    surfaceModeOverride && surfaceModeOverride.forResolvedMode === resolvedMode
-      ? surfaceModeOverride.mode
-      : resolvedMode;
-  const [copied, setCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState<string>('colors');
-  const [previewTab, setPreviewTab] = useState<string>('components');
-  const [customFontsOpen, setCustomFontsOpen] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
-  const [importText, setImportText] = useState('');
-  const [importError, setImportError] = useState<string | null>(null);
-  const [alertVariant, setAlertVariant] = useState<AlertVariant>('secondary');
-  const [previewCardMinWidth, setPreviewCardMinWidth] = useState<'300px' | '380px' | '480px'>(
-    '380px',
+  const previewSurfaceLevel = useSelector(
+    store,
+    (snapshot) => snapshot.context.previewSurfaceLevel,
   );
-  const [previewSurfaceLevel, setPreviewSurfaceLevel] = useState<0 | 1 | 2>(1);
-  const [previewCardLevel, setPreviewCardLevel] = useState<0 | 1 | 2>(0);
+  const previewCardLevel = useSelector(store, (snapshot) => snapshot.context.previewCardLevel);
+
+  const activeRadiusPreset = selectActiveRadiusPreset(theme);
+  const activeSpacingPreset = selectActiveSpacingPreset(theme);
+  const activeDurationPreset = selectActiveDurationPreset(theme);
+
   const debounceTimerRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
-  const updateColor = useCallback((key: keyof ThemeConfig['colors'], value: string): void => {
-    setTheme((prev) => ({
-      ...prev,
-      colors: {
-        ...prev.colors,
-        [key]: value,
-      },
-    }));
+  useEffect(() => {
+    if (!isHydrated(themeBuilderStore)) {
+      void rehydrateStore(themeBuilderStore);
+    }
   }, []);
 
-  // Debounced color update for smooth dragging in native color picker
-  const handleColorChange = useCallback(
-    (key: keyof ThemeConfig['colors'], value: string): void => {
-      setLocalColors((prev) => ({ ...prev, [key]: value }));
+  // Debounced color commit for smooth dragging in the color picker
+  const handleColorChange = useCallback((key: ColorKey, value: string): void => {
+    themeBuilderStore.trigger.colorDraftChanged({ key, value });
 
-      if (debounceTimerRef.current[key]) {
-        clearTimeout(debounceTimerRef.current[key]);
-      }
+    if (debounceTimerRef.current[key]) {
+      clearTimeout(debounceTimerRef.current[key]);
+    }
 
-      debounceTimerRef.current[key] = setTimeout(() => {
-        updateColor(key, value);
-      }, 50);
-    },
-    [updateColor],
-  );
-
-  const updateScale = (key: 'chroma' | 'contrast' | 'lightness', value: number): void => {
-    const darkKeyMap = {
-      chroma: 'chromaDark',
-      contrast: 'contrastDark',
-      lightness: 'lightnessDark',
-    } as const;
-    setTheme((prev) => ({
-      ...prev,
-      scales: {
-        ...prev.scales,
-        [key]: value,
-        ...(prev.scales.sameAsLight ? { [darkKeyMap[key]]: value } : {}),
-      },
-    }));
-  };
-
-  const updateDarkScale = (
-    key: 'chromaDark' | 'contrastDark' | 'lightnessDark',
-    value: number,
-  ): void => {
-    setTheme((prev) => ({
-      ...prev,
-      scales: {
-        ...prev.scales,
-        [key]: value,
-      },
-    }));
-  };
-
-  const toggleSameAsLight = (sameAsLight: boolean): void => {
-    setTheme((prev) => ({
-      ...prev,
-      scales: {
-        ...prev.scales,
-        sameAsLight,
-        ...(sameAsLight
-          ? {
-              chromaDark: prev.scales.chroma,
-              contrastDark: prev.scales.contrast,
-              lightnessDark: prev.scales.lightness,
-            }
-          : {}),
-      },
-    }));
-  };
-
-  const updateSurfaceLevel = (
-    mode: 'light' | 'dark',
-    key: keyof SurfaceLevels,
-    value: number,
-  ): void => {
-    setTheme((prev) => ({
-      ...prev,
-      surfaces: {
-        ...prev.surfaces,
-        [mode]: {
-          ...prev.surfaces[mode],
-          [key]: value,
-        },
-      },
-    }));
-  };
-
-  const resetSurfaces = (): void => {
-    setTheme((prev) => ({
-      ...prev,
-      surfaces: {
-        light: { ...DEFAULT_THEME.surfaces.light },
-        dark: { ...DEFAULT_THEME.surfaces.dark },
-      },
-    }));
-  };
-
-  const updateRadius = (key: keyof ThemeConfig['radii'], value: string): void => {
-    setTheme((prev) => ({
-      ...prev,
-      radii: {
-        ...prev.radii,
-        [key]: value,
-      },
-    }));
-  };
-
-  const updateSpacing = (key: keyof ThemeConfig['spacing'], value: string): void => {
-    setTheme((prev) => ({
-      ...prev,
-      spacing: {
-        ...prev.spacing,
-        [key]: value,
-      },
-    }));
-  };
-
-  const applyPreset = (preset: PresetThemeShape): void => {
-    const nextColors = {
-      ...theme.colors,
-      ...preset.config.colors,
-    };
-    const nextFonts = {
-      sans: preset.config.fonts?.sans ?? DEFAULT_THEME.fonts.sans,
-      mono: preset.config.fonts?.mono ?? DEFAULT_THEME.fonts.mono,
-    };
-    const nextChroma = preset.config.scales?.chroma ?? DEFAULT_THEME.scales.chroma;
-    const nextContrast = preset.config.scales?.contrast ?? DEFAULT_THEME.scales.contrast;
-    const nextLightness = preset.config.scales?.lightness ?? 0;
-    const nextSameAsLight = preset.config.scales?.sameAsLight ?? true;
-    const nextTheme: ThemeConfig = {
-      ...theme,
-      ...preset.config,
-      intentStyle: preset.config.intentStyle ?? 'solid',
-      controlStyle: preset.config.controlStyle ?? 'flat',
-      controlDepth: preset.config.controlDepth ?? DEFAULT_THEME.controlDepth,
-      borders: {
-        ...DEFAULT_THEME.borders,
-        ...preset.config.borders,
-      },
-      durations: {
-        ...DEFAULT_THEME.durations,
-        ...preset.config.durations,
-      },
-      colors: nextColors,
-      scales: {
-        chroma: nextChroma,
-        contrast: nextContrast,
-        lightness: nextLightness,
-        sameAsLight: nextSameAsLight,
-        chromaDark: nextSameAsLight ? nextChroma : (preset.config.scales?.chromaDark ?? nextChroma),
-        contrastDark: nextSameAsLight
-          ? nextContrast
-          : (preset.config.scales?.contrastDark ?? nextContrast),
-        lightnessDark: nextSameAsLight
-          ? nextLightness
-          : (preset.config.scales?.lightnessDark ?? nextLightness),
-      },
-      surfaces: {
-        light: {
-          ...DEFAULT_THEME.surfaces.light,
-          ...preset.config.surfaces?.light,
-        },
-        dark: {
-          ...DEFAULT_THEME.surfaces.dark,
-          ...preset.config.surfaces?.dark,
-        },
-      },
-      radii: {
-        ...theme.radii,
-        ...preset.config.radii,
-      },
-      fonts: nextFonts,
-    };
-    loadGoogleFontsForStacks([nextFonts.sans, nextFonts.mono]);
-    setLocalColors(nextColors);
-    setAppliedPreset({ id: preset.id, key: themeKey(nextTheme) });
-    setTheme(nextTheme);
-  };
+    debounceTimerRef.current[key] = setTimeout(() => {
+      themeBuilderStore.trigger.colorCommitted({ key, value });
+    }, 50);
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -1732,209 +880,13 @@ export function ThemeBuilder(): React.JSX.Element {
     return () => clearTimeout(timer);
   }, [theme.fonts.sans, theme.fonts.mono]);
 
-  const generatedCss = useMemo((): { exportCss: string; previewCss: string } => {
-    const selector = `[data-theme='${theme.name || 'my-theme'}']`;
-    const fontImportUrl = getGoogleFontsImportUrl([theme.fonts.sans, theme.fonts.mono]);
-    const fontImport = fontImportUrl
-      ? `/* Google Fonts */\n@import url('${fontImportUrl}');\n\n`
-      : '';
-    const pastelOverrides =
-      theme.intentStyle === 'pastel'
-        ? `
-
-  /* Intent Style: Pastel (Inverted Soft Intents) */
-  --theme-primary: light-dark(var(--theme-primary-100), var(--theme-primary-900));
-  --theme-primary-hover: light-dark(var(--theme-primary-200), var(--theme-primary-800));
-  --theme-primary-fg: light-dark(var(--theme-primary-800), var(--theme-primary-100));
-  --theme-primary-border: light-dark(var(--theme-primary-200), var(--theme-primary-700));
-
-  --theme-success-bg: light-dark(var(--theme-success-100), var(--theme-success-900));
-  --theme-success-hover: light-dark(var(--theme-success-200), var(--theme-success-800));
-  --theme-success-fg: light-dark(var(--theme-success-800), var(--theme-success-100));
-
-  --theme-warning-bg: light-dark(var(--theme-warning-100), var(--theme-warning-900));
-  --theme-warning-hover: light-dark(var(--theme-warning-200), var(--theme-warning-800));
-  --theme-warning-fg: light-dark(var(--theme-warning-800), var(--theme-warning-100));
-
-  --theme-error-bg: light-dark(var(--theme-error-100), var(--theme-error-900));
-  --theme-error-hover: light-dark(var(--theme-error-200), var(--theme-error-800));
-  --theme-error-fg: light-dark(var(--theme-error-800), var(--theme-error-100));
-
-  --theme-info-bg: light-dark(var(--theme-info-100), var(--theme-info-900));
-  --theme-info-hover: light-dark(var(--theme-info-200), var(--theme-info-800));
-  --theme-info-fg: light-dark(var(--theme-info-800), var(--theme-info-100));`
-        : theme.intentStyle === 'pastel-dark'
-          ? `
-
-  /* Intent Style: Pastel (Dark Mode Only) */
-  --theme-primary: light-dark(var(--theme-primary-600), var(--theme-primary-900));
-  --theme-primary-hover: light-dark(var(--theme-primary-700), var(--theme-primary-800));
-  --theme-primary-fg: light-dark(var(--color-white), var(--theme-primary-100));
-  --theme-primary-border: light-dark(var(--theme-primary-200), var(--theme-primary-700));
-
-  --theme-success-bg: light-dark(var(--theme-success-600), var(--theme-success-900));
-  --theme-success-hover: light-dark(var(--theme-success-700), var(--theme-success-800));
-  --theme-success-fg: light-dark(#ffffff, var(--theme-success-100));
-
-  --theme-warning-bg: light-dark(var(--theme-warning-600), var(--theme-warning-900));
-  --theme-warning-hover: light-dark(var(--theme-warning-700), var(--theme-warning-800));
-  --theme-warning-fg: light-dark(#ffffff, var(--theme-warning-100));
-
-  --theme-error-bg: light-dark(var(--theme-error-600), var(--theme-error-900));
-  --theme-error-hover: light-dark(var(--theme-error-700), var(--theme-error-800));
-  --theme-error-fg: light-dark(#ffffff, var(--theme-error-100));
-
-  --theme-info-bg: light-dark(var(--theme-info-600), var(--theme-info-900));
-  --theme-info-hover: light-dark(var(--theme-info-700), var(--theme-info-800));
-  --theme-info-fg: light-dark(#ffffff, var(--theme-info-100));`
-          : '';
-
-    const controlStyleOverrides =
-      theme.controlStyle === 'raised'
-        ? `
-
-  /* Control Style: Raised (or set data-control-style="raised" on <html>) */
-  --theme-control-depth: ${theme.controlDepth};
-  --theme-control-bg-image: linear-gradient(
-    180deg,
-    light-dark(rgb(255 255 255 / calc(0.12 * var(--theme-control-depth, 1))), rgb(255 255 255 / calc(0.08 * var(--theme-control-depth, 1)))) 0%,
-    light-dark(rgb(0 0 0 / calc(0.04 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.12 * var(--theme-control-depth, 1)))) 100%
-  );
-  --theme-control-bg-image-hover: linear-gradient(
-    180deg,
-    light-dark(rgb(255 255 255 / calc(0.16 * var(--theme-control-depth, 1))), rgb(255 255 255 / calc(0.11 * var(--theme-control-depth, 1)))) 0%,
-    light-dark(rgb(0 0 0 / calc(0.03 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.09 * var(--theme-control-depth, 1)))) 100%
-  );
-  --theme-control-primary-border: light-dark(rgb(0 0 0 / calc(0.1 * var(--theme-control-depth, 1))), rgb(255 255 255 / calc(0.12 * var(--theme-control-depth, 1))));
-  --theme-control-secondary-border: var(--theme-control-border);
-  --theme-control-shadow:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / calc(0.24 * var(--theme-control-depth, 1))), rgb(255 255 255 / calc(0.12 * var(--theme-control-depth, 1)))),
-    0 calc(1px * var(--theme-control-depth, 1)) calc(2px * var(--theme-control-depth, 1)) light-dark(rgb(0 0 0 / calc(0.07 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.26 * var(--theme-control-depth, 1))));
-  --theme-control-shadow-hover:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / calc(0.3 * var(--theme-control-depth, 1))), rgb(255 255 255 / calc(0.15 * var(--theme-control-depth, 1)))),
-    0 calc(1.5px * var(--theme-control-depth, 1)) calc(3px * var(--theme-control-depth, 1)) light-dark(rgb(0 0 0 / calc(0.1 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.34 * var(--theme-control-depth, 1))));
-  --theme-control-shadow-active: inset 0 1px 2px light-dark(rgb(0 0 0 / calc(0.12 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.35 * var(--theme-control-depth, 1))));
-  --theme-field-shadow: inset 0 1px 2px light-dark(rgb(0 0 0 / calc(0.05 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.24 * var(--theme-control-depth, 1))));`
-        : theme.controlStyle === '3d'
-          ? `
-
-  /* Control Style: 3D / Tactile (or set data-control-style="3d" on <html>) */
-  --theme-control-depth: ${theme.controlDepth};
-  --theme-control-bg-image: linear-gradient(
-    180deg,
-    light-dark(rgb(255 255 255 / calc(0.15 * var(--theme-control-depth, 1))), rgb(255 255 255 / calc(0.1 * var(--theme-control-depth, 1)))) 0%,
-    light-dark(rgb(0 0 0 / calc(0.05 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.14 * var(--theme-control-depth, 1)))) 100%
-  );
-  --theme-control-bg-image-hover: linear-gradient(
-    180deg,
-    light-dark(rgb(255 255 255 / calc(0.2 * var(--theme-control-depth, 1))), rgb(255 255 255 / calc(0.13 * var(--theme-control-depth, 1)))) 0%,
-    light-dark(rgb(0 0 0 / calc(0.03 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.11 * var(--theme-control-depth, 1)))) 100%
-  );
-  --theme-control-primary-border: light-dark(rgb(0 0 0 / calc(0.14 * var(--theme-control-depth, 1))), rgb(255 255 255 / calc(0.14 * var(--theme-control-depth, 1))));
-  --theme-control-secondary-border: var(--theme-control-border);
-  --theme-control-shadow:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / calc(0.28 * var(--theme-control-depth, 1))), rgb(255 255 255 / calc(0.14 * var(--theme-control-depth, 1)))),
-    0 calc(2px * var(--theme-control-depth, 1)) 0 light-dark(rgb(0 0 0 / calc(0.14 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.45 * var(--theme-control-depth, 1)))),
-    0 calc(2px * var(--theme-control-depth, 1)) calc(4px * var(--theme-control-depth, 1)) light-dark(rgb(0 0 0 / calc(0.06 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.28 * var(--theme-control-depth, 1))));
-  --theme-control-shadow-hover:
-    inset 0 1px 0 light-dark(rgb(255 255 255 / calc(0.32 * var(--theme-control-depth, 1))), rgb(255 255 255 / calc(0.17 * var(--theme-control-depth, 1)))),
-    0 calc(2px * var(--theme-control-depth, 1)) 0 light-dark(rgb(0 0 0 / calc(0.17 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.52 * var(--theme-control-depth, 1)))),
-    0 calc(3px * var(--theme-control-depth, 1)) calc(5px * var(--theme-control-depth, 1)) light-dark(rgb(0 0 0 / calc(0.08 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.32 * var(--theme-control-depth, 1))));
-  --theme-control-shadow-active:
-    inset 0 1px 2px light-dark(rgb(0 0 0 / calc(0.14 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.4 * var(--theme-control-depth, 1)))),
-    0 calc(0.5px * var(--theme-control-depth, 1)) 0 light-dark(rgb(0 0 0 / calc(0.14 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.45 * var(--theme-control-depth, 1))));
-  --theme-control-active-transform: translateY(calc(1.5px * var(--theme-control-depth, 1)));
-  --theme-field-shadow: inset 0 1px 2px light-dark(rgb(0 0 0 / calc(0.06 * var(--theme-control-depth, 1))), rgb(0 0 0 / calc(0.28 * var(--theme-control-depth, 1))));`
-          : '';
-
-    const hasCustomBorders =
-      theme.borders.controlWidth !== '1px' ||
-      theme.borders.fieldWidth !== '1px' ||
-      theme.borders.surfaceWidth !== '1px';
-    const borderOverrides = hasCustomBorders
-      ? `
-
-  /* Border Widths */
-  --theme-control-border-width: ${theme.borders.controlWidth};
-  --theme-field-border-width: ${theme.borders.fieldWidth};
-  --theme-surface-stroke-width: ${theme.borders.surfaceWidth};`
-      : '';
-
-    const surfaceOverrides = hasCustomSurfaces(theme.surfaces)
-      ? (() => {
-          const { light: sl, dark: sd } = theme.surfaces;
-          const lightNested = deriveNestedBgSteps(sl, DEFAULT_THEME.surfaces.light, 5.5, 9);
-          const darkNested = deriveNestedBgSteps(sd, DEFAULT_THEME.surfaces.dark, 16, 21);
-          const bg0Light =
-            sl.level0 === 0 ? '#ffffff' : `color-mix(in oklch, #ffffff, black ${sl.level0}%)`;
-          const bg0Dark =
-            sd.level0 === 0 ? '#030712' : `color-mix(in oklch, #030712, white ${sd.level0}%)`;
-          const bg0Line =
-            sl.level0 !== 0 || sd.level0 !== 0
-              ? `\n  --theme-bg-0: light-dark(${bg0Light}, ${bg0Dark});`
-              : '';
-          return `
-
-  /* Surface Contrast */${bg0Line}
-  --theme-bg-1: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${sl.level1}%), color-mix(in oklch, var(--theme-bg-0), white ${sd.level1}%));
-  --theme-bg-2: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${sl.level2}%), color-mix(in oklch, var(--theme-bg-0), white ${sd.level2}%));
-  --theme-bg-3: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${lightNested.level3}%), color-mix(in oklch, var(--theme-bg-0), white ${darkNested.level3}%));
-  --theme-bg-4: light-dark(color-mix(in oklch, var(--theme-bg-0), black ${lightNested.level4}%), color-mix(in oklch, var(--theme-bg-0), white ${darkNested.level4}%));`;
-        })()
-      : '';
-
-    const darkScaleOverrides = !theme.scales.sameAsLight
-      ? `\n  --theme-chroma-scale-dark: ${theme.scales.chromaDark};\n  --theme-contrast-scale-dark: ${theme.scales.contrastDark};\n  --theme-lightness-offset-dark: ${theme.scales.lightnessDark};`
-      : '';
-
-    const cssBody = `  /* Seed Colors */
-  --color-primary-base: ${theme.colors.primary};
-  --color-success-base: ${theme.colors.success};
-  --color-warning-base: ${theme.colors.warning};
-  --color-error-base: ${theme.colors.error};
-  --color-info-base: ${theme.colors.info};
-  --color-grey-base: ${theme.colors.grey};
-
-  /* Palette Tuning */
-  --theme-chroma-scale: ${theme.scales.chroma};
-  --theme-contrast-scale: ${theme.scales.contrast};
-  --theme-lightness-offset: ${theme.scales.lightness};${darkScaleOverrides}${surfaceOverrides}${pastelOverrides}${controlStyleOverrides}${borderOverrides}
-
-  /* Border Radii */
-  --theme-radius-control: ${theme.radii.control};
-  --theme-radius-md: ${theme.radii.md};
-  --theme-radius-lg: ${theme.radii.lg};
-  --theme-radius-xl: ${theme.radii.xl};
-  --theme-radius-2xl: ${theme.radii['2xl']};
-
-  /* Spacing Scale */
-  --theme-spacing-xs: ${theme.spacing.xs};
-  --theme-spacing-sm: ${theme.spacing.sm};
-  --theme-spacing-md: ${theme.spacing.md};
-  --theme-spacing-lg: ${theme.spacing.lg};
-  --theme-spacing-xl: ${theme.spacing.xl};
-
-  /* Transitions & Motion */
-  --theme-duration-snappy: ${theme.durations.snappy};
-  --theme-duration-fast: ${theme.durations.fast};
-  --theme-duration-normal: ${theme.durations.normal};
-  --theme-duration-slow: ${theme.durations.slow};
-
-  /* Typography */
-  --theme-font-sans: ${theme.fonts.sans};
-  --theme-font-mono: ${theme.fonts.mono};`;
-
-    return {
-      exportCss: `${fontImport}${selector} {\n${cssBody}\n}`,
-      previewCss: `[data-theme='theme-builder-preview'] {\n${cssBody}\n}`,
-    };
-  }, [theme]);
+  const generatedCss = useMemo(() => buildThemeCss(theme), [theme]);
 
   const handleCopy = useCallback(async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(generatedCss.exportCss);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      themeBuilderStore.trigger.copiedChanged({ copied: true });
+      setTimeout(() => themeBuilderStore.trigger.copiedChanged({ copied: false }), 2000);
     } catch {
       // Fallback
     }
@@ -1943,8 +895,8 @@ export function ThemeBuilder(): React.JSX.Element {
   const handleCopyJson = useCallback(async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(theme, null, 2));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      themeBuilderStore.trigger.copiedChanged({ copied: true });
+      setTimeout(() => themeBuilderStore.trigger.copiedChanged({ copied: false }), 2000);
     } catch {
       // Fallback
     }
@@ -1964,86 +916,10 @@ export function ThemeBuilder(): React.JSX.Element {
     );
   }, [theme]);
 
-  const handleRandomize = useCallback((): void => {
-    const baseHue = Math.floor(Math.random() * 360);
-    const sat = 68 + Math.floor(Math.random() * 20);
-    const light = 44 + Math.floor(Math.random() * 12);
-    const nextColors: ThemeConfig['colors'] = {
-      primary: hslToHex(baseHue, sat, light),
-      success: hslToHex(142 + Math.floor(Math.random() * 24), 72, 38),
-      warning: hslToHex(32 + Math.floor(Math.random() * 14), 88, 48),
-      error: hslToHex(348 + Math.floor(Math.random() * 18), 82, 46),
-      info: hslToHex(192 + Math.floor(Math.random() * 20), 84, 44),
-      grey: hslToHex(baseHue, 8, 52),
-    };
-    const randomRadius =
-      RADIUS_PRESETS[Math.floor(Math.random() * RADIUS_PRESETS.length)] ?? RADIUS_PRESETS[2];
-    const intentChoices: Array<ThemeConfig['intentStyle']> = ['solid', 'pastel', 'pastel-dark'];
-    const randomIntent = intentChoices[Math.floor(Math.random() * intentChoices.length)] ?? 'solid';
-    const controlChoices: Array<ThemeConfig['controlStyle']> = ['flat', 'raised', '3d'];
-    const randomControl =
-      controlChoices[Math.floor(Math.random() * controlChoices.length)] ?? 'flat';
-    setLocalColors(nextColors);
-    setTheme((prev) => ({
-      ...prev,
-      intentStyle: randomIntent,
-      controlStyle: randomControl,
-      colors: nextColors,
-      radii: { ...randomRadius.values },
-    }));
-  }, []);
-
-  const scaleRadii = (controlRem: number): void => {
-    setTheme((prev) => ({
-      ...prev,
-      radii: {
-        control: formatRem(controlRem),
-        md: formatRem(controlRem),
-        lg: formatRem(controlRem * 1.333),
-        xl: formatRem(controlRem * 2),
-        '2xl': formatRem(controlRem * 2.667),
-      },
-    }));
-  };
-
-  const scaleSpacing = (mdRem: number): void => {
-    setTheme((prev) => ({
-      ...prev,
-      spacing: {
-        xs: formatRem(mdRem * 0.5),
-        sm: formatRem(mdRem * 0.75),
-        md: formatRem(mdRem),
-        lg: formatRem(mdRem * 1.5),
-        xl: formatRem(mdRem * 2),
-      },
-    }));
-  };
-
-  const handleReset = (): void => {
-    setAppliedPreset({ id: 'default', key: themeKey(DEFAULT_THEME) });
-    setLocalColors(DEFAULT_THEME.colors);
-    setTheme(DEFAULT_THEME);
-  };
-
-  const handleImportApply = (): void => {
-    const result = parseThemeJson(importText);
-    if (!result.ok) {
-      setImportError(result.error);
-      return;
-    }
-    loadGoogleFontsForStacks([result.theme.fonts.sans, result.theme.fonts.mono]);
-    setLocalColors(result.theme.colors);
-    setTheme(result.theme);
-    setImportText('');
-    setImportError(null);
-    setImportOpen(false);
-  };
-
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setImportText(await file.text());
-    setImportError(null);
+    store.trigger.importTextChanged({ text: await file.text() });
   };
 
   return (
@@ -2066,18 +942,67 @@ export function ThemeBuilder(): React.JSX.Element {
                   Customize
                 </Heading>
                 <HStack gap="xs" align="center">
+                  <Tooltip.Root>
+                    <Tooltip.Trigger
+                      variant="ghost"
+                      size="sm"
+                      width="square"
+                      aria-label="Undo theme change"
+                      disabled={!canUndo}
+                      onClick={() => store.trigger.undo()}
+                    >
+                      <UndoIcon />
+                    </Tooltip.Trigger>
+                    <Tooltip.Content>Undo</Tooltip.Content>
+                  </Tooltip.Root>
+                  <Tooltip.Root>
+                    <Tooltip.Trigger
+                      variant="ghost"
+                      size="sm"
+                      width="square"
+                      aria-label="Redo theme change"
+                      disabled={!canRedo}
+                      onClick={() => store.trigger.redo()}
+                    >
+                      <RedoIcon />
+                    </Tooltip.Trigger>
+                    <Tooltip.Content>Redo</Tooltip.Content>
+                  </Tooltip.Root>
                   <ThemeToggle />
                   <Tooltip.Root>
-                    <Tooltip.Trigger variant="secondary" size="sm" onClick={handleRandomize}>
+                    <Tooltip.Trigger
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => store.trigger.randomized()}
+                    >
                       Shuffle
                     </Tooltip.Trigger>
                     <Tooltip.Content>Generate a random palette and radius</Tooltip.Content>
                   </Tooltip.Root>
-                  <Button size="sm" variant="ghost" onClick={handleReset}>
+                  <Button size="sm" variant="ghost" onClick={() => store.trigger.reset()}>
                     Reset
                   </Button>
                 </HStack>
               </HStack>
+
+              <Surface level={1} padding="sm" radius="md">
+                <Field.Root>
+                  <HStack justify="between" align="center" gap="sm">
+                    <HStack gap="xs" align="center">
+                      <Field.Label>Apply to docs site</Field.Label>
+                      {applyToSite ? (
+                        <Badge variant="primary" intent="primary" size="xs">
+                          Active
+                        </Badge>
+                      ) : null}
+                    </HStack>
+                    <Field.Switch
+                      checked={applyToSite}
+                      onCheckedChange={(apply) => store.trigger.applyToSiteToggled({ apply })}
+                    />
+                  </HStack>
+                </Field.Root>
+              </Surface>
 
               <Grid.Root columns="auto-fit" minColumnWidth="160px" gap="sm">
                 <Field.Root>
@@ -2085,10 +1010,7 @@ export function ThemeBuilder(): React.JSX.Element {
                   <Field.Select
                     size="sm"
                     value={activePresetId}
-                    onValueChange={(id) => {
-                      const p = PRESET_THEMES.find((preset) => preset.id === id);
-                      if (p) applyPreset(p);
-                    }}
+                    onValueChange={(presetId) => store.trigger.presetApplied({ presetId })}
                   >
                     {/* Only shown as a state label after shuffle/import; not a selectable choice */}
                     {activePresetId === '' ? (
@@ -2108,9 +1030,7 @@ export function ThemeBuilder(): React.JSX.Element {
                   <Field.Input
                     size="sm"
                     value={theme.name}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                      setTheme((prev) => ({ ...prev, name: e.target.value }))
-                    }
+                    onValueChange={(name) => store.trigger.nameChanged({ name })}
                     placeholder="e.g. brand-theme"
                   />
                 </Field.Root>
@@ -2118,7 +1038,7 @@ export function ThemeBuilder(): React.JSX.Element {
 
               <Tabs.Root
                 defaultValue={activeTab}
-                onValueChange={(val: string) => setActiveTab(val)}
+                onValueChange={(tab) => store.trigger.activeTabChanged({ tab })}
                 variant="line"
               >
                 <Tabs.List>
@@ -2150,7 +1070,7 @@ export function ThemeBuilder(): React.JSX.Element {
                         href="#theme-preview"
                         onClick={(e: React.MouseEvent) => {
                           e.preventDefault();
-                          setPreviewTab('palette');
+                          store.trigger.previewTabChanged({ tab: 'palette' });
                         }}
                       >
                         Palette tab
@@ -2165,7 +1085,7 @@ export function ThemeBuilder(): React.JSX.Element {
                         value={theme.intentStyle}
                         onValueChange={(val) => {
                           if (val === 'solid' || val === 'pastel' || val === 'pastel-dark') {
-                            setTheme((prev) => ({ ...prev, intentStyle: val }));
+                            store.trigger.intentStyleChanged({ intentStyle: val });
                           }
                         }}
                       >
@@ -2182,7 +1102,7 @@ export function ThemeBuilder(): React.JSX.Element {
                         value={theme.controlStyle}
                         onValueChange={(val) => {
                           if (val === 'flat' || val === 'raised' || val === '3d') {
-                            setTheme((prev) => ({ ...prev, controlStyle: val }));
+                            store.trigger.controlStyleChanged({ controlStyle: val });
                           }
                         }}
                       >
@@ -2200,7 +1120,9 @@ export function ThemeBuilder(): React.JSX.Element {
                         min={0.25}
                         max={2}
                         step={0.25}
-                        onChange={(val) => setTheme((prev) => ({ ...prev, controlDepth: val }))}
+                        onChange={(controlDepth) =>
+                          store.trigger.controlDepthChanged({ controlDepth })
+                        }
                       />
                     ) : null}
 
@@ -2224,11 +1146,11 @@ export function ThemeBuilder(): React.JSX.Element {
                               max={3}
                               step={0.5}
                               value={parseFloat(theme.borders.controlWidth) || 0}
-                              onValueChange={(val: number) =>
-                                setTheme((prev) => ({
-                                  ...prev,
-                                  borders: { ...prev.borders, controlWidth: `${val}px` },
-                                }))
+                              onValueChange={(widthPx: number) =>
+                                store.trigger.borderWidthChanged({
+                                  key: 'controlWidth',
+                                  widthPx,
+                                })
                               }
                             />
                           </Field.Root>
@@ -2246,11 +1168,11 @@ export function ThemeBuilder(): React.JSX.Element {
                               max={3}
                               step={0.5}
                               value={parseFloat(theme.borders.fieldWidth) || 0}
-                              onValueChange={(val: number) =>
-                                setTheme((prev) => ({
-                                  ...prev,
-                                  borders: { ...prev.borders, fieldWidth: `${val}px` },
-                                }))
+                              onValueChange={(widthPx: number) =>
+                                store.trigger.borderWidthChanged({
+                                  key: 'fieldWidth',
+                                  widthPx,
+                                })
                               }
                             />
                           </Field.Root>
@@ -2268,11 +1190,11 @@ export function ThemeBuilder(): React.JSX.Element {
                               max={3}
                               step={0.5}
                               value={parseFloat(theme.borders.surfaceWidth) || 0}
-                              onValueChange={(val: number) =>
-                                setTheme((prev) => ({
-                                  ...prev,
-                                  borders: { ...prev.borders, surfaceWidth: `${val}px` },
-                                }))
+                              onValueChange={(widthPx: number) =>
+                                store.trigger.borderWidthChanged({
+                                  key: 'surfaceWidth',
+                                  widthPx,
+                                })
                               }
                             />
                           </Field.Root>
@@ -2295,7 +1217,7 @@ export function ThemeBuilder(): React.JSX.Element {
                         min={0.4}
                         max={1.5}
                         step={0.05}
-                        onChange={(val) => updateScale('chroma', val)}
+                        onChange={(value) => store.trigger.scaleChanged({ key: 'chroma', value })}
                       />
                       <ScaleSliderField
                         label="Contrast"
@@ -2304,7 +1226,7 @@ export function ThemeBuilder(): React.JSX.Element {
                         min={0.75}
                         max={1.25}
                         step={0.05}
-                        onChange={(val) => updateScale('contrast', val)}
+                        onChange={(value) => store.trigger.scaleChanged({ key: 'contrast', value })}
                       />
                       <ScaleSliderField
                         label="Lightness shift"
@@ -2313,7 +1235,12 @@ export function ThemeBuilder(): React.JSX.Element {
                         min={-0.15}
                         max={0.15}
                         step={0.01}
-                        onChange={(val) => updateScale('lightness', Math.round(val * 100) / 100)}
+                        onChange={(val) =>
+                          store.trigger.scaleChanged({
+                            key: 'lightness',
+                            value: Math.round(val * 100) / 100,
+                          })
+                        }
                       />
                     </VStack>
 
@@ -2323,7 +1250,9 @@ export function ThemeBuilder(): React.JSX.Element {
                         <Field.Checkbox
                           size="sm"
                           checked={theme.scales.sameAsLight}
-                          onCheckedChange={toggleSameAsLight}
+                          onCheckedChange={(sameAsLight) =>
+                            store.trigger.sameAsLightToggled({ sameAsLight })
+                          }
                         />
                         <Field.Label>Same as light mode</Field.Label>
                       </Field.Root>
@@ -2336,7 +1265,9 @@ export function ThemeBuilder(): React.JSX.Element {
                             min={0.4}
                             max={1.5}
                             step={0.05}
-                            onChange={(val) => updateDarkScale('chromaDark', val)}
+                            onChange={(value) =>
+                              store.trigger.darkScaleChanged({ key: 'chromaDark', value })
+                            }
                           />
                           <ScaleSliderField
                             label="Contrast (dark)"
@@ -2345,7 +1276,9 @@ export function ThemeBuilder(): React.JSX.Element {
                             min={0.75}
                             max={1.25}
                             step={0.05}
-                            onChange={(val) => updateDarkScale('contrastDark', val)}
+                            onChange={(value) =>
+                              store.trigger.darkScaleChanged({ key: 'contrastDark', value })
+                            }
                           />
                           <ScaleSliderField
                             label="Lightness shift (dark)"
@@ -2355,7 +1288,10 @@ export function ThemeBuilder(): React.JSX.Element {
                             max={0.15}
                             step={0.01}
                             onChange={(val) =>
-                              updateDarkScale('lightnessDark', Math.round(val * 100) / 100)
+                              store.trigger.darkScaleChanged({
+                                key: 'lightnessDark',
+                                value: Math.round(val * 100) / 100,
+                              })
                             }
                           />
                         </>
@@ -2375,7 +1311,11 @@ export function ThemeBuilder(): React.JSX.Element {
                         <Text type="label">Surface contrast</Text>
                         <HStack gap="xs" align="center">
                           {hasCustomSurfaces(theme.surfaces) ? (
-                            <Button variant="ghost" size="xs" onClick={resetSurfaces}>
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              onClick={() => store.trigger.surfacesReset()}
+                            >
                               Reset
                             </Button>
                           ) : null}
@@ -2384,7 +1324,7 @@ export function ThemeBuilder(): React.JSX.Element {
                             value={surfaceMode}
                             onValueChange={(val) => {
                               if (val === 'light' || val === 'dark') {
-                                setSurfaceModeOverride({
+                                store.trigger.surfaceModeSelected({
                                   mode: val,
                                   forResolvedMode: resolvedMode,
                                 });
@@ -2412,7 +1352,13 @@ export function ThemeBuilder(): React.JSX.Element {
                           min={0}
                           max={surfaceMode === 'light' ? item.lightMax : item.darkMax}
                           step={surfaceMode === 'light' ? item.lightStep : item.darkStep}
-                          onChange={(val) => updateSurfaceLevel(surfaceMode, item.key, val)}
+                          onChange={(value) =>
+                            store.trigger.surfaceLevelChanged({
+                              mode: surfaceMode,
+                              key: item.key,
+                              value,
+                            })
+                          }
                         />
                       ))}
                     </VStack>
@@ -2426,12 +1372,7 @@ export function ThemeBuilder(): React.JSX.Element {
                       <Field.Select
                         size="sm"
                         value={activeRadiusPreset?.label ?? ''}
-                        onValueChange={(label) => {
-                          const preset = RADIUS_PRESETS.find((p) => p.label === label);
-                          if (preset) {
-                            setTheme((prev) => ({ ...prev, radii: { ...preset.values } }));
-                          }
-                        }}
+                        onValueChange={(label) => store.trigger.radiiPresetApplied({ label })}
                       >
                         {!activeRadiusPreset ? (
                           <Select.Option value="" disabled>
@@ -2452,7 +1393,7 @@ export function ThemeBuilder(): React.JSX.Element {
                       min={0}
                       max={1.5}
                       step={0.125}
-                      onChange={(val) => scaleRadii(parseRem(val))}
+                      onChange={(val) => store.trigger.radiiScaled({ controlRem: parseRem(val) })}
                     />
 
                     <Collapsible.Root>
@@ -2469,7 +1410,9 @@ export function ThemeBuilder(): React.JSX.Element {
                               min={0}
                               max={2}
                               step={0.0625}
-                              onChange={(val) => updateRadius(item.key, val)}
+                              onChange={(value) =>
+                                store.trigger.radiusChanged({ key: item.key, value })
+                              }
                             />
                           ))}
                         </VStack>
@@ -2485,12 +1428,7 @@ export function ThemeBuilder(): React.JSX.Element {
                       <Field.Select
                         size="sm"
                         value={activeSpacingPreset?.label ?? ''}
-                        onValueChange={(label) => {
-                          const preset = SPACING_PRESETS.find((p) => p.label === label);
-                          if (preset) {
-                            setTheme((prev) => ({ ...prev, spacing: { ...preset.values } }));
-                          }
-                        }}
+                        onValueChange={(label) => store.trigger.spacingPresetApplied({ label })}
                       >
                         {!activeSpacingPreset ? (
                           <Select.Option value="" disabled>
@@ -2511,7 +1449,7 @@ export function ThemeBuilder(): React.JSX.Element {
                       min={0.5}
                       max={2}
                       step={0.125}
-                      onChange={(val) => scaleSpacing(parseRem(val))}
+                      onChange={(val) => store.trigger.spacingScaled({ mdRem: parseRem(val) })}
                     />
 
                     <Collapsible.Root>
@@ -2528,7 +1466,9 @@ export function ThemeBuilder(): React.JSX.Element {
                               min={0.125}
                               max={4}
                               step={0.125}
-                              onChange={(val) => updateSpacing(item.key, val)}
+                              onChange={(value) =>
+                                store.trigger.spacingChanged({ key: item.key, value })
+                              }
                             />
                           ))}
                         </VStack>
@@ -2549,21 +1489,7 @@ export function ThemeBuilder(): React.JSX.Element {
                             : (FONT_PRESETS.find((p) => p.sans === theme.fonts.sans)?.label ??
                               CUSTOM_FONT_VALUE)
                         }
-                        onValueChange={(label) => {
-                          if (label === CUSTOM_FONT_VALUE) {
-                            setCustomFontsOpen(true);
-                            return;
-                          }
-                          setCustomFontsOpen(false);
-                          const preset = FONT_PRESETS.find((p) => p.label === label);
-                          if (preset) {
-                            loadGoogleFontsForStacks([preset.sans, preset.mono]);
-                            setTheme((prev) => ({
-                              ...prev,
-                              fonts: { sans: preset.sans, mono: preset.mono },
-                            }));
-                          }
-                        }}
+                        onValueChange={(label) => store.trigger.fontPresetSelected({ label })}
                       >
                         {FONT_PRESETS.map((preset) => (
                           <Select.Option key={preset.label} value={preset.label}>
@@ -2574,7 +1500,10 @@ export function ThemeBuilder(): React.JSX.Element {
                       </Field.Select>
                     </Field.Root>
 
-                    <Collapsible.Root open={customFontsOpen} onOpenChange={setCustomFontsOpen}>
+                    <Collapsible.Root
+                      open={customFontsOpen}
+                      onOpenChange={(open) => store.trigger.customFontsToggled({ open })}
+                    >
                       <Collapsible.Trigger variant="ghost" size="xs" width="full">
                         Custom font stacks ▾
                       </Collapsible.Trigger>
@@ -2585,11 +1514,8 @@ export function ThemeBuilder(): React.JSX.Element {
                             <Field.Input
                               size="sm"
                               value={theme.fonts.sans}
-                              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                setTheme((prev) => ({
-                                  ...prev,
-                                  fonts: { ...prev.fonts, sans: e.target.value },
-                                }))
+                              onValueChange={(value) =>
+                                store.trigger.fontStackChanged({ key: 'sans', value })
                               }
                             />
                           </Field.Root>
@@ -2598,11 +1524,8 @@ export function ThemeBuilder(): React.JSX.Element {
                             <Field.Input
                               size="sm"
                               value={theme.fonts.mono}
-                              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                                setTheme((prev) => ({
-                                  ...prev,
-                                  fonts: { ...prev.fonts, mono: e.target.value },
-                                }))
+                              onValueChange={(value) =>
+                                store.trigger.fontStackChanged({ key: 'mono', value })
                               }
                             />
                           </Field.Root>
@@ -2618,29 +1541,10 @@ export function ThemeBuilder(): React.JSX.Element {
                       <Field.Label>Motion preset</Field.Label>
                       <Field.Select
                         size="sm"
-                        value={
-                          DURATION_PRESETS.find(
-                            (p) =>
-                              p.values.snappy === theme.durations.snappy &&
-                              p.values.fast === theme.durations.fast &&
-                              p.values.normal === theme.durations.normal &&
-                              p.values.slow === theme.durations.slow,
-                          )?.label ?? ''
-                        }
-                        onValueChange={(label) => {
-                          const preset = DURATION_PRESETS.find((p) => p.label === label);
-                          if (preset) {
-                            setTheme((prev) => ({ ...prev, durations: { ...preset.values } }));
-                          }
-                        }}
+                        value={activeDurationPreset?.label ?? ''}
+                        onValueChange={(label) => store.trigger.durationsPresetApplied({ label })}
                       >
-                        {!DURATION_PRESETS.some(
-                          (p) =>
-                            p.values.snappy === theme.durations.snappy &&
-                            p.values.fast === theme.durations.fast &&
-                            p.values.normal === theme.durations.normal &&
-                            p.values.slow === theme.durations.slow,
-                        ) ? (
+                        {!activeDurationPreset ? (
                           <Select.Option value="" disabled>
                             Custom
                           </Select.Option>
@@ -2664,15 +1568,7 @@ export function ThemeBuilder(): React.JSX.Element {
                         step={10}
                         value={parseFloat(theme.durations.normal) || 0}
                         onValueChange={(normalMs: number) =>
-                          setTheme((prev) => ({
-                            ...prev,
-                            durations: {
-                              snappy: `${Math.round(normalMs * 0.275)}ms`,
-                              fast: `${Math.round(normalMs * 0.625)}ms`,
-                              normal: `${Math.round(normalMs)}ms`,
-                              slow: `${Math.round(normalMs * 1.4)}ms`,
-                            },
-                          }))
+                          store.trigger.durationsScaled({ normalMs })
                         }
                       />
                     </Field.Root>
@@ -2699,13 +1595,7 @@ export function ThemeBuilder(): React.JSX.Element {
                                 step={5}
                                 value={parseFloat(theme.durations[item.key]) || 0}
                                 onValueChange={(ms: number) =>
-                                  setTheme((prev) => ({
-                                    ...prev,
-                                    durations: {
-                                      ...prev.durations,
-                                      [item.key]: `${Math.round(ms)}ms`,
-                                    },
-                                  }))
+                                  store.trigger.durationChanged({ key: item.key, ms })
                                 }
                               />
                             </Field.Root>
@@ -2726,7 +1616,11 @@ export function ThemeBuilder(): React.JSX.Element {
           className={showcaseAreaStyle.className}
           data-theme="theme-builder-preview"
         >
-          <Tabs.Root value={previewTab} onValueChange={setPreviewTab} variant="line">
+          <Tabs.Root
+            value={previewTab}
+            onValueChange={(tab) => store.trigger.previewTabChanged({ tab })}
+            variant="line"
+          >
             <Tabs.List>
               <Tabs.Trigger value="components">Components</Tabs.Trigger>
               <Tabs.Trigger value="palette">Palette</Tabs.Trigger>
@@ -2774,7 +1668,7 @@ export function ThemeBuilder(): React.JSX.Element {
                                       value={previewCardMinWidth}
                                       onValueChange={(val) => {
                                         if (val === '300px' || val === '380px' || val === '480px') {
-                                          setPreviewCardMinWidth(val);
+                                          store.trigger.previewCardMinWidthChanged({ width: val });
                                         }
                                       }}
                                     >
@@ -2790,9 +1684,12 @@ export function ThemeBuilder(): React.JSX.Element {
                                       size="xs"
                                       value={String(previewSurfaceLevel)}
                                       onValueChange={(val) => {
-                                        if (val === '0') setPreviewSurfaceLevel(0);
-                                        if (val === '1') setPreviewSurfaceLevel(1);
-                                        if (val === '2') setPreviewSurfaceLevel(2);
+                                        if (val === '0')
+                                          store.trigger.previewSurfaceLevelChanged({ level: 0 });
+                                        if (val === '1')
+                                          store.trigger.previewSurfaceLevelChanged({ level: 1 });
+                                        if (val === '2')
+                                          store.trigger.previewSurfaceLevelChanged({ level: 2 });
                                       }}
                                     >
                                       <ButtonGroup.Item value="0">Level 0</ButtonGroup.Item>
@@ -2807,9 +1704,12 @@ export function ThemeBuilder(): React.JSX.Element {
                                       size="xs"
                                       value={String(previewCardLevel)}
                                       onValueChange={(val) => {
-                                        if (val === '0') setPreviewCardLevel(0);
-                                        if (val === '1') setPreviewCardLevel(1);
-                                        if (val === '2') setPreviewCardLevel(2);
+                                        if (val === '0')
+                                          store.trigger.previewCardLevelChanged({ level: 0 });
+                                        if (val === '1')
+                                          store.trigger.previewCardLevelChanged({ level: 1 });
+                                        if (val === '2')
+                                          store.trigger.previewCardLevelChanged({ level: 2 });
                                       }}
                                     >
                                       <ButtonGroup.Item value="0">Level 0</ButtonGroup.Item>
@@ -2876,14 +1776,21 @@ export function ThemeBuilder(): React.JSX.Element {
                                   <Menu.Item onSelect={handleDownloadJson}>
                                     Download .json
                                   </Menu.Item>
-                                  <Menu.Item onSelect={() => setImportOpen(true)}>
+                                  <Menu.Item
+                                    onSelect={() =>
+                                      store.trigger.importDialogToggled({ open: true })
+                                    }
+                                  >
                                     Import .json…
                                   </Menu.Item>
                                 </Menu.Group>
                               </Menu.Content>
                             </Menu.Root>
 
-                            <Dialog.Root open={importOpen} onOpenChange={setImportOpen}>
+                            <Dialog.Root
+                              open={importOpen}
+                              onOpenChange={(open) => store.trigger.importDialogToggled({ open })}
+                            >
                               <Dialog.Content size="lg">
                                 <VStack gap="lg">
                                   <Dialog.Header>
@@ -2901,10 +1808,9 @@ export function ThemeBuilder(): React.JSX.Element {
                                       rows={12}
                                       value={importText}
                                       placeholder='{ "name": "my-theme", "colors": { "primary": "#2563eb" } }'
-                                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
-                                        setImportText(e.target.value);
-                                        setImportError(null);
-                                      }}
+                                      onValueChange={(text) =>
+                                        store.trigger.importTextChanged({ text })
+                                      }
                                     />
                                     <Field.Error>{importError}</Field.Error>
                                   </Field.Root>
@@ -2924,7 +1830,7 @@ export function ThemeBuilder(): React.JSX.Element {
                                         variant="primary"
                                         size="sm"
                                         disabled={importText.trim() === ''}
-                                        onClick={handleImportApply}
+                                        onClick={() => store.trigger.importApplied()}
                                       >
                                         Apply theme
                                       </Button>
@@ -3167,7 +2073,7 @@ export function ThemeBuilder(): React.JSX.Element {
                                       val === 'primary' ||
                                       val === 'outline'
                                     ) {
-                                      setAlertVariant(val);
+                                      store.trigger.alertVariantChanged({ variant: val });
                                     }
                                   }}
                                 >
