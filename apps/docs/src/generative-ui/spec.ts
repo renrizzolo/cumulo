@@ -8,143 +8,26 @@ import {
 } from '@json-render/core';
 import { z } from 'zod';
 
-import { catalog } from './catalog';
+import { catalog, parseDirection, parseFlex, parsePanelDirection } from './catalog';
 
 const ALLOWED_COMPONENT_TYPES: ReadonlySet<string> = new Set(catalog.componentNames);
-const TAB_PANEL_ALIASES: ReadonlySet<string> = new Set([
-  'TabPanel',
-  'TabContent',
-  'TabsContent',
-  'TabPane',
+const GAP_SENSITIVE_TYPES: ReadonlySet<string> = new Set(['Stack', 'Surface']);
+const TIGHT_GAPS: ReadonlySet<string> = new Set(['none', 'xs', '2xs']);
+const FLEX_TYPES: ReadonlySet<string> = new Set(['Stack', 'Card', 'Panel', 'Grid', 'Surface']);
+const REPEATABLE_CONTAINER_TYPES: ReadonlySet<string> = new Set([
+  'Stack',
+  'Grid',
+  'Card',
+  'Surface',
+  'Panel',
+  'Flow',
 ]);
 
-export type BadgeColor = 'yellow' | 'blue' | 'green' | 'beige' | 'pink' | 'purple' | 'sky';
-export type AvatarColor = BadgeColor | 'neutral';
-
-const BADGE_COLOR_MAP: Readonly<Record<string, BadgeColor>> = {
-  yellow: 'yellow',
-  orange: 'yellow',
-  amber: 'yellow',
-  gold: 'yellow',
-  blue: 'blue',
-  navy: 'blue',
-  cobalt: 'blue',
-  green: 'green',
-  teal: 'green',
-  emerald: 'green',
-  mint: 'green',
-  lime: 'green',
-  olive: 'green',
-  beige: 'beige',
-  tan: 'beige',
-  sand: 'beige',
-  brown: 'beige',
-  gray: 'beige',
-  grey: 'beige',
-  slate: 'beige',
-  stone: 'beige',
-  neutral: 'beige',
-  pink: 'pink',
-  red: 'pink',
-  rose: 'pink',
-  coral: 'pink',
-  crimson: 'pink',
-  magenta: 'pink',
-  purple: 'purple',
-  violet: 'purple',
-  indigo: 'purple',
-  lavender: 'purple',
-  sky: 'sky',
-  cyan: 'sky',
-  aqua: 'sky',
-  azure: 'sky',
-};
-
-export function normalizeBadgeColor(value: unknown): BadgeColor | undefined {
-  if (typeof value !== 'string') return undefined;
-  return BADGE_COLOR_MAP[value.trim().toLowerCase()];
-}
-
-export function normalizeAvatarColor(value: unknown): AvatarColor | undefined {
-  if (typeof value !== 'string') return undefined;
-  const key = value.trim().toLowerCase();
-  if (key === 'neutral' || key === 'gray' || key === 'grey' || key === 'slate') return 'neutral';
-  return BADGE_COLOR_MAP[key];
-}
-
-export type FlexDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
-export type FlexAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
-export type FlexJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
-export type AxisOrientation = 'horizontal' | 'vertical';
-
-const DIRECTION_MAP: Readonly<Record<string, FlexDirection>> = {
-  row: 'row',
-  horizontal: 'row',
-  column: 'column',
-  vertical: 'column',
-  'row-reverse': 'row-reverse',
-  'horizontal-reverse': 'row-reverse',
-  'column-reverse': 'column-reverse',
-  'vertical-reverse': 'column-reverse',
-};
-
-const ALIGN_MAP: Readonly<Record<string, FlexAlign>> = {
-  start: 'start',
-  'flex-start': 'start',
-  center: 'center',
-  end: 'end',
-  'flex-end': 'end',
-  stretch: 'stretch',
-  baseline: 'baseline',
-};
-
-const JUSTIFY_MAP: Readonly<Record<string, FlexJustify>> = {
-  start: 'start',
-  'flex-start': 'start',
-  center: 'center',
-  end: 'end',
-  'flex-end': 'end',
-  between: 'between',
-  'space-between': 'between',
-  around: 'around',
-  'space-around': 'around',
-  evenly: 'evenly',
-  'space-evenly': 'evenly',
-};
-
-const ORIENTATION_MAP: Readonly<Record<string, AxisOrientation>> = {
-  horizontal: 'horizontal',
-  row: 'horizontal',
-  vertical: 'vertical',
-  column: 'vertical',
-};
-
-export function normalizeDirection(value: unknown): FlexDirection | undefined {
-  if (typeof value !== 'string') return undefined;
-  return DIRECTION_MAP[value.trim().toLowerCase()];
-}
-
-export function normalizePanelDirection(value: unknown): 'row' | 'column' | undefined {
-  const dir = normalizeDirection(value);
-  if (dir === 'row' || dir === 'row-reverse') return 'row';
-  if (dir === 'column' || dir === 'column-reverse') return 'column';
-  return undefined;
-}
-
-export function normalizeAlign(value: unknown): FlexAlign | undefined {
-  if (typeof value !== 'string') return undefined;
-  return ALIGN_MAP[value.trim().toLowerCase()];
-}
-
-export function normalizeJustify(value: unknown): FlexJustify | undefined {
-  if (typeof value !== 'string') return undefined;
-  return JUSTIFY_MAP[value.trim().toLowerCase()];
-}
-
-export function normalizeOrientation(value: unknown): AxisOrientation | undefined {
-  if (typeof value !== 'string') return undefined;
-  return ORIENTATION_MAP[value.trim().toLowerCase()];
-}
+const itemRefSchema = z.union([
+  z.object({ $item: z.string() }),
+  z.object({ $bindItem: z.string() }),
+]);
+const plainRecordSchema = z.record(z.string(), z.unknown());
 
 const actionBindingSchema = ActionBindingSchema.extend({
   params: z.record(z.string(), z.unknown()).optional(),
@@ -190,35 +73,20 @@ export const composeRequestSchema = z.object({
     .optional(),
 });
 
-const stateRefSchema = z.object({
-  $bindState: z.string().optional(),
-  $state: z.string().optional(),
-});
-
-function findTabsStatePath(elements: Record<string, UIElement>): string {
-  for (const element of Object.values(elements)) {
-    if (element.type !== 'Tabs') continue;
-    const ref = stateRefSchema.safeParse(element.props.value);
-    if (ref.success && ref.data.$bindState) return ref.data.$bindState;
-    if (ref.success && ref.data.$state) return ref.data.$state;
-  }
-  return '/activeTab';
-}
-
 function isEmptyCollection(value: unknown): boolean {
   return value === undefined || value === null || (Array.isArray(value) && value.length === 0);
 }
 
 /**
- * Applies `@json-render/core`'s `autoFixSpec` plus Cumulo-specific normalizations:
- * - Converts invented TabPanel/TabContent wrappers into visible-gated Stacks.
- * - Clamps tight/zero Stack gaps to `"sm"` so trimmed typography never collides.
+ * Applies `@json-render/core`'s `autoFixSpec` plus minimal structural guards:
+ * - Rescues unknown wrapper containers that hold children/slots as `Card` or `Stack`.
+ * - Clamps tight/zero gaps on `Stack`/`Surface` to `"sm"` (Cumulo typography trim invariant).
+ * - Coerces string `flex: "1"` to numeric `1`.
  * - Moves accidental `repeat` on leaf `Table`/`List`/`DescriptionList` to `$state` props.
- * - Prunes unknown component types and dangling child references.
+ * - Prunes unknown leaf types and dangling child/slot references.
  */
 export function normalizeSpec(input: Spec): Spec {
   const fixed = autoFixSpec(structuredClone(input), { lossy: true }).spec;
-  const tabsStatePath = findTabsStatePath(fixed.elements);
   const elements: Record<string, UIElement> = {};
 
   for (const [id, rawElement] of Object.entries(fixed.elements)) {
@@ -228,104 +96,48 @@ export function normalizeSpec(input: Spec): Spec {
       children: rawElement.children ? [...rawElement.children] : [],
     };
 
-    if (TAB_PANEL_ALIASES.has(element.type)) {
-      const tabValue =
-        typeof element.props.value === 'string'
-          ? element.props.value
-          : typeof element.props.tab === 'string'
-            ? element.props.tab
-            : typeof element.props.id === 'string'
-              ? element.props.id
-              : undefined;
-      element.type = 'Stack';
-      element.props = { direction: 'vertical', gap: 'md' };
-      if (element.visible === undefined && tabValue) {
-        element.visible = { $state: tabsStatePath, eq: tabValue };
+    if (!ALLOWED_COMPONENT_TYPES.has(element.type)) {
+      const slotEntries = element.slots ? Object.entries(element.slots) : [];
+      const hasSlots = slotEntries.some(([, ids]) => ids.length > 0);
+      const hasChildren = (element.children?.length ?? 0) > 0;
+      if (!hasChildren && !hasSlots) continue;
+
+      const hasFooterSlot = (element.slots?.footer?.length ?? 0) > 0;
+      const isCardLike =
+        typeof element.props.title === 'string' ||
+        typeof element.props.description === 'string' ||
+        hasFooterSlot;
+
+      if (isCardLike) {
+        const extraChildren = slotEntries
+          .filter(([name]) => name !== 'footer')
+          .flatMap(([, ids]) => ids);
+        element.type = 'Card';
+        element.children = [...(element.children ?? []), ...extraChildren];
+        element.slots = hasFooterSlot ? { footer: [...(element.slots?.footer ?? [])] } : undefined;
+      } else {
+        const slotChildren = slotEntries.flatMap(([, ids]) => ids);
+        element.type = 'Stack';
+        element.props = {
+          direction: parseDirection(element.props.direction) ?? 'column',
+          gap: typeof element.props.gap === 'string' ? element.props.gap : 'md',
+          ...(element.props.align !== undefined ? { align: element.props.align } : {}),
+          ...(element.props.justify !== undefined ? { justify: element.props.justify } : {}),
+          ...(element.props.flex !== undefined ? { flex: element.props.flex } : {}),
+        };
+        element.children = [...(element.children ?? []), ...slotChildren];
+        delete element.slots;
       }
     }
 
-    if (!ALLOWED_COMPONENT_TYPES.has(element.type)) continue;
-
-    if (
-      (element.type === 'Stack' || element.type === 'Surface') &&
-      (element.props.gap === 'none' || element.props.gap === 'xs' || element.props.gap === '2xs')
-    ) {
+    if (GAP_SENSITIVE_TYPES.has(element.type) && TIGHT_GAPS.has(String(element.props.gap))) {
       element.props.gap = 'sm';
     }
 
-    if (
-      (element.type === 'Stack' ||
-        element.type === 'Card' ||
-        element.type === 'Panel' ||
-        element.type === 'Grid' ||
-        element.type === 'Surface') &&
-      element.props.flex === '1'
-    ) {
-      element.props.flex = 1;
-    }
-
-    if (element.type === 'Stack' || element.type === 'Surface' || element.type === 'Panel') {
-      const rawDirection = element.props.direction ?? element.props.flexDirection;
-      if (element.props.flexDirection !== undefined) {
-        delete element.props.flexDirection;
-      }
-      if (typeof rawDirection === 'string') {
-        const normalizedDir =
-          element.type === 'Panel'
-            ? normalizePanelDirection(rawDirection)
-            : normalizeDirection(rawDirection);
-        if (normalizedDir) {
-          element.props.direction = normalizedDir;
-        }
-      }
-    }
-
-    if (element.type === 'Stack' || element.type === 'Grid') {
-      if (typeof element.props.align === 'string') {
-        const normalizedAlign = normalizeAlign(element.props.align);
-        if (normalizedAlign) element.props.align = normalizedAlign;
-      }
-      if (typeof element.props.justify === 'string') {
-        const normalizedJustify = normalizeJustify(element.props.justify);
-        if (normalizedJustify) element.props.justify = normalizedJustify;
-      }
-    }
-
-    if (
-      element.type === 'Tabs' ||
-      element.type === 'RadioGroup' ||
-      element.type === 'ButtonGroup' ||
-      element.type === 'Divider' ||
-      element.type === 'DescriptionList'
-    ) {
-      const rawOrientation = element.props.orientation ?? element.props.direction;
-      if (element.props.direction !== undefined) {
-        delete element.props.direction;
-      }
-      if (typeof rawOrientation === 'string') {
-        const normalizedOrientation = normalizeOrientation(rawOrientation);
-        if (normalizedOrientation) {
-          element.props.orientation = normalizedOrientation;
-        }
-      }
-    }
-
-    if (element.type === 'Badge' && typeof element.props.color === 'string') {
-      const normalizedColor = normalizeBadgeColor(element.props.color);
-      if (normalizedColor) {
-        element.props.color = normalizedColor;
-      } else {
-        delete element.props.color;
-      }
-    }
-
-    if (element.type === 'Avatar' && typeof element.props.color === 'string') {
-      const normalizedColor = normalizeAvatarColor(element.props.color);
-      if (normalizedColor) {
-        element.props.color = normalizedColor;
-      } else {
-        delete element.props.color;
-      }
+    if (FLEX_TYPES.has(element.type) && element.props.flex !== undefined) {
+      const flex = parseFlex(element.props.flex);
+      if (flex !== undefined) element.props.flex = flex;
+      else delete element.props.flex;
     }
 
     if (element.repeat) {
@@ -362,11 +174,192 @@ export function normalizeSpec(input: Spec): Spec {
     }
   }
 
+  if (fixed.state) {
+    recoverOrphanedRepeats(fixed.root, elements, fixed.state);
+  }
+  ensurePanelContentSpacing(elements);
+
   return {
     root: fixed.root,
     elements,
     ...(fixed.state ? { state: fixed.state } : {}),
   };
+}
+
+/**
+ * `Panel` is a structural divider/scroll container with no CSS `gap`.
+ * When a `Panel` directly holds multiple non-`Panel` children (or repeats a non-`Panel` child),
+ * wrap those children in a spaced `Stack` so sections/cards/dividers never touch with 0px gap.
+ * Split-pane `Panel`s whose children are all `Panel`s are left untouched so dividers sit flush.
+ */
+function ensurePanelContentSpacing(elements: Record<string, UIElement>): void {
+  for (const [id, element] of Object.entries(elements)) {
+    if (element.type !== 'Panel') continue;
+    const children = element.children ?? [];
+    const hasMultiple = children.length > 1 || (Boolean(element.repeat) && children.length > 0);
+    if (!hasMultiple) continue;
+
+    const allPanels = children.every((childId) => elements[childId]?.type === 'Panel');
+    if (allPanels) continue;
+
+    let wrapperId = `${id}__content`;
+    let suffix = 2;
+    while (Object.hasOwn(elements, wrapperId)) {
+      wrapperId = `${id}__content_${suffix}`;
+      suffix += 1;
+    }
+
+    const direction = parsePanelDirection(element.props.direction) ?? 'column';
+    const wrapper: UIElement = {
+      type: 'Stack',
+      props: {
+        direction,
+        gap: direction === 'row' ? 'md' : 'lg',
+        width: 'full',
+      },
+      children: [...children],
+    };
+    if (element.repeat) {
+      wrapper.repeat = element.repeat;
+      delete element.repeat;
+    }
+
+    elements[wrapperId] = wrapper;
+    element.children = [wrapperId];
+  }
+}
+
+interface StateArrayCandidate {
+  path: string;
+  items: readonly unknown[];
+}
+
+function collectStateArrays(state: Record<string, unknown>, prefix = ''): StateArrayCandidate[] {
+  const result: StateArrayCandidate[] = [];
+  for (const [key, value] of Object.entries(state)) {
+    const path = `${prefix}/${key}`;
+    if (Array.isArray(value) && value.length > 0) {
+      result.push({ path, items: value });
+    } else {
+      const nested = plainRecordSchema.safeParse(value);
+      if (nested.success) {
+        result.push(...collectStateArrays(nested.data, path));
+      }
+    }
+  }
+  return result;
+}
+
+function collectItemFields(props: Record<string, unknown>): string[] {
+  const fields: string[] = [];
+  for (const value of Object.values(props)) {
+    const parsed = itemRefSchema.safeParse(value);
+    if (!parsed.success) continue;
+    fields.push('$item' in parsed.data ? parsed.data.$item : parsed.data.$bindItem);
+  }
+  return fields;
+}
+
+function tokenizeId(value: string): Set<string> {
+  return new Set(
+    value
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean)
+      .map((token) => (token.length > 3 && token.endsWith('s') ? token.slice(0, -1) : token)),
+  );
+}
+
+function matchStateArray(
+  fields: readonly string[],
+  hintIds: readonly string[],
+  candidates: readonly StateArrayCandidate[],
+): { statePath: string; key?: string } | null {
+  const hintTokens = new Set(hintIds.flatMap((id) => [...tokenizeId(id)]));
+  const nonEmptyFields = fields.filter((field) => field.length > 0);
+
+  let best: { statePath: string; key?: string; score: number } | null = null;
+
+  for (const candidate of candidates) {
+    const first = candidate.items[0];
+    let key: string | undefined;
+
+    if (nonEmptyFields.length === 0) {
+      if (typeof first !== 'string' && typeof first !== 'number') continue;
+    } else {
+      const firstRecord = plainRecordSchema.safeParse(first);
+      if (!firstRecord.success) continue;
+      const matchesAll = nonEmptyFields.every((field) => {
+        const topField = field.split('/')[0] ?? field;
+        return Object.hasOwn(firstRecord.data, topField);
+      });
+      if (!matchesAll) continue;
+      if (typeof firstRecord.data.id === 'string' || typeof firstRecord.data.id === 'number') {
+        key = 'id';
+      }
+    }
+
+    let score = 0;
+    for (const token of tokenizeId(candidate.path)) {
+      if (hintTokens.has(token)) score += 1;
+    }
+    if (!best || score > best.score) {
+      best = { statePath: candidate.path, key, score };
+    }
+  }
+
+  return best ? { statePath: best.statePath, ...(best.key ? { key: best.key } : {}) } : null;
+}
+
+/**
+ * Recovers a missing `repeat` on a parent container when a child uses `$item` / `$bindItem`
+ * outside any `repeat` ancestor and `state` contains an array whose item shape matches.
+ */
+function recoverOrphanedRepeats(
+  rootId: string,
+  elements: Record<string, UIElement>,
+  state: Record<string, unknown>,
+): void {
+  const candidates = collectStateArrays(state);
+  if (candidates.length === 0) return;
+
+  const visited = new Set<string>();
+
+  const walk = (id: string, parentId: string | null, inRepeat: boolean): void => {
+    if (visited.has(id)) return;
+    visited.add(id);
+
+    const element = elements[id];
+    if (!element) return;
+
+    let effectiveInRepeat = inRepeat || Boolean(element.repeat);
+    if (!effectiveInRepeat && parentId) {
+      const parent = elements[parentId];
+      if (parent && !parent.repeat && REPEATABLE_CONTAINER_TYPES.has(parent.type)) {
+        const fields = collectItemFields(element.props);
+        if (fields.length > 0) {
+          const matched = matchStateArray(fields, [parentId, id], candidates);
+          if (matched) {
+            parent.repeat = matched;
+            effectiveInRepeat = true;
+          }
+        }
+      }
+    }
+
+    for (const childId of element.children ?? []) {
+      walk(childId, id, effectiveInRepeat);
+    }
+    if (element.slots) {
+      for (const slotIds of Object.values(element.slots)) {
+        for (const slotChildId of slotIds) {
+          walk(slotChildId, null, inRepeat);
+        }
+      }
+    }
+  };
+
+  walk(rootId, null, false);
 }
 
 export function parseAndValidateSpec(

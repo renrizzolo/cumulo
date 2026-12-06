@@ -8,13 +8,14 @@ import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
 import { Text } from '@cumulo/core/components/Text';
 import { vars } from '@cumulo/core/contract';
-import { cx, style } from '@cumulo/css';
+import { recipe, style } from '@cumulo/css';
 import React, { useState } from 'react';
 
 export interface ComponentPreviewClientProps {
   title?: string;
   description?: string;
   frame?: boolean;
+  frameless?: boolean;
   loading?: boolean;
   stretch?: boolean;
   code: React.ReactNode;
@@ -22,27 +23,47 @@ export interface ComponentPreviewClientProps {
   children: React.ReactNode;
 }
 
-const previewCanvasStyle = style(
+const previewCanvasRecipe = recipe(
   {
-    minHeight: '160px',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: `${vars.spacing.xl} ${vars.spacing.lg}`,
-    resize: 'horizontal',
-    containerType: 'inline-size',
-    width: `calc(100% + 2 * ${vars.spacing.lg})`,
-    maxWidth: `calc(100% + 2 * ${vars.spacing.lg})`,
-    marginInline: `calc(-1 * ${vars.spacing.lg})`,
-    alignSelf: 'center',
-    overflow: 'auto',
-    position: 'relative',
-    '@media': {
-      '(max-width: 768px)': {
-        padding: `${vars.spacing.md} ${vars.spacing.sm}`,
-        width: `calc(100% + 2 * ${vars.spacing.sm})`,
-        maxWidth: `calc(100% + 2 * ${vars.spacing.sm})`,
-        marginInline: `calc(-1 * ${vars.spacing.sm})`,
+    base: {
+      minHeight: '160px',
+      resize: 'horizontal',
+      containerType: 'inline-size',
+      alignSelf: 'center',
+      overflow: 'auto',
+      position: 'relative',
+    },
+    variants: {
+      frameless: {
+        false: {
+          justifyContent: 'center',
+          alignItems: 'center',
+          padding: `${vars.spacing.xl} ${vars.spacing.lg}`,
+          width: `calc(100% + 2 * ${vars.spacing.lg})`,
+          maxWidth: `calc(100% + 2 * ${vars.spacing.lg})`,
+          marginInline: `calc(-1 * ${vars.spacing.lg})`,
+          '@media': {
+            '(max-width: 768px)': {
+              padding: `${vars.spacing.md} ${vars.spacing.sm}`,
+              width: `calc(100% + 2 * ${vars.spacing.sm})`,
+              maxWidth: `calc(100% + 2 * ${vars.spacing.sm})`,
+              marginInline: `calc(-1 * ${vars.spacing.sm})`,
+            },
+          },
+        },
+        true: {
+          justifyContent: 'flex-start',
+          alignItems: 'stretch',
+          padding: 0,
+          borderRadius: 0,
+          width: '100%',
+          maxWidth: '100%',
+          marginInline: 0,
+        },
       },
+    },
+    defaultVariants: {
+      frameless: false,
     },
   },
   'canvas',
@@ -60,19 +81,36 @@ const codeInnerStyleOffset = style({
   minWidth: 0,
 });
 
-const surfaceStyle = style({
-  padding: vars.spacing.lg,
-  '@media': {
-    '(max-width: 768px)': {
-      padding: vars.spacing.sm,
+const previewSurfaceRecipe = recipe(
+  {
+    variants: {
+      frameless: {
+        false: {
+          padding: vars.spacing.lg,
+          '@media': {
+            '(max-width: 768px)': {
+              padding: vars.spacing.sm,
+            },
+          },
+        },
+        true: {
+          padding: 0,
+          borderRadius: 0,
+        },
+      },
+      stretch: {
+        true: {
+          minHeight: 0,
+          width: '100%',
+        },
+      },
+    },
+    defaultVariants: {
+      frameless: false,
     },
   },
-});
-
-const stretchSurfaceStyle = style({
-  minHeight: 0,
-  width: '100%',
-});
+  'preview-surface',
+);
 
 const SurfaceLevelGroup = ButtonGroup.create<'0' | '1' | '2'>();
 const LEVEL_TO_VALUE: Record<0 | 1 | 2, '0' | '1' | '2'> = { 0: '0', 1: '1', 2: '2' };
@@ -83,6 +121,7 @@ export function ComponentPreviewClient({
   code,
   defaultLevel = 0,
   frame,
+  frameless = false,
   loading = false,
   stretch = false,
   children,
@@ -94,22 +133,23 @@ export function ComponentPreviewClient({
     <>
       <Surface
         level={0}
+        bordered={!frameless}
         overflow="hidden"
-        radius="2xl"
+        radius={frameless ? 'none' : '2xl'}
         flex={stretch ? 1 : undefined}
-        className={cx(surfaceStyle, stretch && stretchSurfaceStyle)}
+        className={previewSurfaceRecipe({ frameless, stretch })}
       >
         {/* Preview Canvas Area */}
         <VStack gap="md" flex={stretch ? 1 : undefined}>
           {title ? <Text type="body">{title}</Text> : null}
 
           <Surface
-            level={level}
+            level={frameless ? 0 : level}
             flex={1}
             bordered={false}
-            radius="lg"
+            radius={frameless ? 'none' : 'lg'}
             aria-busy={loading || undefined}
-            className={previewCanvasStyle.className}
+            className={previewCanvasRecipe({ frameless })}
           >
             {frame ? (
               <Panel flex={1} width="full" divider>
@@ -125,26 +165,28 @@ export function ComponentPreviewClient({
             {/* Toolbar Controls */}
             <HStack
               wrap="wrap"
-              justify="between"
+              justify={frameless ? 'end' : 'between'}
               align="center"
               gap="sm"
               className={toolbarFooterStyle.className}
             >
               {/* Surface Level Switcher */}
-              <HStack gap="xs" align="center">
-                <Text type="label" size="xs" color="muted">
-                  Surface:
-                </Text>
-                <SurfaceLevelGroup.Root
-                  value={LEVEL_TO_VALUE[level]}
-                  onValueChange={(val) => setLevel(VALUE_TO_LEVEL[val])}
-                  size="xs"
-                >
-                  <SurfaceLevelGroup.Item value="0">Canvas</SurfaceLevelGroup.Item>
-                  <SurfaceLevelGroup.Item value="1">Surface</SurfaceLevelGroup.Item>
-                  <SurfaceLevelGroup.Item value="2">Elevated</SurfaceLevelGroup.Item>
-                </SurfaceLevelGroup.Root>
-              </HStack>
+              {!frameless ? (
+                <HStack gap="xs" align="center">
+                  <Text type="label" size="xs" color="muted">
+                    Surface:
+                  </Text>
+                  <SurfaceLevelGroup.Root
+                    value={LEVEL_TO_VALUE[level]}
+                    onValueChange={(val) => setLevel(VALUE_TO_LEVEL[val])}
+                    size="xs"
+                  >
+                    <SurfaceLevelGroup.Item value="0">Canvas</SurfaceLevelGroup.Item>
+                    <SurfaceLevelGroup.Item value="1">Surface</SurfaceLevelGroup.Item>
+                    <SurfaceLevelGroup.Item value="2">Elevated</SurfaceLevelGroup.Item>
+                  </SurfaceLevelGroup.Root>
+                </HStack>
+              ) : null}
 
               {/* Code Actions */}
               <Collapsible.Trigger size="xs" variant={showCode ? 'secondary' : 'ghost'}>

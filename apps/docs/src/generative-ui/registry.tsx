@@ -7,9 +7,8 @@ import { Button } from '@cumulo/core/components/Button';
 import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import * as Card from '@cumulo/core/components/Card';
 import { Code } from '@cumulo/core/components/Code';
-import * as Collapsible from '@cumulo/core/components/Collapsible';
-import { Container } from '@cumulo/core/components/Container';
 import * as DescriptionList from '@cumulo/core/components/DescriptionList';
+import { Details } from '@cumulo/core/components/Details';
 import * as Dialog from '@cumulo/core/components/Dialog';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
@@ -21,7 +20,7 @@ import { Kbd } from '@cumulo/core/components/Kbd';
 import { Link } from '@cumulo/core/components/Link';
 import * as List from '@cumulo/core/components/List';
 import * as Menu from '@cumulo/core/components/Menu';
-import { Panel, type PanelDividerProp } from '@cumulo/core/components/Panel';
+import { Panel } from '@cumulo/core/components/Panel';
 import * as Popover from '@cumulo/core/components/Popover';
 import { Progress } from '@cumulo/core/components/Progress';
 import * as Select from '@cumulo/core/components/Select';
@@ -38,16 +37,18 @@ import { style } from '@cumulo/css';
 import { defineRegistry, useBoundProp } from '@json-render/react';
 import React from 'react';
 
-import { catalog } from './catalog';
 import {
-  normalizeAlign,
-  normalizeAvatarColor,
-  normalizeBadgeColor,
-  normalizeDirection,
-  normalizeJustify,
-  normalizeOrientation,
-  normalizePanelDirection,
-} from './spec';
+  catalog,
+  parseAlign,
+  parseAvatarColor,
+  parseBadgeColor,
+  parseDirection,
+  parseFlex,
+  parseJustify,
+  parseOrientation,
+  parsePanelDirection,
+  toPanelDivider,
+} from './catalog';
 
 const tooltipInlineTriggerStyle = style({ display: 'inline-flex' });
 const shimmerHostStyle = style({ position: 'relative', width: '100%' });
@@ -55,33 +56,6 @@ const shimmerHostStyle = style({ position: 'relative', width: '100%' });
 function toSurfaceLevel(value: number | null | undefined): 0 | 1 | 2 | undefined {
   if (value === 0 || value === 1 || value === 2) return value;
   return undefined;
-}
-
-function toFlexProp(value: unknown): 1 | 'auto' | 'initial' | 'none' | undefined {
-  if (value === 1 || value === '1') return 1;
-  if (value === 'auto' || value === 'initial' || value === 'none') return value;
-  return undefined;
-}
-
-function toPanelDivider(value: string | null | undefined): PanelDividerProp | undefined {
-  switch (value) {
-    case 'all':
-      return true;
-    case 'bottom':
-      return 'bottom';
-    case 'top':
-      return ['top'];
-    case 'left':
-      return ['left'];
-    case 'right':
-      return ['right'];
-    case 'x':
-      return ['left', 'right'];
-    case 'y':
-      return ['top', 'bottom'];
-    default:
-      return undefined;
-  }
 }
 
 function withUniqueKeys<T>(
@@ -114,7 +88,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           <Card.Root
             padding={props.padding ?? 'lg'}
             level={toSurfaceLevel(props.level)}
-            flex={toFlexProp(props.flex)}
+            flex={parseFlex(props.flex)}
             gap="md"
           >
             {props.title || props.description ? (
@@ -183,10 +157,10 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       Panel: ({ props, children }) => (
         <Panel
           divider={toPanelDivider(props.divider)}
-          direction={normalizePanelDirection(props.direction) ?? 'column'}
+          direction={parsePanelDirection(props.direction) ?? 'column'}
           padding={props.padding ?? 'md'}
           scrollbar={props.scrollbar ?? 'none'}
-          flex={toFlexProp(props.flex)}
+          flex={parseFlex(props.flex)}
           width={props.width === 'full' ? 'full' : undefined}
         >
           {children}
@@ -194,7 +168,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       ),
 
       Surface: ({ props, children }) => {
-        const direction = normalizeDirection(props.direction) ?? 'column';
+        const direction = parseDirection(props.direction) ?? 'column';
         const gap =
           props.gap === 'sm' || props.gap === 'md' || props.gap === 'lg' ? props.gap : 'sm';
         return (
@@ -206,7 +180,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
             radius={props.radius ?? 'lg'}
             direction={direction}
             gap={gap}
-            flex={toFlexProp(props.flex)}
+            flex={parseFlex(props.flex)}
           >
             {children}
           </Surface>
@@ -214,11 +188,11 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       },
 
       Stack: ({ props, children }) => {
-        const direction = normalizeDirection(props.direction) ?? 'column';
+        const direction = parseDirection(props.direction) ?? 'column';
         const isRow = direction === 'row' || direction === 'row-reverse';
         const gap =
           props.gap === 'sm' || props.gap === 'md' || props.gap === 'lg' ? props.gap : 'sm';
-        const flex = toFlexProp(props.flex);
+        const flex = parseFlex(props.flex);
         const width =
           props.width === 'auto'
             ? undefined
@@ -231,8 +205,8 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           <Stack
             direction={direction}
             gap={gap}
-            align={normalizeAlign(props.align) ?? (isRow ? 'center' : 'stretch')}
-            justify={normalizeJustify(props.justify) ?? 'start'}
+            align={parseAlign(props.align) ?? (isRow ? 'center' : 'stretch')}
+            justify={parseJustify(props.justify) ?? 'start'}
             wrap={props.wrap ?? (isRow ? 'wrap' : 'nowrap')}
             flex={flex}
             width={width}
@@ -244,8 +218,8 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
 
       Grid: ({ props, children }) => {
         const cols = props.columns ?? 2;
-        const align = normalizeAlign(props.align);
-        const justify = normalizeJustify(props.justify);
+        const align = parseAlign(props.align);
+        const justify = parseJustify(props.justify);
         return (
           <Grid.Root
             columns={
@@ -262,23 +236,17 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
             justify={
               justify === 'start' || justify === 'center' || justify === 'end' ? justify : undefined
             }
-            flex={toFlexProp(props.flex)}
+            flex={parseFlex(props.flex)}
           >
             {children}
           </Grid.Root>
         );
       },
 
-      Container: ({ props, children }) => (
-        <Container size={props.size ?? 'lg'} padding={props.padding ?? 'md'}>
-          {children}
-        </Container>
-      ),
-
       Flow: ({ props, children }) => <Flow space={props.space ?? 'lg'}>{children}</Flow>,
 
       Divider: ({ props }) => (
-        <Divider orientation={normalizeOrientation(props.orientation) ?? 'horizontal'} />
+        <Divider orientation={parseOrientation(props.orientation) ?? 'horizontal'} />
       ),
 
       Tabs: ({ props, children, bindings, emit }) => {
@@ -287,7 +255,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         const active = value ?? tabs[0]?.value;
         const keyedTabs = withUniqueKeys(tabs, (tab) => tab.value);
         const hasChildren = React.Children.count(children) > 0;
-        const orientation = normalizeOrientation(props.orientation) ?? 'horizontal';
+        const orientation = parseOrientation(props.orientation) ?? 'horizontal';
         const variant = props.variant ?? 'line';
         const tabsRoot = (
           <Tabs.Root
@@ -327,14 +295,16 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       },
 
       Collapsible: ({ props, children }) => (
-        <Collapsible.Root defaultOpen={props.defaultOpen ?? false}>
-          <Collapsible.Trigger width="full">{props.title}</Collapsible.Trigger>
-          <Collapsible.Content width="full">
-            <VStack gap="md" width="full">
-              {children}
-            </VStack>
-          </Collapsible.Content>
-        </Collapsible.Root>
+        <Details
+          summary={props.title}
+          defaultOpen={props.defaultOpen ?? false}
+          variant={props.variant ?? 'bordered'}
+          name={props.name ?? undefined}
+        >
+          <VStack gap="sm" width="full">
+            {children}
+          </VStack>
+        </Details>
       ),
 
       // ── Overlays ──────────────────────────────────────────────────────
@@ -485,7 +455,8 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       Code: ({ props }) => <Code variant={props.variant ?? 'subtle'}>{props.text}</Code>,
 
       Badge: ({ props }) => {
-        const color = normalizeBadgeColor(props.color);
+        if (typeof props.text !== 'string' || !props.text.trim()) return null;
+        const color = parseBadgeColor(props.color);
         return (
           <Badge
             color={color}
@@ -503,7 +474,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           name={props.name || 'User'}
           src={props.src ?? undefined}
           size={props.size ?? 'md'}
-          color={normalizeAvatarColor(props.color)}
+          color={parseAvatarColor(props.color)}
           shape={props.shape ?? undefined}
         />
       ),
@@ -778,7 +749,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
             <Field.Label>{props.label}</Field.Label>
             <Field.RadioGroup
               name={props.name}
-              orientation={normalizeOrientation(props.orientation) ?? 'vertical'}
+              orientation={parseOrientation(props.orientation) ?? 'vertical'}
               value={value ?? options[0] ?? ''}
               onValueChange={(next) => {
                 setValue(next);
@@ -872,7 +843,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         const keyedButtons = withUniqueKeys(buttons, (button) => button.value);
         return (
           <ButtonGroup.Root
-            orientation={normalizeOrientation(props.orientation) ?? 'horizontal'}
+            orientation={parseOrientation(props.orientation) ?? 'horizontal'}
             size={props.size ?? 'sm'}
             attached={props.attached ?? false}
             value={value ?? buttons[0]?.value}

@@ -3,10 +3,7 @@ import type { Spec } from '@json-render/core';
 import { APICallError } from 'ai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import composeHandler, { config as composeConfig } from '../../../../netlify/functions/compose.mts';
-import highlightHandler, {
-  config as highlightConfig,
-} from '../../../../netlify/functions/highlight.mts';
+import composeHandler, { config as composeConfig } from '../../netlify/functions/compose.mts';
 import {
   CUMULO_SYSTEM_PROMPT,
   DEFAULT_FAST_MODEL,
@@ -16,7 +13,6 @@ import {
   formatErrorMessage,
   selectGenerationTarget,
 } from './compose';
-import { highlightComposeOutputs } from './highlightServer';
 import { normalizeSpec, parseAndValidateSpec } from './spec';
 import { specToCumuloTsx } from './specToTsx';
 
@@ -184,13 +180,13 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     });
   });
 
-  it('normalizes Table repeat, TabPanel aliases, and Stack gap:"none" cleanly', () => {
+  it('normalizes Table repeat, Stack gap:"none", and rescues unknown container wrappers', () => {
     const messySpec: Spec = {
       root: 'layout',
       elements: {
         layout: {
           type: 'Stack',
-          props: { direction: 'vertical', gap: 'none' },
+          props: { direction: 'column', gap: 'none' },
           children: ['tabs', 'orders-table'],
         },
         tabs: {
@@ -205,8 +201,9 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
           children: ['overview-panel'],
         },
         'overview-panel': {
-          type: 'TabPanel',
-          props: { value: 'overview' },
+          type: 'UnknownWrapper',
+          props: {},
+          visible: { $state: '/currentTab', eq: 'overview' },
           children: ['note'],
         },
         note: {
@@ -230,16 +227,13 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     const normalized = normalizeSpec(messySpec);
     expect(normalized.elements.layout?.props.gap).toBe('sm');
     expect(normalized.elements['overview-panel']?.type).toBe('Stack');
-    expect(normalized.elements['overview-panel']?.visible).toEqual({
-      $state: '/currentTab',
-      eq: 'overview',
-    });
+    expect(normalized.elements['overview-panel']?.children).toEqual(['note']);
     expect(normalized.elements['orders-table']?.repeat).toBeUndefined();
     expect(normalized.elements['orders-table']?.children).toEqual([]);
     expect(normalized.elements['orders-table']?.props.rows).toEqual({ $state: '/orders' });
   });
 
-  it('generates clean Cumulo TSX via @json-render/codegen and highlights via Shiki', async () => {
+  it('generates clean Cumulo TSX via @json-render/codegen', () => {
     const spec: Spec = {
       root: 'page',
       elements: {
@@ -311,15 +305,10 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain('Send tracking');
     expect(tsx).toContain('<Badge color="yellow">Pro</Badge>');
     expect(tsx).toContain('color="yellow"');
-
-    const highlighted = await highlightComposeOutputs(spec);
-    expect(highlighted.codeHtml).toContain('class="shiki cumulo-theme"');
-    expect(highlighted.specHtml).toContain('class="shiki cumulo-theme"');
   });
 
-  it('validates /api/compose and /api/highlight Netlify functions', async () => {
+  it('validates the /api/compose Netlify function', async () => {
     expect(composeConfig.path).toBe('/api/compose');
-    expect(highlightConfig.path).toBe('/api/highlight');
 
     const getRes = await composeHandler(
       new Request('https://cumulo.dev/api/compose', { method: 'GET' }),
@@ -346,30 +335,9 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
       }),
     );
     expect(missingKeyRes.status).toBe(503);
-
-    const highlightRes = await highlightHandler(
-      new Request('https://cumulo.dev/api/highlight', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          spec: {
-            root: 'h',
-            elements: {
-              h: { type: 'Heading', props: { text: 'Hello', level: 'h2' }, children: [] },
-            },
-          },
-        }),
-      }),
-    );
-    expect(highlightRes.status).toBe(200);
-    expect(await highlightRes.json()).toMatchObject({
-      code: expect.stringContaining('<Heading'),
-      codeHtml: expect.stringContaining('shiki'),
-      specHtml: expect.stringContaining('shiki'),
-    });
   });
 
-  it('supports Panel, Surface, Tooltip, Popover, Dialog, Menu, Skeleton, Shimmer, Code, Container, Flow, and flex prop', () => {
+  it('supports Panel, Surface, Tooltip, Popover, Dialog, Menu, Skeleton, Shimmer, Code, Flow, and flex prop', () => {
     expect(CUMULO_SYSTEM_PROMPT).toContain('Panel');
     expect(CUMULO_SYSTEM_PROMPT).toContain('Tooltip');
     expect(CUMULO_SYSTEM_PROMPT).toContain('flex');
@@ -378,8 +346,8 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
       root: 'shell',
       elements: {
         shell: {
-          type: 'Container',
-          props: { size: 'xl', padding: 'md' },
+          type: 'Stack',
+          props: { direction: 'column', gap: 'md' },
           children: ['split'],
         },
         split: {
@@ -503,7 +471,6 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain("import * as Menu from '@cumulo/core/components/Menu';");
     expect(tsx).toContain("import { Skeleton } from '@cumulo/core/components/Skeleton';");
     expect(tsx).toContain("import { Shimmer } from '@cumulo/core/components/Shimmer';");
-    expect(tsx).toContain("import { Container } from '@cumulo/core/components/Container';");
     expect(tsx).toContain("import { Flow } from '@cumulo/core/components/Flow';");
     expect(tsx).toContain('flex={1}');
     expect(tsx).toContain('flex="none"');
@@ -543,10 +510,10 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
       },
       state: {
         skills: [
-          { label: 'React', color: 'blue' },
-          { label: 'TypeScript', color: 'indigo' },
-          { label: 'CSS', color: 'orange' },
-          { label: 'Accessibility', color: 'teal' },
+          { label: 'React', color: 'BLUE' },
+          { label: 'TypeScript', color: 'purple' },
+          { label: 'CSS', color: 'yellow' },
+          { label: 'Accessibility', color: 'not-a-color' },
         ],
       },
     };
@@ -557,7 +524,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain('<Badge color="blue">React</Badge>');
     expect(tsx).toContain('<Badge color="purple">TypeScript</Badge>');
     expect(tsx).toContain('<Badge color="yellow">CSS</Badge>');
-    expect(tsx).toContain('<Badge color="green">Accessibility</Badge>');
+    expect(tsx).toContain('<Badge intent="primary" variant="secondary">Accessibility</Badge>');
 
     const editPrompt = buildComposePrompt(
       'Give each skill badge a different color',
@@ -569,7 +536,11 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(editPrompt).toContain('\n  "root": "skills"');
   });
 
-  it('normalizes Stack row/flexDirection/CSS aliases and renders vertical Tabs side-by-side', () => {
+  it('emits exact catalog enums in CUMULO_SYSTEM_PROMPT and renders row Stacks and vertical Tabs', () => {
+    expect(CUMULO_SYSTEM_PROMPT).toContain('"row" | "column" | "row-reverse" | "column-reverse"');
+    expect(CUMULO_SYSTEM_PROMPT).toContain('"yellow" | "blue" | "green"');
+    expect(CUMULO_SYSTEM_PROMPT).not.toContain('direction?: unknown');
+
     const spec: Spec = {
       root: 'root',
       elements: {
@@ -580,7 +551,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
         },
         'btn-row': {
           type: 'Stack',
-          props: { flexDirection: 'row', justify: 'space-between', align: 'flex-end', gap: 'sm' },
+          props: { direction: 'ROW', justify: 'between', align: 'end', gap: 'sm' },
           children: ['save-btn', 'cancel-btn'],
         },
         'save-btn': {
@@ -617,12 +588,6 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     };
 
     const normalized = normalizeSpec(spec);
-    expect(normalized.elements['btn-row']?.props.direction).toBe('row');
-    expect(normalized.elements['btn-row']?.props.flexDirection).toBeUndefined();
-    expect(normalized.elements['btn-row']?.props.justify).toBe('between');
-    expect(normalized.elements['btn-row']?.props.align).toBe('end');
-    expect(normalized.elements['nav-tabs']?.props.orientation).toBe('vertical');
-
     const tsx = specToCumuloTsx(normalized);
     expect(tsx).toContain(
       '<HStack gap="sm" align="end" justify="between" wrap="wrap" width="full">',
@@ -632,5 +597,203 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
       '<Tabs.Root defaultValue="general" orientation="vertical" variant="pill">',
     );
     expect(tsx).toContain('<HStack gap="lg" align="start" width="full">');
+  });
+
+  it('rescues unknown container wrappers inside Grid instead of emptying children', () => {
+    const spec: Spec = {
+      root: 'main-layout',
+      elements: {
+        'main-layout': {
+          type: 'Container',
+          props: { size: 'lg', padding: 'md' },
+          children: ['checkout-grid'],
+        },
+        'checkout-grid': {
+          type: 'Grid',
+          props: { columns: 2, gap: 'lg' },
+          children: ['shipping-col', 'summary-col'],
+        },
+        'shipping-col': {
+          type: 'GridItem',
+          props: { title: 'Shipping Details' },
+          children: ['shipping-form'],
+          slots: { footer: ['place-order-btn'] },
+        },
+        'shipping-form': {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'md' },
+          children: ['name-input'],
+        },
+        'name-input': {
+          type: 'Input',
+          props: { label: 'Full Name', name: 'name', value: 'Jane Doe' },
+          children: [],
+        },
+        'place-order-btn': {
+          type: 'Button',
+          props: { label: 'Place Order', variant: 'primary' },
+          children: [],
+        },
+        'summary-col': {
+          type: 'Grid.Item',
+          props: {},
+          children: ['summary-row'],
+        },
+        'summary-row': {
+          type: 'Stack',
+          props: { direction: 'row', justify: 'between' },
+          children: ['total-label'],
+        },
+        'total-label': {
+          type: 'Heading',
+          props: { text: '$250.98', level: 'h3' },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(spec);
+    expect(normalized.elements['checkout-grid']?.children).toEqual(['shipping-col', 'summary-col']);
+    expect(normalized.elements['shipping-col']?.type).toBe('Card');
+    expect(normalized.elements['shipping-col']?.slots?.footer).toEqual(['place-order-btn']);
+    expect(normalized.elements['summary-col']?.type).toBe('Stack');
+
+    const tsx = specToCumuloTsx(normalized);
+    expect(tsx).toContain('<Grid.Root columns={{ initial: 1, md: 2 }} gap="lg">');
+    expect(tsx).toContain('Shipping Details');
+    expect(tsx).toContain('Place Order');
+    expect(tsx).toContain('$250.98');
+  });
+
+  it('recovers missing parent repeat when a child uses $item and state has a matching array', () => {
+    const spec: Spec = {
+      root: 'skills-section',
+      state: {
+        tags: [{ label: 'Internal', color: 'gray' }],
+        skills: [
+          { id: 'ts', label: 'TypeScript', color: 'blue' },
+          { id: 'react', label: 'React', color: 'cyan' },
+        ],
+      },
+      elements: {
+        'skills-section': {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'sm' },
+          children: ['skills-heading', 'skills-grid'],
+        },
+        'skills-heading': {
+          type: 'Text',
+          props: { text: 'Core Skills', variant: 'label', size: 'sm', weight: 'bold' },
+          children: [],
+        },
+        'skills-grid': {
+          type: 'Stack',
+          props: { direction: 'row', gap: 'sm', wrap: 'wrap' },
+          children: ['skill-badge'],
+        },
+        'skill-badge': {
+          type: 'Badge',
+          props: {
+            text: { $item: 'label' },
+            color: { $item: 'color' },
+            variant: 'primary',
+            size: 'sm',
+          },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(spec);
+    expect(normalized.elements['skills-grid']?.repeat).toEqual({
+      statePath: '/skills',
+      key: 'id',
+    });
+  });
+
+  it('does not invent repeat when an ancestor already repeats or state has no matching array', () => {
+    const spec: Spec = {
+      root: 'root',
+      state: {
+        count: 3,
+        users: [{ name: 'Ada' }],
+      },
+      elements: {
+        root: {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'sm' },
+          children: ['unmatched-grid'],
+        },
+        'unmatched-grid': {
+          type: 'Stack',
+          props: { direction: 'row', gap: 'sm' },
+          children: ['orphan-badge'],
+        },
+        'orphan-badge': {
+          type: 'Badge',
+          props: { text: { $item: 'label' }, color: { $item: 'color' } },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(spec);
+    expect(normalized.elements['unmatched-grid']?.repeat).toBeUndefined();
+  });
+
+  it('wraps multi-child non-Panel content inside Panel in a spaced Stack while keeping split-pane Panels flush', () => {
+    const spec: Spec = {
+      root: 'workspace',
+      elements: {
+        workspace: {
+          type: 'Panel',
+          props: { direction: 'row', padding: 'none' },
+          children: ['sidebar-panel', 'main-panel'],
+        },
+        'sidebar-panel': {
+          type: 'Panel',
+          props: { direction: 'column', divider: 'right', padding: 'md' },
+          children: ['sidebar-title'],
+        },
+        'sidebar-title': {
+          type: 'Heading',
+          props: { text: 'Status', level: 'h3' },
+          children: [],
+        },
+        'main-panel': {
+          type: 'Panel',
+          props: { direction: 'column', padding: 'lg' },
+          children: ['alert-1', 'divider-1', 'heading-1'],
+        },
+        'alert-1': {
+          type: 'Alert',
+          props: { title: 'High Latency', intent: 'warning' },
+          children: [],
+        },
+        'divider-1': {
+          type: 'Divider',
+          props: {},
+          children: [],
+        },
+        'heading-1': {
+          type: 'Heading',
+          props: { text: 'Regional Uptime', level: 'h2' },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(spec);
+    // Split-pane Panel holding child Panels stays flush (no extra Stack wrapper)
+    expect(normalized.elements.workspace?.children).toEqual(['sidebar-panel', 'main-panel']);
+    // Single-child Panel stays untouched
+    expect(normalized.elements['sidebar-panel']?.children).toEqual(['sidebar-title']);
+    // Multi-child content Panel gets a spaced Stack wrapper
+    expect(normalized.elements['main-panel']?.children).toEqual(['main-panel__content']);
+    expect(normalized.elements['main-panel__content']).toEqual({
+      type: 'Stack',
+      props: { direction: 'column', gap: 'lg', width: 'full' },
+      children: ['alert-1', 'divider-1', 'heading-1'],
+    });
   });
 });

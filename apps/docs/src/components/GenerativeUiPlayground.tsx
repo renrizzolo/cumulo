@@ -4,6 +4,7 @@ import * as Alert from '@cumulo/core/components/Alert';
 import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
 import * as Card from '@cumulo/core/components/Card';
+import { Details } from '@cumulo/core/components/Details';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
 import * as Grid from '@cumulo/core/components/Grid';
@@ -18,55 +19,18 @@ import * as Tabs from '@cumulo/core/components/Tabs';
 import { Text } from '@cumulo/core/components/Text';
 import { vars } from '@cumulo/core/contract';
 import { createTheme, createThemeContract, cx, style } from '@cumulo/css';
-import { validateSpec } from '@json-render/core';
-import {
-  JSONUIProvider,
-  Renderer,
-  createStateStore,
-  useUIStream,
-  type Spec,
-  type StateModel,
-} from '@json-render/react';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { z } from 'zod';
+import { JSONUIProvider, Renderer, type Spec } from '@json-render/react';
+import React, { useMemo, useState } from 'react';
+import { highlight } from 'sugar-high';
 
 import { EXAMPLE_PROMPTS } from '../generative-ui/examples';
-import { createCumuloRegistry } from '../generative-ui/registry';
-import { normalizeSpec } from '../generative-ui/spec';
 import { specToCumuloTsx } from '../generative-ui/specToTsx';
+import { useCompose } from '../generative-ui/useCompose';
+import type { GenerationGroup } from '../generative-ui/useSpecHistory';
 import { ComponentPreviewClient } from './ComponentPreviewClient';
 import { CopyButton } from './CopyButton';
 
 type WorkspaceTab = 'preview' | 'json';
-
-interface SpecVersion {
-  id: string;
-  prompt: string;
-  spec: Spec;
-  code: string;
-  codeHtml: string | null;
-  specHtml: string | null;
-}
-
-interface GenerationGroup {
-  id: string;
-  initialPrompt: string;
-  label?: string;
-  versions: SpecVersion[];
-}
-
-interface PendingRun {
-  prompt: string;
-  label?: string;
-  targetGroupId?: string;
-  baseSpec?: Spec;
-}
-
-const highlightResponseSchema = z.object({
-  code: z.string(),
-  codeHtml: z.string().nullable(),
-  specHtml: z.string().nullable(),
-});
 
 const WorkspaceTabs = Tabs.create<WorkspaceTab>();
 
@@ -115,6 +79,30 @@ const controlRailStyle = style(
   'genui-control-rail',
 );
 
+const desktopOnlyStyle = style(
+  {
+    display: 'none',
+    '@media': {
+      '(min-width: 1024px)': {
+        display: 'flex',
+      },
+    },
+  },
+  'genui-desktop-only',
+);
+
+const mobileOnlyStyle = style(
+  {
+    display: 'flex',
+    '@media': {
+      '(min-width: 1024px)': {
+        display: 'none',
+      },
+    },
+  },
+  'genui-mobile-only',
+);
+
 const canvasPaneStyle = style(
   {
     minWidth: 0,
@@ -142,12 +130,9 @@ const workspaceTabsStyle = style(
 const canvasToolbarStyle = style(
   {
     alignItems: 'center',
-    paddingInline: vars.spacing.lg,
-    '@media': {
-      '(max-width: 768px)': {
-        paddingInline: vars.spacing.md,
-      },
-    },
+    justifyContent: 'space-between',
+    gap: vars.spacing.sm,
+    paddingInline: vars.spacing.md,
   },
   'genui-canvas-toolbar',
 );
@@ -157,13 +142,19 @@ const canvasBodyPanelStyle = style(
     minHeight: 0,
     minWidth: 0,
     width: '100%',
+    padding: vars.spacing.md,
+    '@media': {
+      '(max-width: 768px)': {
+        padding: vars.spacing.sm,
+      },
+    },
   },
   'genui-canvas-body-panel',
 );
 
 const canvasBodyStackStyle = style(
   {
-    minHeight: '100%',
+    flex: '1 0 auto',
     minWidth: 0,
   },
   'genui-canvas-body-stack',
@@ -173,8 +164,7 @@ const tabPanelFillStyle = style(
   {
     display: 'flex',
     flexDirection: 'column',
-    flex: 1,
-    minHeight: 0,
+    flex: '1 0 auto',
     width: '100%',
     selectors: {
       '&[hidden]': {
@@ -188,18 +178,8 @@ const tabPanelFillStyle = style(
 const previewSurfaceStyle = style(
   {
     position: 'relative',
-    padding: vars.spacing.lg,
-    borderRadius: vars.radius.lg,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: vars.surface.border,
-    minHeight: '360px',
+    minHeight: '320px',
     width: '100%',
-    '@media': {
-      '(max-width: 768px)': {
-        padding: vars.spacing.md,
-      },
-    },
   },
   'genui-preview-surface',
 );
@@ -210,13 +190,28 @@ const emptyStateStyle = style(
     justifyContent: 'center',
     alignItems: 'center',
     textAlign: 'center',
-    padding: vars.spacing.xl,
+    padding: vars.spacing.lg,
   },
   'genui-empty-state',
 );
 
 const promptInputStyle = style({
   minHeight: '80px',
+});
+
+const specEditorFieldStyle = style({
+  flex: 1,
+  minHeight: 0,
+  display: 'flex',
+  flexDirection: 'column',
+});
+
+const specEditorTextareaStyle = style({
+  flex: 1,
+  minHeight: '360px',
+  fontFamily: vars.font.mono,
+  fontSize: vars.font.size.xs,
+  lineHeight: vars.line.height.relaxed,
 });
 
 const previewDisabledStyle = style({
@@ -229,26 +224,12 @@ const codeBlockContainerStyle = style({
   lineHeight: vars.line.height.relaxed,
   overflowX: 'auto',
   position: 'relative',
-  maxHeight: '36rem',
-  width: '100%',
-});
-
-const codeBlockFullHeightStyle = style({
-  maxHeight: 'none',
-  flex: 1,
 });
 
 const copyButtonStyle = style({
   position: 'absolute',
   top: vars.spacing.sm,
   right: vars.spacing.sm,
-});
-
-const fallbackPreStyle = style({
-  margin: 0,
-  fontFamily: 'inherit',
-  fontSize: 'inherit',
-  lineHeight: 'inherit',
 });
 
 const previewContentStyle = style({
@@ -273,45 +254,13 @@ const minWidthZeroStyle = style({
   minWidth: 0,
 });
 
-function stableStringify(value: unknown): string {
-  return JSON.stringify(value, (_key, val: unknown) => {
-    if (val && typeof val === 'object' && !Array.isArray(val)) {
-      return Object.fromEntries(Object.entries(val).toSorted(([a], [b]) => a.localeCompare(b)));
-    }
-    return val;
-  });
-}
-
-function areSpecsEqual(a: Spec, b: Spec): boolean {
+function HighlightedCodePanel({ code }: { code: string }): React.JSX.Element {
+  const html = useMemo(() => highlight(code), [code]);
   return (
-    stableStringify({ root: a.root, elements: a.elements, state: a.state ?? {} }) ===
-    stableStringify({ root: b.root, elements: b.elements, state: b.state ?? {} })
-  );
-}
-
-function HighlightedCodePanel({
-  code,
-  html,
-  stretch = false,
-}: {
-  code: string;
-  html: string | null | undefined;
-  stretch?: boolean;
-}): React.JSX.Element {
-  return (
-    <Surface
-      level={0}
-      padding="md"
-      flex={stretch ? 1 : undefined}
-      className={cx(codeBlockContainerStyle, stretch && codeBlockFullHeightStyle)}
-    >
-      {html ? (
-        <div dangerouslySetInnerHTML={{ __html: html }} />
-      ) : (
-        <pre className={fallbackPreStyle.className}>
-          <code>{code}</code>
-        </pre>
-      )}
+    <Surface level={0} padding="md" className={codeBlockContainerStyle.className}>
+      <pre>
+        <code dangerouslySetInnerHTML={{ __html: html }} />
+      </pre>
       <CopyButton text={code} className={copyButtonStyle.className} />
     </Surface>
   );
@@ -335,260 +284,162 @@ function LoadingCanvas(): React.JSX.Element {
   );
 }
 
-export function GenerativeUiPlayground(): React.JSX.Element {
-  const [prompt, setPrompt] = useState(EXAMPLE_PROMPTS[0].prompt);
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>('preview');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [unchangedNotice, setUnchangedNotice] = useState<string | null>(null);
-  const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [pendingInitialPrompt, setPendingInitialPrompt] = useState<{
-    prompt: string;
-    label?: string;
+function HistoryList({
+  groups,
+  activeGroupId,
+  activeVersionId,
+  onSelect,
+}: {
+  groups: GenerationGroup[];
+  activeGroupId: string | null;
+  activeVersionId: string | null;
+  onSelect: (groupId: string, versionId: string) => void;
+}): React.JSX.Element {
+  return (
+    <VStack gap="md" width="full" className={minWidthZeroStyle.className}>
+      {groups.map((group, groupIndex) => {
+        const groupHeader = group.label ?? group.initialPrompt;
+        return (
+          <React.Fragment key={group.id}>
+            {groupIndex > 0 ? <Divider /> : null}
+            <VStack gap="sm" width="full" className={minWidthZeroStyle.className}>
+              <HStack
+                justify="between"
+                align="center"
+                gap="sm"
+                width="full"
+                className={minWidthZeroStyle.className}
+              >
+                <Text type="caption" color="muted" truncate className={truncateFlexStyle.className}>
+                  {groupHeader}
+                </Text>
+                {group.versions.length > 1 ? (
+                  <Badge variant="secondary" intent="primary">
+                    {group.versions.length} versions
+                  </Badge>
+                ) : null}
+              </HStack>
+
+              <VStack gap="xs" width="full" className={minWidthZeroStyle.className}>
+                {group.versions
+                  .map((version, index) => ({ version, number: index + 1 }))
+                  .toReversed()
+                  .map(({ version, number }) => {
+                    const isSelected = group.id === activeGroupId && version.id === activeVersionId;
+                    return (
+                      <Button
+                        key={version.id}
+                        type="button"
+                        size="sm"
+                        width="full"
+                        variant={isSelected ? 'secondary' : 'ghost'}
+                        className={historyItemStyle.className}
+                        onClick={() => onSelect(group.id, version.id)}
+                      >
+                        <Text
+                          as="span"
+                          size="sm"
+                          color="inherit"
+                          truncate
+                          className={truncateFlexStyle.className}
+                        >
+                          {`v${number}: ${version.prompt}`}
+                        </Text>
+                      </Button>
+                    );
+                  })}
+              </VStack>
+            </VStack>
+          </React.Fragment>
+        );
+      })}
+    </VStack>
+  );
+}
+
+function SpecJsonEditor({
+  displaySpec,
+  disabled,
+  onApply,
+}: {
+  displaySpec: Spec | null;
+  disabled: boolean;
+  onApply: (rawJson: string) => string | null;
+}): React.JSX.Element {
+  const serialized = useMemo(
+    () => (displaySpec ? JSON.stringify(displaySpec, null, 2) : ''),
+    [displaySpec],
+  );
+  const [editState, setEditState] = useState<{
+    base: string;
+    text: string;
+    error: string | null;
   } | null>(null);
-  const [groups, setGroups] = useState<GenerationGroup[]>([]);
-  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
-  const [activeVersionId, setActiveVersionId] = useState<string | null>(null);
-  const pendingRunRef = useRef<PendingRun | null>(null);
 
-  const fetchHighlight = useCallback((groupId: string, versionId: string, spec: Spec): void => {
-    void fetch('/api/highlight', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ spec }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: unknown) => {
-        const parsed = highlightResponseSchema.safeParse(data);
-        if (!parsed.success) return;
-        setGroups((prev) =>
-          prev.map((group) =>
-            group.id !== groupId
-              ? group
-              : {
-                  ...group,
-                  versions: group.versions.map((v) =>
-                    v.id === versionId
-                      ? {
-                          ...v,
-                          code: parsed.data.code,
-                          codeHtml: parsed.data.codeHtml,
-                          specHtml: parsed.data.specHtml,
-                        }
-                      : v,
-                  ),
-                },
-          ),
-        );
-      })
-      .catch(() => {
-        // Highlighting is progressive enhancement; fallback code is already shown.
-      });
-  }, []);
+  const activeEdit = editState?.base === serialized ? editState : null;
+  const draft = activeEdit ? activeEdit.text : serialized;
+  const error = activeEdit ? activeEdit.error : null;
+  const isDirty = draft !== serialized;
 
-  const {
-    spec: streamSpec,
-    isStreaming,
-    send,
-    clear,
-  } = useUIStream({
-    api: '/api/compose',
-    onComplete: (rawSpec) => {
-      const pending = pendingRunRef.current;
-      pendingRunRef.current = null;
-      setPendingInitialPrompt(null);
-      if (!pending) return;
+  return (
+    <VStack gap="sm" flex={1} width="full" className={minWidthZeroStyle.className}>
+      <HStack justify="between" align="center" gap="sm" wrap="wrap" width="full">
+        <HStack gap="xs" align="center">
+          <Button
+            type="button"
+            size="xs"
+            variant="primary"
+            disabled={disabled || !draft.trim()}
+            onClick={() => {
+              const validationError = onApply(draft);
+              if (validationError) {
+                setEditState({ base: serialized, text: draft, error: validationError });
+              } else {
+                setEditState(null);
+              }
+            }}
+          >
+            Apply
+          </Button>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={disabled || !isDirty}
+            onClick={() => setEditState(null)}
+          >
+            Reset
+          </Button>
+        </HStack>
+        {draft.trim() ? <CopyButton text={draft} /> : null}
+      </HStack>
 
-      const normalized = normalizeSpec(rawSpec);
-      const validation = validateSpec(normalized);
-      const hasValidSpec = Boolean(normalized.root) && validation.valid;
-
-      if (!hasValidSpec) {
-        const issue = validation.issues[0]?.message;
-        setErrorMessage(
-          issue
-            ? `Unable to generate a valid UI (${issue}).`
-            : 'Unable to generate UI for this prompt. Try rephrasing.',
-        );
-        return;
-      }
-
-      if (pending.baseSpec && pending.targetGroupId) {
-        if (areSpecsEqual(normalized, pending.baseSpec)) {
-          setUnchangedNotice(
-            'No changes were made to the current UI, so no new version was added. Try asking for a different component, color, size, or layout.',
-          );
-          return;
-        }
-        const versionId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-        const version: SpecVersion = {
-          id: versionId,
-          prompt: pending.prompt,
-          spec: normalized,
-          code: specToCumuloTsx(normalized),
-          codeHtml: null,
-          specHtml: null,
-        };
-        setGroups((prev) =>
-          prev.map((group) =>
-            group.id === pending.targetGroupId
-              ? { ...group, versions: [...group.versions, version] }
-              : group,
-          ),
-        );
-        setActiveGroupId(pending.targetGroupId);
-        setActiveVersionId(versionId);
-        setPrompt('');
-        fetchHighlight(pending.targetGroupId, versionId, normalized);
-        return;
-      }
-
-      const groupId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      const versionId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-      const version: SpecVersion = {
-        id: versionId,
-        prompt: pending.prompt,
-        spec: normalized,
-        code: specToCumuloTsx(normalized),
-        codeHtml: null,
-        specHtml: null,
-      };
-      const newGroup: GenerationGroup = {
-        id: groupId,
-        initialPrompt: pending.prompt,
-        ...(pending.label ? { label: pending.label } : {}),
-        versions: [version],
-      };
-      setGroups((prev) => [newGroup, ...prev]);
-      setActiveGroupId(groupId);
-      setActiveVersionId(versionId);
-      setPrompt('');
-      fetchHighlight(groupId, versionId, normalized);
-    },
-    onError: (err) => {
-      pendingRunRef.current = null;
-      setPendingInitialPrompt(null);
-      setErrorMessage(err.message || 'Unable to generate UI right now. Please try again.');
-    },
-  });
-
-  const activeGroup = useMemo(
-    () => groups.find((group) => group.id === activeGroupId) ?? null,
-    [groups, activeGroupId],
+      <Field.Root isInvalid={Boolean(error)} className={specEditorFieldStyle.className}>
+        <Field.Textarea
+          aria-label="Spec JSON"
+          className={specEditorTextareaStyle.className}
+          value={draft}
+          disabled={disabled}
+          placeholder={'{\n  "root": "main",\n  "elements": { ... }\n}'}
+          onValueChange={(value) => {
+            setEditState({ base: serialized, text: value, error: null });
+          }}
+        />
+        {error ? <Field.Error>{error}</Field.Error> : null}
+      </Field.Root>
+    </VStack>
   );
+}
 
-  const activeVersionIndex = useMemo(
-    () =>
-      activeGroup
-        ? activeGroup.versions.findIndex((version) => version.id === activeVersionId)
-        : -1,
-    [activeGroup, activeVersionId],
+export function GenerativeUiPlayground(): React.JSX.Element {
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('preview');
+  const compose = useCompose();
+  const { history } = compose;
+
+  const totalVersions = useMemo(
+    () => history.groups.reduce((sum, group) => sum + group.versions.length, 0),
+    [history.groups],
   );
-
-  const activeVersion =
-    activeGroup && activeVersionIndex >= 0 ? activeGroup.versions[activeVersionIndex] : null;
-
-  const basePromptInfo = useMemo(
-    () =>
-      activeGroup
-        ? { prompt: activeGroup.initialPrompt, label: activeGroup.label }
-        : pendingInitialPrompt,
-    [activeGroup, pendingInitialPrompt],
-  );
-
-  const streamingPreviewSpec = useMemo(
-    () =>
-      isStreaming && streamSpec?.root && streamSpec.elements[streamSpec.root]
-        ? normalizeSpec(streamSpec)
-        : null,
-    [isStreaming, streamSpec],
-  );
-
-  const displaySpec = streamingPreviewSpec ?? activeVersion?.spec ?? null;
-
-  const registryResult = useMemo(
-    () => createCumuloRegistry((message) => setActionNotice(message)),
-    [],
-  );
-
-  const store = useMemo(() => createStateStore(displaySpec?.state ?? {}), [displaySpec]);
-
-  const setState = useCallback(
-    (updater: (prev: StateModel) => StateModel): void => {
-      const next = updater(store.getSnapshot());
-      const updates: Record<string, unknown> = {};
-      for (const [key, value] of Object.entries(next)) {
-        updates[`/${key}`] = value;
-      }
-      store.update(updates);
-    },
-    [store],
-  );
-
-  const actionHandlers = useMemo(
-    () =>
-      registryResult.handlers(
-        () => setState,
-        () => store.getSnapshot(),
-      ),
-    [registryResult, setState, store],
-  );
-
-  const runCompose = useCallback(
-    (rawPrompt: string, options?: { targetGroupId?: string; baseSpec?: Spec; label?: string }) => {
-      const trimmed = rawPrompt.trim();
-      if (!trimmed) return;
-
-      if (!options?.baseSpec) {
-        setActiveGroupId(null);
-        setActiveVersionId(null);
-        setPendingInitialPrompt({
-          prompt: trimmed,
-          ...(options?.label ? { label: options.label } : {}),
-        });
-      }
-
-      setErrorMessage(null);
-      setUnchangedNotice(null);
-      setActionNotice(null);
-
-      const baseSpecSnapshot = options?.baseSpec ? structuredClone(options.baseSpec) : undefined;
-      pendingRunRef.current = {
-        prompt: trimmed,
-        label: options?.label,
-        targetGroupId: options?.targetGroupId,
-        baseSpec: baseSpecSnapshot,
-      };
-
-      void send(
-        trimmed,
-        baseSpecSnapshot ? { previousSpec: structuredClone(baseSpecSnapshot) } : undefined,
-      );
-    },
-    [send],
-  );
-
-  const handleStartOver = useCallback((): void => {
-    pendingRunRef.current = null;
-    clear();
-    setPendingInitialPrompt(null);
-    setActiveGroupId(null);
-    setActiveVersionId(null);
-    setErrorMessage(null);
-    setUnchangedNotice(null);
-    setActionNotice(null);
-  }, [clear]);
-
-  const handleClearHistory = useCallback((): void => {
-    pendingRunRef.current = null;
-    clear();
-    setPendingInitialPrompt(null);
-    setGroups([]);
-    setActiveGroupId(null);
-    setActiveVersionId(null);
-    setErrorMessage(null);
-    setUnchangedNotice(null);
-    setActionNotice(null);
-  }, [clear]);
 
   return (
     <Panel flex={1} width="full" className={cx(layoutTheme, workbenchStyle)}>
@@ -604,39 +455,39 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               description="Describe an interface and iterate on it with Cumulo components."
             />
 
-            {basePromptInfo ? (
+            {compose.basePromptInfo ? (
               <Surface level={1} bordered={false} padding="sm" radius="md">
                 <VStack gap="sm" width="full">
                   <HStack justify="between" align="center" gap="sm" width="full">
                     <Text type="caption" color="muted">
-                      {basePromptInfo.label
-                        ? `Base prompt · ${basePromptInfo.label}`
+                      {compose.basePromptInfo.label
+                        ? `Base prompt · ${compose.basePromptInfo.label}`
                         : 'Base prompt'}
                     </Text>
-                    {activeGroup && activeGroup.versions.length > 1 ? (
+                    {history.activeGroup && history.activeGroup.versions.length > 1 ? (
                       <Badge variant="secondary" intent="primary">
-                        v{activeVersionIndex + 1} of {activeGroup.versions.length}
+                        v{history.activeVersionIndex + 1} of {history.activeGroup.versions.length}
                       </Badge>
                     ) : null}
                   </HStack>
                   <Text type="body" size="sm">
-                    {basePromptInfo.prompt}
+                    {compose.basePromptInfo.prompt}
                   </Text>
                 </VStack>
               </Surface>
             ) : null}
 
             <Field.Root>
-              <Field.Label>{activeVersion ? 'Update prompt' : 'Prompt'}</Field.Label>
+              <Field.Label>{history.activeVersion ? 'Update prompt' : 'Prompt'}</Field.Label>
               <Field.Textarea
                 className={promptInputStyle.className}
-                value={prompt}
+                value={compose.prompt}
                 placeholder={
-                  activeVersion
+                  history.activeVersion
                     ? 'Describe a change, e.g. "Make the avatar yellow" or "Remove Reset"...'
                     : 'Describe the UI you want to build...'
                 }
-                onValueChange={setPrompt}
+                onValueChange={compose.setPrompt}
               />
             </Field.Root>
 
@@ -644,21 +495,24 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               <Button
                 type="button"
                 variant="primary"
-                loading={isStreaming}
+                loading={compose.isStreaming}
                 onClick={() =>
-                  runCompose(
-                    prompt,
-                    activeVersion && activeGroup
-                      ? { targetGroupId: activeGroup.id, baseSpec: activeVersion.spec }
+                  compose.runCompose(
+                    compose.prompt,
+                    history.activeVersion && history.activeGroup
+                      ? {
+                          targetGroupId: history.activeGroup.id,
+                          baseSpec: history.activeVersion.spec,
+                        }
                       : undefined,
                   )
                 }
               >
-                {activeVersion ? 'Update UI' : 'Generate UI'}
+                {history.activeVersion ? 'Update UI' : 'Generate UI'}
               </Button>
 
-              {activeVersion || isStreaming ? (
-                <Button type="button" variant="outline" onClick={handleStartOver}>
+              {history.activeVersion || compose.isStreaming ? (
+                <Button type="button" variant="outline" onClick={compose.startOver}>
                   Start over
                 </Button>
               ) : null}
@@ -666,7 +520,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
           </VStack>
         </Panel>
 
-        <Panel divider={groups.length > 0 ? 'bottom' : false} padding="lg" flex="none">
+        <Panel divider={history.groups.length > 0 ? 'bottom' : false} padding="lg" flex="none">
           <VStack gap="sm" width="full">
             <Text type="caption" color="muted">
               Examples
@@ -678,14 +532,14 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                   type="button"
                   size="xs"
                   variant={
-                    basePromptInfo?.label === example.label ||
-                    (!basePromptInfo && prompt === example.prompt)
+                    compose.basePromptInfo?.label === example.label ||
+                    (!compose.basePromptInfo && compose.prompt === example.prompt)
                       ? 'secondary'
                       : 'outline'
                   }
                   onClick={() => {
-                    setPrompt('');
-                    runCompose(example.prompt, { label: example.label });
+                    compose.setPrompt('');
+                    compose.runCompose(example.prompt, { label: example.label });
                   }}
                 >
                   {example.label}
@@ -695,92 +549,54 @@ export function GenerativeUiPlayground(): React.JSX.Element {
           </VStack>
         </Panel>
 
-        {groups.length > 0 ? (
-          <Panel flex={1} padding="lg" className={minWidthZeroStyle.className}>
-            <VStack gap="md" width="full" className={minWidthZeroStyle.className}>
-              <Header
-                headingAs="h2"
-                size="sm"
-                title="History"
-                actions={
-                  <Button type="button" size="xs" variant="ghost" onClick={handleClearHistory}>
-                    Clear
-                  </Button>
-                }
-              />
-
+        {history.groups.length > 0 ? (
+          <>
+            {/* Desktop: expanded History panel */}
+            <Panel flex={1} padding="lg" className={cx(minWidthZeroStyle, desktopOnlyStyle)}>
               <VStack gap="md" width="full" className={minWidthZeroStyle.className}>
-                {groups.map((group, groupIndex) => {
-                  const groupHeader = group.label ?? group.initialPrompt;
-                  return (
-                    <React.Fragment key={group.id}>
-                      {groupIndex > 0 ? <Divider /> : null}
-                      <VStack gap="sm" width="full" className={minWidthZeroStyle.className}>
-                        <HStack
-                          justify="between"
-                          align="center"
-                          gap="sm"
-                          width="full"
-                          className={minWidthZeroStyle.className}
-                        >
-                          <Text
-                            type="caption"
-                            color="muted"
-                            truncate
-                            className={truncateFlexStyle.className}
-                          >
-                            {groupHeader}
-                          </Text>
-                          {group.versions.length > 1 ? (
-                            <Badge variant="secondary" intent="primary">
-                              {group.versions.length} versions
-                            </Badge>
-                          ) : null}
-                        </HStack>
-
-                        <VStack gap="xs" width="full" className={minWidthZeroStyle.className}>
-                          {group.versions
-                            .map((version, index) => ({ version, number: index + 1 }))
-                            .toReversed()
-                            .map(({ version, number }) => {
-                              const isSelected =
-                                group.id === activeGroupId && version.id === activeVersionId;
-                              const label = `v${number}: ${version.prompt}`;
-                              return (
-                                <Button
-                                  key={version.id}
-                                  type="button"
-                                  size="sm"
-                                  width="full"
-                                  variant={isSelected ? 'secondary' : 'ghost'}
-                                  className={historyItemStyle.className}
-                                  onClick={() => {
-                                    setActiveGroupId(group.id);
-                                    setActiveVersionId(version.id);
-                                    setUnchangedNotice(null);
-                                    setActionNotice(null);
-                                  }}
-                                >
-                                  <Text
-                                    as="span"
-                                    size="sm"
-                                    color="inherit"
-                                    truncate
-                                    className={truncateFlexStyle.className}
-                                  >
-                                    {label}
-                                  </Text>
-                                </Button>
-                              );
-                            })}
-                        </VStack>
-                      </VStack>
-                    </React.Fragment>
-                  );
-                })}
+                <Header
+                  headingAs="h2"
+                  size="sm"
+                  title="History"
+                  actions={
+                    <Button type="button" size="xs" variant="ghost" onClick={compose.clearHistory}>
+                      Clear
+                    </Button>
+                  }
+                />
+                <HistoryList
+                  groups={history.groups}
+                  activeGroupId={history.activeGroupId}
+                  activeVersionId={history.activeVersionId}
+                  onSelect={compose.selectVersion}
+                />
               </VStack>
-            </VStack>
-          </Panel>
+            </Panel>
+
+            {/* Mobile: collapsed History so output stays right below prompt/examples */}
+            <Panel flex="none" padding="md" className={cx(minWidthZeroStyle, mobileOnlyStyle)}>
+              <Details
+                summary="History"
+                trailing={<Badge size="sm">{totalVersions}</Badge>}
+                variant="subtle"
+                size="sm"
+              >
+                <VStack gap="sm" width="full">
+                  <HStack justify="end" width="full">
+                    <Button type="button" size="xs" variant="ghost" onClick={compose.clearHistory}>
+                      Clear
+                    </Button>
+                  </HStack>
+                  <HistoryList
+                    groups={history.groups}
+                    activeGroupId={history.activeGroupId}
+                    activeVersionId={history.activeVersionId}
+                    onSelect={compose.selectVersion}
+                  />
+                </VStack>
+              </Details>
+            </Panel>
+          </>
         ) : null}
       </Panel>
 
@@ -805,86 +621,97 @@ export function GenerativeUiPlayground(): React.JSX.Element {
             </WorkspaceTabs.List>
           </Panel>
 
-          <Panel flex={1} scrollbar="thin" padding="lg" className={canvasBodyPanelStyle.className}>
-            <VStack gap="md" flex={1} width="full" className={canvasBodyStackStyle.className}>
-              {errorMessage ? (
+          <Panel flex={1} scrollbar="thin" className={canvasBodyPanelStyle.className}>
+            <VStack gap="md" width="full" className={canvasBodyStackStyle.className}>
+              {compose.errorMessage ? (
                 <Alert.Root intent="error">
                   <Alert.Icon />
                   <Alert.Content>
                     <Alert.Title>Generation error</Alert.Title>
-                    <Alert.Description>{errorMessage}</Alert.Description>
+                    <Alert.Description>{compose.errorMessage}</Alert.Description>
                   </Alert.Content>
                 </Alert.Root>
               ) : null}
 
-              {unchangedNotice ? (
+              {compose.unchangedNotice ? (
                 <Alert.Root intent="info">
                   <Alert.Icon />
                   <Alert.Content>
                     <Alert.Title>No changes applied</Alert.Title>
-                    <Alert.Description>{unchangedNotice}</Alert.Description>
+                    <Alert.Description>{compose.unchangedNotice}</Alert.Description>
                   </Alert.Content>
                 </Alert.Root>
               ) : null}
 
-              {actionNotice ? (
+              {compose.actionNotice ? (
                 <Alert.Root intent="success">
                   <Alert.Icon />
                   <Alert.Content>
-                    <Alert.Title>{actionNotice}</Alert.Title>
+                    <Alert.Title>{compose.actionNotice}</Alert.Title>
                   </Alert.Content>
                 </Alert.Root>
               ) : null}
 
               <WorkspaceTabs.Content value="preview" className={tabPanelFillStyle.className}>
-                {isStreaming && !displaySpec ? (
-                  <Surface level={0} flex={1} aria-busy className={previewSurfaceStyle.className}>
+                {compose.isStreaming && !compose.displaySpec ? (
+                  <Surface
+                    level={0}
+                    bordered={false}
+                    flex={1}
+                    aria-busy
+                    className={previewSurfaceStyle.className}
+                  >
                     <LoadingCanvas />
                     <Shimmer active />
                   </Surface>
-                ) : displaySpec ? (
+                ) : compose.displaySpec ? (
                   <ComponentPreviewClient
                     stretch
-                    loading={isStreaming}
+                    frameless
+                    loading={compose.isStreaming}
                     code={
                       <HighlightedCodePanel
                         code={
-                          streamingPreviewSpec !== null
-                            ? specToCumuloTsx(streamingPreviewSpec)
-                            : (activeVersion?.code ?? specToCumuloTsx(displaySpec))
+                          compose.streamingPreviewSpec !== null
+                            ? specToCumuloTsx(compose.streamingPreviewSpec)
+                            : (history.activeVersion?.code ?? specToCumuloTsx(compose.displaySpec))
                         }
-                        html={streamingPreviewSpec !== null ? null : activeVersion?.codeHtml}
                       />
                     }
                   >
                     <div
                       className={
-                        isStreaming
+                        compose.isStreaming
                           ? `${previewContentStyle.className} ${previewDisabledStyle.className}`
                           : previewContentStyle.className
                       }
                     >
                       <JSONUIProvider
-                        registry={registryResult.registry}
-                        store={store}
-                        handlers={actionHandlers}
+                        registry={compose.registry}
+                        store={compose.store}
+                        handlers={compose.actionHandlers}
                       >
                         <Renderer
-                          spec={displaySpec}
-                          registry={registryResult.registry}
-                          loading={isStreaming}
+                          spec={compose.displaySpec}
+                          registry={compose.registry}
+                          loading={compose.isStreaming}
                         />
                       </JSONUIProvider>
                     </div>
                   </ComponentPreviewClient>
                 ) : (
-                  <Surface level={0} flex={1} className={previewSurfaceStyle.className}>
+                  <Surface
+                    level={0}
+                    bordered={false}
+                    flex={1}
+                    className={previewSurfaceStyle.className}
+                  >
                     <VStack gap="sm" flex={1} className={emptyStateStyle.className}>
                       <Heading as="h2" size="lg">
                         Ready to compose
                       </Heading>
                       <Text type="body" color="muted">
-                        Enter a prompt or pick an example to generate a live Cumulo interface.
+                        Enter a prompt, pick an example, or paste a spec in the Spec JSON tab.
                       </Text>
                     </VStack>
                   </Surface>
@@ -892,24 +719,15 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               </WorkspaceTabs.Content>
 
               <WorkspaceTabs.Content value="json" className={tabPanelFillStyle.className}>
-                {displaySpec ? (
-                  <HighlightedCodePanel
-                    stretch
-                    code={JSON.stringify(displaySpec, null, 2)}
-                    html={streamingPreviewSpec !== null ? null : activeVersion?.specHtml}
-                  />
-                ) : (
-                  <Surface
-                    level={0}
-                    padding="md"
-                    flex={1}
-                    className={cx(codeBlockContainerStyle, codeBlockFullHeightStyle)}
-                  >
-                    <pre className={fallbackPreStyle.className}>
-                      <code>{'// No UI generated yet'}</code>
-                    </pre>
-                  </Surface>
-                )}
+                <SpecJsonEditor
+                  displaySpec={compose.displaySpec}
+                  disabled={compose.isStreaming}
+                  onApply={(rawJson) => {
+                    const err = compose.applyPastedSpec(rawJson);
+                    if (!err) setActiveTab('preview');
+                    return err;
+                  }}
+                />
               </WorkspaceTabs.Content>
             </VStack>
           </Panel>
