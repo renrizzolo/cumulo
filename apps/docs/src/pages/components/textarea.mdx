@@ -33,6 +33,10 @@ import * as Field from '@cumulo/core/components/Field';
   </VStack>
 </ComponentPreview>
 
+## Value change callback
+
+In addition to the native `onChange` event handler, `Textarea` (and `Field.Textarea`) accepts `onValueChange?: (value: string) => void` for direct string state updates, matching `Input`, `Select`, `Slider`, and `Tabs`.
+
 ## Component API
 
 <PropsTable data={textareaDoc} />

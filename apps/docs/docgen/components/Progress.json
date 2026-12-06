@@ -1,0 +1,212 @@
+{
+  "name": "Progress",
+  "path": "../../packages/core/src/components/Progress.tsx",
+  "fileName": "Progress.tsx",
+  "props": {
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "intent": {
+      "defaultValue": {
+        "value": "primary"
+      },
+      "description": "Semantic fill color intent.",
+      "name": "intent",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+        "name": "ProgressProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+          "name": "ProgressProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"error\" | \"info\" | \"primary\" | \"success\" | \"warning\" | undefined",
+        "value": [
+          {
+            "value": "\"error\""
+          },
+          {
+            "value": "\"info\""
+          },
+          {
+            "value": "\"primary\""
+          },
+          {
+            "value": "\"success\""
+          },
+          {
+            "value": "\"warning\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "label": {
+      "defaultValue": null,
+      "description": "Accessible label when no external `aria-labelledby` is attached.",
+      "name": "label",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+        "name": "ProgressProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+          "name": "ProgressProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "max": {
+      "defaultValue": {
+        "value": "100"
+      },
+      "description": "Maximum value representing 100% completion.",
+      "name": "max",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+        "name": "ProgressProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+          "name": "ProgressProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLDivElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "size": {
+      "defaultValue": {
+        "value": "md"
+      },
+      "description": "Track height scale.",
+      "name": "size",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+        "name": "ProgressProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+          "name": "ProgressProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"lg\" | \"md\" | \"sm\" | \"xs\" | undefined",
+        "value": [
+          {
+            "value": "\"lg\""
+          },
+          {
+            "value": "\"md\""
+          },
+          {
+            "value": "\"sm\""
+          },
+          {
+            "value": "\"xs\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "value": {
+      "defaultValue": null,
+      "description": "Current progress value. Omit or pass `null` for an indeterminate loading state.",
+      "name": "value",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+        "name": "ProgressProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+          "name": "ProgressProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "null | number | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "number | null"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "valueText": {
+      "defaultValue": null,
+      "description": "Human-readable value text for screen readers (`aria-valuetext`).",
+      "name": "valueText",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+        "name": "ProgressProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Progress.tsx",
+          "name": "ProgressProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
+    }
+  }
+}

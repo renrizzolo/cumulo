@@ -37,12 +37,20 @@ export function useValueGroup<T extends string = string>({
   onValueChange,
 }: ValueGroupProps<T>): UseValueGroupReturn<T> {
   const [uncontrolledValue, setUncontrolledValue] = useState<T | undefined>(defaultValue);
+  const [hasAdoptedDefault, setHasAdoptedDefault] = useState(defaultValue !== undefined);
   const isControlled = controlledValue !== undefined;
+
+  if (!isControlled && !hasAdoptedDefault && defaultValue !== undefined) {
+    setHasAdoptedDefault(true);
+    setUncontrolledValue(defaultValue);
+  }
+
   const value = isControlled ? controlledValue : uncontrolledValue;
 
   const setValue = useCallback(
     (nextValue: T): void => {
       if (!isControlled) {
+        setHasAdoptedDefault(true);
         setUncontrolledValue(nextValue);
       }
       onValueChange?.(nextValue);

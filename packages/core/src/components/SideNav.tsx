@@ -103,11 +103,11 @@ const sideNavItemRecipe = recipe(
       transition: `background-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
       position: 'relative',
       ':hover': {
-        backgroundColor: vars.surface.bg.x1,
+        backgroundColor: vars.surface.secondary.DEFAULT,
       },
       selectors: {
         '&[data-active="true"]': {
-          backgroundColor: vars.surface.bg.x1,
+          backgroundColor: vars.surface.secondary.DEFAULT,
           color: vars.primary['600'],
           fontWeight: vars.font.weight.semibold,
         },
@@ -434,7 +434,7 @@ const groupTriggerStyle = style(
     willChange: 'transform',
     transition: `background-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}, transform ${vars.duration.fast} ${vars.ease.default}`,
     ':hover': {
-      backgroundColor: vars.surface.bg.x1,
+      backgroundColor: vars.surface.secondary.DEFAULT,
     },
     ':active': {
       transform: 'scale(0.99)',
