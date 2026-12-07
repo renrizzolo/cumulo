@@ -64,6 +64,7 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
     await expect.element(page.getByTestId('app-frame')).toBeVisible();
 
     const frameEl = page.getByTestId('app-frame').element();
+    const mainEl = page.getByTestId('main').element();
     const bannerEl = page.getByTestId('banner').element();
     const topNavEl = page.getByTestId('top-nav').element();
     const stickyHeaderEl = page.getByTestId('sticky-header').element();
@@ -71,9 +72,9 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
 
     const frameTop = Math.round(frameEl.getBoundingClientRect().top);
 
-    // Scroll the contained frame down 400px
-    frameEl.scrollTop = 400;
-    await expect.poll(() => frameEl.scrollTop).toBeGreaterThanOrEqual(350);
+    // Scroll AppFrame.Main down 400px -> outer chrome stays stationary & StickyHeader pins at top of Main
+    mainEl.scrollTop = 400;
+    await expect.poll(() => mainEl.scrollTop).toBeGreaterThanOrEqual(350);
 
     expect(Math.round(bannerEl.getBoundingClientRect().top) - frameTop).toBe(0);
     expect(Math.round(topNavEl.getBoundingClientRect().top) - frameTop).toBe(36);
@@ -137,9 +138,9 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
       Math.round(asidePanelEl.getBoundingClientRect().left),
     );
 
-    // Scroll the contained frame down 400px -> overlay panels stay pinned instead of scrolling away
-    frameEl.scrollTop = 400;
-    await expect.poll(() => frameEl.scrollTop).toBeGreaterThanOrEqual(350);
+    // Scroll AppFrame.Main down 400px -> overlay panels stay stationary in their grid tracks
+    mainEl.scrollTop = 400;
+    await expect.poll(() => mainEl.scrollTop).toBeGreaterThanOrEqual(350);
 
     const frameTop = Math.round(frameEl.getBoundingClientRect().top);
     expect(Math.round(sidebarEl.getBoundingClientRect().top) - frameTop).toBe(92);

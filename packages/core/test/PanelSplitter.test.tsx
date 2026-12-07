@@ -243,4 +243,32 @@ describe('PanelSplitter component', () => {
     dispatchPointer(separator, 'pointerup', { clientX: 300, pointerId: 1 });
     expect(separator).toHaveAttribute('aria-valuenow', '300');
   });
+
+  it('hides tooltip on pointer drag and does not reopen it on release', () => {
+    render(
+      <Sidebar.Root defaultWidth={240} minWidth={180} maxWidth={360}>
+        <Sidebar.Body>Nav</Sidebar.Body>
+        <PanelSplitter label="Resize with tooltip" tooltip="Drag to resize" />
+      </Sidebar.Root>,
+    );
+
+    const separator = screen.getByRole('separator', { name: 'Resize with tooltip' });
+    const tooltip = screen.getByRole('tooltip', { hidden: true });
+
+    // Hover opens tooltip
+    fireEvent.pointerEnter(separator);
+    expect(tooltip).toHaveAttribute('data-state', 'open');
+
+    // Grab, focus, drag, and release -> tooltip stays closed and handle is blurred
+    dispatchPointer(separator, 'pointerdown', { clientX: 240, pointerId: 1 });
+    fireEvent.focus(separator);
+    expect(tooltip).toHaveAttribute('data-state', 'closed');
+
+    dispatchPointer(separator, 'pointermove', { clientX: 280, pointerId: 1 });
+    expect(tooltip).toHaveAttribute('data-state', 'closed');
+
+    dispatchPointer(separator, 'pointerup', { clientX: 280, pointerId: 1 });
+    expect(tooltip).toHaveAttribute('data-state', 'closed');
+    expect(document.activeElement).not.toBe(separator);
+  });
 });

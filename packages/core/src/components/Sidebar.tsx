@@ -65,6 +65,9 @@ const sidebarRecipe = recipe(
       overflowX: 'hidden',
       overflowY: 'auto',
       transition: `width ${vars.duration.normal} ${vars.ease.snap}, margin ${vars.duration.normal} ${vars.ease.snap}, box-shadow ${vars.duration.normal} ${vars.ease.snap}`,
+      ':focus': {
+        outline: 'none',
+      },
       '@media': {
         '(prefers-reduced-motion: reduce)': {
           transition: 'none',
@@ -112,6 +115,17 @@ const sidebarRecipe = recipe(
         '[data-app-frame="true"] > &[data-variant="floating"]': {
           top: `calc(var(--_sb-top) + ${sidebarContract.floatingMargin})`,
           height: `calc(${appFrameContract.viewportHeight} - var(--_sb-top) - (${sidebarContract.floatingMargin} * 2))`,
+        },
+        '[data-app-frame="true"]:not([data-height="auto"]) > &': {
+          position: 'relative',
+          top: 'auto',
+          alignSelf: 'stretch',
+          height: 'auto',
+          minHeight: 0,
+        },
+        '[data-app-frame="true"]:not([data-height="auto"]) > &[data-variant="floating"]': {
+          top: 'auto',
+          height: `calc(100% - (${sidebarContract.floatingMargin} * 2))`,
         },
         '[data-app-frame="true"] > &[data-type="overlay"]': {
           minWidth: 0,
@@ -766,7 +780,7 @@ function SidebarRoot({
   const isHiddenZeroCollapsed = isZeroCollapsedWidth && visuallyCollapsed;
   const isInertCollapsed = isHiddenZeroCollapsed && hoverBehaviour !== 'expand';
 
-  useRegisterSkipLink({
+  const isSkipTarget = useRegisterSkipLink({
     id,
     label: skipLinkLabel,
     order: 2,
@@ -779,6 +793,7 @@ function SidebarRoot({
         <div
           ref={mergedRef}
           id={id}
+          tabIndex={props.tabIndex ?? (isSkipTarget ? -1 : undefined)}
           aria-hidden={isInertCollapsed ? true : undefined}
           inert={isInertCollapsed ? true : undefined}
           data-part="sidebar"

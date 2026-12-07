@@ -174,13 +174,16 @@ export function useRegisterSkipLink({
   label,
   order,
   enabled = true,
-}: UseRegisterSkipLinkOptions): void {
+}: UseRegisterSkipLinkOptions): boolean {
   const store = use(AppFrameSkipLinksContext);
+  const isRegistered = Boolean(store && enabled && label);
 
   useIsomorphicLayoutEffect(() => {
     if (!store || !enabled || !label) return;
     return store.register({ id, label, order });
   }, [enabled, id, label, order, store]);
+
+  return isRegistered;
 }
 
 /**

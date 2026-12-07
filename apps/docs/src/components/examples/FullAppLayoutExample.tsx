@@ -39,42 +39,42 @@ interface IssueItem {
 
 const ISSUES: IssueItem[] = [
   {
-    id: 'CUM-101',
+    id: 'CML-101',
     title: 'Consolidate AppFrame grid slots',
     status: 'In Progress',
     assignee: 'Maya Chen',
     summary: 'Replace overflow-hidden flexbox shell with sticky-compatible CSS Grid areas.',
   },
   {
-    id: 'CUM-102',
+    id: 'CML-102',
     title: 'Add TopNav Start, Middle, and End slots',
     status: 'In Review',
     assignee: 'Sam Patel',
     summary: 'Provide semantic top navigation primitives with automatic AppFrame height sync.',
   },
   {
-    id: 'CUM-103',
+    id: 'CML-103',
     title: 'Support drag-to-resize via PanelSplitter',
     status: 'Done',
     assignee: 'Alex Rivera',
     summary: 'Pointer capture dragging, keyboard arrow resizing, and double-click width reset.',
   },
   {
-    id: 'CUM-104',
+    id: 'CML-104',
     title: 'Add inspector and full-height aside panels',
     status: 'In Progress',
     assignee: 'Jordan Lee',
     summary: 'Support both content-height panel and full-height aside slots with width retention.',
   },
   {
-    id: 'CUM-105',
+    id: 'CML-105',
     title: 'Verify sticky headers across height modes',
     status: 'Todo',
     assignee: 'Maya Chen',
     summary: 'Ensure AppFrame.StickyHeader sticks below Banner and TopNav when scrolling.',
   },
   {
-    id: 'CUM-106',
+    id: 'CML-106',
     title: 'Keyboard shortcut and skip links support',
     status: 'Done',
     assignee: 'Sam Patel',

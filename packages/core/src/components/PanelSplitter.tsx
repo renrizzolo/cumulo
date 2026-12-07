@@ -248,6 +248,9 @@ export function PanelSplitter({
   onResetWidth: onResetWidthProp,
   onKeyDown,
   onDoubleClick,
+  onPointerDown,
+  onPointerUp,
+  onPointerCancel,
   className,
   ref,
   ...props
@@ -263,6 +266,21 @@ export function PanelSplitter({
   const panelId = props['aria-controls'] ?? context?.panelId;
 
   const splitterElRef = useRef<HTMLDivElement | null>(null);
+  const pointerActiveRef = useRef(false);
+  const [tooltipOpen, setTooltipOpen] = useState(false);
+
+  const handleTooltipOpenChange = useCallback((nextOpen: boolean): void => {
+    if (nextOpen && pointerActiveRef.current) return;
+    setTooltipOpen(nextOpen);
+  }, []);
+
+  const releasePointerInteraction = useCallback((): void => {
+    pointerActiveRef.current = false;
+    setTooltipOpen(false);
+    if (typeof document !== 'undefined' && document.activeElement === splitterElRef.current) {
+      splitterElRef.current?.blur();
+    }
+  }, []);
 
   const resolveMaxWidth = useCallback((): number => {
     if (maxWidthProp !== undefined) return maxWidthProp;
@@ -288,6 +306,8 @@ export function PanelSplitter({
     threshold: 1,
     disabled: isDisabled,
     onDragStart: () => {
+      pointerActiveRef.current = true;
+      setTooltipOpen(false);
       startWidthRef.current = width;
       lastWidthRef.current = width;
       dragMaxWidthRef.current = resolveMaxWidth();
@@ -317,6 +337,7 @@ export function PanelSplitter({
       if (context?.onLiveResize && !onResizeProp) {
         context.onResize(finalWidth);
       }
+      releasePointerInteraction();
       context?.onResizeEnd?.();
       onResizeEnd?.({ initialWidth, finalWidth });
     },
@@ -329,6 +350,7 @@ export function PanelSplitter({
         commitWidth(initialWidth, dragMaxWidthRef.current);
       }
       lastWidthRef.current = initialWidth;
+      releasePointerInteraction();
       context?.onResizeEnd?.();
       onResizeEnd?.({ initialWidth, finalWidth: initialWidth });
     },
@@ -447,6 +469,33 @@ export function PanelSplitter({
     [handleReset, isDisabled, onDoubleClick],
   );
 
+  const handlePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>): void => {
+      onPointerDown?.(event);
+      if (event.button === 0 && !isDisabled) {
+        pointerActiveRef.current = true;
+        setTooltipOpen(false);
+      }
+    },
+    [isDisabled, onPointerDown],
+  );
+
+  const handlePointerUp = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>): void => {
+      onPointerUp?.(event);
+      pointerActiveRef.current = false;
+    },
+    [onPointerUp],
+  );
+
+  const handlePointerCancel = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>): void => {
+      onPointerCancel?.(event);
+      pointerActiveRef.current = false;
+    },
+    [onPointerCancel],
+  );
+
   const mergedRef = useMergeRefs(ref, dragRef, splitterElRef);
 
   if (isHidden) {
@@ -478,11 +527,14 @@ export function PanelSplitter({
     className: classes,
     onKeyDown: handleKeyDown,
     onDoubleClick: handleDoubleClick,
+    onPointerDown: handlePointerDown,
+    onPointerUp: handlePointerUp,
+    onPointerCancel: handlePointerCancel,
   };
 
   if (tooltip && !isDisabled) {
     return (
-      <Tooltip.Root open={isDragging ? false : undefined}>
+      <Tooltip.Root open={isDragging ? false : tooltipOpen} onOpenChange={handleTooltipOpenChange}>
         <Tooltip.Trigger as="div" ref={mergedRef} {...props} {...splitterProps} />
         <Tooltip.Content placement={edge === 'end' ? 'right' : 'left'}>{tooltip}</Tooltip.Content>
       </Tooltip.Root>

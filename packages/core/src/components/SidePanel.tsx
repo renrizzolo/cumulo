@@ -50,6 +50,9 @@ const sidePanelRecipe = recipe(
       }),
       width: sidePanelContract.width,
       transition: `width ${vars.duration.normal} ${vars.ease.snap}, margin-inline-start ${vars.duration.normal} ${vars.ease.snap}, margin-inline-end ${vars.duration.normal} ${vars.ease.snap}, box-shadow ${vars.duration.normal} ${vars.ease.snap}, border-color ${vars.duration.fast} ${vars.ease.default}, visibility ${vars.duration.normal} ${vars.ease.snap} allow-discrete`,
+      ':focus': {
+        outline: 'none',
+      },
       '@media': {
         '(prefers-reduced-motion: reduce)': {
           transition: 'none',
@@ -87,6 +90,13 @@ const sidePanelRecipe = recipe(
           '--_sp-top': appFrameContract.bannerHeight,
           gridArea: 'aside',
           zIndex: 28,
+        },
+        '[data-app-frame="true"]:not([data-height="auto"]) > &': {
+          position: 'relative',
+          top: 'auto',
+          alignSelf: 'stretch',
+          height: 'auto',
+          minHeight: 0,
         },
         '[data-app-frame="true"] > &[data-type="overlay"]': {
           minWidth: 0,
@@ -390,7 +400,7 @@ function SidePanelRoot({
 
   const resolvedSkipLabel = skipLinkLabel ?? label;
 
-  useRegisterSkipLink({
+  const isSkipTarget = useRegisterSkipLink({
     id,
     label: resolvedSkipLabel,
     order: slot === 'aside' ? 5 : 4,
@@ -434,6 +444,7 @@ function SidePanelRoot({
           {
             ref: mergedRef,
             id,
+            tabIndex: props.tabIndex ?? (isSkipTarget ? -1 : undefined),
             'aria-label': props['aria-label'] ?? label,
             'aria-hidden': !isOpen ? true : undefined,
             inert: !isOpen ? true : undefined,

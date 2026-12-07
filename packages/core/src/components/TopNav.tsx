@@ -48,9 +48,16 @@ const topNavRecipe = recipe(
       minHeight: topNavContract.height,
       paddingInline: topNavContract.paddingInline,
       columnGap: topNavContract.gap,
+      ':focus': {
+        outline: 'none',
+      },
       selectors: {
         '[data-app-frame="true"] > &': {
           gridArea: 'top-nav',
+        },
+        '[data-app-frame="true"]:not([data-height="auto"]) > &': {
+          position: 'relative',
+          top: 'auto',
         },
       },
     },
@@ -143,7 +150,7 @@ function TopNavRoot({
   const heightRef = useSyncSlotHeight<HTMLElement>(appFrameContract.topNavHeight, height, isSticky);
   const mergedRef = useMergeRefs(ref, heightRef);
 
-  useRegisterSkipLink({
+  const isSkipTarget = useRegisterSkipLink({
     id,
     label: skipLinkLabel,
     order: 1,
@@ -171,6 +178,7 @@ function TopNavRoot({
     {
       ref: mergedRef,
       id,
+      tabIndex: props.tabIndex ?? (isSkipTarget ? -1 : undefined),
       'data-part': 'top-nav',
       'data-sticky': isSticky ? 'true' : 'false',
       style: customStyle,

@@ -38,7 +38,7 @@ const appFrameRecipe = recipe(
     layer: 'components',
     base: {
       display: 'grid',
-      gridTemplateRows: 'auto auto 1fr',
+      gridTemplateRows: 'auto auto minmax(0, 1fr)',
       gridTemplateColumns: 'auto minmax(0, 1fr) auto auto',
       width: '100%',
       boxSizing: 'border-box',
@@ -90,16 +90,14 @@ const appFrameRecipe = recipe(
         },
         screen: {
           height: '100dvh',
-          overflowY: 'auto',
-          overflowX: 'hidden',
+          overflow: 'hidden',
           ...appFrameContract.$set({
             viewportHeight: '100dvh',
           }),
         },
         full: {
           height: '100%',
-          overflowY: 'auto',
-          overflowX: 'hidden',
+          overflow: 'hidden',
           containerType: 'size',
           ...appFrameContract.$set({
             viewportHeight: '100cqh',
@@ -203,7 +201,16 @@ function AppFrameSkipLinks({ store, label }: AppFrameSkipLinksProps): React.JSX.
       <ul className={skipLinksListStyle.className}>
         {entries.map((entry) => (
           <li key={entry.id}>
-            <a href={`#${entry.id}`} className={skipLinkAnchorStyle.className}>
+            <a
+              href={`#${entry.id}`}
+              className={skipLinkAnchorStyle.className}
+              onClick={() => {
+                const target = document.getElementById(entry.id);
+                if (target instanceof HTMLElement) {
+                  target.focus();
+                }
+              }}
+            >
               {entry.label}
             </a>
           </li>
@@ -433,6 +440,15 @@ const appFrameBannerStyle = style(
     zIndex: 30,
     width: '100%',
     boxSizing: 'border-box',
+    ':focus': {
+      outline: 'none',
+    },
+    selectors: {
+      '[data-app-frame="true"]:not([data-height="auto"]) > &': {
+        position: 'relative',
+        top: 'auto',
+      },
+    },
   },
   { prefix: 'app-frame-banner', layer: 'components' },
 );
@@ -469,7 +485,7 @@ function AppFrameBanner({
   const heightRef = useSyncSlotHeight<HTMLDivElement>(appFrameContract.bannerHeight, height);
   const mergedRef = useMergeRefs(ref, heightRef);
 
-  useRegisterSkipLink({
+  const isSkipTarget = useRegisterSkipLink({
     id,
     label: skipLinkLabel,
     order: 0,
@@ -489,6 +505,7 @@ function AppFrameBanner({
     <div
       ref={mergedRef}
       id={id}
+      tabIndex={props.tabIndex ?? (isSkipTarget ? -1 : undefined)}
       data-part="app-frame-banner"
       style={customStyle}
       className={cx(appFrameBannerStyle.className, className)}
@@ -513,6 +530,22 @@ const appFrameMainStyle = style(
     flex: 1,
     minWidth: 0,
     position: 'relative',
+    ':focus': {
+      outline: 'none',
+    },
+    selectors: {
+      '[data-app-frame="true"]:not([data-height="auto"]) > &': {
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        minHeight: 0,
+        ...appFrameContract.$set({
+          topOffset: '0px',
+        }),
+      },
+      '[data-app-frame="true"]:not([data-height="auto"]) > & > *': {
+        flexShrink: 0,
+      },
+    },
   },
   { prefix: 'app-frame-main', layer: 'components' },
 );
@@ -548,7 +581,7 @@ function AppFrameMain({
   const generatedId = useId();
   const id = providedId ?? `app-frame-main-${generatedId}`;
 
-  useRegisterSkipLink({
+  const isSkipTarget = useRegisterSkipLink({
     id,
     label: skipLinkLabel,
     order: 3,
@@ -560,6 +593,7 @@ function AppFrameMain({
     {
       ref,
       id,
+      tabIndex: props.tabIndex ?? (isSkipTarget ? -1 : undefined),
       'data-part': 'app-frame-main',
       className: cx(appFrameMainStyle.className, className),
       ...props,

@@ -151,6 +151,11 @@ describe('AppFrame component', () => {
       'Inspector',
       'Assistant',
     ]);
+
+    const mainEl = screen.getByRole('main');
+    expect(mainEl).toHaveAttribute('tabindex', '-1');
+    fireEvent.click(within(skipNav).getByRole('link', { name: 'Main content' }));
+    expect(document.activeElement).toBe(mainEl);
   });
 
   it('composes full application structure with Banner, TopNav, Sidebar, Main, StickyHeader, Panels, and PanelSplitters', () => {
