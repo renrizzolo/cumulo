@@ -59,6 +59,10 @@ const components = {
   BundlerAlert,
 };
 
+declare global {
+  type MDXProvidedComponents = typeof components;
+}
+
 // this applies base text styles to the child markdown content.
 const styles = style({
   selectors: {

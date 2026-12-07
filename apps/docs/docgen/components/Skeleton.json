@@ -104,10 +104,16 @@
       "required": false,
       "type": {
         "name": "enum",
-        "raw": "\"2xl\" | \"full\" | \"lg\" | \"md\" | \"none\" | \"xl\" | undefined",
+        "raw": "\"2xl\" | \"auto\" | \"control\" | \"full\" | \"lg\" | \"md\" | \"none\" | \"xl\" | undefined",
         "value": [
           {
             "value": "\"2xl\""
+          },
+          {
+            "value": "\"auto\""
+          },
+          {
+            "value": "\"control\""
           },
           {
             "value": "\"full\""
