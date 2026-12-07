@@ -44,6 +44,7 @@ export const sidebarContract = createThemeContract(
 );
 
 const defaultFloatingMargin = vars.spacing.sm;
+const sidebarInternalContract = createThemeContract({ top: null }, 'sb');
 
 const sidebarRecipe = recipe(
   {
@@ -99,22 +100,26 @@ const sidebarRecipe = recipe(
             zIndex: 50,
           },
         '[data-app-frame="true"] > &': {
-          '--_sb-top': appFrameContract.topOffset,
+          ...sidebarInternalContract.$set({
+            top: appFrameContract.topOffset,
+          }),
           gridArea: 'sidebar',
           alignSelf: 'start',
           position: 'sticky',
-          top: 'var(--_sb-top)',
+          top: sidebarInternalContract.top,
           bottom: 'auto',
           left: 'auto',
           right: 'auto',
-          height: `calc(${appFrameContract.viewportHeight} - var(--_sb-top))`,
+          height: `calc(${appFrameContract.viewportHeight} - ${sidebarInternalContract.top})`,
         },
         '[data-app-frame="true"][data-layout="sidebar"] > &': {
-          '--_sb-top': appFrameContract.bannerHeight,
+          ...sidebarInternalContract.$set({
+            top: appFrameContract.bannerHeight,
+          }),
         },
         '[data-app-frame="true"] > &[data-variant="floating"]': {
-          top: `calc(var(--_sb-top) + ${sidebarContract.floatingMargin})`,
-          height: `calc(${appFrameContract.viewportHeight} - var(--_sb-top) - (${sidebarContract.floatingMargin} * 2))`,
+          top: `calc(${sidebarInternalContract.top} + ${sidebarContract.floatingMargin})`,
+          height: `calc(${appFrameContract.viewportHeight} - ${sidebarInternalContract.top} - (${sidebarContract.floatingMargin} * 2))`,
         },
         '[data-app-frame="true"]:not([data-height="auto"]) > &': {
           position: 'relative',

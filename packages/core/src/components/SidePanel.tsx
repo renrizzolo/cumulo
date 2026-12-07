@@ -32,6 +32,8 @@ export const sidePanelContract = createThemeContract(
   'side-panel',
 );
 
+const sidePanelInternalContract = createThemeContract({ top: null }, 'sp');
+
 const sidePanelRecipe = recipe(
   {
     layer: 'components',
@@ -74,20 +76,24 @@ const sidePanelRecipe = recipe(
           pointerEvents: 'none',
         },
         '[data-app-frame="true"] > &': {
-          '--_sp-top': appFrameContract.topOffset,
+          ...sidePanelInternalContract.$set({
+            top: appFrameContract.topOffset,
+          }),
           alignSelf: 'start',
           position: 'sticky',
-          top: 'var(--_sp-top)',
+          top: sidePanelInternalContract.top,
           bottom: 'auto',
           insetInlineStart: 'auto',
           insetInlineEnd: 'auto',
-          height: `calc(${appFrameContract.viewportHeight} - var(--_sp-top))`,
+          height: `calc(${appFrameContract.viewportHeight} - ${sidePanelInternalContract.top})`,
         },
         '[data-app-frame="true"] > &[data-slot="panel"]': {
           gridArea: 'panel',
         },
         '[data-app-frame="true"] > &[data-slot="aside"]': {
-          '--_sp-top': appFrameContract.bannerHeight,
+          ...sidePanelInternalContract.$set({
+            top: appFrameContract.bannerHeight,
+          }),
           gridArea: 'aside',
           zIndex: 28,
         },
