@@ -55,6 +55,15 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'oxlint-plugin',
+          include: ['packages/oxlint-plugin/**/*.test.{ts,tsx}'],
+          environment: 'node',
+          globals: true,
+          benchmark: { include: [] },
+        },
+      },
+      {
+        test: {
           name: 'docs',
           include: ['apps/docs/**/*.test.{ts,tsx}'],
           environment: 'jsdom',

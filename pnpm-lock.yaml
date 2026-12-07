@@ -250,6 +250,21 @@ importers:
         specifier: ^5.110.1
         version: 5.110.1(@swc/core@1.16.0(@swc/helpers@0.5.23))(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.26)
 
+  packages/oxlint-plugin:
+    devDependencies:
+      oxlint:
+        specifier: ^1.94.0
+        version: 1.94.0
+      tsdown:
+        specifier: ^0.22.14
+        version: 0.22.14(@tsdown/css@0.22.14)(@volar/typescript@2.4.32(typescript@5.9.3))(typescript@5.9.3)
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+      vitest:
+        specifier: ^5.0.0
+        version: 5.0.0(@types/node@24.13.3)(@vitest/browser-playwright@5.0.0)(@vitest/ui@5.0.0)(jsdom@29.1.1)(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
+
   packages/parcel-plugin:
     dependencies:
       '@cumulo/css':
