@@ -1,14 +1,14 @@
 'use client';
 
 import { recipe, style, cx, createThemeContract, createTheme } from '@cumulo/css';
-import React, { useEffect } from 'react';
+import React, { use, useEffect } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { focusRing, focusRingStyles } from '../intents.js';
 import * as Collapsible from './Collapsible.js';
 import { useCollapsible } from './Collapsible.js';
-import { useSidebar } from './Sidebar.js';
+import { SidebarContext } from './Sidebar.js';
 import * as Tooltip from './Tooltip.js';
 
 export const sideNavContract = createThemeContract(
@@ -265,7 +265,10 @@ function SideNavItem({
   ref,
   ...props
 }: SideNavItemProps): React.JSX.Element {
-  const { collapsed, hoverBehaviour, position } = useSidebar();
+  const sidebar = use(SidebarContext);
+  const collapsed = sidebar?.collapsed ?? false;
+  const hoverBehaviour = sidebar?.hoverBehaviour ?? 'none';
+  const position = sidebar?.position ?? 'left';
 
   const showTooltip =
     tooltip !== undefined ? Boolean(tooltip) : hoverBehaviour === 'tooltip' && collapsed;
@@ -586,7 +589,10 @@ function SideNavGroupTrigger({
   ...props
 }: SideNavGroupTriggerProps): React.JSX.Element {
   const { open, onOpenToggle, disabled, contentId, triggerId, registerPart } = useCollapsible();
-  const { collapsed, hoverBehaviour, position } = useSidebar();
+  const sidebar = use(SidebarContext);
+  const collapsed = sidebar?.collapsed ?? false;
+  const hoverBehaviour = sidebar?.hoverBehaviour ?? 'none';
+  const position = sidebar?.position ?? 'left';
   const id = providedId || triggerId;
 
   useEffect(() => {

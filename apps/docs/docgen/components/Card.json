@@ -1364,6 +1364,59 @@
           },
           "shortPropTypeName": null
         },
+        "descriptionSize": {
+          "defaultValue": null,
+          "description": "Typography size scale for string `description` content.",
+          "name": "descriptionSize",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Header.tsx",
+            "name": "HeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Header.tsx",
+              "name": "HeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xl\" | \"2xs\" | \"3xl\" | \"base\" | \"lg\" | \"md\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xl\""
+              },
+              {
+                "value": "\"2xs\""
+              },
+              {
+                "value": "\"3xl\""
+              },
+              {
+                "value": "\"base\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
         "gap": {
           "defaultValue": {
             "value": "sm"

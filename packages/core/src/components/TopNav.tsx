@@ -1,13 +1,20 @@
 'use client';
 
 import { createThemeContract, cx, recipe, style, type RecipeVariants } from '@cumulo/css';
-import React, { useId, useMemo } from 'react';
+import React, { useCallback, useId, useMemo } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
-import { appFrameContract, useOptionalAppFrame, useSyncSlotHeight } from '../hooks/useAppFrame.js';
+import {
+  appFrameContract,
+  useOptionalAppFrame,
+  useRegisterSkipLink,
+  useSyncSlotHeight,
+} from '../hooks/useAppFrame.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { focusRing } from '../intents.js';
+import { borderBottomStyles, translucentStyles } from '../layout.js';
+import { Divider, type DividerProps } from './Divider.js';
 
 export const topNavContract = createThemeContract(
   {
@@ -21,6 +28,7 @@ export const topNavContract = createThemeContract(
 const topNavRecipe = recipe(
   {
     layer: 'components',
+    extend: [borderBottomStyles, translucentStyles],
     base: {
       display: 'grid',
       gridTemplateAreas: '"start middle end"',
@@ -47,14 +55,6 @@ const topNavRecipe = recipe(
       },
     },
     variants: {
-      bordered: {
-        true: {
-          borderBottomWidth: 1,
-          borderBottomStyle: 'solid',
-          borderBottomColor: vars.surface.border,
-        },
-        false: {},
-      },
       sticky: {
         true: {
           position: 'sticky',
@@ -63,13 +63,6 @@ const topNavRecipe = recipe(
         false: {
           position: 'relative',
         },
-      },
-      translucent: {
-        true: {
-          backgroundColor: `color-mix(in oklch, ${vars.surface.bg.DEFAULT}, transparent 18%)`,
-          backdropFilter: 'blur(8px)',
-        },
-        false: {},
       },
     },
     defaultVariants: {
@@ -145,10 +138,18 @@ function TopNavRoot({
   const appFrame = useOptionalAppFrame();
   const generatedId = useId();
   const id = providedId ?? `top-nav-${generatedId}`;
-  const heightRef = useSyncSlotHeight<HTMLElement>(appFrameContract.topNavHeight, height);
+  const isSticky =
+    stickyProp !== undefined ? stickyProp === true || stickyProp === 'true' : appFrame !== null;
+  const heightRef = useSyncSlotHeight<HTMLElement>(appFrameContract.topNavHeight, height, isSticky);
   const mergedRef = useMergeRefs(ref, heightRef);
 
-  const isSticky = stickyProp ?? appFrame !== null;
+  useRegisterSkipLink({
+    id,
+    label: skipLinkLabel,
+    order: 1,
+    enabled: Boolean(skipLinkLabel),
+  });
+
   const heightCss = typeof height === 'number' ? `${height}px` : height;
 
   const customStyle = useMemo((): React.CSSProperties | undefined => {
@@ -171,8 +172,7 @@ function TopNavRoot({
       ref: mergedRef,
       id,
       'data-part': 'top-nav',
-      'data-skip-link': skipLinkLabel || undefined,
-      'data-skip-order': skipLinkLabel ? '1' : undefined,
+      'data-sticky': isSticky ? 'true' : 'false',
       style: customStyle,
       className: classes,
       ...props,
@@ -402,13 +402,15 @@ function TopNavBrand({
 }: TopNavBrandProps): React.JSX.Element {
   const Component = CustomComponent ?? (href || to ? 'a' : 'div');
   const isInteractive = Component === 'a' || CustomComponent !== undefined;
+  const resolvedHref = CustomComponent ? href : (href ?? to);
+  const resolvedTo = CustomComponent ? to : undefined;
 
   return React.createElement(
     Component,
     {
       ref,
-      href: href ?? to,
-      to,
+      href: resolvedHref,
+      to: resolvedTo,
       'data-part': 'top-nav-brand',
       className: cx(topNavBrandStyle.className, isInteractive && focusRing(), className),
       ...props,
@@ -551,12 +553,29 @@ function TopNavItem({
   href,
   to,
   as: CustomComponent,
+  onClick,
+  tabIndex,
   className,
   children,
   ref,
   ...props
 }: TopNavItemProps): React.JSX.Element {
   const Component = CustomComponent ?? (href || to ? 'a' : 'button');
+  const isButton = Component === 'button';
+  const resolvedHref = disabled ? undefined : CustomComponent ? href : (href ?? to);
+  const resolvedTo = !disabled && CustomComponent ? to : undefined;
+
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLElement>): void => {
+      if (disabled) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      onClick?.(event);
+    },
+    [disabled, onClick],
+  );
 
   const content = children ?? (
     <>
@@ -570,10 +589,12 @@ function TopNavItem({
     Component,
     {
       ref,
-      href: href ?? to,
-      to,
-      type: Component === 'button' ? 'button' : undefined,
-      disabled: Component === 'button' ? disabled : undefined,
+      href: resolvedHref,
+      to: resolvedTo,
+      type: isButton ? 'button' : undefined,
+      disabled: isButton ? disabled : undefined,
+      tabIndex: disabled && !isButton ? -1 : tabIndex,
+      onClick: disabled || onClick ? handleClick : undefined,
       'data-part': 'top-nav-item',
       'data-active': active ? 'true' : 'false',
       'data-disabled': disabled ? 'true' : undefined,
@@ -594,27 +615,28 @@ TopNavItem.displayName = 'TopNav.Item';
 
 const topNavDividerStyle = style(
   {
-    width: '1px',
-    height: vars.size['2xs'],
-    backgroundColor: vars.surface.border,
-    border: 'none',
-    margin: 0,
     flexShrink: 0,
-    marginInline: vars.spacing['2xs'],
+    selectors: {
+      '&&': {
+        height: vars.size['2xs'],
+        alignSelf: 'center',
+        marginInline: vars.spacing['2xs'],
+      },
+    },
   },
   { prefix: 'top-nav-divider', layer: 'components' },
 );
 
-interface TopNavDividerProps extends Omit<ElementProps<HTMLHRElement>, 'aria-orientation'> {}
+interface TopNavDividerProps extends Omit<DividerProps, 'orientation' | 'aria-orientation'> {}
 
 /**
  * Subtle vertical divider separating logical groups of items inside `TopNav`.
  */
 function TopNavDivider({ className, ref, ...props }: TopNavDividerProps): React.JSX.Element {
   return (
-    <hr
+    <Divider
       ref={ref}
-      aria-orientation="vertical"
+      orientation="vertical"
       data-part="top-nav-divider"
       className={cx(topNavDividerStyle.className, className)}
       {...props}

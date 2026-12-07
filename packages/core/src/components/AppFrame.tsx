@@ -1,15 +1,7 @@
 'use client';
 
 import { cx, recipe, style, type RecipeVariants } from '@cumulo/css';
-import React, {
-  use,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-} from 'react';
+import React, { useEffect, useId, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
@@ -17,7 +9,10 @@ import {
   appFrameContract,
   AppFrameContext,
   AppFrameMainScopeContext,
+  AppFrameSkipLinksContext,
+  createSkipLinksStore,
   useAppFrame,
+  useRegisterSkipLink,
   useSyncSlotHeight,
   type AppFrameBreakpoint,
   type AppFrameContextValue,
@@ -25,17 +20,14 @@ import {
   type AppFrameLayout,
   type AppFrameSlot,
   type SkipLinkEntry,
+  type SkipLinksStore,
+  type UseRegisterSkipLinkOptions,
 } from '../hooks/useAppFrame.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { focusRingStyles } from '../intents.js';
-import { paddingStyles } from '../layout.js';
+import { borderBottomStyles, paddingStyles, translucentStyles } from '../layout.js';
 import * as Sidebar from './Sidebar.js';
-import {
-  SidebarContext,
-  SidebarInternalContext,
-  useSidebar,
-  type SidebarHoverBehavior,
-} from './Sidebar.js';
+import { useHasScopedSidebarProvider, useSidebar, type SidebarHoverBehavior } from './Sidebar.js';
 
 /* -------------------------------------------------------------------------------------------------
  * AppFrame.Root
@@ -65,7 +57,7 @@ const appFrameRecipe = recipe(
             bannerHeight: vars.size.md,
           }),
         },
-        '&:has(> [data-part="top-nav"])': {
+        '&:has(> [data-part="top-nav"]:not([data-sticky="false"]))': {
           ...appFrameContract.$set({
             topNavHeight: vars.size.xl,
           }),
@@ -193,68 +185,13 @@ const skipLinkAnchorStyle = style(
 
 type AppFrameVariants = RecipeVariants<typeof appFrameRecipe>;
 
-const EMPTY_SKIP_LINKS: readonly SkipLinkEntry[] = [];
-const getEmptySkipLinks = (): readonly SkipLinkEntry[] => EMPTY_SKIP_LINKS;
-
-function readSkipLinks(frameEl: HTMLElement | null): SkipLinkEntry[] {
-  if (!frameEl) return [];
-  const nodes = frameEl.querySelectorAll('[id][data-skip-link]:not([aria-hidden="true"])');
-  const entries: SkipLinkEntry[] = [];
-  for (const node of Array.from(nodes)) {
-    if (!(node instanceof HTMLElement)) continue;
-    const label = node.dataset.skipLink;
-    if (!label || !node.id) continue;
-    const parsedOrder = Number(node.dataset.skipOrder);
-    entries.push({
-      id: node.id,
-      label,
-      order: Number.isFinite(parsedOrder) ? parsedOrder : 100,
-    });
-  }
-  return entries.toSorted((a, b) => a.order - b.order);
-}
-
 interface AppFrameSkipLinksProps {
-  frameRef: React.RefObject<HTMLDivElement | null>;
+  store: SkipLinksStore;
   label: string;
 }
 
-function AppFrameSkipLinks({ frameRef, label }: AppFrameSkipLinksProps): React.JSX.Element | null {
-  const cacheRef = useRef<{ key: string; entries: readonly SkipLinkEntry[] }>({
-    key: '',
-    entries: EMPTY_SKIP_LINKS,
-  });
-
-  const subscribe = useCallback(
-    (onStoreChange: () => void): (() => void) => {
-      const frameEl = frameRef.current;
-      if (!frameEl || typeof MutationObserver === 'undefined') {
-        return () => {};
-      }
-      const observer = new MutationObserver(onStoreChange);
-      observer.observe(frameEl, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ['id', 'data-skip-link', 'data-skip-order', 'aria-hidden'],
-      });
-      return () => observer.disconnect();
-    },
-    [frameRef],
-  );
-
-  const getSnapshot = useCallback((): readonly SkipLinkEntry[] => {
-    const entries = readSkipLinks(frameRef.current);
-    const key = entries.map((entry) => `${entry.id}\0${entry.label}\0${entry.order}`).join('\n');
-    if (key === cacheRef.current.key) {
-      return cacheRef.current.entries;
-    }
-    const next = entries.length > 0 ? entries : EMPTY_SKIP_LINKS;
-    cacheRef.current = { key, entries: next };
-    return next;
-  }, [frameRef]);
-
-  const entries = useSyncExternalStore(subscribe, getSnapshot, getEmptySkipLinks);
+function AppFrameSkipLinks({ store, label }: AppFrameSkipLinksProps): React.JSX.Element | null {
+  const entries = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 
   if (entries.length === 0) {
     return null;
@@ -410,11 +347,14 @@ function AppFrameRoot({
   ref,
   ...props
 }: AppFrameProps): React.JSX.Element {
-  const existingSidebarContext = use(SidebarContext);
-  const existingSidebarInternal = use(SidebarInternalContext);
-  const mainScopeId = use(AppFrameMainScopeContext);
+  const hasSameScopeSidebarProvider = useHasScopedSidebarProvider();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const mergedRef = useMergeRefs(ref, rootRef);
+
+  const skipLinksStore = useMemo(
+    (): SkipLinksStore | null => (skipLinks ? createSkipLinksStore() : null),
+    [skipLinks],
+  );
 
   const contextValue = useMemo(
     (): AppFrameContextValue => ({
@@ -434,10 +374,6 @@ function AppFrameRoot({
     sidebarHoverLeaveDelay !== undefined ||
     sidebarCollapseBelow !== undefined;
 
-  const hasSameScopeSidebarProvider =
-    existingSidebarContext !== null &&
-    (existingSidebarInternal?.mainScopeId ?? null) === mainScopeId;
-
   const shouldWrapSidebarProvider = !hasSameScopeSidebarProvider || hasSidebarProps;
 
   const frameContent = (
@@ -450,7 +386,7 @@ function AppFrameRoot({
       className={cx(appFrameRecipe({ layout, height }), className)}
       {...props}
     >
-      {skipLinks && <AppFrameSkipLinks frameRef={rootRef} label={skipLinksLabel} />}
+      {skipLinksStore && <AppFrameSkipLinks store={skipLinksStore} label={skipLinksLabel} />}
       {sidebarShortcut && (
         <SidebarShortcutListener
           enabled={sidebarShortcut}
@@ -463,20 +399,22 @@ function AppFrameRoot({
 
   return (
     <AppFrameContext value={contextValue}>
-      {shouldWrapSidebarProvider ? (
-        <Sidebar.Provider
-          collapsed={sidebarCollapsed}
-          defaultCollapsed={defaultSidebarCollapsed}
-          onCollapsedChange={onSidebarCollapsedChange}
-          hoverBehaviour={sidebarHoverBehaviour}
-          hoverLeaveDelay={sidebarHoverLeaveDelay}
-          collapseBelow={sidebarCollapseBelow}
-        >
-          {frameContent}
-        </Sidebar.Provider>
-      ) : (
-        frameContent
-      )}
+      <AppFrameSkipLinksContext value={skipLinksStore}>
+        {shouldWrapSidebarProvider ? (
+          <Sidebar.Provider
+            collapsed={sidebarCollapsed}
+            defaultCollapsed={defaultSidebarCollapsed}
+            onCollapsedChange={onSidebarCollapsedChange}
+            hoverBehaviour={sidebarHoverBehaviour}
+            hoverLeaveDelay={sidebarHoverLeaveDelay}
+            collapseBelow={sidebarCollapseBelow}
+          >
+            {frameContent}
+          </Sidebar.Provider>
+        ) : (
+          frameContent
+        )}
+      </AppFrameSkipLinksContext>
     </AppFrameContext>
   );
 }
@@ -531,6 +469,13 @@ function AppFrameBanner({
   const heightRef = useSyncSlotHeight<HTMLDivElement>(appFrameContract.bannerHeight, height);
   const mergedRef = useMergeRefs(ref, heightRef);
 
+  useRegisterSkipLink({
+    id,
+    label: skipLinkLabel,
+    order: 0,
+    enabled: Boolean(skipLinkLabel),
+  });
+
   const heightCss = typeof height === 'number' ? `${height}px` : height;
   const customStyle = useMemo((): React.CSSProperties | undefined => {
     if (!heightCss && !styleProp) return undefined;
@@ -545,8 +490,6 @@ function AppFrameBanner({
       ref={mergedRef}
       id={id}
       data-part="app-frame-banner"
-      data-skip-link={skipLinkLabel || undefined}
-      data-skip-order={skipLinkLabel ? '0' : undefined}
       style={customStyle}
       className={cx(appFrameBannerStyle.className, className)}
       {...props}
@@ -605,18 +548,25 @@ function AppFrameMain({
   const generatedId = useId();
   const id = providedId ?? `app-frame-main-${generatedId}`;
 
+  useRegisterSkipLink({
+    id,
+    label: skipLinkLabel,
+    order: 3,
+    enabled: Boolean(skipLinkLabel),
+  });
+
   return React.createElement(
     Component,
     {
       ref,
       id,
       'data-part': 'app-frame-main',
-      'data-skip-link': skipLinkLabel || undefined,
-      'data-skip-order': skipLinkLabel ? '3' : undefined,
       className: cx(appFrameMainStyle.className, className),
       ...props,
     },
-    <AppFrameMainScopeContext value={id}>{children}</AppFrameMainScopeContext>,
+    <AppFrameMainScopeContext value={id}>
+      <AppFrameSkipLinksContext value={null}>{children}</AppFrameSkipLinksContext>
+    </AppFrameMainScopeContext>,
   );
 }
 
@@ -629,7 +579,7 @@ AppFrameMain.displayName = 'AppFrame.Main';
 const appFrameStickyHeaderRecipe = recipe(
   {
     layer: 'components',
-    extend: [paddingStyles],
+    extend: [paddingStyles, borderBottomStyles, translucentStyles],
     base: {
       position: 'sticky',
       top: appFrameContract.topOffset,
@@ -638,23 +588,6 @@ const appFrameStickyHeaderRecipe = recipe(
       boxSizing: 'border-box',
       backgroundColor: vars.surface.bg.DEFAULT,
       color: vars.surface.fg,
-    },
-    variants: {
-      bordered: {
-        true: {
-          borderBottomWidth: 1,
-          borderBottomStyle: 'solid',
-          borderBottomColor: vars.surface.border,
-        },
-        false: {},
-      },
-      translucent: {
-        true: {
-          backgroundColor: `color-mix(in oklch, ${vars.surface.bg.DEFAULT}, transparent 18%)`,
-          backdropFilter: 'blur(8px)',
-        },
-        false: {},
-      },
     },
     defaultVariants: {
       bordered: true,
@@ -727,6 +660,7 @@ export {
   appFrameContract,
   AppFrameContext,
   useAppFrame,
+  useRegisterSkipLink,
 };
 
 export type {
@@ -742,4 +676,5 @@ export type {
   AppFrameSlot,
   AppFrameBreakpoint,
   SkipLinkEntry,
+  UseRegisterSkipLinkOptions,
 };

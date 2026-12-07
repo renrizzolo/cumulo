@@ -4,12 +4,12 @@ import * as AppFrame from '@cumulo/core/components/AppFrame';
 import type { AppFrameLayout } from '@cumulo/core/components/AppFrame';
 import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import { Heading } from '@cumulo/core/components/Heading';
+import { Panel } from '@cumulo/core/components/Panel';
 import * as Sidebar from '@cumulo/core/components/Sidebar';
 import * as SideNav from '@cumulo/core/components/SideNav';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Text } from '@cumulo/core/components/Text';
 import * as TopNav from '@cumulo/core/components/TopNav';
-import { vars } from '@cumulo/core/contract';
 import { style } from '@cumulo/css';
 import React, { useState } from 'react';
 
@@ -18,10 +18,6 @@ const LayoutModeGroup = ButtonGroup.create<AppFrameLayout>();
 const frameContainerStyle = style({
   height: '320px',
   width: '100%',
-});
-
-const mainBodyStyle = style({
-  padding: vars.spacing.md,
 });
 
 export function LayoutModesExample(): React.JSX.Element {
@@ -74,18 +70,20 @@ export function LayoutModesExample(): React.JSX.Element {
           </Sidebar.Root>
 
           <AppFrame.Main as="div">
-            <VStack gap="sm" className={mainBodyStyle.className}>
-              <Heading as="h4" size="sm">
-                {layout === 'top-nav'
-                  ? 'Top navigation spans full width'
-                  : 'Sidebar spans full height'}
-              </Heading>
-              <Text size="xs" color="muted">
-                {layout === 'top-nav'
-                  ? 'With layout="top-nav" (default), TopNav sits above Sidebar and Main, matching Jira, Confluence, and Atlassian navigation layouts.'
-                  : 'With layout="sidebar", Sidebar extends from top to bottom while TopNav sits above Main, matching Linear or documentation layouts.'}
-              </Text>
-            </VStack>
+            <Panel padding="md">
+              <VStack gap="sm">
+                <Heading as="h4" size="sm">
+                  {layout === 'top-nav'
+                    ? 'Top navigation spans full width'
+                    : 'Sidebar spans full height'}
+                </Heading>
+                <Text size="xs" color="muted">
+                  {layout === 'top-nav'
+                    ? 'With layout="top-nav" (default), TopNav sits above Sidebar and Main, matching Jira, Confluence, and Atlassian navigation layouts.'
+                    : 'With layout="sidebar", Sidebar extends from top to bottom while TopNav sits above Main, matching Linear or documentation layouts.'}
+                </Text>
+              </VStack>
+            </Panel>
           </AppFrame.Main>
         </AppFrame.Root>
       </div>

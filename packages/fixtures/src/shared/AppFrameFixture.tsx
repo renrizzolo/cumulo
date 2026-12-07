@@ -23,8 +23,12 @@ const bannerContentStyle = style({
 
 export function AppFrameStickyFixture({
   height = 'auto',
+  panelType = 'push',
+  sidebarType = 'push',
 }: {
   height?: 'auto' | 'full';
+  panelType?: 'push' | 'overlay';
+  sidebarType?: 'push' | 'overlay';
 }): React.JSX.Element {
   const frame = (
     <AppFrame.Root height={height} data-testid="app-frame">
@@ -36,7 +40,13 @@ export function AppFrameStickyFixture({
           <TopNav.Brand>App</TopNav.Brand>
         </TopNav.Start>
       </TopNav.Root>
-      <Sidebar.Root defaultWidth={220} minWidth={160} maxWidth={360} data-testid="sidebar">
+      <Sidebar.Root
+        type={sidebarType}
+        defaultWidth={220}
+        minWidth={160}
+        maxWidth={360}
+        data-testid="sidebar"
+      >
         <Sidebar.Body>Sidebar body</Sidebar.Body>
         <PanelSplitter label="Resize sidebar" />
       </Sidebar.Root>
@@ -48,6 +58,7 @@ export function AppFrameStickyFixture({
       </AppFrame.Main>
       <SidePanel.Root
         slot="panel"
+        type={panelType}
         defaultWidth={260}
         minWidth={180}
         maxWidth={400}

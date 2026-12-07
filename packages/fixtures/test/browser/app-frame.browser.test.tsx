@@ -113,4 +113,36 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
     panelSplitter.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     await expect.poll(() => Math.round(sidePanelEl.getBoundingClientRect().width)).toBe(276);
   });
+
+  it('keeps overlay SidePanel and Sidebar pinned inside a scrolled contained frame without shifting Main width', async () => {
+    if (!root) throw new Error('Root not initialized');
+    root.render(<AppFrameStickyFixture height="full" panelType="overlay" sidebarType="overlay" />);
+
+    await expect.element(page.getByTestId('app-frame')).toBeVisible();
+
+    const frameEl = page.getByTestId('app-frame').element();
+    const mainEl = page.getByTestId('main').element();
+    const sidebarEl = page.getByTestId('sidebar').element();
+    const sidePanelEl = page.getByTestId('side-panel').element();
+    const asidePanelEl = page.getByTestId('aside-panel').element();
+
+    const frameRect = frameEl.getBoundingClientRect();
+    const asideWidth = Math.round(asidePanelEl.getBoundingClientRect().width);
+    // Sidebar overlay reserves only its 56px collapsed rail spacer; SidePanel overlay reserves 0px; Aside push reserves 240px
+    expect(Math.round(mainEl.getBoundingClientRect().width)).toBe(
+      Math.round(frameRect.width) - 56 - asideWidth,
+    );
+    // Overlay SidePanel sits flush against inline Aside's leading edge without covering Aside
+    expect(Math.round(sidePanelEl.getBoundingClientRect().right)).toBe(
+      Math.round(asidePanelEl.getBoundingClientRect().left),
+    );
+
+    // Scroll the contained frame down 400px -> overlay panels stay pinned instead of scrolling away
+    frameEl.scrollTop = 400;
+    await expect.poll(() => frameEl.scrollTop).toBeGreaterThanOrEqual(350);
+
+    const frameTop = Math.round(frameEl.getBoundingClientRect().top);
+    expect(Math.round(sidebarEl.getBoundingClientRect().top) - frameTop).toBe(92);
+    expect(Math.round(sidePanelEl.getBoundingClientRect().top) - frameTop).toBe(92);
+  });
 });

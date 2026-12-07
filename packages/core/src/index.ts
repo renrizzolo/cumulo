@@ -313,10 +313,12 @@ export {
   AppFrameContext,
   useAppFrame,
   useOptionalAppFrame,
+  useRegisterSkipLink,
   type AppFrameContextValue,
   type AppFrameLayout,
   type AppFrameHeight,
   type AppFrameSlot,
   type AppFrameBreakpoint,
   type SkipLinkEntry,
+  type UseRegisterSkipLinkOptions,
 } from './hooks/useAppFrame.js';

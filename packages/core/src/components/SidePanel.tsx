@@ -1,23 +1,29 @@
 'use client';
 
 import { createThemeContract, cx, recipe, style, type RecipeVariants } from '@cumulo/css';
-import React, { createContext, use, useCallback, useId, useMemo, useState } from 'react';
+import React, { createContext, use, useCallback, useId, useMemo, useRef, useState } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
   useBelowBreakpoint,
+  useRegisterSkipLink,
   type AppFrameBreakpoint,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import { paddingStyles } from '../layout.js';
+import {
+  borderBottomStyles,
+  borderTopStyles,
+  paddingStyles,
+  type PaddingVariant,
+} from '../layout.js';
 import { Button, type ButtonProps } from './Button.js';
-import { Heading } from './Heading.js';
+import { Header } from './Header.js';
+import { Panel } from './Panel.js';
 import { PanelSplitterContext, usePanelResize } from './PanelSplitter.js';
-import { HStack, VStack } from './Stack.js';
-import { Text } from './Text.js';
+import { HStack } from './Stack.js';
 
 export const sidePanelContract = createThemeContract(
   {
@@ -43,7 +49,7 @@ const sidePanelRecipe = recipe(
         width: '320px',
       }),
       width: sidePanelContract.width,
-      transition: `width ${vars.duration.normal} ${vars.ease.snap}, box-shadow ${vars.duration.normal} ${vars.ease.snap}, border-color ${vars.duration.fast} ${vars.ease.default}, visibility ${vars.duration.normal} ${vars.ease.snap} allow-discrete`,
+      transition: `width ${vars.duration.normal} ${vars.ease.snap}, margin-inline-start ${vars.duration.normal} ${vars.ease.snap}, margin-inline-end ${vars.duration.normal} ${vars.ease.snap}, box-shadow ${vars.duration.normal} ${vars.ease.snap}, border-color ${vars.duration.fast} ${vars.ease.default}, visibility ${vars.duration.normal} ${vars.ease.snap} allow-discrete`,
       '@media': {
         '(prefers-reduced-motion: reduce)': {
           transition: 'none',
@@ -56,43 +62,47 @@ const sidePanelRecipe = recipe(
         '&[data-state="closed"]': {
           width: '0px',
           minWidth: 0,
+          marginInlineStart: '0px',
+          marginInlineEnd: '0px',
           borderLeftWidth: 0,
           borderRightWidth: 0,
           boxShadow: 'none',
           visibility: 'hidden',
           pointerEvents: 'none',
         },
+        '[data-app-frame="true"] > &': {
+          '--_sp-top': appFrameContract.topOffset,
+          alignSelf: 'start',
+          position: 'sticky',
+          top: 'var(--_sp-top)',
+          bottom: 'auto',
+          insetInlineStart: 'auto',
+          insetInlineEnd: 'auto',
+          height: `calc(${appFrameContract.viewportHeight} - var(--_sp-top))`,
+        },
         '[data-app-frame="true"] > &[data-slot="panel"]': {
           gridArea: 'panel',
-          alignSelf: 'start',
         },
         '[data-app-frame="true"] > &[data-slot="aside"]': {
+          '--_sp-top': appFrameContract.bannerHeight,
           gridArea: 'aside',
-          alignSelf: 'start',
           zIndex: 28,
         },
-        '[data-app-frame="true"] > &[data-type="push"][data-slot="panel"]': {
-          position: 'sticky',
-          top: appFrameContract.topOffset,
-          height: `calc(${appFrameContract.viewportHeight} - ${appFrameContract.topOffset})`,
-        },
-        '[data-app-frame="true"] > &[data-type="push"][data-slot="aside"]': {
-          position: 'sticky',
-          top: appFrameContract.bannerHeight,
-          height: `calc(${appFrameContract.viewportHeight} - ${appFrameContract.bannerHeight})`,
-        },
-        '[data-app-frame="true"] > &[data-type="overlay"][data-slot="panel"]': {
-          position: 'fixed',
-          top: appFrameContract.topOffset,
-          height: `calc(${appFrameContract.viewportHeight} - ${appFrameContract.topOffset})`,
+        '[data-app-frame="true"] > &[data-type="overlay"]': {
+          minWidth: 0,
           zIndex: 35,
         },
         '[data-app-frame="true"] > &[data-type="overlay"][data-slot="aside"]': {
-          position: 'fixed',
-          top: appFrameContract.bannerHeight,
-          height: `calc(${appFrameContract.viewportHeight} - ${appFrameContract.bannerHeight})`,
           zIndex: 38,
         },
+        '[data-app-frame="true"] > &[data-type="overlay"][data-position="right"]:not([data-state="closed"])':
+          {
+            marginInlineStart: `calc(-1 * ${sidePanelContract.width})`,
+          },
+        '[data-app-frame="true"] > &[data-type="overlay"][data-position="left"]:not([data-state="closed"])':
+          {
+            marginInlineEnd: `calc(-1 * ${sidePanelContract.width})`,
+          },
       },
     },
     variants: {
@@ -320,6 +330,7 @@ function SidePanelRoot({
 }: SidePanelRootProps): React.JSX.Element {
   const generatedId = useId();
   const id = providedId ?? `side-panel-${generatedId}`;
+  const panelElRef = useRef<HTMLElement | null>(null);
 
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
   const isOpenControlled = controlledOpen !== undefined;
@@ -327,12 +338,13 @@ function SidePanelRoot({
 
   const setOpen = useCallback(
     (next: boolean): void => {
+      if (next === isOpen) return;
       if (!isOpenControlled) {
         setUncontrolledOpen(next);
       }
       onOpenChange?.(next);
     },
-    [isOpenControlled, onOpenChange],
+    [isOpen, isOpenControlled, onOpenChange],
   );
 
   const close = useCallback((): void => {
@@ -364,6 +376,8 @@ function SidePanelRoot({
     isOverlay,
     hidden: !isOpen,
     panelId: id,
+    panelRef: panelElRef,
+    widthContractVar: sidePanelContract.width,
   });
 
   const dismissRef = useDismissible<HTMLElement>({
@@ -372,7 +386,16 @@ function SidePanelRoot({
     dismissOnClickOutside: false,
   });
 
-  const mergedRef = useMergeRefs(ref, dismissRef);
+  const mergedRef = useMergeRefs(ref, panelElRef, dismissRef);
+
+  const resolvedSkipLabel = skipLinkLabel ?? label;
+
+  useRegisterSkipLink({
+    id,
+    label: resolvedSkipLabel,
+    order: slot === 'aside' ? 5 : 4,
+    enabled: isOpen && Boolean(resolvedSkipLabel),
+  });
 
   const sidePanelContextValue = useMemo(
     (): SidePanelContextValue => ({
@@ -403,8 +426,6 @@ function SidePanelRoot({
     className,
   );
 
-  const resolvedSkipLabel = skipLinkLabel ?? label;
-
   return (
     <SidePanelContext value={sidePanelContextValue}>
       <PanelSplitterContext value={splitterContextValue}>
@@ -419,10 +440,9 @@ function SidePanelRoot({
             'data-part': 'side-panel',
             'data-slot': slot,
             'data-type': effectiveType,
+            'data-position': position,
             'data-state': isOpen ? 'open' : 'closed',
             'data-resizing': isResizing ? 'true' : undefined,
-            'data-skip-link': resolvedSkipLabel || undefined,
-            'data-skip-order': resolvedSkipLabel ? (slot === 'aside' ? '5' : '4') : undefined,
             style: customStyle,
             className: classes,
             ...props,
@@ -514,7 +534,7 @@ SidePanelClose.displayName = 'SidePanel.Close';
 const sidePanelHeaderRecipe = recipe(
   {
     layer: 'components',
-    extend: [paddingStyles],
+    extend: [paddingStyles, borderBottomStyles],
     base: {
       display: 'flex',
       alignItems: 'center',
@@ -524,16 +544,6 @@ const sidePanelHeaderRecipe = recipe(
       minHeight: vars.size.lg,
       flexShrink: 0,
       boxSizing: 'border-box',
-    },
-    variants: {
-      bordered: {
-        true: {
-          borderBottomWidth: 1,
-          borderBottomStyle: 'solid',
-          borderBottomColor: vars.surface.border,
-        },
-        false: {},
-      },
     },
     defaultVariants: {
       bordered: true,
@@ -598,24 +608,14 @@ function SidePanelHeader({
       {...props}
     >
       {(title || description) && (
-        <VStack gap="sm" className={sidePanelTitleGroupStyle.className}>
-          {title &&
-            (typeof title === 'string' ? (
-              <Heading as="h3" size="sm">
-                {title}
-              </Heading>
-            ) : (
-              title
-            ))}
-          {description &&
-            (typeof description === 'string' ? (
-              <Text type="label" size="xs" color="subtle">
-                {description}
-              </Text>
-            ) : (
-              description
-            ))}
-        </VStack>
+        <Header
+          title={title}
+          description={description}
+          headingAs="h3"
+          size="sm"
+          descriptionSize="xs"
+          className={sidePanelTitleGroupStyle.className}
+        />
       )}
       {(children || shouldShowClose) && (
         <HStack inline align="center" gap="2xs">
@@ -624,8 +624,7 @@ function SidePanelHeader({
             <SidePanelClose
               onClick={
                 onClose
-                  ? (event) => {
-                      event.preventDefault();
+                  ? () => {
                       onClose();
                     }
                   : undefined
@@ -644,44 +643,13 @@ SidePanelHeader.displayName = 'SidePanel.Header';
  * SidePanel.Body
  * -----------------------------------------------------------------------------------------------*/
 
-const sidePanelBodyRecipe = recipe(
-  {
-    layer: 'components',
-    extend: [paddingStyles],
-    base: {
-      display: 'flex',
-      flexDirection: 'column',
-      flex: 1,
-      minHeight: 0,
-      minWidth: 0,
-      overflowY: 'auto',
-      overflowX: 'clip',
-      boxSizing: 'border-box',
-    },
-    variants: {
-      scrollbar: {
-        thin: {
-          scrollbarWidth: 'thin',
-          scrollbarColor: `${vars.surface.border} transparent`,
-        },
-        default: {},
-      },
-    },
-    defaultVariants: {
-      scrollbar: 'thin',
-      padding: 'md',
-    },
-  },
-  'side-panel-body',
-);
-
-type SidePanelBodyVariants = RecipeVariants<typeof sidePanelBodyRecipe>;
+type SidePanelBodyScrollbar = 'thin' | 'default';
 
 interface SidePanelBodyProps extends ElementProps<HTMLDivElement> {
   /** Scrollbar style (`'thin'` or `'default'`). @default 'thin' */
-  scrollbar?: SidePanelBodyVariants['scrollbar'];
+  scrollbar?: SidePanelBodyScrollbar;
   /** Padding scale for the scrollable content region. @default 'md' */
-  padding?: SidePanelBodyVariants['padding'];
+  padding?: PaddingVariant;
   children?: React.ReactNode;
 }
 
@@ -697,14 +665,17 @@ function SidePanelBody({
   ...props
 }: SidePanelBodyProps): React.JSX.Element {
   return (
-    <div
+    <Panel
       ref={ref}
+      flex={1}
+      scrollbar={scrollbar}
+      padding={padding}
       data-part="side-panel-body"
-      className={cx(sidePanelBodyRecipe({ scrollbar, padding }), className)}
+      className={className}
       {...props}
     >
       {children}
-    </div>
+    </Panel>
   );
 }
 
@@ -717,7 +688,7 @@ SidePanelBody.displayName = 'SidePanel.Body';
 const sidePanelFooterRecipe = recipe(
   {
     layer: 'components',
-    extend: [paddingStyles],
+    extend: [paddingStyles, borderTopStyles],
     base: {
       display: 'flex',
       alignItems: 'center',
@@ -725,16 +696,6 @@ const sidePanelFooterRecipe = recipe(
       width: '100%',
       flexShrink: 0,
       boxSizing: 'border-box',
-    },
-    variants: {
-      bordered: {
-        true: {
-          borderTopWidth: 1,
-          borderTopStyle: 'solid',
-          borderTopColor: vars.surface.border,
-        },
-        false: {},
-      },
     },
     defaultVariants: {
       bordered: true,

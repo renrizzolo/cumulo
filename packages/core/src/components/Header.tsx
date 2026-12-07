@@ -3,13 +3,15 @@ import React from 'react';
 import type { ElementProps } from '../ElementProps.js';
 import { Heading, HeadingVariants, type HeadingLevel } from './Heading.js';
 import { VStack, HStack, type StackVariants } from './Stack.js';
-import { Text } from './Text.js';
+import { Text, type TextVariants } from './Text.js';
 
 export interface HeaderProps extends ElementProps<HTMLDivElement> {
   title?: React.ReactNode;
   description?: React.ReactNode;
   headingAs?: HeadingLevel;
   size?: HeadingVariants['size'];
+  /** Typography size scale for string `description` content. */
+  descriptionSize?: TextVariants['size'];
   gap?: StackVariants['gap'];
   align?: StackVariants['align'];
   actions?: React.ReactNode;
@@ -23,6 +25,7 @@ export function Header({
   gap = 'sm',
   align = 'start',
   size,
+  descriptionSize,
   actions,
   children,
   className,
@@ -41,7 +44,7 @@ export function Header({
         ))}
       {description &&
         (typeof description === 'string' ? (
-          <Text type="label" color="subtle">
+          <Text type="label" size={descriptionSize} color="subtle">
             {description}
           </Text>
         ) : (

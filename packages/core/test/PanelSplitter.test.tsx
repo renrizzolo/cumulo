@@ -45,15 +45,20 @@ function StandaloneSplitterHarness({
         label="Resize pane"
         edge={edge}
         width={width}
+        defaultWidth={initialWidth}
         minWidth={minWidth}
         maxWidth={maxWidth}
         onResize={setWidth}
-        onResetWidth={() => setWidth(initialWidth)}
         onResizeStart={onResizeStart}
         onResizeEnd={onResizeEnd}
       />
     </div>
   );
+}
+
+function RenderCounter({ onRender }: { onRender: () => void }): React.JSX.Element {
+  onRender();
+  return <span>Nav content</span>;
 }
 
 describe('PanelSplitter component', () => {
@@ -96,9 +101,11 @@ describe('PanelSplitter component', () => {
     fireEvent.keyDown(separator, { key: 'End' });
     expect(screen.getByTestId('width-readout')).toHaveTextContent('400');
 
-    // Enter resets to default width
+    // Enter resets to defaultWidth (280) and reports accurate finalWidth
+    onResizeEnd.mockClear();
     fireEvent.keyDown(separator, { key: 'Enter' });
     expect(screen.getByTestId('width-readout')).toHaveTextContent('280');
+    expect(onResizeEnd).toHaveBeenCalledWith({ initialWidth: 400, finalWidth: 280 });
   });
 
   it('inverts resize direction for start-edge splitters (right-side panels)', () => {
@@ -115,16 +122,19 @@ describe('PanelSplitter component', () => {
     expect(screen.getByTestId('width-readout')).toHaveTextContent('300');
   });
 
-  it('resizes via pointer drag, clamps to bounds, and restores initial width on cancel', () => {
+  it('resizes via pointer drag, clamps & deduplicates bounds, and restores initial width on cancel', () => {
     const onResizeStart = vi.fn();
     const onResizeEnd = vi.fn();
+    const onResize = vi.fn();
 
     render(
-      <StandaloneSplitterHarness
+      <PanelSplitter
+        label="Resize pane"
         edge="end"
-        initialWidth={260}
+        width={260}
         minWidth={200}
         maxWidth={340}
+        onResize={onResize}
         onResizeStart={onResizeStart}
         onResizeEnd={onResizeEnd}
       />,
@@ -136,24 +146,28 @@ describe('PanelSplitter component', () => {
     dispatchPointer(separator, 'pointerdown', { clientX: 260, pointerId: 1 });
     dispatchPointer(separator, 'pointermove', { clientX: 300, pointerId: 1 });
     expect(separator).toHaveAttribute('data-resizing', 'true');
-    expect(screen.getByTestId('width-readout')).toHaveTextContent('300');
+    expect(onResize).toHaveBeenCalledTimes(1);
+    expect(onResize).toHaveBeenLastCalledWith(300);
 
-    // Overshoot past maxWidth -> clamps at 340
+    // Overshoot past maxWidth repeatedly -> clamps at 340 and deduplicates redundant commits
     dispatchPointer(separator, 'pointermove', { clientX: 600, pointerId: 1 });
-    expect(screen.getByTestId('width-readout')).toHaveTextContent('340');
+    dispatchPointer(separator, 'pointermove', { clientX: 650, pointerId: 1 });
+    expect(onResize).toHaveBeenCalledTimes(2);
+    expect(onResize).toHaveBeenLastCalledWith(340);
 
-    dispatchPointer(separator, 'pointerup', { clientX: 600, pointerId: 1 });
+    dispatchPointer(separator, 'pointerup', { clientX: 650, pointerId: 1 });
     expect(separator).not.toHaveAttribute('data-resizing');
     expect(onResizeStart).toHaveBeenCalledWith({ initialWidth: 260 });
     expect(onResizeEnd).toHaveBeenCalledWith({ initialWidth: 260, finalWidth: 340 });
 
-    // Pointer cancel restores width from drag start (340)
-    dispatchPointer(separator, 'pointerdown', { clientX: 340, pointerId: 2 });
-    dispatchPointer(separator, 'pointermove', { clientX: 240, pointerId: 2 });
-    expect(screen.getByTestId('width-readout')).toHaveTextContent('240');
+    // Pointer cancel restores width from drag start (260)
+    onResize.mockClear();
+    dispatchPointer(separator, 'pointerdown', { clientX: 260, pointerId: 2 });
+    dispatchPointer(separator, 'pointermove', { clientX: 220, pointerId: 2 });
+    expect(onResize).toHaveBeenLastCalledWith(220);
 
-    dispatchPointer(separator, 'pointercancel', { clientX: 240, pointerId: 2 });
-    expect(screen.getByTestId('width-readout')).toHaveTextContent('340');
+    dispatchPointer(separator, 'pointercancel', { clientX: 220, pointerId: 2 });
+    expect(onResize).toHaveBeenLastCalledWith(260);
   });
 
   it('integrates with Sidebar.Root, updates width on drag/double-click, and hides when sidebar is collapsed', () => {
@@ -198,5 +212,35 @@ describe('PanelSplitter component', () => {
     // Expanding restores it
     fireEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
     expect(screen.getByRole('separator', { name: 'Resize sidebar' })).toBeInTheDocument();
+  });
+
+  it('live-updates uncontrolled panel DOM width during pointermove without re-rendering children until pointerup', () => {
+    const onBodyRender = vi.fn();
+
+    render(
+      <Sidebar.Root defaultWidth={240} minWidth={180} maxWidth={360} data-testid="sidebar">
+        <Sidebar.Body>
+          <RenderCounter onRender={onBodyRender} />
+        </Sidebar.Body>
+        <PanelSplitter label="Resize uncontrolled sidebar" />
+      </Sidebar.Root>,
+    );
+
+    const sidebar = screen.getByTestId('sidebar');
+    const separator = screen.getByRole('separator', { name: 'Resize uncontrolled sidebar' });
+
+    dispatchPointer(separator, 'pointerdown', { clientX: 240, pointerId: 1 });
+    dispatchPointer(separator, 'pointermove', { clientX: 250, pointerId: 1 });
+    const rendersAfterStart = onBodyRender.mock.calls.length;
+
+    // Subsequent pointermove events update DOM directly without re-rendering Sidebar children
+    dispatchPointer(separator, 'pointermove', { clientX: 270, pointerId: 1 });
+    dispatchPointer(separator, 'pointermove', { clientX: 300, pointerId: 1 });
+    expect(onBodyRender.mock.calls.length).toBe(rendersAfterStart);
+    expect(sidebar.style.getPropertyValue('--sidebar-width')).toBe('300px');
+    expect(separator).toHaveAttribute('aria-valuenow', '300');
+
+    dispatchPointer(separator, 'pointerup', { clientX: 300, pointerId: 1 });
+    expect(separator).toHaveAttribute('aria-valuenow', '300');
   });
 });

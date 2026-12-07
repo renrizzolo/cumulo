@@ -261,4 +261,63 @@ describe('AppFrame component', () => {
     await user.click(screen.getByRole('button', { name: 'Collapse outer' }));
     expect(outerSidebar).toHaveAttribute('data-collapsed', 'true');
   });
+
+  it('excludes closed SidePanels, 0px collapsed Sidebars, and nested Main regions from skip links', () => {
+    const { rerender } = render(
+      <AppFrame.Root skipLinks skipLinksLabel="Jump to">
+        <Sidebar.Root collapsed collapsedWidth="0px">
+          <Sidebar.Body>Hidden Nav</Sidebar.Body>
+        </Sidebar.Root>
+        <AppFrame.Main>
+          <Sidebar.Root>
+            <Sidebar.Body>Nested Local Nav</Sidebar.Body>
+          </Sidebar.Root>
+        </AppFrame.Main>
+        <SidePanel.Root slot="panel" label="Inspector" open={false}>
+          <SidePanel.Body>Closed Details</SidePanel.Body>
+        </SidePanel.Root>
+      </AppFrame.Root>,
+    );
+
+    const skipNav = screen.getByRole('navigation', { name: 'Jump to' });
+    expect(
+      within(skipNav)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Main content']);
+
+    rerender(
+      <AppFrame.Root skipLinks skipLinksLabel="Jump to">
+        <Sidebar.Root collapsed={false} collapsedWidth="0px">
+          <Sidebar.Body>Visible Nav</Sidebar.Body>
+        </Sidebar.Root>
+        <AppFrame.Main>Body</AppFrame.Main>
+        <SidePanel.Root slot="panel" label="Inspector" open>
+          <SidePanel.Body>Open Details</SidePanel.Body>
+        </SidePanel.Root>
+      </AppFrame.Root>,
+    );
+
+    expect(
+      within(skipNav)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Sidebar navigation', 'Main content', 'Inspector']);
+  });
+
+  it('does not sync topNavHeight onto AppFrame.Root when TopNav has sticky={false}', () => {
+    render(
+      <AppFrame.Root data-testid="frame">
+        <TopNav.Root sticky={false} height={56} data-testid="top-nav">
+          <TopNav.Start>Brand</TopNav.Start>
+        </TopNav.Root>
+        <AppFrame.Main>Content</AppFrame.Main>
+      </AppFrame.Root>,
+    );
+
+    const topNav = screen.getByTestId('top-nav');
+    const frame = screen.getByTestId('frame');
+    expect(topNav).toHaveAttribute('data-sticky', 'false');
+    expect(frame.style.getPropertyValue('--app-frame-top-nav-height')).toBe('');
+  });
 });

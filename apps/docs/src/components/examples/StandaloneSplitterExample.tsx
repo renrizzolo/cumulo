@@ -2,11 +2,11 @@
 
 import { Badge } from '@cumulo/core/components/Badge';
 import { Heading } from '@cumulo/core/components/Heading';
+import { Panel } from '@cumulo/core/components/Panel';
 import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
 import { Text } from '@cumulo/core/components/Text';
-import { vars } from '@cumulo/core/contract';
 import { style } from '@cumulo/css';
 import React, { useState } from 'react';
 
@@ -19,18 +19,6 @@ const splitContainerStyle = style({
 const leftPaneStyle = style({
   position: 'relative',
   flexShrink: 0,
-  borderRightWidth: 1,
-  borderRightStyle: 'solid',
-  borderRightColor: vars.surface.border,
-  padding: vars.spacing.md,
-  boxSizing: 'border-box',
-});
-
-const rightPaneStyle = style({
-  flex: 1,
-  minWidth: 0,
-  padding: vars.spacing.md,
-  boxSizing: 'border-box',
 });
 
 const DEFAULT_PANE_WIDTH = 240;
@@ -41,7 +29,12 @@ export function StandaloneSplitterExample(): React.JSX.Element {
   return (
     <Surface level={0} radius="lg" bordered className={splitContainerStyle.className}>
       <HStack align="stretch" width="full" gap="none" className={splitContainerStyle.className}>
-        <div className={leftPaneStyle.className} style={{ width: `${paneWidth}px` }}>
+        <Panel
+          divider="right"
+          padding="md"
+          className={leftPaneStyle.className}
+          style={{ width: `${paneWidth}px` }}
+        >
           <VStack gap="sm">
             <HStack justify="between" align="center">
               <Heading as="h4" size="xs">
@@ -53,22 +46,22 @@ export function StandaloneSplitterExample(): React.JSX.Element {
             </HStack>
             <Text size="xs" color="muted">
               Standalone PanelSplitter works outside Sidebar or SidePanel by passing width,
-              minWidth, maxWidth, and onResize directly.
+              defaultWidth, minWidth, maxWidth, and onResize directly.
             </Text>
           </VStack>
           <PanelSplitter
             label="Resize editor pane"
             edge="end"
             width={paneWidth}
+            defaultWidth={DEFAULT_PANE_WIDTH}
             minWidth={160}
             maxWidth={420}
             onResize={setPaneWidth}
-            onResetWidth={() => setPaneWidth(DEFAULT_PANE_WIDTH)}
             tooltip="Drag to resize · Double-click to reset"
           />
-        </div>
+        </Panel>
 
-        <div className={rightPaneStyle.className}>
+        <Panel flex={1} padding="md">
           <VStack gap="sm">
             <Heading as="h4" size="xs">
               Live preview pane
@@ -78,7 +71,7 @@ export function StandaloneSplitterExample(): React.JSX.Element {
               keyboard arrow keys.
             </Text>
           </VStack>
-        </div>
+        </Panel>
       </HStack>
     </Surface>
   );

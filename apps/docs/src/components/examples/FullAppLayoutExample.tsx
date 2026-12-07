@@ -7,6 +7,7 @@ import { Button } from '@cumulo/core/components/Button';
 import * as Card from '@cumulo/core/components/Card';
 import { Heading } from '@cumulo/core/components/Heading';
 import { Input } from '@cumulo/core/components/Input';
+import { Panel } from '@cumulo/core/components/Panel';
 import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 import * as Sidebar from '@cumulo/core/components/Sidebar';
 import * as SideNav from '@cumulo/core/components/SideNav';
@@ -14,22 +15,12 @@ import * as SidePanel from '@cumulo/core/components/SidePanel';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Text } from '@cumulo/core/components/Text';
 import * as TopNav from '@cumulo/core/components/TopNav';
-import { vars } from '@cumulo/core/contract';
 import { style } from '@cumulo/css';
 import React, { useState } from 'react';
 
 const frameContainerStyle = style({
   height: '520px',
   width: '100%',
-});
-
-const mainBodyStyle = style({
-  padding: vars.spacing.md,
-});
-
-const searchInputWrapperStyle = style({
-  width: '100%',
-  maxWidth: '280px',
 });
 
 const bannerBarStyle = style({
@@ -120,10 +111,8 @@ export function FullAppLayoutExample(): React.JSX.Element {
             <TopNav.Brand>Cumulo</TopNav.Brand>
           </TopNav.Start>
 
-          <TopNav.Middle>
-            <div className={searchInputWrapperStyle.className}>
-              <Input size="sm" placeholder="Search issues..." aria-label="Search issues" />
-            </div>
+          <TopNav.Middle maxWidth="280px">
+            <Input size="sm" placeholder="Search issues..." aria-label="Search issues" />
           </TopNav.Middle>
 
           <TopNav.End>
@@ -185,39 +174,45 @@ export function FullAppLayoutExample(): React.JSX.Element {
             </HStack>
           </AppFrame.StickyHeader>
 
-          <VStack gap="sm" className={mainBodyStyle.className}>
-            {ISSUES.map((issue) => (
-              <Card.Root key={issue.id} padding="sm" level={selectedIssue.id === issue.id ? 1 : 0}>
-                <VStack gap="sm">
-                  <HStack justify="between" align="center" gap="sm">
-                    <HStack gap="xs" align="center">
-                      <Text size="xs" color="subtle" weight="semibold">
-                        {issue.id}
-                      </Text>
-                      <Text size="sm" weight="medium">
-                        {issue.title}
-                      </Text>
+          <Panel padding="md">
+            <VStack gap="sm">
+              {ISSUES.map((issue) => (
+                <Card.Root
+                  key={issue.id}
+                  padding="sm"
+                  level={selectedIssue.id === issue.id ? 1 : 0}
+                >
+                  <VStack gap="sm">
+                    <HStack justify="between" align="center" gap="sm">
+                      <HStack gap="xs" align="center">
+                        <Text size="xs" color="subtle" weight="semibold">
+                          {issue.id}
+                        </Text>
+                        <Text size="sm" weight="medium">
+                          {issue.title}
+                        </Text>
+                      </HStack>
+                      <Button
+                        size="xs"
+                        variant={
+                          selectedIssue.id === issue.id && inspectorOpen ? 'secondary' : 'ghost'
+                        }
+                        onClick={() => {
+                          setSelectedIssue(issue);
+                          setInspectorOpen(true);
+                        }}
+                      >
+                        Inspect
+                      </Button>
                     </HStack>
-                    <Button
-                      size="xs"
-                      variant={
-                        selectedIssue.id === issue.id && inspectorOpen ? 'secondary' : 'ghost'
-                      }
-                      onClick={() => {
-                        setSelectedIssue(issue);
-                        setInspectorOpen(true);
-                      }}
-                    >
-                      Inspect
-                    </Button>
-                  </HStack>
-                  <Text size="xs" color="muted">
-                    {issue.summary}
-                  </Text>
-                </VStack>
-              </Card.Root>
-            ))}
-          </VStack>
+                    <Text size="xs" color="muted">
+                      {issue.summary}
+                    </Text>
+                  </VStack>
+                </Card.Root>
+              ))}
+            </VStack>
+          </Panel>
         </AppFrame.Main>
 
         <SidePanel.Root

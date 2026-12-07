@@ -15,6 +15,7 @@ import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import {
   computeAvailableSlotMaxWidth,
+  extractCssVarName,
   useOptionalAppFrame,
   type AppFrameSlot,
 } from '../hooks/useAppFrame.js';
@@ -140,8 +141,13 @@ export interface PanelSplitterContextValue {
   disabled?: boolean;
   /** ID of the controlled panel element for `aria-controls`. */
   panelId?: string;
-  /** Updates the panel width during pointer drag or keyboard resizing. */
+  /** Updates the panel width in React state (called on keyboard resize or drag commit). */
   onResize: (nextWidth: number) => void;
+  /**
+   * Optional zero-rerender DOM fast-path used during uncontrolled pointer drags to write
+   * the CSS width variable directly without re-rendering the panel subtree on every pixel.
+   */
+  onLiveResize?: (nextWidth: number) => void;
   /** Notifies the parent panel that a resize gesture started. */
   onResizeStart?: () => void;
   /** Notifies the parent panel that a resize gesture ended. */
@@ -175,6 +181,10 @@ export interface PanelSplitterProps extends Omit<
    * Controlled panel width in pixels (for standalone usage outside `Sidebar`/`SidePanel`).
    */
   width?: number;
+  /**
+   * Default panel width in pixels used when resetting via double-click or `Enter` in standalone usage.
+   */
+  defaultWidth?: number;
   /**
    * Minimum width in pixels (for standalone usage outside `Sidebar`/`SidePanel`).
    */
@@ -226,6 +236,7 @@ export function PanelSplitter({
   label = 'Resize panel',
   edge: edgeProp,
   width: widthProp,
+  defaultWidth: defaultWidthProp,
   minWidth: minWidthProp,
   maxWidth: maxWidthProp,
   step = 16,
@@ -240,7 +251,7 @@ export function PanelSplitter({
   className,
   ref,
   ...props
-}: PanelSplitterProps): React.JSX.Element {
+}: PanelSplitterProps): React.JSX.Element | null {
   const context = use(PanelSplitterContext);
 
   const edge: PanelSplitterEdge = edgeProp ?? context?.edge ?? 'end';
@@ -250,6 +261,8 @@ export function PanelSplitter({
   const isHidden = context?.hidden ?? false;
   const isDisabled = disabledProp ?? context?.disabled ?? isHidden;
   const panelId = props['aria-controls'] ?? context?.panelId;
+
+  const splitterElRef = useRef<HTMLDivElement | null>(null);
 
   const resolveMaxWidth = useCallback((): number => {
     if (maxWidthProp !== undefined) return maxWidthProp;
@@ -283,18 +296,38 @@ export function PanelSplitter({
     },
     onDragMove: (state) => {
       const signedDelta = edge === 'end' ? state.deltaX : -state.deltaX;
-      const next = commitWidth(startWidthRef.current + signedDelta, dragMaxWidthRef.current);
-      lastWidthRef.current = next;
+      const clamped = clampWidth(
+        startWidthRef.current + signedDelta,
+        minWidth,
+        dragMaxWidthRef.current,
+      );
+      if (clamped === lastWidthRef.current) return;
+      lastWidthRef.current = clamped;
+
+      if (context?.onLiveResize && !onResizeProp) {
+        context.onLiveResize(clamped);
+        splitterElRef.current?.setAttribute('aria-valuenow', String(clamped));
+      } else {
+        commitWidth(clamped, dragMaxWidthRef.current);
+      }
     },
     onDragEnd: () => {
       const initialWidth = startWidthRef.current;
       const finalWidth = lastWidthRef.current;
+      if (context?.onLiveResize && !onResizeProp) {
+        context.onResize(finalWidth);
+      }
       context?.onResizeEnd?.();
       onResizeEnd?.({ initialWidth, finalWidth });
     },
     onDragCancel: () => {
       const initialWidth = startWidthRef.current;
-      commitWidth(initialWidth, dragMaxWidthRef.current);
+      if (context?.onLiveResize && !onResizeProp) {
+        context.onLiveResize(initialWidth);
+        splitterElRef.current?.setAttribute('aria-valuenow', String(initialWidth));
+      } else {
+        commitWidth(initialWidth, dragMaxWidthRef.current);
+      }
       lastWidthRef.current = initialWidth;
       context?.onResizeEnd?.();
       onResizeEnd?.({ initialWidth, finalWidth: initialWidth });
@@ -314,24 +347,40 @@ export function PanelSplitter({
     };
   }, [isDragging]);
 
+  const canReset =
+    onResetWidthProp !== undefined ||
+    context?.onResetWidth !== undefined ||
+    (defaultWidthProp !== undefined && onResizeProp !== undefined);
+
   const handleReset = useCallback(() => {
-    if (isDisabled) return;
-    const resetHandler = onResetWidthProp ?? context?.onResetWidth;
-    if (!resetHandler) return;
+    if (isDisabled || !canReset) return;
     const initialWidth = width;
     const boundMax = resolveMaxWidth();
+    const resolvedDefault = defaultWidthProp ?? context?.defaultWidth;
+    const targetWidth = clampWidth(resolvedDefault ?? initialWidth, minWidth, boundMax);
+
     context?.onResizeStart?.();
     onResizeStart?.({ initialWidth });
-    resetHandler();
-    const targetWidth = clampWidth(context?.defaultWidth ?? initialWidth, minWidth, boundMax);
+
+    if (onResetWidthProp) {
+      onResetWidthProp();
+    } else if (context?.onResetWidth) {
+      context.onResetWidth();
+    } else if (defaultWidthProp !== undefined && onResizeProp) {
+      onResizeProp(targetWidth);
+    }
+
     context?.onResizeEnd?.();
     onResizeEnd?.({ initialWidth, finalWidth: targetWidth });
   }, [
+    canReset,
     context,
+    defaultWidthProp,
     isDisabled,
     minWidth,
     onResetWidthProp,
     onResizeEnd,
+    onResizeProp,
     onResizeStart,
     resolveMaxWidth,
     width,
@@ -355,7 +404,7 @@ export function PanelSplitter({
       } else if (event.key === 'End') {
         nextTarget = boundMax;
       } else if (event.key === 'Enter') {
-        if (onResetWidthProp || context?.onResetWidth) {
+        if (canReset) {
           event.preventDefault();
           handleReset();
         }
@@ -373,6 +422,7 @@ export function PanelSplitter({
       onResizeEnd?.({ initialWidth, finalWidth });
     },
     [
+      canReset,
       commitWidth,
       context,
       edge,
@@ -380,7 +430,6 @@ export function PanelSplitter({
       isDisabled,
       minWidth,
       onKeyDown,
-      onResetWidthProp,
       onResizeEnd,
       onResizeStart,
       resolveMaxWidth,
@@ -398,10 +447,10 @@ export function PanelSplitter({
     [handleReset, isDisabled, onDoubleClick],
   );
 
-  const mergedRef = useMergeRefs(ref, dragRef);
+  const mergedRef = useMergeRefs(ref, dragRef, splitterElRef);
 
   if (isHidden) {
-    return <></>;
+    return null;
   }
 
   const classes = cx(panelSplitterRecipe({ edge }), className);
@@ -474,6 +523,10 @@ export interface UsePanelResizeOptions {
   hidden?: boolean;
   /** ID of the controlled panel element for `aria-controls`. */
   panelId?: string;
+  /** Optional ref to the panel DOM element for zero-rerender uncontrolled pointer drag updates. */
+  panelRef?: React.RefObject<HTMLElement | null>;
+  /** Optional CSS variable reference (`var(--...)` or `--...`) updated on `panelRef` during uncontrolled drags. */
+  widthContractVar?: string;
 }
 
 export interface UsePanelResizeReturn {
@@ -505,6 +558,8 @@ export function usePanelResize({
   isOverlay = false,
   hidden = false,
   panelId,
+  panelRef,
+  widthContractVar,
 }: UsePanelResizeOptions): UsePanelResizeReturn {
   const appFrame = useOptionalAppFrame();
   const [uncontrolledWidth, setUncontrolledWidth] = useState<number | null>(null);
@@ -522,6 +577,25 @@ export function usePanelResize({
       onWidthChange?.(nextWidth);
     },
     [isControlled, onWidthChange],
+  );
+
+  const canLiveResizeDom =
+    !isControlled &&
+    onWidthChange === undefined &&
+    panelRef !== undefined &&
+    widthContractVar !== undefined;
+
+  const widthCssVarName = useMemo(
+    (): string | null => (widthContractVar ? extractCssVarName(widthContractVar) : null),
+    [widthContractVar],
+  );
+
+  const handleLiveResize = useCallback(
+    (nextWidth: number): void => {
+      if (!panelRef?.current || !widthCssVarName) return;
+      panelRef.current.style.setProperty(widthCssVarName, `${nextWidth}px`);
+    },
+    [panelRef, widthCssVarName],
   );
 
   const frameRef = appFrame?.frameRef;
@@ -548,8 +622,8 @@ export function usePanelResize({
   }, []);
 
   const handleResetWidth = useCallback((): void => {
-    setWidth(defaultWidth);
-  }, [defaultWidth, setWidth]);
+    setWidth(clampWidth(defaultWidth, minWidth, getMaxWidth()));
+  }, [defaultWidth, getMaxWidth, minWidth, setWidth]);
 
   const splitterContextValue = useMemo(
     (): PanelSplitterContextValue => ({
@@ -562,15 +636,18 @@ export function usePanelResize({
       hidden,
       panelId,
       onResize: setWidth,
+      onLiveResize: canLiveResizeDom ? handleLiveResize : undefined,
       onResizeStart: handleResizeStart,
       onResizeEnd: handleResizeEnd,
       onResetWidth: handleResetWidth,
     }),
     [
+      canLiveResizeDom,
       clampedWidth,
       defaultWidth,
       edge,
       getMaxWidth,
+      handleLiveResize,
       handleResetWidth,
       handleResizeEnd,
       handleResizeStart,

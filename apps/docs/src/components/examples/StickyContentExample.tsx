@@ -5,6 +5,7 @@ import { appFrameContract } from '@cumulo/core/components/AppFrame';
 import { Badge } from '@cumulo/core/components/Badge';
 import * as Card from '@cumulo/core/components/Card';
 import { Heading } from '@cumulo/core/components/Heading';
+import { Panel } from '@cumulo/core/components/Panel';
 import * as Sidebar from '@cumulo/core/components/Sidebar';
 import * as SideNav from '@cumulo/core/components/SideNav';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
@@ -17,10 +18,6 @@ import React from 'react';
 const frameContainerStyle = style({
   height: '380px',
   width: '100%',
-});
-
-const mainBodyStyle = style({
-  padding: vars.spacing.md,
 });
 
 const stickySectionPillStyle = style({
@@ -80,26 +77,28 @@ export function StickyContentExample(): React.JSX.Element {
             </HStack>
           </AppFrame.StickyHeader>
 
-          <VStack gap="md" className={mainBodyStyle.className}>
-            {SECTIONS.map((section) => (
-              <VStack key={section.id} gap="sm">
-                <div className={stickySectionPillStyle.className}>
-                  <Text size="xs" weight="semibold">
-                    {section.title} (custom sticky sub-header)
-                  </Text>
-                </div>
-                {Array.from({ length: section.items }, (_, idx) => (
-                  <Card.Root key={idx} padding="sm">
-                    <Text size="xs" color="muted">
-                      Scrollable content block {idx + 1} inside {section.title}. Because AppFrame
-                      never traps overflow on the root shell, both built-in sticky headers and
-                      custom position: sticky elements stay pinned as you scroll.
+          <Panel padding="md">
+            <VStack gap="md">
+              {SECTIONS.map((section) => (
+                <VStack key={section.id} gap="sm">
+                  <div className={stickySectionPillStyle.className}>
+                    <Text size="xs" weight="semibold">
+                      {section.title} (custom sticky sub-header)
                     </Text>
-                  </Card.Root>
-                ))}
-              </VStack>
-            ))}
-          </VStack>
+                  </div>
+                  {Array.from({ length: section.items }, (_, idx) => (
+                    <Card.Root key={idx} padding="sm">
+                      <Text size="xs" color="muted">
+                        Scrollable content block {idx + 1} inside {section.title}. Because AppFrame
+                        never traps overflow on the root shell, both built-in sticky headers and
+                        custom position: sticky elements stay pinned as you scroll.
+                      </Text>
+                    </Card.Root>
+                  ))}
+                </VStack>
+              ))}
+            </VStack>
+          </Panel>
         </AppFrame.Main>
       </AppFrame.Root>
     </div>

@@ -1498,7 +1498,7 @@
           "required": false,
           "type": {
             "name": "enum",
-            "raw": "\"default\" | \"thin\" | undefined",
+            "raw": "SidebarBodyScrollbar | undefined",
             "value": [
               {
                 "value": "\"default\""

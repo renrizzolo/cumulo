@@ -18,12 +18,19 @@ import {
   appFrameContract,
   AppFrameMainScopeContext,
   useBelowBreakpoint,
+  useRegisterSkipLink,
   type AppFrameBreakpoint,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import { paddingStyles } from '../layout.js';
+import {
+  borderBottomStyles,
+  borderTopStyles,
+  paddingStyles,
+  type PaddingVariant,
+} from '../layout.js';
 import { Button, type ButtonProps } from './Button.js';
+import { Panel } from './Panel.js';
 import { PanelSplitterContext, usePanelResize } from './PanelSplitter.js';
 import { HStack } from './Stack.js';
 
@@ -89,39 +96,37 @@ const sidebarRecipe = recipe(
             zIndex: 50,
           },
         '[data-app-frame="true"] > &': {
+          '--_sb-top': appFrameContract.topOffset,
           gridArea: 'sidebar',
           alignSelf: 'start',
-        },
-        '[data-app-frame="true"][data-layout="top-nav"] > &[data-type="push"]': {
           position: 'sticky',
-          top: appFrameContract.topOffset,
-          height: `calc(${appFrameContract.viewportHeight} - ${appFrameContract.topOffset})`,
-        },
-        '[data-app-frame="true"][data-layout="sidebar"] > &[data-type="push"]': {
-          position: 'sticky',
-          top: appFrameContract.bannerHeight,
-          height: `calc(${appFrameContract.viewportHeight} - ${appFrameContract.bannerHeight})`,
-        },
-        '[data-app-frame="true"][data-layout="top-nav"] > &[data-type="overlay"]': {
-          position: 'fixed',
-          top: appFrameContract.topOffset,
+          top: 'var(--_sb-top)',
           bottom: 'auto',
-          height: `calc(${appFrameContract.viewportHeight} - ${appFrameContract.topOffset})`,
+          left: 'auto',
+          right: 'auto',
+          height: `calc(${appFrameContract.viewportHeight} - var(--_sb-top))`,
         },
-        '[data-app-frame="true"][data-layout="sidebar"] > &[data-type="overlay"]': {
-          position: 'fixed',
-          top: appFrameContract.bannerHeight,
-          bottom: 'auto',
-          height: `calc(${appFrameContract.viewportHeight} - ${appFrameContract.bannerHeight})`,
+        '[data-app-frame="true"][data-layout="sidebar"] > &': {
+          '--_sb-top': appFrameContract.bannerHeight,
         },
-        '[data-app-frame="true"][data-layout="top-nav"] > &[data-variant="floating"]': {
-          top: `calc(${appFrameContract.topOffset} + ${sidebarContract.floatingMargin})`,
-          height: `calc(${appFrameContract.viewportHeight} - ${appFrameContract.topOffset} - (${sidebarContract.floatingMargin} * 2))`,
+        '[data-app-frame="true"] > &[data-variant="floating"]': {
+          top: `calc(var(--_sb-top) + ${sidebarContract.floatingMargin})`,
+          height: `calc(${appFrameContract.viewportHeight} - var(--_sb-top) - (${sidebarContract.floatingMargin} * 2))`,
         },
-        '[data-app-frame="true"][data-layout="sidebar"] > &[data-variant="floating"]': {
-          top: `calc(${appFrameContract.bannerHeight} + ${sidebarContract.floatingMargin})`,
-          height: `calc(${appFrameContract.viewportHeight} - ${appFrameContract.bannerHeight} - (${sidebarContract.floatingMargin} * 2))`,
+        '[data-app-frame="true"] > &[data-type="overlay"]': {
+          minWidth: 0,
+          marginInlineEnd: `calc(-1 * ${sidebarContract.width})`,
         },
+        '[data-app-frame="true"] > &[data-type="overlay"][data-visually-collapsed="true"]': {
+          marginInlineEnd: `calc(-1 * ${sidebarContract.collapsedWidth})`,
+        },
+        '[data-app-frame="true"] > &[data-type="overlay"][data-variant="floating"]': {
+          marginInlineEnd: `calc(-1 * ${sidebarContract.width} - ${sidebarContract.floatingMargin})`,
+        },
+        '[data-app-frame="true"] > &[data-type="overlay"][data-variant="floating"][data-visually-collapsed="true"]':
+          {
+            marginInlineEnd: `calc(-1 * ${sidebarContract.collapsedWidth} - ${sidebarContract.floatingMargin})`,
+          },
       },
     },
     variants: {
@@ -141,9 +146,10 @@ const sidebarRecipe = recipe(
         docked: {},
         inset: {
           selectors: {
-            '& [data-part="panel"]': {
-              paddingInline: 0,
-            },
+            '& [data-part="panel"], & [data-part="sidebar-body"], & [data-part="sidebar-header"], & [data-part="sidebar-footer"]':
+              {
+                paddingInline: 0,
+              },
           },
         },
         floating: {
@@ -686,6 +692,8 @@ function SidebarRoot({
   const level = levelProp ?? levelContext ?? (variant === 'inset' ? 0 : undefined);
   const collapsedWidth = collapsedWidthProp ?? (isResponsiveOverlay ? '0px' : undefined);
 
+  const rootRef = useRef<HTMLDivElement>(null);
+
   const initialNumericWidth = defaultWidth ?? parsePixelWidth(width, DEFAULT_SIDEBAR_WIDTH_PX);
   const controlledNumericWidth =
     typeof width === 'number' && onWidthChange !== undefined ? width : undefined;
@@ -706,6 +714,8 @@ function SidebarRoot({
     isOverlay: type === 'overlay',
     hidden: visuallyCollapsed,
     panelId: id,
+    panelRef: rootRef,
+    widthContractVar: sidebarContract.width,
   });
 
   const resolvedWidthCss = useMemo((): string | undefined => {
@@ -734,7 +744,6 @@ function SidebarRoot({
     dismissOnClickOutside: false,
   });
 
-  const rootRef = useRef<HTMLDivElement>(null);
   const mergedRef = useMergeRefs(ref, rootRef, dismissRef);
 
   const classes = sidebarRecipe({
@@ -754,6 +763,15 @@ function SidebarRoot({
   }, [resolvedWidthCss, collapsedWidth, floatingMargin]);
 
   const isZeroCollapsedWidth = collapsedWidth !== undefined && parseFloat(collapsedWidth) === 0;
+  const isHiddenZeroCollapsed = isZeroCollapsedWidth && visuallyCollapsed;
+  const isInertCollapsed = isHiddenZeroCollapsed && hoverBehaviour !== 'expand';
+
+  useRegisterSkipLink({
+    id,
+    label: skipLinkLabel,
+    order: 2,
+    enabled: Boolean(skipLinkLabel) && !isHiddenZeroCollapsed,
+  });
 
   return (
     <>
@@ -761,6 +779,8 @@ function SidebarRoot({
         <div
           ref={mergedRef}
           id={id}
+          aria-hidden={isInertCollapsed ? true : undefined}
+          inert={isInertCollapsed ? true : undefined}
           data-part="sidebar"
           data-type={type}
           data-variant={variant}
@@ -769,8 +789,6 @@ function SidebarRoot({
           data-zero-collapsed-width={isZeroCollapsedWidth ? 'true' : undefined}
           data-hover-behavior={hoverBehaviour}
           data-resizing={isResizing ? 'true' : undefined}
-          data-skip-link={skipLinkLabel || undefined}
-          data-skip-order={skipLinkLabel ? '2' : undefined}
           style={{
             ...customWidths,
             ...styleProp,
@@ -815,6 +833,7 @@ function SidebarRoot({
       {type === 'overlay' && !isZeroCollapsedWidth ? (
         <div
           aria-hidden="true"
+          data-part="sidebar-spacer"
           className={overlaySpacerStyle.className}
           style={{
             width: `calc(${collapsedWidth || vars.size.xl} + ${
@@ -957,7 +976,7 @@ const collapsedHeaderSelector = '[data-visually-collapsed="true"] &';
 const sidebarHeaderRecipe = recipe(
   {
     layer: 'components',
-    extend: [paddingStyles],
+    extend: [paddingStyles, borderBottomStyles],
     base: {
       display: 'flex',
       alignItems: 'center',
@@ -966,16 +985,6 @@ const sidebarHeaderRecipe = recipe(
       minHeight: vars.size.sm,
       flexShrink: 0,
       boxSizing: 'border-box',
-    },
-    variants: {
-      bordered: {
-        true: {
-          borderBottomWidth: 1,
-          borderBottomStyle: 'solid',
-          borderBottomColor: vars.surface.border,
-        },
-        false: {},
-      },
     },
     defaultVariants: {
       bordered: false,
@@ -1094,50 +1103,19 @@ function SidebarHeader({
 
 SidebarHeader.displayName = 'Sidebar.Header';
 
-const sidebarBodyRecipe = recipe(
-  {
-    layer: 'components',
-    extend: [paddingStyles],
-    base: {
-      display: 'flex',
-      flexDirection: 'column',
-      flex: 1,
-      minHeight: 0,
-      minWidth: 0,
-      overflowY: 'auto',
-      overflowX: 'clip',
-      boxSizing: 'border-box',
-    },
-    variants: {
-      scrollbar: {
-        thin: {
-          scrollbarWidth: 'thin',
-          scrollbarColor: `${vars.surface.border} transparent`,
-        },
-        default: {},
-      },
-    },
-    defaultVariants: {
-      scrollbar: 'thin',
-      padding: 'sm',
-    },
-  },
-  'sidebar-body',
-);
-
-type SidebarBodyVariants = RecipeVariants<typeof sidebarBodyRecipe>;
+type SidebarBodyScrollbar = 'thin' | 'default';
 
 interface SidebarBodyProps extends ElementProps<HTMLDivElement> {
   /**
    * Scrollbar style (`'thin'` or `'default'`).
    * @default 'thin'
    */
-  scrollbar?: SidebarBodyVariants['scrollbar'];
+  scrollbar?: SidebarBodyScrollbar;
   /**
    * Padding scale for the scrollable sidebar body.
    * @default 'sm'
    */
-  padding?: SidebarBodyVariants['padding'];
+  padding?: PaddingVariant;
   children?: React.ReactNode;
 }
 
@@ -1154,14 +1132,17 @@ function SidebarBody({
   ...props
 }: SidebarBodyProps): React.JSX.Element {
   return (
-    <div
+    <Panel
       ref={ref}
+      flex={1}
+      scrollbar={scrollbar}
+      padding={padding}
       data-part="sidebar-body"
-      className={cx(sidebarBodyRecipe({ scrollbar, padding }), className)}
+      className={className}
       {...props}
     >
       {children}
-    </div>
+    </Panel>
   );
 }
 
@@ -1170,7 +1151,7 @@ SidebarBody.displayName = 'Sidebar.Body';
 const sidebarFooterRecipe = recipe(
   {
     layer: 'components',
-    extend: [paddingStyles],
+    extend: [paddingStyles, borderTopStyles],
     base: {
       display: 'flex',
       alignItems: 'center',
@@ -1190,16 +1171,6 @@ const sidebarFooterRecipe = recipe(
           pointerEvents: 'none',
           transition: `opacity ${vars.duration.fast} ${vars.ease.default}, max-height 0s linear ${vars.duration.fast}`,
         },
-      },
-    },
-    variants: {
-      bordered: {
-        true: {
-          borderTopWidth: 1,
-          borderTopStyle: 'solid',
-          borderTopColor: vars.surface.border,
-        },
-        false: {},
       },
     },
     defaultVariants: {
@@ -1551,10 +1522,18 @@ function SidebarCombined({
 
 SidebarCombined.displayName = 'Sidebar';
 
-function SidebarSmartRoot(props: SidebarProps): React.JSX.Element {
+/**
+ * Returns `true` when an enclosing `Sidebar.Provider` exists in the current `AppFrame.Main` scope.
+ */
+export function useHasScopedSidebarProvider(): boolean {
   const context = use(SidebarContext);
   const internalContext = use(SidebarInternalContext);
   const mainScopeId = use(AppFrameMainScopeContext);
+  return context !== null && (internalContext?.mainScopeId ?? null) === mainScopeId;
+}
+
+function SidebarSmartRoot(props: SidebarProps): React.JSX.Element {
+  const hasSameScopeProvider = useHasScopedSidebarProvider();
   const hasProviderProps =
     props.collapsed !== undefined ||
     props.defaultCollapsed !== undefined ||
@@ -1562,9 +1541,6 @@ function SidebarSmartRoot(props: SidebarProps): React.JSX.Element {
     props.collapseBelow !== undefined ||
     props.hoverBehaviour !== undefined ||
     props.hoverLeaveDelay !== undefined;
-
-  const hasSameScopeProvider =
-    context !== null && (internalContext?.mainScopeId ?? null) === mainScopeId;
 
   if (hasSameScopeProvider && !hasProviderProps) {
     return <SidebarRoot {...props} />;

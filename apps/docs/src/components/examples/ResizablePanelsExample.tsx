@@ -4,6 +4,7 @@ import * as AppFrame from '@cumulo/core/components/AppFrame';
 import { Badge } from '@cumulo/core/components/Badge';
 import { Heading } from '@cumulo/core/components/Heading';
 import { Kbd } from '@cumulo/core/components/Kbd';
+import { Panel } from '@cumulo/core/components/Panel';
 import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 import * as Sidebar from '@cumulo/core/components/Sidebar';
 import * as SideNav from '@cumulo/core/components/SideNav';
@@ -11,17 +12,12 @@ import * as SidePanel from '@cumulo/core/components/SidePanel';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Text } from '@cumulo/core/components/Text';
 import * as TopNav from '@cumulo/core/components/TopNav';
-import { vars } from '@cumulo/core/contract';
 import { style } from '@cumulo/css';
 import React, { useState } from 'react';
 
 const frameContainerStyle = style({
   height: '340px',
   width: '100%',
-});
-
-const mainBodyStyle = style({
-  padding: vars.spacing.md,
 });
 
 export function ResizablePanelsExample(): React.JSX.Element {
@@ -70,25 +66,27 @@ export function ResizablePanelsExample(): React.JSX.Element {
         </Sidebar.Root>
 
         <AppFrame.Main as="div">
-          <VStack gap="sm" className={mainBodyStyle.className}>
-            <Heading as="h4" size="sm">
-              Drag-to-resize with PanelSplitter
-            </Heading>
-            <Text size="xs" color="muted">
-              Drag the inner edge of either panel, or focus a splitter and press{' '}
-              <Kbd size="xs">←</Kbd> / <Kbd size="xs">→</Kbd> (hold <Kbd size="xs">Shift</Kbd> for
-              larger steps), <Kbd size="xs">Home</Kbd> / <Kbd size="xs">End</Kbd> for limits, or
-              double-click / <Kbd size="xs">Enter</Kbd> to reset.
-            </Text>
-            <HStack gap="xs" align="center">
-              <Badge variant="secondary" size="xs">
-                Last resize
-              </Badge>
-              <Text size="xs" color="subtle">
-                {lastCommit}
+          <Panel padding="md">
+            <VStack gap="sm">
+              <Heading as="h4" size="sm">
+                Drag-to-resize with PanelSplitter
+              </Heading>
+              <Text size="xs" color="muted">
+                Drag the inner edge of either panel, or focus a splitter and press{' '}
+                <Kbd size="xs">←</Kbd> / <Kbd size="xs">→</Kbd> (hold <Kbd size="xs">Shift</Kbd> for
+                larger steps), <Kbd size="xs">Home</Kbd> / <Kbd size="xs">End</Kbd> for limits, or
+                double-click / <Kbd size="xs">Enter</Kbd> to reset.
               </Text>
-            </HStack>
-          </VStack>
+              <HStack gap="xs" align="center">
+                <Badge variant="secondary" size="xs">
+                  Last resize
+                </Badge>
+                <Text size="xs" color="subtle">
+                  {lastCommit}
+                </Text>
+              </HStack>
+            </VStack>
+          </Panel>
         </AppFrame.Main>
 
         <SidePanel.Root

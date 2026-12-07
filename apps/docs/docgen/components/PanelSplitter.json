@@ -24,6 +24,26 @@
       },
       "shortPropTypeName": "string | function"
     },
+    "defaultWidth": {
+      "defaultValue": null,
+      "description": "Default panel width in pixels used when resetting via double-click or `Enter` in standalone usage.",
+      "name": "defaultWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
     "disabled": {
       "defaultValue": {
         "value": "false"

@@ -34,6 +34,57 @@ export interface SkipLinkEntry {
   order: number;
 }
 
+export interface SkipLinksStore {
+  register: (entry: SkipLinkEntry) => () => void;
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => readonly SkipLinkEntry[];
+}
+
+const EMPTY_SKIP_LINKS: readonly SkipLinkEntry[] = [];
+
+export function createSkipLinksStore(): SkipLinksStore {
+  const entries = new Map<string, SkipLinkEntry>();
+  const listeners = new Set<() => void>();
+  let snapshot: readonly SkipLinkEntry[] = EMPTY_SKIP_LINKS;
+
+  const rebuildAndNotify = (): void => {
+    snapshot =
+      entries.size === 0
+        ? EMPTY_SKIP_LINKS
+        : Array.from(entries.values()).toSorted((a, b) => a.order - b.order);
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+
+  return {
+    register: (entry: SkipLinkEntry): (() => void) => {
+      const prev = entries.get(entry.id);
+      if (prev && prev.label === entry.label && prev.order === entry.order) {
+        return () => {
+          if (entries.delete(entry.id)) {
+            rebuildAndNotify();
+          }
+        };
+      }
+      entries.set(entry.id, entry);
+      rebuildAndNotify();
+      return () => {
+        if (entries.delete(entry.id)) {
+          rebuildAndNotify();
+        }
+      };
+    },
+    subscribe: (listener: () => void): (() => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot: (): readonly SkipLinkEntry[] => snapshot,
+  };
+}
+
 export interface AppFrameContextValue {
   /**
    * Grid arrangement of top navigation and sidebar:
@@ -57,6 +108,7 @@ export interface AppFrameContextValue {
 
 export const AppFrameContext = createContext<AppFrameContextValue | null>(null);
 export const AppFrameMainScopeContext = createContext<string | null>(null);
+export const AppFrameSkipLinksContext = createContext<SkipLinksStore | null>(null);
 
 /**
  * Accesses the enclosing `AppFrame.Root` layout context. Throws if called outside `AppFrame.Root`.
@@ -77,21 +129,58 @@ export function useOptionalAppFrame(): AppFrameContextValue | null {
 }
 
 /**
+ * Static breakpoint lookup map so Cumulo's compile-time rewriter inlines resolved strings
+ * and strips `vars` (`contract.mjs`) from client bundles.
+ */
+const BREAKPOINT_VALUES: Record<keyof ThemeBreakpoints, string> = {
+  sm: vars.breakpoint.sm,
+  md: vars.breakpoint.md,
+  lg: vars.breakpoint.lg,
+  xl: vars.breakpoint.xl,
+  '2xl': vars.breakpoint['2xl'],
+};
+
+/**
  * Resolves a breakpoint token key (from `vars.breakpoint`) or pixel number to a pixel value.
  */
 export function resolveBreakpointPx(breakpoint: AppFrameBreakpoint): number {
   if (typeof breakpoint === 'number') {
     return breakpoint;
   }
-  const parsed = Number.parseFloat(vars.breakpoint[breakpoint]);
+  const parsed = Number.parseFloat(BREAKPOINT_VALUES[breakpoint]);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
-function extractCssVarName(varRef: string): string {
+export function extractCssVarName(varRef: string): string {
   const match = /^var\((--[^,)]+)/.exec(varRef);
   return match?.[1] ?? varRef;
+}
+
+export interface UseRegisterSkipLinkOptions {
+  id: string;
+  label?: string;
+  order: number;
+  enabled?: boolean;
+}
+
+/**
+ * Registers a mounted layout region with the nearest `AppFrame.Root` skip-links bar when `skipLinks` is enabled.
+ * Zero-cost no-op when `skipLinks` is disabled or when rendered outside `AppFrame.Root`.
+ */
+export function useRegisterSkipLink({
+  id,
+  label,
+  order,
+  enabled = true,
+}: UseRegisterSkipLinkOptions): void {
+  const store = use(AppFrameSkipLinksContext);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!store || !enabled || !label) return;
+    return store.register({ id, label, order });
+  }, [enabled, id, label, order, store]);
 }
 
 /**
@@ -101,6 +190,7 @@ function extractCssVarName(varRef: string): string {
 export function useSyncSlotHeight<T extends HTMLElement>(
   contractVar: string,
   explicitHeight?: number | string,
+  enabled = true,
 ): React.RefObject<T | null> {
   const appFrame = useOptionalAppFrame();
   const slotRef = useRef<T | null>(null);
@@ -116,16 +206,32 @@ export function useSyncSlotHeight<T extends HTMLElement>(
 
     const varName = extractCssVarName(contractVar);
 
-    const sync = (): void => {
-      const measured = slotEl.getBoundingClientRect().height;
+    if (!enabled) {
+      frameEl.style.removeProperty(varName);
+      return;
+    }
+
+    let lastApplied = '';
+    const applyHeight = (next: string): void => {
+      if (next === lastApplied) return;
+      lastApplied = next;
+      frameEl.style.setProperty(varName, next);
+    };
+
+    const sync = (entries?: ResizeObserverEntry[]): void => {
+      const entryHeight = entries?.[0]?.borderBoxSize?.[0]?.blockSize;
+      const measured =
+        typeof entryHeight === 'number' && entryHeight > 0
+          ? entryHeight
+          : slotEl.getBoundingClientRect().height;
       if (measured > 0) {
-        frameEl.style.setProperty(varName, `${measured}px`);
+        applyHeight(`${measured}px`);
         return;
       }
       if (typeof explicitHeight === 'number') {
-        frameEl.style.setProperty(varName, `${explicitHeight}px`);
+        applyHeight(`${explicitHeight}px`);
       } else if (typeof explicitHeight === 'string') {
-        frameEl.style.setProperty(varName, explicitHeight);
+        applyHeight(explicitHeight);
       }
     };
 
@@ -137,14 +243,14 @@ export function useSyncSlotHeight<T extends HTMLElement>(
       };
     }
 
-    const observer = new ResizeObserver(sync);
+    const observer = new ResizeObserver((entries) => sync(entries));
     observer.observe(slotEl);
 
     return () => {
       observer.disconnect();
       frameEl.style.removeProperty(varName);
     };
-  }, [contractVar, explicitHeight, frameRef]);
+  }, [contractVar, enabled, explicitHeight, frameRef]);
 
   return slotRef;
 }
@@ -161,18 +267,36 @@ export function useBelowBreakpoint(breakpoint: AppFrameBreakpoint | undefined): 
   const appFrame = useOptionalAppFrame();
   const frameRef = appFrame?.frameRef;
   const thresholdPx = breakpoint !== undefined ? resolveBreakpointPx(breakpoint) : null;
+  const observedWidthRef = useRef<number | null>(null);
 
   const subscribe = useCallback(
     (onStoreChange: () => void): (() => void) => {
       if (thresholdPx === null || typeof window === 'undefined') {
+        observedWidthRef.current = null;
         return () => {};
       }
 
       const frameEl = frameRef?.current;
       if (frameEl && typeof ResizeObserver !== 'undefined') {
-        const observer = new ResizeObserver(onStoreChange);
+        const initialWidth = frameEl.getBoundingClientRect().width;
+        observedWidthRef.current = initialWidth;
+        let lastBelow = initialWidth > 0 && initialWidth < thresholdPx;
+
+        const observer = new ResizeObserver((entries) => {
+          const entry = entries[0];
+          const width = entry?.borderBoxSize?.[0]?.inlineSize ?? entry?.contentRect.width ?? 0;
+          observedWidthRef.current = width;
+          const nextBelow = width > 0 && width < thresholdPx;
+          if (nextBelow !== lastBelow) {
+            lastBelow = nextBelow;
+            onStoreChange();
+          }
+        });
         observer.observe(frameEl);
-        return () => observer.disconnect();
+        return () => {
+          observer.disconnect();
+          observedWidthRef.current = null;
+        };
       }
 
       window.addEventListener('resize', onStoreChange);
@@ -184,6 +308,10 @@ export function useBelowBreakpoint(breakpoint: AppFrameBreakpoint | undefined): 
   const getSnapshot = useCallback((): boolean => {
     if (thresholdPx === null || typeof window === 'undefined') {
       return false;
+    }
+
+    if (observedWidthRef.current !== null) {
+      return observedWidthRef.current > 0 && observedWidthRef.current < thresholdPx;
     }
 
     const frameEl = frameRef?.current;
@@ -226,9 +354,15 @@ export function computeAvailableSlotMaxWidth({
   }
 
   let otherSlotsWidth = 0;
-  for (const child of Array.from(frameEl.children)) {
+  for (const child of frameEl.children) {
     if (!(child instanceof HTMLElement)) continue;
     const part = child.dataset.part;
+    if (part === 'sidebar-spacer') {
+      if (slot !== 'sidebar') {
+        otherSlotsWidth += child.getBoundingClientRect().width;
+      }
+      continue;
+    }
     const childSlot =
       part === 'sidebar' ? 'sidebar' : part === 'side-panel' ? child.dataset.slot : undefined;
     if (!childSlot || childSlot === slot) continue;

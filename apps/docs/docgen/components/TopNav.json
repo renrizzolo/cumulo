@@ -854,6 +854,50 @@
             "name": "Ref<HTMLHRElement> | undefined"
           },
           "shortPropTypeName": null
+        },
+        "spacing": {
+          "defaultValue": null,
+          "description": "",
+          "name": "spacing",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Divider.tsx",
+            "name": "DividerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Divider.tsx",
+              "name": "DividerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
         }
       }
     }

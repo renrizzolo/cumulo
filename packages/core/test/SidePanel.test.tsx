@@ -134,4 +134,27 @@ describe('SidePanel component', () => {
     expect(handleOpenChange).toHaveBeenCalledWith(false);
     expect(panel).toHaveAttribute('data-state', 'closed');
   });
+
+  it('closes an uncontrolled SidePanel when SidePanel.Header provides an onClose callback', async () => {
+    const user = userEvent.setup();
+    const handleHeaderClose = vi.fn();
+    const handleOpenChange = vi.fn();
+
+    render(
+      <SidePanel.Root defaultOpen onOpenChange={handleOpenChange} data-testid="uncontrolled-panel">
+        <SidePanel.Header title="Inspector" onClose={handleHeaderClose} />
+        <SidePanel.Body>Body</SidePanel.Body>
+      </SidePanel.Root>,
+    );
+
+    const panel = screen.getByTestId('uncontrolled-panel');
+    expect(panel).toHaveAttribute('data-state', 'open');
+
+    await user.click(screen.getByRole('button', { name: 'Close panel' }));
+
+    expect(handleHeaderClose).toHaveBeenCalledTimes(1);
+    expect(handleOpenChange).toHaveBeenCalledTimes(1);
+    expect(handleOpenChange).toHaveBeenCalledWith(false);
+    expect(panel).toHaveAttribute('data-state', 'closed');
+  });
 });

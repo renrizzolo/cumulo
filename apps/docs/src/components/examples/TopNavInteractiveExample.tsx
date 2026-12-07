@@ -4,13 +4,7 @@ import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
 import { Input } from '@cumulo/core/components/Input';
 import * as TopNav from '@cumulo/core/components/TopNav';
-import { style } from '@cumulo/css';
 import React, { useState } from 'react';
-
-const searchStyle = style({
-  width: '100%',
-  maxWidth: '300px',
-});
 
 const NAV_ITEMS = [
   { id: 'overview', label: 'Overview' },
@@ -46,10 +40,8 @@ export function TopNavInteractiveExample(): React.JSX.Element {
         </TopNav.Nav>
       </TopNav.Start>
 
-      <TopNav.Middle>
-        <div className={searchStyle.className}>
-          <Input size="sm" placeholder="Jump to..." aria-label="Jump to" />
-        </div>
+      <TopNav.Middle maxWidth="300px">
+        <Input size="sm" placeholder="Jump to..." aria-label="Jump to" />
       </TopNav.Middle>
 
       <TopNav.End>

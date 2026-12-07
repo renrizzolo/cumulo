@@ -92,4 +92,41 @@ describe('TopNav component', () => {
     expect(divider).toBe(screen.getByTestId('divider'));
     expect(divider).toHaveAttribute('aria-orientation', 'vertical');
   });
+
+  it('prevents keyboard and click activation on disabled link items and does not leak `to` onto native anchors', async () => {
+    const user = userEvent.setup();
+    const handleDisabledLink = vi.fn();
+
+    render(
+      <TopNav.Root>
+        <TopNav.Start>
+          <TopNav.Brand to="/home" data-testid="brand-to">
+            Acme
+          </TopNav.Brand>
+          <TopNav.Nav>
+            <TopNav.Item
+              href="/billing"
+              label="Billing"
+              disabled
+              onClick={handleDisabledLink}
+              data-testid="disabled-link"
+            />
+          </TopNav.Nav>
+        </TopNav.Start>
+      </TopNav.Root>,
+    );
+
+    const brandAnchor = screen.getByTestId('brand-to');
+    expect(brandAnchor.tagName).toBe('A');
+    expect(brandAnchor).toHaveAttribute('href', '/home');
+    expect(brandAnchor).not.toHaveAttribute('to');
+
+    const disabledLink = screen.getByTestId('disabled-link');
+    expect(disabledLink.tagName).toBe('A');
+    expect(disabledLink).not.toHaveAttribute('href');
+    expect(disabledLink).toHaveAttribute('tabindex', '-1');
+    expect(disabledLink).toHaveAttribute('aria-disabled', 'true');
+    await user.click(disabledLink);
+    expect(handleDisabledLink).not.toHaveBeenCalled();
+  });
 });

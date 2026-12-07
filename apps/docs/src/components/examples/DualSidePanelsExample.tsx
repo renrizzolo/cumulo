@@ -5,13 +5,13 @@ import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
 import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import { Heading } from '@cumulo/core/components/Heading';
+import { Panel } from '@cumulo/core/components/Panel';
 import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 import * as SidePanel from '@cumulo/core/components/SidePanel';
 import type { SidePanelType } from '@cumulo/core/components/SidePanel';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Text } from '@cumulo/core/components/Text';
 import * as TopNav from '@cumulo/core/components/TopNav';
-import { vars } from '@cumulo/core/contract';
 import { style } from '@cumulo/css';
 import React, { useState } from 'react';
 
@@ -20,10 +20,6 @@ const PanelTypeGroup = ButtonGroup.create<SidePanelType>();
 const frameContainerStyle = style({
   height: '360px',
   width: '100%',
-});
-
-const mainBodyStyle = style({
-  padding: vars.spacing.md,
 });
 
 export function DualSidePanelsExample(): React.JSX.Element {
@@ -53,7 +49,7 @@ export function DualSidePanelsExample(): React.JSX.Element {
 
         <PanelTypeGroup.Root value={panelType} onValueChange={setPanelType} size="xs">
           <PanelTypeGroup.Item value="push">Inline (push)</PanelTypeGroup.Item>
-          <PanelTypeGroup.Item value="overlay">Overlay</PanelTypeGroup.Item>
+          <PanelTypeGroup.Item value="overlay">Inspector overlay</PanelTypeGroup.Item>
         </PanelTypeGroup.Root>
       </HStack>
 
@@ -71,17 +67,19 @@ export function DualSidePanelsExample(): React.JSX.Element {
           </TopNav.Root>
 
           <AppFrame.Main as="div">
-            <VStack gap="sm" className={mainBodyStyle.className}>
-              <Heading as="h4" size="sm">
-                Two coordinated trailing slots
-              </Heading>
-              <Text size="xs" color="muted">
-                <code>slot=&quot;panel&quot;</code> sits beside Main below TopNav, while{' '}
-                <code>slot=&quot;aside&quot;</code> spans the full trailing edge alongside both
-                TopNav and Main. Resize either panel, close it, and reopen it to see its width
-                preserved.
-              </Text>
-            </VStack>
+            <Panel padding="md">
+              <VStack gap="sm">
+                <Heading as="h4" size="sm">
+                  Two coordinated trailing slots
+                </Heading>
+                <Text size="xs" color="muted">
+                  <code>slot=&quot;panel&quot;</code> sits beside Main below TopNav, while{' '}
+                  <code>slot=&quot;aside&quot;</code> spans the full trailing edge alongside both
+                  TopNav and Main. Resize either panel, close it, and reopen it to see its width
+                  preserved.
+                </Text>
+              </VStack>
+            </Panel>
           </AppFrame.Main>
 
           <SidePanel.Root
@@ -105,7 +103,6 @@ export function DualSidePanelsExample(): React.JSX.Element {
 
           <SidePanel.Root
             slot="aside"
-            type={panelType}
             open={asideOpen}
             onOpenChange={setAsideOpen}
             defaultWidth={210}
