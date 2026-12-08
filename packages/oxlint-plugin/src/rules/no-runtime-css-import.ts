@@ -1,28 +1,28 @@
-import type { AstNode, CumuloLintRule, RuleContext, RuleVisitor } from '../types.js';
-import { CUMULO_CSS_RUNTIME_SOURCE, getProp, getStringLiteralValue } from '../utils/ast.js';
+import { defineRule } from '@oxlint/plugins';
 
-export const noRuntimeCssImportRule: CumuloLintRule = {
+import { CUMULO_CSS_RUNTIME_SOURCE } from '../utils/ast.js';
+
+export const noRuntimeCssImportRule = defineRule({
   meta: {
     type: 'problem',
     docs: {
       description:
-        'Disallow importing directly from `@cumulo/css/runtime` in source files; import from `@cumulo/css` so Cumulo extractors can evaluate the module and rewrite runtime imports automatically.',
+        'Disallow direct value imports from `@cumulo/css/runtime`; import from `@cumulo/css` and let the bundler plugin rewrite runtime imports at build time.',
       recommended: true,
     },
     schema: [],
     messages: {
       noRuntimeImport:
-        'Import from `@cumulo/css` instead of `@cumulo/css/runtime`. Direct `@cumulo/css/runtime` imports break build-time extraction and opt the module out of `vars` inlining and JS rewriting.',
+        'Import from `@cumulo/css` instead of `@cumulo/css/runtime`. Direct runtime imports skip build-time CSS extraction and token inlining; the bundler plugin redirects runtime helpers automatically.',
     },
   },
-  create(context: RuleContext): RuleVisitor {
+  createOnce(context) {
     return {
-      ImportDeclaration(node: AstNode): void {
-        if (getProp(node, 'importKind') === 'type') {
+      ImportDeclaration(node) {
+        if (node.importKind === 'type') {
           return;
         }
-        const source = getStringLiteralValue(getProp(node, 'source'));
-        if (source === CUMULO_CSS_RUNTIME_SOURCE) {
+        if (node.source.value === CUMULO_CSS_RUNTIME_SOURCE) {
           context.report({
             node,
             messageId: 'noRuntimeImport',
@@ -31,4 +31,4 @@ export const noRuntimeCssImportRule: CumuloLintRule = {
       },
     };
   },
-};
+});

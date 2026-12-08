@@ -1,23 +1,26 @@
-import type { AstNode, CumuloLintRule, RuleContext, RuleVisitor } from '../types.js';
+import { defineRule } from '@oxlint/plugins';
+import type { ESTree, Options } from '@oxlint/plugins';
+
 import {
   createCumuloCssImports,
-  getProp,
-  getStringLiteralValue,
-  isAstNode,
+  type CumuloCssImports,
   isInsideRewritableStyleCall,
-  isRecord,
   recordCumuloCssImport,
 } from '../utils/ast.js';
 
 const RAW_CSS_VAR_PATTERN = /\bvar\(\s*(--[a-zA-Z0-9_-]+)/g;
 
-function parseAllowedVars(options: ReadonlyArray<unknown>): string[] {
+function parseAllowedVars(options: Readonly<Options>): string[] {
   const first = options[0];
-  if (!isRecord(first) || !Array.isArray(first.allow)) {
+  if (typeof first !== 'object' || first === null || Array.isArray(first)) {
+    return [];
+  }
+  const allow = first.allow;
+  if (!Array.isArray(allow)) {
     return [];
   }
   const allowed: string[] = [];
-  for (const item of first.allow) {
+  for (const item of allow) {
     if (typeof item === 'string' && item.length > 0) {
       allowed.push(item);
     }
@@ -50,20 +53,23 @@ function findDisallowedCssVar(text: string, allowed: ReadonlyArray<string>): str
   return undefined;
 }
 
-export const noRawCssVarRule: CumuloLintRule = {
+export const noRawCssVarRule = defineRule({
   meta: {
     type: 'problem',
     docs: {
       description:
-        'Disallow raw CSS var(--...) strings inside Cumulo style/recipe/theme definitions; use typed theme contracts (vars.* or createThemeContract) instead.',
+        'Disallow raw `var(--...)` strings inside Cumulo style definitions; use typed theme contract tokens (`vars.*` or `createThemeContract()`) instead.',
       recommended: true,
     },
     schema: [
       {
         type: 'object',
+        description: 'Configuration options for `cumulo/no-raw-css-var`.',
         properties: {
           allow: {
             type: 'array',
+            description:
+              'CSS custom property names or prefixes exempt from this rule. An entry ending with `-` matches any variable with that prefix. Example: `["--external-offset", "--third-party-"]`.',
             items: { type: 'string' },
           },
         },
@@ -72,14 +78,14 @@ export const noRawCssVarRule: CumuloLintRule = {
     ],
     messages: {
       rawCssVar:
-        'Avoid raw CSS variable "{{varName}}" inside Cumulo styles/recipes. Reference a typed theme contract token (e.g. `vars.*` or `createThemeContract(...)`) instead.',
+        'Replace raw CSS variable "{{varName}}" with a typed theme contract token (for example, `vars.*` or `createThemeContract(...)`), or add it to the rule `allow` option if it comes from external CSS.',
     },
   },
-  create(context: RuleContext): RuleVisitor {
-    const cssImports = createCumuloCssImports();
-    const allowed = parseAllowedVars(context.options);
+  createOnce(context) {
+    let cssImports: CumuloCssImports;
+    let allowed: string[];
 
-    const checkText = (node: AstNode, text: string): void => {
+    const checkText = (node: ESTree.Node, text: string): void => {
       const disallowed = findDisallowedCssVar(text, allowed);
       if (!disallowed) {
         return;
@@ -95,33 +101,26 @@ export const noRawCssVarRule: CumuloLintRule = {
     };
 
     return {
-      ImportDeclaration(node: AstNode): void {
+      before() {
+        cssImports = createCumuloCssImports();
+        allowed = parseAllowedVars(context.options);
+      },
+      ImportDeclaration(node) {
         recordCumuloCssImport(node, cssImports);
       },
-      Literal(node: AstNode): void {
-        const value = getStringLiteralValue(node);
-        if (value === undefined || !value.includes('var(')) {
+      Literal(node) {
+        if (typeof node.value !== 'string' || !node.value.includes('var(')) {
           return;
         }
-        checkText(node, value);
+        checkText(node, node.value);
       },
-      TemplateElement(node: AstNode): void {
-        const value = getProp(node, 'value');
-        if (!isRecord(value)) {
+      TemplateElement(node) {
+        const text = node.value.cooked ?? node.value.raw;
+        if (!text.includes('var(')) {
           return;
         }
-        const text =
-          typeof value.cooked === 'string'
-            ? value.cooked
-            : typeof value.raw === 'string'
-              ? value.raw
-              : undefined;
-        if (text === undefined || !text.includes('var(')) {
-          return;
-        }
-        const reportNode = isAstNode(node.parent) ? node.parent : node;
-        checkText(reportNode, text);
+        checkText(node.parent, text);
       },
     };
   },
-};
+});

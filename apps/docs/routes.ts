@@ -298,6 +298,12 @@ declare module "@renr/parcel-rsc-router" {
         html: "/components/tooltip.html";
       };
       "/css": { slug: "css"; path: "/css"; rsc: "/css.rsc"; html: "/css.html" };
+      "/oxlint-plugin": {
+        slug: "oxlint-plugin";
+        path: "/oxlint-plugin";
+        rsc: "/oxlint-plugin.rsc";
+        html: "/oxlint-plugin.html";
+      };
       "/responsive": {
         slug: "responsive";
         path: "/responsive";
@@ -614,6 +620,12 @@ export const flatRoutes = [
     slug: "css",
     rsc: "/css.rsc",
     html: "/css.html",
+  },
+  {
+    path: "/oxlint-plugin",
+    slug: "oxlint-plugin",
+    rsc: "/oxlint-plugin.rsc",
+    html: "/oxlint-plugin.html",
   },
   {
     path: "/responsive",
@@ -978,6 +990,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/oxlint-plugin",
+      slug: "oxlint-plugin",
+      html: "/oxlint-plugin.html",
+      rsc: "/oxlint-plugin.rsc",
+      children: [],
+    },
+    {
       path: "/responsive",
       slug: "responsive",
       html: "/responsive.html",
@@ -1296,6 +1315,12 @@ export const routesByPage = {
     slug: "css",
     rsc: "/css.rsc",
     html: "/css.html",
+  },
+  "/oxlint-plugin.html": {
+    path: "/oxlint-plugin",
+    slug: "oxlint-plugin",
+    rsc: "/oxlint-plugin.rsc",
+    html: "/oxlint-plugin.html",
   },
   "/responsive.html": {
     path: "/responsive",

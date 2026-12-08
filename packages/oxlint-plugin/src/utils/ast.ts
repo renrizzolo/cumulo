@@ -1,4 +1,4 @@
-import type { AstNode } from '../types.js';
+import type { ESTree } from '@oxlint/plugins';
 
 export const CUMULO_CSS_SOURCE = '@cumulo/css';
 export const CUMULO_CSS_RUNTIME_SOURCE = '@cumulo/css/runtime';
@@ -13,52 +13,109 @@ export const REWRITABLE_STYLE_APIS: ReadonlySet<string> = new Set([
   'createGlobalStyles',
 ]);
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
+export type WrapperExpression =
+  | ESTree.ParenthesizedExpression
+  | ESTree.TSAsExpression
+  | ESTree.TSSatisfiesExpression
+  | ESTree.TSNonNullExpression
+  | ESTree.TSTypeAssertion;
 
-export function getProp(node: object, key: string): unknown {
-  return Reflect.get(node, key);
-}
-
-export function isAstNode(value: unknown): value is AstNode {
-  if (!isRecord(value) || typeof value.type !== 'string') {
-    return false;
-  }
-  const range = value.range;
+export function isWrapperExpression(node: ESTree.Node): node is WrapperExpression {
   return (
-    Array.isArray(range) &&
-    range.length === 2 &&
-    typeof range[0] === 'number' &&
-    typeof range[1] === 'number'
+    node.type === 'ParenthesizedExpression' ||
+    node.type === 'TSAsExpression' ||
+    node.type === 'TSSatisfiesExpression' ||
+    node.type === 'TSNonNullExpression' ||
+    node.type === 'TSTypeAssertion'
   );
 }
 
-export function getIdentifierName(node: unknown): string | undefined {
-  if (!isAstNode(node)) {
+/**
+ * Walks upward through transparent expression wrappers (parentheses and TS assertions)
+ * as long as `current` is the wrapped `expression`.
+ */
+export function unwrapExpressionUp(node: ESTree.Node): ESTree.Node {
+  let current = node;
+  while (
+    current.parent !== null &&
+    isWrapperExpression(current.parent) &&
+    current.parent.expression === current
+  ) {
+    current = current.parent;
+  }
+  return current;
+}
+
+export function unwrapExpressionDown(node: ESTree.Expression): ESTree.Expression {
+  let current = node;
+  while (isWrapperExpression(current)) {
+    current = current.expression;
+  }
+  return current;
+}
+
+const TYPE_POSITION_NODES: ReadonlySet<string> = new Set([
+  'TSTypeAnnotation',
+  'TSTypeQuery',
+  'TSTypeReference',
+  'TSQualifiedName',
+  'TSTypeParameter',
+  'TSTypeParameterDeclaration',
+  'TSTypeParameterInstantiation',
+  'TSTypeAliasDeclaration',
+  'TSInterfaceDeclaration',
+  'TSInterfaceHeritage',
+  'TSClassImplements',
+  'TSTypeLiteral',
+  'TSImportType',
+  'TSIndexedAccessType',
+  'TSTypeOperator',
+  'TSFunctionType',
+  'TSConstructorType',
+  'TSMethodSignature',
+  'TSCallSignatureDeclaration',
+  'TSConstructSignatureDeclaration',
+  'TSDeclareFunction',
+  'TSEmptyBodyFunctionExpression',
+]);
+
+export function isInsideTypePosition(node: ESTree.Node): boolean {
+  let parent = node.parent;
+  while (parent !== null) {
+    if (TYPE_POSITION_NODES.has(parent.type)) {
+      return true;
+    }
+    parent = parent.parent;
+  }
+  return false;
+}
+
+/**
+ * Returns the statically known property key of a `MemberExpression`
+ * (`.foo`, `['foo']`, `[0]`, or `` [`foo`] ``), or `undefined` if dynamic.
+ */
+export function getStaticMemberPropertyName(
+  node: ESTree.MemberExpression,
+): string | number | undefined {
+  if (!node.computed) {
+    return node.property.type === 'Identifier' ? node.property.name : undefined;
+  }
+  const { property } = node;
+  if (property.type === 'Literal') {
+    if (typeof property.value === 'string' || typeof property.value === 'number') {
+      return property.value;
+    }
     return undefined;
   }
-  if (node.type === 'Identifier' || node.type === 'JSXIdentifier') {
-    const name = getProp(node, 'name');
-    return typeof name === 'string' ? name : undefined;
+  if (
+    property.type === 'TemplateLiteral' &&
+    property.expressions.length === 0 &&
+    property.quasis.length === 1
+  ) {
+    const quasi = property.quasis[0];
+    return quasi.value.cooked ?? quasi.value.raw;
   }
   return undefined;
-}
-
-export function getStringLiteralValue(node: unknown): string | undefined {
-  if (!isAstNode(node) || node.type !== 'Literal') {
-    return undefined;
-  }
-  const value = getProp(node, 'value');
-  return typeof value === 'string' ? value : undefined;
-}
-
-export function isStaticLiteralKey(node: unknown): boolean {
-  if (!isAstNode(node) || node.type !== 'Literal') {
-    return false;
-  }
-  const value = getProp(node, 'value');
-  return typeof value === 'string' || typeof value === 'number';
 }
 
 export interface CumuloCssImports {
@@ -78,32 +135,20 @@ export function createCumuloCssImports(): CumuloCssImports {
 /**
  * Records value imports from `@cumulo/css` into `tracker`.
  */
-export function recordCumuloCssImport(node: AstNode, tracker: CumuloCssImports): void {
-  if (node.type !== 'ImportDeclaration' || getProp(node, 'importKind') === 'type') {
+export function recordCumuloCssImport(
+  node: ESTree.ImportDeclaration,
+  tracker: CumuloCssImports,
+): void {
+  if (node.importKind === 'type' || node.source.value !== CUMULO_CSS_SOURCE) {
     return;
   }
-  const source = getStringLiteralValue(getProp(node, 'source'));
-  if (source !== CUMULO_CSS_SOURCE) {
-    return;
-  }
-  const rawSpecifiers = getProp(node, 'specifiers');
-  const specifiers = Array.isArray(rawSpecifiers) ? rawSpecifiers : [];
-  for (const spec of specifiers) {
-    if (!isAstNode(spec) || getProp(spec, 'importKind') === 'type') {
-      continue;
-    }
-    const localName = getIdentifierName(getProp(spec, 'local'));
-    if (!localName) {
-      continue;
-    }
+  for (const spec of node.specifiers) {
     if (spec.type === 'ImportNamespaceSpecifier') {
-      tracker.namespaceLocals.add(localName);
-    } else if (spec.type === 'ImportSpecifier') {
-      const imported = getProp(spec, 'imported');
-      const importedName = getIdentifierName(imported) ?? getStringLiteralValue(imported);
-      if (importedName) {
-        tracker.apiLocals.set(localName, importedName);
-      }
+      tracker.namespaceLocals.add(spec.local.name);
+    } else if (spec.type === 'ImportSpecifier' && spec.importKind !== 'type') {
+      const importedName =
+        spec.imported.type === 'Identifier' ? spec.imported.name : spec.imported.value;
+      tracker.apiLocals.set(spec.local.name, importedName);
     }
   }
 }
@@ -113,42 +158,29 @@ export function recordCumuloCssImport(node: AstNode, tracker: CumuloCssImports):
  * API (e.g. `style(...)`, `css.recipe(...)`), or `undefined` otherwise.
  */
 export function getMatchedCumuloCssApi(
-  callNode: AstNode,
+  callNode: ESTree.CallExpression,
   tracker: CumuloCssImports,
   allowedApis: ReadonlySet<string> = REWRITABLE_STYLE_APIS,
 ): string | undefined {
-  if (callNode.type !== 'CallExpression') {
-    return undefined;
-  }
-  const callee = getProp(callNode, 'callee');
-  const directName = getIdentifierName(callee);
-  if (directName) {
-    const api = tracker.apiLocals.get(directName);
+  const { callee } = callNode;
+  if (callee.type === 'Identifier') {
+    const api = tracker.apiLocals.get(callee.name);
     return api && allowedApis.has(api) ? api : undefined;
   }
 
   if (
-    isAstNode(callee) &&
     callee.type === 'MemberExpression' &&
-    getProp(callee, 'computed') !== true
+    !callee.computed &&
+    callee.object.type === 'Identifier' &&
+    callee.property.type === 'Identifier' &&
+    tracker.namespaceLocals.has(callee.object.name) &&
+    allowedApis.has(callee.property.name)
   ) {
-    const objName = getIdentifierName(getProp(callee, 'object'));
-    const propName = getIdentifierName(getProp(callee, 'property'));
-    if (objName && propName && tracker.namespaceLocals.has(objName) && allowedApis.has(propName)) {
-      return propName;
-    }
+    return callee.property.name;
   }
 
   return undefined;
 }
-
-const WRAPPER_EXPR_TYPES: ReadonlySet<string> = new Set([
-  'ParenthesizedExpression',
-  'TSAsExpression',
-  'TSSatisfiesExpression',
-  'TSNonNullExpression',
-  'TSTypeAssertion',
-]);
 
 /**
  * Checks whether a `CallExpression` node is in a module top-level position supported by
@@ -158,61 +190,39 @@ const WRAPPER_EXPR_TYPES: ReadonlySet<string> = new Set([
  * - top-level `ExportDefaultDeclaration`
  * - nested inside top-level `ObjectExpression` / `ArrayExpression` literals
  */
-export function isTopLevelRewritableCall(callNode: AstNode): boolean {
-  let current: AstNode = callNode;
-  let parent = isAstNode(current.parent) ? current.parent : undefined;
+export function isTopLevelRewritableCall(callNode: ESTree.CallExpression): boolean {
+  let current: ESTree.Node = unwrapExpressionUp(callNode);
+  let parent = current.parent;
 
-  while (parent) {
-    if (WRAPPER_EXPR_TYPES.has(parent.type)) {
-      current = parent;
-      parent = isAstNode(current.parent) ? current.parent : undefined;
-      continue;
-    }
-
-    if (parent.type === 'Property' || parent.type === 'ObjectProperty') {
-      if (getProp(parent, 'value') !== current) {
+  while (parent !== null) {
+    if (parent.type === 'Property') {
+      if (parent.value !== current || parent.parent?.type !== 'ObjectExpression') {
         return false;
       }
-      const objParent = isAstNode(parent.parent) ? parent.parent : undefined;
-      if (!objParent || objParent.type !== 'ObjectExpression') {
-        return false;
-      }
-      current = objParent;
-      parent = isAstNode(current.parent) ? current.parent : undefined;
+      current = unwrapExpressionUp(parent.parent);
+      parent = current.parent;
       continue;
     }
 
     if (parent.type === 'ArrayExpression') {
-      current = parent;
-      parent = isAstNode(current.parent) ? current.parent : undefined;
+      current = unwrapExpressionUp(parent);
+      parent = current.parent;
       continue;
     }
 
     if (parent.type === 'VariableDeclarator') {
-      if (getProp(parent, 'init') !== current) {
+      if (parent.init !== current || parent.parent?.type !== 'VariableDeclaration') {
         return false;
       }
-      const decl = isAstNode(parent.parent) ? parent.parent : undefined;
-      if (!decl || decl.type !== 'VariableDeclaration') {
-        return false;
-      }
-      const declParent = isAstNode(decl.parent) ? decl.parent : undefined;
-      if (!declParent) {
-        return false;
-      }
-      if (declParent.type === 'Program') {
+      const declParent = parent.parent.parent;
+      if (declParent?.type === 'Program') {
         return true;
       }
-      if (declParent.type === 'ExportNamedDeclaration') {
-        const exportParent = isAstNode(declParent.parent) ? declParent.parent : undefined;
-        return exportParent?.type === 'Program';
-      }
-      return false;
+      return declParent?.type === 'ExportNamedDeclaration' && declParent.parent?.type === 'Program';
     }
 
     if (parent.type === 'ExpressionStatement' || parent.type === 'ExportDefaultDeclaration') {
-      const stmtParent = isAstNode(parent.parent) ? parent.parent : undefined;
-      return stmtParent?.type === 'Program';
+      return parent.parent?.type === 'Program';
     }
 
     return false;
@@ -224,16 +234,16 @@ export function isTopLevelRewritableCall(callNode: AstNode): boolean {
 /**
  * Checks whether `node` sits inside any tracked `@cumulo/css` rewritable style/recipe/theme call.
  */
-export function isInsideRewritableStyleCall(node: AstNode, tracker: CumuloCssImports): boolean {
-  let parent = isAstNode(node.parent) ? node.parent : undefined;
-  while (parent) {
+export function isInsideRewritableStyleCall(node: ESTree.Node, tracker: CumuloCssImports): boolean {
+  let parent = node.parent;
+  while (parent !== null) {
     if (
       parent.type === 'CallExpression' &&
       getMatchedCumuloCssApi(parent, tracker, REWRITABLE_STYLE_APIS) !== undefined
     ) {
       return true;
     }
-    parent = isAstNode(parent.parent) ? parent.parent : undefined;
+    parent = parent.parent;
   }
   return false;
 }

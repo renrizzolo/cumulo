@@ -1,6 +1,7 @@
 import { RuleTester } from 'oxlint/plugins-dev';
 import { describe, it } from 'vitest';
 
+import { VARS_INLINING_FIXTURES } from '../../fixtures/test/vars-inlining-fixtures.js';
 import { noDynamicVarsRule } from '../src/rules/no-dynamic-vars.js';
 
 RuleTester.describe = describe;
@@ -12,8 +13,20 @@ const ruleTester = new RuleTester({
   },
 });
 
+const sharedValidCases = VARS_INLINING_FIXTURES.filter((f) => f.kind !== 'dynamic').map((f) => ({
+  name: `[shared] ${f.name}`,
+  code: f.code,
+}));
+
+const sharedInvalidCases = VARS_INLINING_FIXTURES.filter((f) => f.kind === 'dynamic').map((f) => ({
+  name: `[shared] ${f.name}`,
+  code: f.code,
+  errors: [{ messageId: f.expectedMessageId ?? 'dynamicVarsAccess' }],
+}));
+
 ruleTester.run('no-dynamic-vars', noDynamicVarsRule, {
   valid: [
+    ...sharedValidCases,
     {
       name: 'allows static lookup table of vars.breakpoint.* leaves',
       code: `
@@ -38,12 +51,11 @@ ruleTester.run('no-dynamic-vars', noDynamicVarsRule, {
       `,
     },
     {
-      name: 'allows contract.$set() and assignVars(contract, ...) calls',
+      name: 'allows assignVars imported from @cumulo/css/runtime',
       code: `
-        import { assignVars } from '@cumulo/css';
+        import { assignVars } from '@cumulo/css/runtime';
         import { vars } from '@cumulo/core/contract';
-        const inlineStyle = vars.$set({ spacing: { md: '16px' } });
-        const assigned = assignVars(vars, { spacing: { md: '16px' } });
+        export const assigned = assignVars(vars, { spacing: { md: '16px' } });
       `,
     },
     {
@@ -60,11 +72,22 @@ ruleTester.run('no-dynamic-vars', noDynamicVarsRule, {
       `,
     },
     {
-      name: 'ignores non-vars imports unless configured in contractNames',
+      name: 'ignores vars imported from unrelated modules not in contractSources',
       code: `
-        import { tokens } from './unrelated.js';
+        import { vars } from './unrelated.js';
         export function read(bp: 'sm' | 'md'): string {
-          return tokens.breakpoint[bp];
+          return vars.breakpoint[bp];
+        }
+      `,
+    },
+    {
+      name: 'ignores non-vars exports from @cumulo/core',
+      code: `
+        import { Button } from '@cumulo/core';
+        import * as core from '@cumulo/core';
+        export const a = Object.keys(Button);
+        export function read(k: keyof typeof core.Button): unknown {
+          return core.Button[k];
         }
       `,
     },
@@ -77,20 +100,30 @@ ruleTester.run('no-dynamic-vars', noDynamicVarsRule, {
         export const widthVar = localTheme.width;
       `,
     },
-  ],
-  invalid: [
     {
-      name: 'flags runtime dynamic breakpoint indexing vars.breakpoint[bp]',
+      name: 'allows static access on default import from configured contractSources',
+      options: [{ contractSources: [{ source: '^\\./my-theme\\.js$', names: ['default'] }] }],
       code: `
-        import { vars } from '@cumulo/core/contract';
-        export function resolveBreakpointPx(bp: 'sm' | 'md'): number {
-          return Number.parseFloat(vars.breakpoint[bp]);
-        }
+        import theme from './my-theme.js';
+        export const gap = theme.spacing.md;
       `,
-      errors: [{ messageId: 'dynamicVarsAccess', data: { name: 'vars' } }],
     },
     {
-      name: 'flags runtime dynamic indexing on CLI-generated vars import (including aliased)',
+      name: 'ignores non-listed exports from configured contractSources',
+      options: [{ contractSources: [{ source: '^\\./theme/vars\\.js$' }] }],
+      code: `
+        import { helper } from './theme/vars.js';
+        export function read(key: 'a'): unknown {
+          return helper[key];
+        }
+      `,
+    },
+  ],
+  invalid: [
+    ...sharedInvalidCases,
+    {
+      name: 'flags runtime dynamic indexing on aliased import matching contractSources',
+      options: [{ contractSources: [{ source: '^\\./theme/vars\\.js$' }] }],
       code: `
         import { vars as tokens } from './theme/vars.js';
         export function resolveBreakpointPx(bp: 'sm' | 'md'): number {
@@ -100,15 +133,25 @@ ruleTester.run('no-dynamic-vars', noDynamicVarsRule, {
       errors: [{ messageId: 'dynamicVarsAccess', data: { name: 'tokens' } }],
     },
     {
-      name: 'flags runtime dynamic indexing on configured contractNames',
-      options: [{ contractNames: ['panelLayout'] }],
+      name: 'flags runtime dynamic indexing on default import matching contractSources',
+      options: [{ contractSources: [{ source: '^\\./my-theme\\.js$', names: ['default'] }] }],
       code: `
-        import { panelLayout } from './panel-contract.js';
+        import theme from './my-theme.js';
         export function getVar(key: 'width'): string {
-          return panelLayout[key];
+          return theme[key];
         }
       `,
-      errors: [{ messageId: 'dynamicVarsAccess', data: { name: 'panelLayout' } }],
+      errors: [{ messageId: 'dynamicVarsAccess', data: { name: 'theme' } }],
+    },
+    {
+      name: 'flags runtime dynamic indexing on namespace import from @cumulo/core',
+      code: `
+        import * as core from '@cumulo/core';
+        export function getVar(key: 'sm'): string {
+          return core.vars.breakpoint[key];
+        }
+      `,
+      errors: [{ messageId: 'dynamicVarsAccess', data: { name: 'core.vars' } }],
     },
     {
       name: 'flags runtime dynamic indexing on local createThemeContract binding',
@@ -122,22 +165,15 @@ ruleTester.run('no-dynamic-vars', noDynamicVarsRule, {
       errors: [{ messageId: 'dynamicVarsAccess', data: { name: 'localTheme' } }],
     },
     {
-      name: 'flags bare runtime reference (destructuring / Object.keys)',
+      name: 'flags dynamic access in function declared above local createThemeContract',
       code: `
-        import { vars } from '@cumulo/core/contract';
-        export const keys = Object.keys(vars);
-      `,
-      errors: [{ messageId: 'nonMemberVarsRef', data: { name: 'vars' } }],
-    },
-    {
-      name: 'flags local binding shadowing imported vars',
-      code: `
-        import { vars } from '@cumulo/core/contract';
-        export function compute(vars: Record<string, string>): string {
-          return vars.a;
+        import { createThemeContract } from '@cumulo/css';
+        export function getVar(key: 'width'): string {
+          return localTheme[key];
         }
+        const localTheme = createThemeContract({ width: null }, 'local');
       `,
-      errors: [{ messageId: 'shadowedVars', data: { name: 'vars' } }],
+      errors: [{ messageId: 'dynamicVarsAccess', data: { name: 'localTheme' } }],
     },
   ],
 });
