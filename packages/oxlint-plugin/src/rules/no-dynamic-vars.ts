@@ -2,6 +2,7 @@ import type { AstNode, CumuloLintRule, RuleContext, RuleVisitor } from '../types
 import {
   createCumuloCssImports,
   getIdentifierName,
+  getMatchedCumuloCssApi,
   getProp,
   getStringLiteralValue,
   isAstNode,
@@ -10,8 +11,14 @@ import {
   isStaticLiteralKey,
   recordCumuloCssImport,
 } from '../utils/ast.js';
+import { resolveImportedContracts } from '../utils/resolveContract.js';
 
-const CONTRACT_NAME_PATTERN = /(?:^|[^a-z])(?:vars|Vars|Contract)$/;
+const KNOWN_CUMULO_CONTRACT_MODULES: ReadonlySet<string> = new Set([
+  '@cumulo/core/contract',
+  '@cumulo/core',
+]);
+
+const CREATE_THEME_CONTRACT_API: ReadonlySet<string> = new Set(['createThemeContract']);
 
 function parseExtraContractNames(options: ReadonlyArray<unknown>): Set<string> {
   const names = new Set<string>();
@@ -185,7 +192,7 @@ export const noDynamicVarsRule: CumuloLintRule = {
     type: 'problem',
     docs: {
       description:
-        'Disallow dynamic indexing, non-member runtime references, and local shadowing of Cumulo theme contract bindings (`vars`), which opt out of compile-time inlining and retain `contract.mjs` in client bundles.',
+        'Disallow dynamic indexing, non-member runtime references, and local shadowing of verified Cumulo theme contracts (marked with `Symbol.for("__CUMULO_META__")` `{ kind: "contract" }` or created via `createThemeContract`), which opt out of compile-time inlining and retain `contract.mjs` in client bundles.',
       recommended: true,
     },
     schema: [
@@ -212,7 +219,8 @@ export const noDynamicVarsRule: CumuloLintRule = {
   create(context: RuleContext): RuleVisitor {
     const cssImports = createCumuloCssImports();
     const extraNames = parseExtraContractNames(context.options);
-    const trackedContracts = new Set<string>();
+    const importedContracts = new Set<string>();
+    const localContracts = new Set<string>();
     const assignVarsLocals = new Set<string>();
 
     return {
@@ -228,6 +236,11 @@ export const noDynamicVarsRule: CumuloLintRule = {
         }
         const rawSpecifiers = getProp(node, 'specifiers');
         const specifiers = Array.isArray(rawSpecifiers) ? rawSpecifiers : [];
+        if (specifiers.length === 0) {
+          return;
+        }
+
+        const resolution = resolveImportedContracts(source, context.filename, context.cwd);
 
         for (const spec of specifiers) {
           if (!isAstNode(spec) || getProp(spec, 'importKind') === 'type') {
@@ -249,25 +262,49 @@ export const noDynamicVarsRule: CumuloLintRule = {
           }
 
           if (
-            CONTRACT_NAME_PATTERN.test(localName) ||
-            (importedName !== undefined && CONTRACT_NAME_PATTERN.test(importedName)) ||
             extraNames.has(localName) ||
             (importedName !== undefined && extraNames.has(importedName))
           ) {
-            trackedContracts.add(localName);
+            importedContracts.add(localName);
+            continue;
           }
+
+          if (resolution.resolved) {
+            if (importedName !== undefined && resolution.exportedContracts.has(importedName)) {
+              importedContracts.add(localName);
+            }
+          } else if (KNOWN_CUMULO_CONTRACT_MODULES.has(source) && importedName === 'vars') {
+            importedContracts.add(localName);
+          }
+        }
+      },
+
+      VariableDeclarator(node: AstNode): void {
+        const idName = getIdentifierName(getProp(node, 'id'));
+        const init = getProp(node, 'init');
+        if (
+          idName &&
+          isAstNode(init) &&
+          getMatchedCumuloCssApi(init, cssImports, CREATE_THEME_CONTRACT_API) !== undefined
+        ) {
+          localContracts.add(idName);
         }
       },
 
       Identifier(node: AstNode): void {
         const name = getIdentifierName(node);
-        if (!name || !trackedContracts.has(name)) {
+        if (!name) {
+          return;
+        }
+        const isImportedContract = importedContracts.has(name);
+        const isLocalContract = localContracts.has(name);
+        if (!isImportedContract && !isLocalContract) {
           return;
         }
         if (isInsideTypeAnnotation(node)) {
           return;
         }
-        if (isNonImportDeclarationBinding(node)) {
+        if (isImportedContract && isNonImportDeclarationBinding(node)) {
           context.report({
             node,
             messageId: 'shadowedVars',

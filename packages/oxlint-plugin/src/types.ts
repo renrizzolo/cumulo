@@ -12,6 +12,8 @@ export interface DiagnosticReport {
 
 export interface RuleContext {
   readonly id: string;
+  readonly filename: string;
+  readonly cwd: string;
   readonly options: ReadonlyArray<unknown>;
   report(diagnostic: DiagnosticReport): void;
 }
