@@ -224,7 +224,8 @@ function unwrapTypeExpr(node: unknown): AstNode | undefined {
       current.type === 'ParenthesizedExpression' ||
       current.type === 'TSAsExpression' ||
       current.type === 'TSSatisfiesExpression' ||
-      current.type === 'TSNonNullExpression'
+      current.type === 'TSNonNullExpression' ||
+      current.type === 'TSTypeAssertion'
     ) {
       current = current.expression;
       continue;
@@ -686,6 +687,28 @@ function extractStaticMemberChain(
         (typeof prop.value === 'string' || typeof prop.value === 'number')
       ) {
         path.push(prop.value);
+      } else if (
+        isAstNode(prop) &&
+        prop.type === 'TemplateLiteral' &&
+        Array.isArray(prop.expressions) &&
+        prop.expressions.length === 0 &&
+        Array.isArray(prop.quasis) &&
+        prop.quasis.length === 1
+      ) {
+        const quasi = prop.quasis[0];
+        if (!isAstNode(quasi) || !isRecord(quasi.value)) {
+          return null;
+        }
+        const text =
+          typeof quasi.value.cooked === 'string'
+            ? quasi.value.cooked
+            : typeof quasi.value.raw === 'string'
+              ? quasi.value.raw
+              : undefined;
+        if (text === undefined) {
+          return null;
+        }
+        path.push(text);
       } else {
         return null;
       }
@@ -696,10 +719,11 @@ function extractStaticMemberChain(
       }
       path.push(propName);
     }
-    if (!isAstNode(current.object)) {
+    const nextObj = unwrapTypeExpr(current.object);
+    if (!nextObj) {
       return null;
     }
-    current = current.object;
+    current = nextObj;
   }
   const root = getIdentifierName(current);
   if (!root || path.length === 0) {
@@ -738,7 +762,8 @@ function collectContractMemberSites(
     if (
       node.type === 'TSAsExpression' ||
       node.type === 'TSSatisfiesExpression' ||
-      node.type === 'TSNonNullExpression'
+      node.type === 'TSNonNullExpression' ||
+      node.type === 'TSTypeAssertion'
     ) {
       collectContractMemberSites(node.expression, candidateNames, excludedSpans, sites);
     }
@@ -827,6 +852,7 @@ export function createRewritePlan(source: string, filePath: string): RewritePlan
   const contractLocals = new Set<string>();
   const namespaceNames = new Set<string>();
   const importedContractCandidates = new Set<string>();
+  const importedNamespaceCandidates = new Set<string>();
 
   for (const decl of imports) {
     if (decl.isTypeOnly) {
@@ -853,6 +879,9 @@ export function createRewritePlan(source: string, filePath: string): RewritePlan
     for (const spec of decl.specifiers) {
       if (!spec.isTypeOnly) {
         importedContractCandidates.add(spec.localName);
+        if (spec.type === 'ImportNamespaceSpecifier') {
+          importedNamespaceCandidates.add(spec.localName);
+        }
       }
     }
   }
@@ -1035,8 +1064,10 @@ export function createRewritePlan(source: string, filePath: string): RewritePlan
         }
       }
 
-      // Inline static leaf member accesses on verified ThemeContract objects (`__CUMULO_META__.kind === 'contract'`).
+      // Inline static leaf member accesses on verified ThemeContract objects (`__CUMULO_META__.kind === 'contract'`),
+      // including contracts accessed via namespace imports (`import * as theme; theme.vars.a.b`).
       const verifiedContracts = new Map<string, unknown>();
+      const verifiedNamespaces = new Map<string, Record<string, unknown>>();
       for (const [name, id] of probedContractIds) {
         const entry = recorded.get(id);
         if (!entry || entry.count !== 1) {
@@ -1045,15 +1076,26 @@ export function createRewritePlan(source: string, filePath: string): RewritePlan
         const meta = readCumuloMeta(entry.value);
         if (meta?.kind === 'contract') {
           verifiedContracts.set(name, entry.value);
+        } else if (importedNamespaceCandidates.has(name) && isRecord(entry.value)) {
+          verifiedNamespaces.set(name, entry.value);
         }
       }
 
       for (const site of contractMemberSites) {
+        let leaf: string | undefined;
         const contract = verifiedContracts.get(site.root);
-        if (!contract) {
-          continue;
+        if (contract) {
+          leaf = resolveContractLeaf(contract, site.path);
+        } else {
+          const ns = verifiedNamespaces.get(site.root);
+          const exportKey = site.path[0];
+          if (ns && site.path.length >= 2 && typeof exportKey === 'string' && exportKey in ns) {
+            const sub: unknown = Reflect.get(ns, exportKey);
+            if (readCumuloMeta(sub)?.kind === 'contract') {
+              leaf = resolveContractLeaf(sub, site.path.slice(1));
+            }
+          }
         }
-        const leaf = resolveContractLeaf(contract, site.path);
         if (leaf === undefined) {
           continue;
         }
