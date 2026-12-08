@@ -11,12 +11,6 @@ import {
   isStaticLiteralKey,
   recordCumuloCssImport,
 } from '../utils/ast.js';
-import { resolveImportedContracts } from '../utils/resolveContract.js';
-
-const KNOWN_CUMULO_CONTRACT_MODULES: ReadonlySet<string> = new Set([
-  '@cumulo/core/contract',
-  '@cumulo/core',
-]);
 
 const CREATE_THEME_CONTRACT_API: ReadonlySet<string> = new Set(['createThemeContract']);
 
@@ -192,7 +186,7 @@ export const noDynamicVarsRule: CumuloLintRule = {
     type: 'problem',
     docs: {
       description:
-        'Disallow dynamic indexing, non-member runtime references, and local shadowing of verified Cumulo theme contracts (marked with `Symbol.for("__CUMULO_META__")` `{ kind: "contract" }` or created via `createThemeContract`), which opt out of compile-time inlining and retain `contract.mjs` in client bundles.',
+        'Disallow dynamic indexing, non-member runtime references, and local shadowing of Cumulo theme contracts (imported `vars` bindings, configured `contractNames`, or local `createThemeContract` calls), which opt out of compile-time inlining and retain `contract.mjs` in client bundles.',
       recommended: true,
     },
     schema: [
@@ -240,8 +234,6 @@ export const noDynamicVarsRule: CumuloLintRule = {
           return;
         }
 
-        const resolution = resolveImportedContracts(source, context.filename, context.cwd);
-
         for (const spec of specifiers) {
           if (!isAstNode(spec) || getProp(spec, 'importKind') === 'type') {
             continue;
@@ -262,18 +254,10 @@ export const noDynamicVarsRule: CumuloLintRule = {
           }
 
           if (
+            importedName === 'vars' ||
             extraNames.has(localName) ||
             (importedName !== undefined && extraNames.has(importedName))
           ) {
-            importedContracts.add(localName);
-            continue;
-          }
-
-          if (resolution.resolved) {
-            if (importedName !== undefined && resolution.exportedContracts.has(importedName)) {
-              importedContracts.add(localName);
-            }
-          } else if (KNOWN_CUMULO_CONTRACT_MODULES.has(source) && importedName === 'vars') {
             importedContracts.add(localName);
           }
         }

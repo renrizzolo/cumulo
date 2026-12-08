@@ -1,49 +1,10 @@
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-
 import { RuleTester } from 'oxlint/plugins-dev';
-import { afterAll, describe, it } from 'vitest';
+import { describe, it } from 'vitest';
 
 import { noDynamicVarsRule } from '../src/rules/no-dynamic-vars.js';
 
 RuleTester.describe = describe;
 RuleTester.it = it;
-
-const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cumulo-oxlint-contracts-'));
-
-// 1. Real Cumulo-generated contract with an arbitrary export name (`tokens`) marked via Symbol.for('__CUMULO_META__')
-fs.writeFileSync(
-  path.join(tempDir, 'custom-tokens.ts'),
-  `export const tokens = { breakpoint: { sm: '640px', md: '768px' } } as const;
-Object.defineProperty(tokens, Symbol.for('__CUMULO_META__'), {
-  value: { kind: 'contract' },
-  enumerable: false,
-  configurable: true,
-});
-`,
-);
-
-// 2. Non-Cumulo module exporting `vars` WITHOUT Symbol.for('__CUMULO_META__')
-fs.writeFileSync(
-  path.join(tempDir, 'unrelated.ts'),
-  `export const vars = { breakpoint: { sm: '640px', md: '768px' } };
-`,
-);
-
-// 3. Real module exporting a `createThemeContract(...)` binding
-fs.writeFileSync(
-  path.join(tempDir, 'panel-contract.ts'),
-  `import { createThemeContract } from '@cumulo/css';
-export const panelLayout = createThemeContract({ width: null }, 'panel');
-`,
-);
-
-const consumerFile = path.join(tempDir, 'consumer.ts');
-
-afterAll(() => {
-  fs.rmSync(tempDir, { recursive: true, force: true });
-});
 
 const ruleTester = new RuleTester({
   languageOptions: {
@@ -99,12 +60,11 @@ ruleTester.run('no-dynamic-vars', noDynamicVarsRule, {
       `,
     },
     {
-      name: 'ignores non-Cumulo `vars` export that lacks Symbol.for("__CUMULO_META__")',
-      filename: consumerFile,
+      name: 'ignores non-vars imports unless configured in contractNames',
       code: `
-        import { vars } from './unrelated.js';
+        import { tokens } from './unrelated.js';
         export function read(bp: 'sm' | 'md'): string {
-          return vars.breakpoint[bp];
+          return tokens.breakpoint[bp];
         }
       `,
     },
@@ -130,10 +90,9 @@ ruleTester.run('no-dynamic-vars', noDynamicVarsRule, {
       errors: [{ messageId: 'dynamicVarsAccess', data: { name: 'vars' } }],
     },
     {
-      name: 'flags runtime dynamic indexing on arbitrarily named contract verified via Symbol.for("__CUMULO_META__")',
-      filename: consumerFile,
+      name: 'flags runtime dynamic indexing on CLI-generated vars import (including aliased)',
       code: `
-        import { tokens } from './custom-tokens.js';
+        import { vars as tokens } from './theme/vars.js';
         export function resolveBreakpointPx(bp: 'sm' | 'md'): number {
           return Number.parseFloat(tokens.breakpoint[bp]);
         }
@@ -141,8 +100,8 @@ ruleTester.run('no-dynamic-vars', noDynamicVarsRule, {
       errors: [{ messageId: 'dynamicVarsAccess', data: { name: 'tokens' } }],
     },
     {
-      name: 'flags runtime dynamic indexing on imported createThemeContract binding',
-      filename: consumerFile,
+      name: 'flags runtime dynamic indexing on configured contractNames',
+      options: [{ contractNames: ['panelLayout'] }],
       code: `
         import { panelLayout } from './panel-contract.js';
         export function getVar(key: 'width'): string {
