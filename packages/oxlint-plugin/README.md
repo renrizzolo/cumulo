@@ -2,7 +2,6 @@
 
 An Oxlint plugin that catches patterns that break build-time CSS extraction, disable token inlining, or bypass typed theme contracts.
 
-
 ## Installation
 
 ```bash
