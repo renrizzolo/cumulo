@@ -31,7 +31,7 @@
     "buffer": "^6.0.3",
     "diff": "^9.0.0",
     "oxfmt": "^0.80.0",
-    "oxlint": "^1.94.0",
+    "oxlint": "^1.97.0",
     "react": "^19.2.8",
     "react-server-dom-parcel": "^19.2.8",
     "tsrs": "7.1.0-beta.tsrs6",

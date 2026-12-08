@@ -335,6 +335,21 @@ const DOC_SECTIONS = defineNavSections<GuideRoutePath>()([
         ],
       },
       {
+        label: 'Linting (@cumulo/oxlint-plugin)',
+        path: '/oxlint-plugin',
+        htmlPath: '/oxlint-plugin.html',
+        keywords: [
+          'oxlint',
+          'lint',
+          'eslint',
+          'plugin',
+          'no-dynamic-vars',
+          'no-raw-css-var',
+          'no-non-top-level-styles',
+          'no-runtime-css-import',
+        ],
+      },
+      {
         label: 'Working with AI',
         path: '/ai',
         htmlPath: '/ai.html',

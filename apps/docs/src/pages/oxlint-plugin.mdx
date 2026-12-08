@@ -1,0 +1,355 @@
+import Layout from '../components/MDXLayout.tsx';
+import * as Table from '@cumulo/core/components/Table';
+import { Code } from '@cumulo/core/components/Code';
+export default Layout;
+
+# @cumulo/oxlint-plugin
+
+An Oxlint plugin that catches patterns that break build-time CSS extraction, disable token inlining, or bypass typed theme contracts.
+
+## Why use the linter plugin
+
+Cumulo's bundler plugins extract static CSS and inline theme contract leaves at build time so client bundles stay small. A few runtime patterns silently opt a file out of those optimizations:
+
+- Indexing a theme contract dynamically (`vars.breakpoint[key]`) or passing `vars` as a value keeps the full contract object in the client bundle.
+- Calling `style()` or `recipe()` inside a component or conditional prevents static CSS extraction and pulls the CSS compiler into the client bundle.
+- Importing directly from `@cumulo/css/runtime` skips build-time extraction and rewriting.
+- Hardcoding `var(--...)` strings inside styles bypasses TypeScript checking on token names.
+
+`@cumulo/oxlint-plugin` flags these issues in your editor and CI before they reach production.
+
+## Installation
+
+Install the plugin as a development dependency alongside Oxlint:
+
+```bash
+pnpm add -D @cumulo/oxlint-plugin oxlint
+```
+
+## Configuration
+
+Register `@cumulo/oxlint-plugin` in `jsPlugins` and enable the rules in `.oxlintrc.json`:
+
+```json
+{
+  "jsPlugins": ["@cumulo/oxlint-plugin"],
+  "rules": {
+    "cumulo/no-dynamic-vars": "error",
+    "cumulo/no-raw-css-var": "error",
+    "cumulo/no-non-top-level-styles": "error",
+    "cumulo/no-runtime-css-import": "error"
+  }
+}
+```
+
+## Rules
+
+<Table.Root variant="bordered">
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Rule</Table.Head>
+      <Table.Head>Purpose</Table.Head>
+      <Table.Head>Options</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>
+        <Code>cumulo/no-dynamic-vars</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Require static property access on theme contracts so values can be inlined at build time.
+      </Table.Cell>
+      <Table.Cell>
+        <Code>contractSources</Code>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>cumulo/no-raw-css-var</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Disallow raw <Code>var(--...)</Code> strings inside Cumulo style definitions.
+      </Table.Cell>
+      <Table.Cell>
+        <Code>allow</Code>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>cumulo/no-non-top-level-styles</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Require <Code>@cumulo/css</Code> style APIs to be called at module top level.
+      </Table.Cell>
+      <Table.Cell>None</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>cumulo/no-runtime-css-import</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Disallow direct value imports from <Code>@cumulo/css/runtime</Code>.
+      </Table.Cell>
+      <Table.Cell>None</Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+## Rule reference
+
+### `cumulo/no-dynamic-vars`
+
+Requires static property access on Cumulo theme contracts so the bundler can inline each leaf string at build time and prune the contract import from the client bundle.
+
+By default, this rule tracks:
+
+- `vars` imported from `@cumulo/core` or `@cumulo/core/contract` (including aliased and namespace imports such as `import * as theme from '@cumulo/core/contract'`).
+- Local bindings created with `createThemeContract(...)` from `@cumulo/css`.
+- Additional modules configured in `contractSources`.
+
+The rule allows static dot/bracket paths (`vars.spacing.md`, `vars.spacing['2xs']`, ``vars[`spacing`].md``, `vars.bg[0]`), TypeScript assertions (`vars!.spacing.md`, `(vars as typeof vars).spacing.md`), type-only positions (`typeof vars.spacing`), computed access inside top-level `style()` or `recipe()` calls, direct `$set(...)` calls on static paths (`vars.spacing.$set(...)`), and `assignVars(vars, ...)` calls.
+
+#### Incorrect
+
+```ts
+import { vars } from '@cumulo/core/contract';
+
+// Dynamic key prevents build-time inlining
+export function getBreakpoint(bp: 'sm' | 'md'): string {
+  return vars.breakpoint[bp];
+}
+
+// Passing the contract object at runtime keeps the full contract in the bundle
+export const keys = Object.keys(vars);
+
+// Shadowing disables inlining for `vars` across the entire file
+export function format(vars: { spacing: { md: string } }): string {
+  return vars.spacing.md;
+}
+```
+
+#### Correct
+
+```ts
+import { vars } from '@cumulo/core/contract';
+
+// Map dynamic keys to static contract leaves
+const BREAKPOINTS = {
+  sm: vars.breakpoint.sm,
+  md: vars.breakpoint.md,
+};
+
+export function getBreakpoint(bp: keyof typeof BREAKPOINTS): string {
+  return BREAKPOINTS[bp];
+}
+
+// Static `$set(...)` calls are allowed for runtime custom property overrides
+export function getOverrides() {
+  return vars.spacing.$set({ md: '16px' });
+}
+```
+
+#### Options
+
+<Table.Root variant="bordered">
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Property</Table.Head>
+      <Table.Head>Type</Table.Head>
+      <Table.Head>Default</Table.Head>
+      <Table.Head>Description</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>
+        <Code>contractSources</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>{'Array<{ source: string; names?: string[] }>'}</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>[]</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Additional import specifiers whose exports should be checked as theme contracts.
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>contractSources[].source</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>string</Code>
+      </Table.Cell>
+      <Table.Cell>Required</Table.Cell>
+      <Table.Cell>Regular expression matched against the import module specifier.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>contractSources[].names</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>string[]</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>['vars']</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Exported binding names to treat as contracts. Use <Code>'default'</Code> for default
+        exports.
+      </Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+Configure `contractSources` when you generate a custom theme contract file with the Cumulo CLI or import a shared contract package:
+
+```json
+{
+  "rules": {
+    "cumulo/no-dynamic-vars": [
+      "error",
+      {
+        "contractSources": [
+          { "source": "^\\./theme/vars(\\.js)?$" },
+          { "source": "^@myorg/theme$", "names": ["vars", "brandVars"] },
+          { "source": "^\\./panel-contract(\\.js)?$", "names": ["default"] }
+        ]
+      }
+    ]
+  }
+}
+```
+
+---
+
+### `cumulo/no-raw-css-var`
+
+Disallows hardcoded `var(--...)` strings inside `@cumulo/css` calls (`style`, `create`, `recipe`, `keyframes`, `createTheme`, `createGlobalTheme`, and `createGlobalStyles`). Use typed theme contract tokens (`vars.*` or `createThemeContract(...)`) so renamed or removed tokens fail type-checking instead of breaking silently at runtime.
+
+Strings outside `@cumulo/css` style calls are ignored.
+
+#### Incorrect
+
+```ts
+import { style } from '@cumulo/css';
+
+export const panel = style({
+  padding: 'var(--theme-spacing-md)',
+  height: 'calc(100dvh - var(--header-height))',
+});
+```
+
+#### Correct
+
+```ts
+import { createThemeContract, style } from '@cumulo/css';
+import { vars } from '@cumulo/core/contract';
+
+const layoutVars = createThemeContract({ headerHeight: null }, 'layout');
+
+export const panel = style({
+  padding: vars.spacing.md,
+  height: `calc(100dvh - ${layoutVars.headerHeight})`,
+});
+```
+
+#### Options
+
+<Table.Root variant="bordered">
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Property</Table.Head>
+      <Table.Head>Type</Table.Head>
+      <Table.Head>Default</Table.Head>
+      <Table.Head>Description</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>
+        <Code>allow</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>string[]</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>[]</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Exact custom property names (for example, <Code>'--external-offset'</Code>) or prefixes
+        ending with <Code>'-'</Code> (for example, <Code>'--third-party-'</Code>) to allow.
+      </Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+Use `allow` when referencing CSS custom properties owned by external stylesheets or third-party libraries:
+
+```json
+{
+  "rules": {
+    "cumulo/no-raw-css-var": [
+      "error",
+      {
+        "allow": ["--external-offset", "--third-party-"]
+      }
+    ]
+  }
+}
+```
+
+---
+
+### `cumulo/no-non-top-level-styles`
+
+Requires compile-time `@cumulo/css` calls (`style`, `create`, `recipe`, `keyframes`, `createTheme`, `createGlobalTheme`, and `createGlobalStyles`) to live at module top level—either as top-level statements, top-level variable declarations (plain or exported), default exports, or nested inside top-level object and array literals.
+
+Calling these APIs inside a React component, helper function, or conditional block prevents build-time CSS extraction and bundles the CSS compiler into client code. Runtime helpers such as `cx()` are not restricted.
+
+#### Incorrect
+
+```tsx
+import { style } from '@cumulo/css';
+
+export function Box({ children }: { children: React.ReactNode }) {
+  const box = style({ display: 'flex' });
+  return <div className={box.className}>{children}</div>;
+}
+```
+
+#### Correct
+
+```tsx
+import { style } from '@cumulo/css';
+
+const box = style({ display: 'flex' });
+
+export function Box({ children }: { children: React.ReactNode }) {
+  return <div className={box.className}>{children}</div>;
+}
+```
+
+---
+
+### `cumulo/no-runtime-css-import`
+
+Disallows direct value imports from `@cumulo/css/runtime`. Always import from `@cumulo/css` in source files—the bundler plugin extracts static styles and redirects runtime helpers (`cx`, `createThemeContract`, `assignVars`) to `@cumulo/css/runtime` automatically during the build.
+
+Type-only imports (`import type { ... } from '@cumulo/css/runtime'`) are allowed.
+
+#### Incorrect
+
+```ts
+import { cx } from '@cumulo/css/runtime';
+```
+
+#### Correct
+
+```ts
+import { cx } from '@cumulo/css';
+```
+
+For bundler integration details, see the [bundler setup guide](/bundlers).

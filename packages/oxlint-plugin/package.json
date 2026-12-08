@@ -1,0 +1,51 @@
+{
+  "name": "@cumulo/oxlint-plugin",
+  "version": "0.1.0-alpha.1",
+  "description": "Oxlint (and ESLint-compatible) plugin enforcing Cumulo CSS design system & compile-time optimization invariants",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/renrizzolo/cumulo.git",
+    "directory": "packages/oxlint-plugin"
+  },
+  "source": "./src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "dev": "tsdown --watch",
+    "build": "tsdown",
+    "type-check": "oxlint"
+  },
+  "dependencies": {
+    "@oxlint/plugins": "^1.97.0"
+  },
+  "devDependencies": {
+    "oxlint": "^1.97.0",
+    "tsdown": "^0.22.14",
+    "typescript": "^5.8.2",
+    "vitest": "^5.0.0"
+  },
+  "peerDependencies": {
+    "oxlint": ">=1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "oxlint": {
+      "optional": true
+    }
+  }
+}
