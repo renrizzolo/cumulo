@@ -1,0 +1,308 @@
+{
+  "name": "Details",
+  "description": "Native `<details>` / `<summary>` disclosure component with a left-aligned header,\nrotating caret, smooth height transition, and native `name` exclusive-accordion support.",
+  "path": "../../packages/core/src/components/Details.tsx",
+  "fileName": "Details.tsx",
+  "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "Collapsible body content.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "defaultOpen": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Initial open state when uncontrolled.",
+      "name": "defaultOpen",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "flex": {
+      "defaultValue": null,
+      "description": "Flex distribution variant.",
+      "name": "flex",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"auto\" | \"initial\" | \"none\" | 1 | undefined",
+        "value": [
+          {
+            "value": "\"auto\""
+          },
+          {
+            "value": "\"initial\""
+          },
+          {
+            "value": "\"none\""
+          },
+          {
+            "value": "1"
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "onOpenChange": {
+      "defaultValue": null,
+      "description": "Callback fired when the disclosure opens or closes.",
+      "name": "onOpenChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((open: boolean) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "radius": {
+      "defaultValue": null,
+      "description": "Border radius override (defaults to `'none'` for `'ghost'`, `'md'` otherwise).",
+      "name": "radius",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"2xl\" | \"auto\" | \"control\" | \"full\" | \"lg\" | \"md\" | \"none\" | \"xl\" | undefined",
+        "value": [
+          {
+            "value": "\"2xl\""
+          },
+          {
+            "value": "\"auto\""
+          },
+          {
+            "value": "\"control\""
+          },
+          {
+            "value": "\"full\""
+          },
+          {
+            "value": "\"lg\""
+          },
+          {
+            "value": "\"md\""
+          },
+          {
+            "value": "\"none\""
+          },
+          {
+            "value": "\"xl\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLDetailsElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "size": {
+      "defaultValue": {
+        "value": "md"
+      },
+      "description": "Padding and summary typography scale.",
+      "name": "size",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"lg\" | \"md\" | \"sm\" | undefined",
+        "value": [
+          {
+            "value": "\"lg\""
+          },
+          {
+            "value": "\"md\""
+          },
+          {
+            "value": "\"sm\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "summary": {
+      "defaultValue": null,
+      "description": "Clickable header label rendered inside `<summary>`.\nPlain strings render inside `<Text as=\"span\" type=\"label\" weight=\"medium\">`;\npass a `<Text>` element directly for custom typography.",
+      "name": "summary",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": true,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
+    "trailing": {
+      "defaultValue": null,
+      "description": "Optional trailing content (such as a badge or count) rendered before the disclosure caret.",
+      "name": "trailing",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
+    "variant": {
+      "defaultValue": {
+        "value": "bordered"
+      },
+      "description": "Visual container style.",
+      "name": "variant",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Details.tsx",
+        "name": "DetailsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Details.tsx",
+          "name": "DetailsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"bordered\" | \"ghost\" | \"subtle\" | undefined",
+        "value": [
+          {
+            "value": "\"bordered\""
+          },
+          {
+            "value": "\"ghost\""
+          },
+          {
+            "value": "\"subtle\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    }
+  }
+}

@@ -103,19 +103,49 @@ export const buttonRecipe = recipe(
 export type ButtonVariants = RecipeVariants<typeof buttonRecipe>;
 
 export interface ButtonProps extends ElementProps<HTMLButtonElement> {
+  /**
+   * Visual style variant.
+   * @default 'primary'
+   */
   variant?: ButtonVariants['variant'];
+  /**
+   * Semantic color intent.
+   * @default 'primary'
+   */
   intent?: ButtonVariants['intent'];
+  /**
+   * Control size scale.
+   * @default 'md'
+   */
   size?: ButtonVariants['size'];
+  /**
+   * Button width behavior.
+   * @default 'auto'
+   */
   width?: ButtonVariants['width'];
+  /**
+   * Corner shape.
+   * @default 'default'
+   */
   shape?: ButtonVariants['shape'];
+  /**
+   * Disables user interaction and applies disabled styling.
+   * @default false
+   */
   disabled?: boolean;
   /**
    * Displays an inline loading spinner and disables user interaction while setting `aria-busy="true"`.
    * @default false
    */
   loading?: boolean;
+  /** Optional icon element rendered alongside the button label. */
   icon?: React.ReactNode;
+  /**
+   * Placement of the `icon` relative to `children`.
+   * @default 'start'
+   */
   iconPosition?: 'start' | 'end';
+  /** Button label or contents. */
   children?: React.ReactNode;
 }
 

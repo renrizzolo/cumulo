@@ -13,6 +13,49 @@ Accessible anchor component with focus ring styling, underline offset variants (
 import { Link } from '@cumulo/core/components/Link';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Link</Code> to navigate to another page, route, external URL, or in-page anchor
+          (<Code>#section</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Link</Code> for actions that mutate state, submit forms, or open overlays
+          without navigating. Use <Link href="/components/button">Button</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Link</Code> for primary sidebar navigation lists. Use{' '}
+          <Link href="/components/side-nav">SideNav</Link> (<Code>SideNav.Item</Code>) instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Omit <Code>href</Code> (or a router destination prop with <Code>as</Code>); an{' '}
+          <Code>{'<a>'}</Code> without <Code>href</Code> isn't keyboard-focusable.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Link variants">
@@ -37,6 +80,30 @@ import { Link } from '@cumulo/core/components/Link';
     </Text>
   </VStack>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the <Code>{'<a>'}</Code> element with a visible focus ring.
+        </>
+      ),
+    },
+    {
+      key: 'Enter',
+      behavior: (
+        <>
+          Follows the link <Code>href</Code> (opening in a new tab with{' '}
+          <Code>{'rel="noopener noreferrer"'}</Code> when <Code>external</Code> is true).
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

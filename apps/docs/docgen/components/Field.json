@@ -4,8 +4,10 @@
   "fileName": "Field.tsx",
   "props": {
     "align": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'stretch'"
+      },
+      "description": "Cross-axis alignment (`align-items`). Supports responsive breakpoint objects.",
       "name": "align",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -32,8 +34,10 @@
       "shortPropTypeName": "ResponsiveValue"
     },
     "as": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'div'"
+      },
+      "description": "HTML element tag to render.",
       "name": "as",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -93,6 +97,26 @@
       },
       "shortPropTypeName": null
     },
+    "children": {
+      "defaultValue": null,
+      "description": "Field subcomponents (`Field.Label`, `Field.Input`, `Field.Description`, `Field.Error`, etc.).",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Field.tsx",
+        "name": "FieldProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Field.tsx",
+          "name": "FieldProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -117,7 +141,7 @@
       "defaultValue": {
         "value": "column"
       },
-      "description": "",
+      "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
       "name": "direction",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -145,7 +169,7 @@
     },
     "flex": {
       "defaultValue": null,
-      "description": "",
+      "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
       "name": "flex",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -185,7 +209,7 @@
       "defaultValue": {
         "value": "sm"
       },
-      "description": "",
+      "description": "Spacing between child elements using layout spacing tokens. Supports responsive breakpoint objects.",
       "name": "gap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -222,8 +246,10 @@
       "shortPropTypeName": "ResponsiveValue"
     },
     "inline": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Renders as `inline-flex` instead of `flex` when true.",
       "name": "inline",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -243,7 +269,7 @@
     },
     "isInvalid": {
       "defaultValue": null,
-      "description": "",
+      "description": "Marks the field as invalid, propagating `aria-invalid` and error intent to child controls. Inferred automatically when `Field.Error` is mounted.",
       "name": "isInvalid",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Field.tsx",
@@ -262,8 +288,10 @@
       "shortPropTypeName": null
     },
     "justify": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'start'"
+      },
+      "description": "Main-axis alignment (`justify-content`). Supports responsive breakpoint objects.",
       "name": "justify",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -314,7 +342,7 @@
     },
     "width": {
       "defaultValue": null,
-      "description": "",
+      "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
       "name": "width",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -342,8 +370,10 @@
       "shortPropTypeName": null
     },
     "wrap": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'nowrap'"
+      },
+      "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -395,8 +425,10 @@
           "shortPropTypeName": "string | function"
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Validation/visual intent (`default`, `error`, `success`, `warning`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Input.tsx",
@@ -446,6 +478,26 @@
           },
           "shortPropTypeName": null
         },
+        "onValueChange": {
+          "defaultValue": null,
+          "description": "Callback fired with the updated string value whenever the input changes.",
+          "name": "onValueChange",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Input.tsx",
+            "name": "InputProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Input.tsx",
+              "name": "InputProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((value: string) => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
         "ref": {
           "defaultValue": null,
           "description": "",
@@ -463,8 +515,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Control height and font size scale (`2xs`, `xs`, `sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Input.tsx",
@@ -802,8 +856,10 @@
           "shortPropTypeName": "string | function"
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Validation/visual intent (`default`, `error`, `success`, `warning`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
@@ -833,6 +889,26 @@
           },
           "shortPropTypeName": null
         },
+        "onValueChange": {
+          "defaultValue": null,
+          "description": "Callback fired with the updated string value whenever the textarea changes.",
+          "name": "onValueChange",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
+            "name": "TextareaProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
+              "name": "TextareaProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((value: string) => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
         "ref": {
           "defaultValue": null,
           "description": "",
@@ -850,8 +926,10 @@
           "shortPropTypeName": null
         },
         "resize": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'vertical'"
+          },
+          "description": "CSS resize handle behavior (`none`, `vertical`, `horizontal`, `both`).",
           "name": "resize",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
@@ -888,8 +966,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Control size scale (`xs`, `sm`, `md`, `lg`, `xl`, `inherit`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
@@ -938,7 +1018,7 @@
       "props": {
         "checked": {
           "defaultValue": null,
-          "description": "",
+          "description": "Controlled checked state.",
           "name": "checked",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -977,8 +1057,10 @@
           "shortPropTypeName": "string | function"
         },
         "defaultChecked": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Initial checked state for uncontrolled usage.",
           "name": "defaultChecked",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -997,8 +1079,10 @@
           "shortPropTypeName": null
         },
         "defaultIndeterminate": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Initial indeterminate state for uncontrolled usage.",
           "name": "defaultIndeterminate",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -1018,7 +1102,7 @@
         },
         "indeterminate": {
           "defaultValue": null,
-          "description": "",
+          "description": "Controlled indeterminate (mixed) visual state.",
           "name": "indeterminate",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -1037,8 +1121,10 @@
           "shortPropTypeName": null
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Validation/visual intent (`default`, `error`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -1070,7 +1156,7 @@
         },
         "onCheckedChange": {
           "defaultValue": null,
-          "description": "",
+          "description": "Callback fired with the new checked boolean when toggled.",
           "name": "onCheckedChange",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -1090,7 +1176,7 @@
         },
         "onIndeterminateChange": {
           "defaultValue": null,
-          "description": "",
+          "description": "Callback fired when the indeterminate state changes.",
           "name": "onIndeterminateChange",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -1125,8 +1211,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Checkbox size scale (`sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -1166,7 +1254,7 @@
       "props": {
         "checked": {
           "defaultValue": null,
-          "description": "",
+          "description": "Controlled checked state.",
           "name": "checked",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -1205,8 +1293,10 @@
           "shortPropTypeName": "string | function"
         },
         "defaultChecked": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Initial checked state for uncontrolled usage.",
           "name": "defaultChecked",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -1225,8 +1315,10 @@
           "shortPropTypeName": null
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Validation/visual intent (`default`, `error`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -1258,7 +1350,7 @@
         },
         "onCheckedChange": {
           "defaultValue": null,
-          "description": "",
+          "description": "Callback fired with the new checked boolean when toggled.",
           "name": "onCheckedChange",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -1293,8 +1385,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Switch size scale (`sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -1562,7 +1656,7 @@
       "props": {
         "checked": {
           "defaultValue": null,
-          "description": "",
+          "description": "Controlled checked state for standalone usage.",
           "name": "checked",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -1601,8 +1695,10 @@
           "shortPropTypeName": "string | function"
         },
         "defaultChecked": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Initial checked state for standalone uncontrolled usage.",
           "name": "defaultChecked",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -1621,8 +1717,10 @@
           "shortPropTypeName": null
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Validation/visual intent (`default`, `error`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -1654,7 +1752,7 @@
         },
         "onCheckedChange": {
           "defaultValue": null,
-          "description": "",
+          "description": "Callback fired with the new checked boolean when selected.",
           "name": "onCheckedChange",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -1689,8 +1787,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Radio indicator size scale (`sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -1725,7 +1825,7 @@
         },
         "value": {
           "defaultValue": null,
-          "description": "",
+          "description": "Option value matched against the parent `RadioGroup` selection.",
           "name": "value",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -1749,8 +1849,10 @@
       "name": "Field.RadioGroup",
       "props": {
         "align": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'stretch'"
+          },
+          "description": "Cross-axis alignment (`align-items`). Supports responsive breakpoint objects.",
           "name": "align",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1777,8 +1879,10 @@
           "shortPropTypeName": "ResponsiveValue"
         },
         "as": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'div'"
+          },
+          "description": "HTML element tag to render.",
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1838,6 +1942,26 @@
           },
           "shortPropTypeName": null
         },
+        "children": {
+          "defaultValue": null,
+          "description": "RadioGroup items and labels.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
+            "name": "RadioGroupRootProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
+              "name": "RadioGroupRootProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -1879,8 +2003,10 @@
           "shortPropTypeName": null
         },
         "direction": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'column'"
+          },
+          "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
           "name": "direction",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1907,8 +2033,10 @@
           "shortPropTypeName": "ResponsiveValue"
         },
         "disabled": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Disables all radio items in the group.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -1928,7 +2056,7 @@
         },
         "flex": {
           "defaultValue": null,
-          "description": "",
+          "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
           "name": "flex",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1965,8 +2093,10 @@
           "shortPropTypeName": null
         },
         "gap": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'none'"
+          },
+          "description": "Spacing between child elements using layout spacing tokens. Supports responsive breakpoint objects.",
           "name": "gap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2003,8 +2133,10 @@
           "shortPropTypeName": "ResponsiveValue"
         },
         "inline": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Renders as `inline-flex` instead of `flex` when true.",
           "name": "inline",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2023,8 +2155,10 @@
           "shortPropTypeName": "Union"
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Validation/visual intent propagated to child radio items (`default`, `error`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -2055,8 +2189,10 @@
           "shortPropTypeName": null
         },
         "justify": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'start'"
+          },
+          "description": "Main-axis alignment (`justify-content`). Supports responsive breakpoint objects.",
           "name": "justify",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2091,7 +2227,7 @@
         },
         "name": {
           "defaultValue": null,
-          "description": "",
+          "description": "Shared HTML `name` attribute applied to all nested radio inputs. Auto-generated if omitted.",
           "name": "name",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -2130,8 +2266,10 @@
           "shortPropTypeName": "function"
         },
         "orientation": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'vertical'"
+          },
+          "description": "Layout and keyboard navigation orientation (`vertical`, `horizontal`).",
           "name": "orientation",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -2178,8 +2316,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Size scale propagated to child radio items (`sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -2234,7 +2374,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "",
+          "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2262,8 +2402,10 @@
           "shortPropTypeName": null
         },
         "wrap": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'nowrap'"
+          },
+          "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2294,6 +2436,26 @@
     "Label": {
       "name": "Field.Label",
       "props": {
+        "children": {
+          "defaultValue": null,
+          "description": "Label text or contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Label.tsx",
+            "name": "LabelProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Label.tsx",
+              "name": "LabelProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -2316,7 +2478,7 @@
         },
         "htmlFor": {
           "defaultValue": null,
-          "description": "",
+          "description": "ID of the form control associated with this label.",
           "name": "htmlFor",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Label.tsx",
@@ -2441,7 +2603,7 @@
           "defaultValue": {
             "value": "stretch"
           },
-          "description": "",
+          "description": "Cross-axis alignment (`align-items`). Supports responsive breakpoint objects.",
           "name": "align",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2468,8 +2630,10 @@
           "shortPropTypeName": "ResponsiveValue"
         },
         "as": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'div'"
+          },
+          "description": "HTML element tag to render.",
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2529,6 +2693,26 @@
           },
           "shortPropTypeName": null
         },
+        "children": {
+          "defaultValue": null,
+          "description": "Stack contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
+            "name": "StackProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
+              "name": "StackProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -2553,7 +2737,7 @@
           "defaultValue": {
             "value": "column"
           },
-          "description": "",
+          "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
           "name": "direction",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2581,7 +2765,7 @@
         },
         "flex": {
           "defaultValue": null,
-          "description": "",
+          "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
           "name": "flex",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2621,7 +2805,7 @@
           "defaultValue": {
             "value": "md"
           },
-          "description": "",
+          "description": "Spacing between child elements using layout spacing tokens. Supports responsive breakpoint objects.",
           "name": "gap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2658,8 +2842,10 @@
           "shortPropTypeName": "ResponsiveValue"
         },
         "inline": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Renders as `inline-flex` instead of `flex` when true.",
           "name": "inline",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2678,8 +2864,10 @@
           "shortPropTypeName": "Union"
         },
         "justify": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'start'"
+          },
+          "description": "Main-axis alignment (`justify-content`). Supports responsive breakpoint objects.",
           "name": "justify",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2730,7 +2918,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "",
+          "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2758,8 +2946,10 @@
           "shortPropTypeName": null
         },
         "wrap": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'nowrap'"
+          },
+          "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",

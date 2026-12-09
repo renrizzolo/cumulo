@@ -14,6 +14,49 @@ import { Textarea } from '@cumulo/core/components/Textarea';
 import * as Field from '@cumulo/core/components/Field';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Textarea</Code> for multi-line free-form text such as descriptions, comments, or
+          feedback.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Textarea</Code> for single-line values such as names, emails, URLs, or search
+          queries. Use <Link href="/components/input">Input</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use standalone <Code>Textarea</Code> when the field has a visible label, description, or
+          validation error. Use <Link href="/components/field">Field</Link> (
+          <Code>Field.Textarea</Code> inside <Code>Field.Root</Code>) instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Textarea</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Textarea within Field">
@@ -32,6 +75,30 @@ import * as Field from '@cumulo/core/components/Field';
 
   </VStack>
 </ComponentPreview>
+
+## Value change callback
+
+In addition to the native `onChange` event handler, `Textarea` (and `Field.Textarea`) accepts `onValueChange?: (value: string) => void` for direct string state updates, matching `Input`, `Select`, `Slider`, and `Tabs`.
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus into and out of the <Code>{'<textarea>'}</Code> element (skipped when{' '}
+          <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Enter',
+      behavior: 'Inserts a newline character rather than submitting the enclosing form.',
+    },
+  ]}
+/>
 
 ## Component API
 

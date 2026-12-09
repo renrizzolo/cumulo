@@ -7,11 +7,38 @@ export default Layout;
 
 # Divider
 
-Separates content horizontally or vertically with orientation-aware spacing (`none`, `xs`, `sm`, `md`, `lg`, `xl`) and solid or dashed styling.
+Separates content horizontally or vertically with orientation-aware spacing (`none`, `xs`, `sm`, `md`, `lg`, `xl`).
 
 ```tsx
 import { Divider } from '@cumulo/core/components/Divider';
 ```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Divider</Code> to visually separate distinct sections horizontally (
+          <Code>{'<hr>'}</Code>) or inline items vertically (<Code>{'orientation="vertical"'}</Code>
+          ).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Divider</Code> when whitespace alone is enough to separate items. Use{' '}
+          <Link href="/components/stack">Stack</Link> <Code>gap</Code> or{' '}
+          <Link href="/components/flow">Flow</Link> spacing instead.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Examples
 
@@ -20,7 +47,7 @@ import { Divider } from '@cumulo/core/components/Divider';
     <Text size="sm">Section above</Text>
     <Divider spacing="xs" />
     <Text size="sm">Section below</Text>
-    <Divider variant="dashed" spacing="xs" />
+    <Divider spacing="md" />
     <HStack align="center" gap="none">
       <Text size="sm">Docs</Text>
       <Divider orientation="vertical" spacing="md" />

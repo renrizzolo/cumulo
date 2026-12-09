@@ -37,6 +37,53 @@ import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 
 Unlike fixed `overflow: hidden` shells, `AppFrame.Root` defaults to document-level scrolling (`height="auto"`), allowing sticky top bars, sticky page headers, sticky sidebars, and custom `position: sticky` elements inside `AppFrame.Main` to pin cleanly to the viewport.
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>AppFrame</Code> as the outer application shell pairing a{' '}
+          <Link href="/components/sidebar">Sidebar</Link> with a main column (
+          <Code>AppFrame.Main</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pair <Link href="/components/sidebar">Sidebar</Link> inside <Code>AppFrame.Root</Code>{' '}
+          with <Link href="/components/panel">Panel</Link> inside <Code>AppFrame.Main</Code> for
+          collapsible navigation and scrollable content regions.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>AppFrame</Code> for page-internal layouts that aren't top-level app shells. Use{' '}
+          <Link href="/components/stack">Stack</Link> or <Link href="/components/grid">Grid</Link>{' '}
+          instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Render <Code>AppFrame.Main</Code> as <Code>{'<main>'}</Code> when a descendant already
+          renders <Code>{'<main>'}</Code>. Pass <Code>{'as="div"'}</Code> to keep one{' '}
+          <Code>{'<main>'}</Code> landmark per page.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Anatomy
 
 Render layout regions as immediate children of `AppFrame.Root`. Omitted slots collapse to `0px` automatically.

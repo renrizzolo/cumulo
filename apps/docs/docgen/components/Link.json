@@ -4,8 +4,10 @@
   "fileName": "Link.tsx",
   "props": {
     "as": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'a'"
+      },
+      "description": "Polymorphic element or router link component to render.",
       "name": "as",
       "declarations": [
         {
@@ -23,7 +25,7 @@
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Opens the link in a new tab with `target=\"_blank\"` and `rel=\"noopener noreferrer\"`.",
       "name": "external",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Link.tsx",
@@ -45,7 +47,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "",
+      "description": "Visual underline and color variant.",
       "name": "variant",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Link.tsx",
@@ -80,7 +82,7 @@
     },
     "weight": {
       "defaultValue": null,
-      "description": "",
+      "description": "Font weight token.",
       "name": "weight",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Link.tsx",

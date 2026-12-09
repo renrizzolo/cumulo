@@ -70,7 +70,7 @@
           "defaultValue": {
             "value": "false"
           },
-          "description": "",
+          "description": "Marks the navigation item as the currently active route (`aria-current=\"page\"`).",
           "name": "active",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -90,7 +90,7 @@
         },
         "as": {
           "defaultValue": null,
-          "description": "",
+          "description": "Element or router link component to render. Defaults to `'a'` when `href` is set, `'button'` otherwise.",
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -110,8 +110,28 @@
         },
         "badge": {
           "defaultValue": null,
-          "description": "",
+          "description": "Trailing badge or count indicator.",
           "name": "badge",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
+            "name": "SideNavItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
+              "name": "SideNavItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "children": {
+          "defaultValue": null,
+          "description": "Custom item contents when `label` is not used.",
+          "name": "children",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
             "name": "SideNavItemProps"
@@ -152,7 +172,7 @@
           "defaultValue": {
             "value": "false"
           },
-          "description": "",
+          "description": "Disables interaction on the navigation item.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -172,7 +192,7 @@
         },
         "href": {
           "defaultValue": null,
-          "description": "",
+          "description": "Destination URL when rendering as a native anchor (`a`).",
           "name": "href",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -192,7 +212,7 @@
         },
         "icon": {
           "defaultValue": null,
-          "description": "",
+          "description": "Leading icon element rendered before the item label.",
           "name": "icon",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -212,7 +232,7 @@
         },
         "label": {
           "defaultValue": null,
-          "description": "",
+          "description": "Primary navigation item label.",
           "name": "label",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -248,7 +268,7 @@
         },
         "title": {
           "defaultValue": null,
-          "description": "",
+          "description": "Native tooltip / fallback text when `label` is omitted or collapsed.",
           "name": "title",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -268,7 +288,7 @@
         },
         "to": {
           "defaultValue": null,
-          "description": "",
+          "description": "Router destination path when rendering with a router link component via `as`.",
           "name": "to",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -313,8 +333,28 @@
       "props": {
         "badge": {
           "defaultValue": null,
-          "description": "",
+          "description": "Optional trailing badge rendered on the group header.",
           "name": "badge",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
+            "name": "SideNavGroupProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
+              "name": "SideNavGroupProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "children": {
+          "defaultValue": null,
+          "description": "Group navigation items.",
+          "name": "children",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
             "name": "SideNavGroupProps"
@@ -355,7 +395,7 @@
           "defaultValue": {
             "value": "false"
           },
-          "description": "",
+          "description": "Enables collapsible expand/collapse behavior for the group.",
           "name": "collapsible",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -377,7 +417,7 @@
           "defaultValue": {
             "value": "true"
           },
-          "description": "",
+          "description": "Initial expanded state when `collapsible` is true.",
           "name": "defaultOpen",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -397,7 +437,7 @@
         },
         "disabled": {
           "defaultValue": null,
-          "description": "",
+          "description": "Disables toggling when `collapsible` is true.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -417,7 +457,7 @@
         },
         "onOpenChange": {
           "defaultValue": null,
-          "description": "",
+          "description": "Callback fired when the collapsible group expands or collapses.",
           "name": "onOpenChange",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -437,7 +477,7 @@
         },
         "open": {
           "defaultValue": null,
-          "description": "",
+          "description": "Controlled expanded state when `collapsible` is true.",
           "name": "open",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -473,7 +513,7 @@
         },
         "title": {
           "defaultValue": null,
-          "description": "",
+          "description": "Section heading label for the navigation group.",
           "name": "title",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
@@ -498,8 +538,28 @@
       "props": {
         "badge": {
           "defaultValue": null,
-          "description": "",
+          "description": "Optional trailing badge rendered beside the group title.",
           "name": "badge",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
+            "name": "SideNavGroupTriggerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
+              "name": "SideNavGroupTriggerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "children": {
+          "defaultValue": null,
+          "description": "Group trigger label.",
+          "name": "children",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
             "name": "SideNavGroupTriggerProps"

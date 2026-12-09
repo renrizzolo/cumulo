@@ -13,6 +13,40 @@ Semantic `<kbd>` keyboard keycap primitive with subtle key-edge elevation for di
 import { Kbd } from '@cumulo/core/components/Kbd';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Kbd</Code> to display keyboard keys, hotkeys, and shortcut combinations inside
+          tooltips, menus, input adornments, or documentation.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Kbd</Code> for code identifiers, CLI flags, or file paths. Use{' '}
+          <Link href="/components/code">Code</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Kbd</Code> for status labels or numeric counts. Use{' '}
+          <Link href="/components/badge">Badge</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Keyboard shortcuts">

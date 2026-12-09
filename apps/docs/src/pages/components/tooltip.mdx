@@ -12,6 +12,58 @@ A lightweight hint built on the native HTML [Popover API](https://developer.mozi
 import * as Tooltip from '@cumulo/core/components/Tooltip';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Tooltip</Code> for a brief, non-interactive label or hint shown on hover or
+          focus (such as on an icon-only button).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Tooltip</Code> when an overlay needs interactive controls, links, or
+          click-to-open behavior. Use <Link href="/components/popover">Popover</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Tooltip</Code> for modal workflows or multi-step content. Use{' '}
+          <Link href="/components/dialog">Dialog</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Place interactive elements (buttons, links, or inputs) inside <Code>Tooltip.Content</Code>
+          ; it uses <Code>{'role="tooltip"'}</Code> and <Code>{'popover="manual"'}</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass <Code>role</Code> or <Code>popover</Code> to <Code>Tooltip.Content</Code>; these
+          semantics are managed internally.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Native tooltip">
@@ -63,6 +115,31 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
     </Tooltip.Root>
   </HStack>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Focusing <Code>Tooltip.Trigger</Code> opens <Code>Tooltip.Content</Code> (respecting{' '}
+          <Code>delay</Code>) and associates it via <Code>aria-describedby</Code>; blurring closes
+          it.
+        </>
+      ),
+    },
+    {
+      key: 'Escape',
+      behavior: (
+        <>
+          Dismisses the visible tooltip without moving focus away from <Code>Tooltip.Trigger</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

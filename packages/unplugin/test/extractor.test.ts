@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import { describe, it, expect } from 'vitest';
 
+import { VARS_INLINING_FIXTURES } from '../../fixtures/test/vars-inlining-fixtures.js';
 import {
   extractAndRewrite,
   extractCssFromCode,
@@ -535,5 +536,27 @@ export function getMdQuery(): string {
     expect(rewritten).toContain('"768px"');
     expect(rewritten).not.toContain("from '@cumulo/core/contract'");
     expect(rewritten).not.toContain("from '@cumulo/css'");
+  });
+
+  describe('shared vars inlining agreement with @cumulo/oxlint-plugin', () => {
+    for (const fixture of VARS_INLINING_FIXTURES) {
+      it(fixture.name, async () => {
+        const result = await extractAndRewrite(fixture.code, 'SharedVarsFixture.tsx');
+
+        if (fixture.kind === 'static') {
+          expect(result.code).toBeDefined();
+          const rewritten = result.code ?? '';
+          if (fixture.expectedInlined) {
+            expect(rewritten).toContain(fixture.expectedInlined);
+          }
+          expect(rewritten).not.toContain("from '@cumulo/core/contract'");
+        } else {
+          // Non-static / exempt usages must not be inlined away
+          if (result.code !== undefined) {
+            expect(result.code).toContain("from '@cumulo/core/contract'");
+          }
+        }
+      });
+    }
   });
 });

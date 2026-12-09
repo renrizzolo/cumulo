@@ -142,8 +142,17 @@ function cleanTableChildren(children: React.ReactNode): React.ReactNode {
 }
 
 interface TableProps extends ElementProps<HTMLTableElement> {
+  /**
+   * Table border style.
+   * @default 'default'
+   */
   variant?: TableVariants['variant'];
+  /**
+   * Enables subtle row hover highlighting.
+   * @default false
+   */
   interactive?: TableVariants['interactive'];
+  /** Table sections (`Table.Header`, `Table.Body`, `Table.Footer`, `Table.Caption`). */
   children?: React.ReactNode;
 }
 

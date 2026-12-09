@@ -17,6 +17,59 @@ import { createTabs } from '@cumulo/core/components/Tabs';
 const SettingsTabs = createTabs<'account' | 'password' | 'notifications'>();
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Tabs</Code> to organize related content into multiple panels where one panel is
+          visible at a time (<Code>{'role="tablist"'}</Code> / <Code>{'role="tab"'}</Code> /{' '}
+          <Code>{'role="tabpanel"'}</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Tabs</Code> for segmented toggles or action buttons that don't switch{' '}
+          <Code>{'role="tabpanel"'}</Code> regions. Use{' '}
+          <Link href="/components/button-group">ButtonGroup</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use vertical <Code>Tabs</Code> for top-level route navigation. Use{' '}
+          <Link href="/components/side-nav">SideNav</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Tabs.Root</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Render <Code>Tabs.List</Code>, <Code>Tabs.Trigger</Code>, or <Code>Tabs.Content</Code>{' '}
+          outside <Code>Tabs.Root</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Horizontal tabs">
@@ -147,6 +200,56 @@ Pass `keepMounted` on `Tabs.Content` to keep inactive panels mounted in the DOM 
     </Tabs.Content>
   </Tabs.Root>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus into <Code>Tabs.List</Code> (landing on the active <Code>Tabs.Trigger</Code>)
+          and then into the active <Code>Tabs.Content</Code> panel.
+        </>
+      ),
+    },
+    {
+      key: 'ArrowRight / ArrowLeft',
+      behavior: (
+        <>
+          Moves focus and activates the next or previous enabled tab when{' '}
+          <Code>{'orientation="horizontal"'}</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'ArrowDown / ArrowUp',
+      behavior: (
+        <>
+          Moves focus and activates the next or previous enabled tab when{' '}
+          <Code>{'orientation="vertical"'}</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Home / End',
+      behavior: (
+        <>
+          Moves focus and activates the first or last enabled <Code>Tabs.Trigger</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates the focused <Code>Tabs.Trigger</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

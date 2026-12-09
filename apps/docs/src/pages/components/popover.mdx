@@ -14,6 +14,77 @@ A lightweight non-modal floating overlay built on the native [Popover API](https
 import * as Popover from '@cumulo/core/components/Popover';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Popover</Code> for non-modal, anchored floating panels with interactive controls
+          (buttons, forms, or quick settings) that dismiss on outside click or <Code>Escape</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Popover</Code> when the overlay must be modal and block background interaction.
+          Use <Link href="/components/dialog">Dialog</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Popover</Code> for brief, non-interactive text hints on hover or focus (
+          <Code>{'role="tooltip"'}</Code>). Use <Link href="/components/tooltip">Tooltip</Link>{' '}
+          instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Popover</Code> for a list of selectable action items with arrow-key navigation.
+          Use <Link href="/components/menu">Menu</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Popover.Root</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Place interactive controls inside <Code>Popover.Content</Code> when{' '}
+          <Code>{'variant="tooltip"'}</Code> is set. Use <Code>{'variant="dialog"'}</Code> (default)
+          for interactive popovers.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Override <Code>role</Code> or <Code>popover</Code> on <Code>Popover.Content</Code>; these
+          semantics are managed internally.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Native popover">
@@ -34,6 +105,39 @@ import * as Popover from '@cumulo/core/components/Popover';
     </Popover.Content>
   </Popover.Root>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Toggles the popover open or closed when <Code>Popover.Trigger</Code> is focused, or closes
+          it when <Code>Popover.Close</Code> is focused.
+        </>
+      ),
+    },
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus into and through interactive elements inside <Code>Popover.Content</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Escape',
+      behavior: (
+        <>
+          Dismisses the open <Code>{'popover="auto"'}</Code> overlay and returns focus to{' '}
+          <Code>Popover.Trigger</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

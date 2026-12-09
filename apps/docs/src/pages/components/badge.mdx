@@ -12,6 +12,69 @@ Badges highlight status, metadata, tags, or count indicators across application 
 import { Badge } from '@cumulo/core/components/Badge';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Badge</Code> for compact, non-interactive status pills, counts, or category
+          labels.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Badge</Code> for multi-line feedback banners with a title, description, or
+          action. Use <Link href="/components/alert">Alert</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Badge</Code> to represent a person or organization identity. Use{' '}
+          <Link href="/components/avatar">Avatar</Link> (<Code>Avatar.Root</Code> /{' '}
+          <Code>Avatar.Badge</Code>) instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Badge</Code> for inline code snippets or keyboard shortcuts. Use{' '}
+          <Link href="/components/code">Code</Link> or <Link href="/components/kbd">Kbd</Link>{' '}
+          instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Make <Code>Badge</Code> clickable for tags or filters. Use{' '}
+          <Link href="/components/button">Button</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>color</Code> and <Code>intent</Code> expecting both to apply;{' '}
+          <Code>color</Code> overrides <Code>intent</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Primary">

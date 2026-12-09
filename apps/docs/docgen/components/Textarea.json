@@ -27,7 +27,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "",
+      "description": "Validation/visual intent.",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
@@ -57,6 +57,26 @@
       },
       "shortPropTypeName": null
     },
+    "onValueChange": {
+      "defaultValue": null,
+      "description": "Callback fired with the updated string value whenever the textarea changes.",
+      "name": "onValueChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
+        "name": "TextareaProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
+          "name": "TextareaProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((value: string) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
     "ref": {
       "defaultValue": null,
       "description": "",
@@ -77,7 +97,7 @@
       "defaultValue": {
         "value": "vertical"
       },
-      "description": "",
+      "description": "CSS resize handle behavior.",
       "name": "resize",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
@@ -117,7 +137,7 @@
       "defaultValue": {
         "value": "md"
       },
-      "description": "",
+      "description": "Control size scale.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Textarea.tsx",

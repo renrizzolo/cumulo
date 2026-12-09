@@ -79,7 +79,7 @@ const builderWrapperStyle = style(
 
 const frameRestrictedStyle = style(
   {
-    maxWidth: vars.container['2xl'],
+    maxWidth: vars.container['3xl'],
     margin: '0 auto',
     width: '100%',
     minHeight: '100dvh',
@@ -98,7 +98,7 @@ const frameFullStyle = style(
 
 const docsHoverZoneRestrictedStyle = style(
   {
-    width: `calc(max(0px, (100vw - ${vars.container['2xl']}) / 2) + ${vars.spacing.md})`,
+    width: `calc(max(0px, (100vw - ${vars.container['3xl']}) / 2) + ${vars.spacing.md})`,
     zIndex: 0,
     '@media': {
       '(max-width: 959px)': {
@@ -138,6 +138,13 @@ export interface LayoutProps {
   layout?: DocsLayoutMode;
 }
 
+function getComponentSlug(currentPage?: PageProps['currentPage']): string | null {
+  const url = currentPage?.url;
+  if (!url?.startsWith('/components/')) return null;
+  const slug = url.replace(/^\/components\//, '').replace(/\.html$/, '');
+  return slug || null;
+}
+
 export default function Layout({
   children,
   title,
@@ -145,6 +152,7 @@ export default function Layout({
   layout,
 }: LayoutProps): React.JSX.Element {
   const isFullWidth = isFullWidthLayout(currentPage, layout);
+  const componentSlug = getComponentSlug(currentPage);
 
   return (
     <html lang="en" data-theme="docs" suppressHydrationWarning>
@@ -164,6 +172,27 @@ export default function Layout({
           href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Mono:wght@500;600&display=swap"
           rel="stylesheet"
         />
+        <link
+          rel="alternate"
+          type="application/json"
+          href="/dsds.json"
+          title="Cumulo UI DSDS Contract"
+        />
+        {componentSlug ? (
+          <link
+            rel="alternate"
+            type="application/json"
+            href={`/api/components/${componentSlug}.json`}
+            title={title ? `${title} Component API` : 'Component API'}
+          />
+        ) : (
+          <link
+            rel="alternate"
+            type="application/json"
+            href="/api/components.json"
+            title="Cumulo UI Component APIs"
+          />
+        )}
         <ThemeScript defaultTheme="docs" />
         {/* Strip whitespace-only text nodes in <head> before hydration (e.g. Netlify Edge's `\n<!-- ... -->` injection after `<meta charset="utf-8">`). */}
         <script
@@ -215,7 +244,6 @@ export default function Layout({
                               ? 'lg'
                               : 'md'
                           }
-                          padding={{ initial: 'md', md: 'lg', xl: '2xl' }}
                         >
                           {children}
                         </Container>
@@ -228,7 +256,7 @@ export default function Layout({
               </AppFrame.Root>
               {/* footer doesn't really work with a full width layout */}
               {!isFullWidth ? (
-                <Container padding="none" size="2xl">
+                <Container padding="none" size="3xl">
                   <DocFooter />
                 </Container>
               ) : null}

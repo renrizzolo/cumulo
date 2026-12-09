@@ -103,11 +103,11 @@ const sideNavItemRecipe = recipe(
       transition: `background-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
       position: 'relative',
       ':hover': {
-        backgroundColor: vars.surface.bg.x1,
+        backgroundColor: vars.surface.secondary.DEFAULT,
       },
       selectors: {
         '&[data-active="true"]': {
-          backgroundColor: vars.surface.bg.x1,
+          backgroundColor: vars.surface.secondary.DEFAULT,
           color: vars.primary['600'],
           fontWeight: vars.font.weight.semibold,
         },
@@ -229,14 +229,29 @@ const itemFallbackContainerStyle = style(
 );
 
 interface SideNavItemProps extends ElementProps<HTMLElement> {
+  /** Leading icon element rendered before the item label. */
   icon?: React.ReactNode;
+  /** Primary navigation item label. */
   label?: React.ReactNode;
+  /** Native tooltip / fallback text when `label` is omitted or collapsed. */
   title?: string;
+  /** Trailing badge or count indicator. */
   badge?: React.ReactNode;
+  /**
+   * Marks the navigation item as the currently active route (`aria-current="page"`).
+   * @default false
+   */
   active?: boolean;
+  /**
+   * Disables interaction on the navigation item.
+   * @default false
+   */
   disabled?: boolean;
+  /** Destination URL when rendering as a native anchor (`a`). */
   href?: string;
+  /** Router destination path when rendering with a router link component via `as`. */
   to?: string;
+  /** Element or router link component to render. Defaults to `'a'` when `href` is set, `'button'` otherwise. */
   as?: React.ElementType;
   /**
    * Tooltip display when the sidebar is collapsed:
@@ -246,6 +261,7 @@ interface SideNavItemProps extends ElementProps<HTMLElement> {
    * If not specified, tooltips are automatically displayed when the sidebar has `hoverBehaviour="tooltip"`.
    */
   tooltip?: React.ReactNode;
+  /** Custom item contents when `label` is not used. */
   children?: React.ReactNode;
 }
 
@@ -437,7 +453,7 @@ const groupTriggerStyle = style(
     willChange: 'transform',
     transition: `background-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}, transform ${vars.duration.fast} ${vars.ease.default}`,
     ':hover': {
-      backgroundColor: vars.surface.bg.x1,
+      backgroundColor: vars.surface.secondary.DEFAULT,
     },
     ':active': {
       transform: 'scale(0.99)',
@@ -575,7 +591,9 @@ const groupCollapsibleInnerStyle = style(
 );
 
 interface SideNavGroupTriggerProps extends ElementProps<HTMLButtonElement> {
+  /** Optional trailing badge rendered beside the group title. */
   badge?: React.ReactNode;
+  /** Group trigger label. */
   children?: React.ReactNode;
 }
 
@@ -704,13 +722,27 @@ function SideNavGroupContent({
 SideNavGroupContent.displayName = 'SideNav.GroupContent';
 
 interface SideNavGroupProps extends ElementProps<HTMLDivElement> {
+  /** Section heading label for the navigation group. */
   title?: React.ReactNode;
+  /**
+   * Enables collapsible expand/collapse behavior for the group.
+   * @default false
+   */
   collapsible?: boolean;
+  /**
+   * Initial expanded state when `collapsible` is true.
+   * @default true
+   */
   defaultOpen?: boolean;
+  /** Controlled expanded state when `collapsible` is true. */
   open?: boolean;
+  /** Callback fired when the collapsible group expands or collapses. */
   onOpenChange?: (open: boolean) => void;
+  /** Disables toggling when `collapsible` is true. */
   disabled?: boolean;
+  /** Optional trailing badge rendered on the group header. */
   badge?: React.ReactNode;
+  /** Group navigation items. */
   children?: React.ReactNode;
 }
 

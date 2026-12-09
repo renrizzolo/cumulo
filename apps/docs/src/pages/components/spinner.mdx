@@ -13,6 +13,49 @@ Accessible SVG loading indicator with smooth rotation, size tokens (`xs`, `sm`, 
 import { Spinner } from '@cumulo/core/components/Spinner';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Spinner</Code> for compact, indeterminate loading states—such as inside a
+          loading <Link href="/components/button">Button</Link> or small inline status region.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Spinner</Code> when percentage completion is known or a full-width linear bar
+          fits better. Use <Link href="/components/progress">Progress</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Spinner</Code> for loading structured cards, text, or lists where layout shift
+          matters. Use <Link href="/components/skeleton">Skeleton</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Spinner</Code> as a refresh overlay on top of existing rendered content. Use{' '}
+          <Link href="/components/shimmer">Shimmer</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Spinner sizes and intents">

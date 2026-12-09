@@ -105,6 +105,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/description-list.rsc";
         html: "/components/description-list.html";
       };
+      "/components/details": {
+        slug: "details";
+        path: "/components/details";
+        rsc: "/components/details.rsc";
+        html: "/components/details.html";
+      };
       "/components/dialog": {
         slug: "dialog";
         path: "/components/dialog";
@@ -189,6 +195,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/popover.rsc";
         html: "/components/popover.html";
       };
+      "/components/progress": {
+        slug: "progress";
+        path: "/components/progress";
+        rsc: "/components/progress.rsc";
+        html: "/components/progress.html";
+      };
       "/components/radio": {
         slug: "radio";
         path: "/components/radio";
@@ -200,6 +212,12 @@ declare module "@renr/parcel-rsc-router" {
         path: "/components/select";
         rsc: "/components/select.rsc";
         html: "/components/select.html";
+      };
+      "/components/shimmer": {
+        slug: "shimmer";
+        path: "/components/shimmer";
+        rsc: "/components/shimmer.rsc";
+        html: "/components/shimmer.html";
       };
       "/components/side-nav": {
         slug: "side-nav";
@@ -218,6 +236,12 @@ declare module "@renr/parcel-rsc-router" {
         path: "/components/sidebar";
         rsc: "/components/sidebar.rsc";
         html: "/components/sidebar.html";
+      };
+      "/components/skeleton": {
+        slug: "skeleton";
+        path: "/components/skeleton";
+        rsc: "/components/skeleton.rsc";
+        html: "/components/skeleton.html";
       };
       "/components/slider": {
         slug: "slider";
@@ -292,6 +316,12 @@ declare module "@renr/parcel-rsc-router" {
         html: "/components/top-nav.html";
       };
       "/css": { slug: "css"; path: "/css"; rsc: "/css.rsc"; html: "/css.html" };
+      "/oxlint-plugin": {
+        slug: "oxlint-plugin";
+        path: "/oxlint-plugin";
+        rsc: "/oxlint-plugin.rsc";
+        html: "/oxlint-plugin.html";
+      };
       "/responsive": {
         slug: "responsive";
         path: "/responsive";
@@ -412,6 +442,12 @@ export const flatRoutes = [
     html: "/components/description-list.html",
   },
   {
+    path: "/components/details",
+    slug: "details",
+    rsc: "/components/details.rsc",
+    html: "/components/details.html",
+  },
+  {
     path: "/components/dialog",
     slug: "dialog",
     rsc: "/components/dialog.rsc",
@@ -496,6 +532,12 @@ export const flatRoutes = [
     html: "/components/popover.html",
   },
   {
+    path: "/components/progress",
+    slug: "progress",
+    rsc: "/components/progress.rsc",
+    html: "/components/progress.html",
+  },
+  {
     path: "/components/radio",
     slug: "radio",
     rsc: "/components/radio.rsc",
@@ -506,6 +548,12 @@ export const flatRoutes = [
     slug: "select",
     rsc: "/components/select.rsc",
     html: "/components/select.html",
+  },
+  {
+    path: "/components/shimmer",
+    slug: "shimmer",
+    rsc: "/components/shimmer.rsc",
+    html: "/components/shimmer.html",
   },
   {
     path: "/components/side-nav",
@@ -524,6 +572,12 @@ export const flatRoutes = [
     slug: "sidebar",
     rsc: "/components/sidebar.rsc",
     html: "/components/sidebar.html",
+  },
+  {
+    path: "/components/skeleton",
+    slug: "skeleton",
+    rsc: "/components/skeleton.rsc",
+    html: "/components/skeleton.html",
   },
   {
     path: "/components/slider",
@@ -602,6 +656,12 @@ export const flatRoutes = [
     slug: "css",
     rsc: "/css.rsc",
     html: "/css.html",
+  },
+  {
+    path: "/oxlint-plugin",
+    slug: "oxlint-plugin",
+    rsc: "/oxlint-plugin.rsc",
+    html: "/oxlint-plugin.html",
   },
   {
     path: "/responsive",
@@ -735,6 +795,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/components/details",
+      slug: "details",
+      html: "/components/details.html",
+      rsc: "/components/details.rsc",
+      children: [],
+    },
+    {
       path: "/components/dialog",
       slug: "dialog",
       html: "/components/dialog.html",
@@ -833,6 +900,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/components/progress",
+      slug: "progress",
+      html: "/components/progress.html",
+      rsc: "/components/progress.rsc",
+      children: [],
+    },
+    {
       path: "/components/radio",
       slug: "radio",
       html: "/components/radio.html",
@@ -844,6 +918,13 @@ export const routeTree = {
       slug: "select",
       html: "/components/select.html",
       rsc: "/components/select.rsc",
+      children: [],
+    },
+    {
+      path: "/components/shimmer",
+      slug: "shimmer",
+      html: "/components/shimmer.html",
+      rsc: "/components/shimmer.rsc",
       children: [],
     },
     {
@@ -865,6 +946,13 @@ export const routeTree = {
       slug: "sidebar",
       html: "/components/sidebar.html",
       rsc: "/components/sidebar.rsc",
+      children: [],
+    },
+    {
+      path: "/components/skeleton",
+      slug: "skeleton",
+      html: "/components/skeleton.html",
+      rsc: "/components/skeleton.rsc",
       children: [],
     },
     {
@@ -956,6 +1044,13 @@ export const routeTree = {
       slug: "css",
       html: "/css.html",
       rsc: "/css.rsc",
+      children: [],
+    },
+    {
+      path: "/oxlint-plugin",
+      slug: "oxlint-plugin",
+      html: "/oxlint-plugin.html",
+      rsc: "/oxlint-plugin.rsc",
       children: [],
     },
     {
@@ -1080,6 +1175,12 @@ export const routesByPage = {
     rsc: "/components/description-list.rsc",
     html: "/components/description-list.html",
   },
+  "/components/details.html": {
+    path: "/components/details",
+    slug: "details",
+    rsc: "/components/details.rsc",
+    html: "/components/details.html",
+  },
   "/components/dialog.html": {
     path: "/components/dialog",
     slug: "dialog",
@@ -1164,6 +1265,12 @@ export const routesByPage = {
     rsc: "/components/popover.rsc",
     html: "/components/popover.html",
   },
+  "/components/progress.html": {
+    path: "/components/progress",
+    slug: "progress",
+    rsc: "/components/progress.rsc",
+    html: "/components/progress.html",
+  },
   "/components/radio.html": {
     path: "/components/radio",
     slug: "radio",
@@ -1175,6 +1282,12 @@ export const routesByPage = {
     slug: "select",
     rsc: "/components/select.rsc",
     html: "/components/select.html",
+  },
+  "/components/shimmer.html": {
+    path: "/components/shimmer",
+    slug: "shimmer",
+    rsc: "/components/shimmer.rsc",
+    html: "/components/shimmer.html",
   },
   "/components/side-nav.html": {
     path: "/components/side-nav",
@@ -1193,6 +1306,12 @@ export const routesByPage = {
     slug: "sidebar",
     rsc: "/components/sidebar.rsc",
     html: "/components/sidebar.html",
+  },
+  "/components/skeleton.html": {
+    path: "/components/skeleton",
+    slug: "skeleton",
+    rsc: "/components/skeleton.rsc",
+    html: "/components/skeleton.html",
   },
   "/components/slider.html": {
     path: "/components/slider",
@@ -1271,6 +1390,12 @@ export const routesByPage = {
     slug: "css",
     rsc: "/css.rsc",
     html: "/css.html",
+  },
+  "/oxlint-plugin.html": {
+    path: "/oxlint-plugin",
+    slug: "oxlint-plugin",
+    rsc: "/oxlint-plugin.rsc",
+    html: "/oxlint-plugin.html",
   },
   "/responsive.html": {
     path: "/responsive",

@@ -14,6 +14,39 @@ An accessible toggle switch with a sliding thumb animation, and Field integratio
 import { Switch } from '@cumulo/core/components/Switch';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Switch</Code> for binary on/off settings that take effect immediately without
+          form submission.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Switch</Code> for multi-select lists, indeterminate states, or confirmations
+          submitted with a form. Use <Link href="/components/checkbox">Checkbox</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>checked</Code> and <Code>defaultChecked</Code> to <Code>Switch</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Switch toggle">
@@ -132,6 +165,30 @@ Inside `Field.Root`, switches synchronize IDs, descriptions, accessibility attri
 
   </VStack>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the switch <Code>{'<input role="switch">'}</Code> (skipped when{' '}
+          <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Space',
+      behavior: (
+        <>
+          Toggles the switch on or off and fires <Code>onCheckedChange</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

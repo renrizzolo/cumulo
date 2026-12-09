@@ -12,6 +12,49 @@ Buttons trigger actions with a single click or tap.
 import { Button } from '@cumulo/core/components/Button';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Button</Code> to trigger an in-page action, submit a form, or open an overlay (
+          <Code>Dialog</Code>, <Code>Popover</Code>, or <Code>Menu</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Button</Code> to navigate to a URL or route. Use{' '}
+          <Link href="/components/link">Link</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use standalone <Code>Button</Code> components for mutually exclusive segmented toggles or
+          grouped actions. Use <Link href="/components/button-group">ButtonGroup</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass <Code>{'width="square"'}</Code> with multi-word text labels; reserve it for
+          single-icon buttons.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview>
@@ -90,6 +133,31 @@ Buttons come in `2xs`, `xs`, `sm`, `md`, `lg`, and `xl` sizes, with `default` an
     </Button>
   </HStack>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the <Code>{'<button>'}</Code> element (skipped when{' '}
+          <Code>disabled</Code> or <Code>loading</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates the button and fires <Code>onClick</Code> (or submits the enclosing form when{' '}
+          <Code>{'type="submit"'}</Code>).
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

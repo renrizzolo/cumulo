@@ -89,8 +89,14 @@ export interface ThemeToggleProps extends ButtonProps {
   mode?: 'toggle' | 'cycle';
   /** Custom sequence of color modes to cycle through when clicked. */
   cycle?: readonly ColorMode[];
+  /**
+   * Displays the current color mode label next to the icon.
+   * @default false
+   */
   showLabel?: boolean;
+  /** Custom label nodes mapped by color mode. */
   labelMap?: Partial<Record<ColorMode, React.ReactNode>>;
+  /** Custom icon nodes mapped by color mode. */
   iconMap?: Partial<Record<ColorMode, React.ReactNode>>;
 }
 

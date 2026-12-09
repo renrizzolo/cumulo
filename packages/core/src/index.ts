@@ -22,6 +22,14 @@ export {
   type SurfaceTag,
 } from './components/Surface.js';
 export { Button, type ButtonProps, type ButtonVariants } from './components/Button.js';
+export {
+  Progress,
+  type ProgressProps,
+  type ProgressVariants,
+  type ProgressIndicatorVariants,
+} from './components/Progress.js';
+export { Skeleton, type SkeletonProps, type SkeletonVariants } from './components/Skeleton.js';
+export { Shimmer, type ShimmerProps, type ShimmerVariants } from './components/Shimmer.js';
 export { Spinner, type SpinnerProps, type SpinnerVariants } from './components/Spinner.js';
 export * as Card from './components/Card.js';
 export { type CardProps, type CardVariants } from './components/Card.js';
@@ -148,6 +156,12 @@ export { Flow, type FlowProps, type FlowVariants } from './components/Flow.js';
 
 export * as Collapsible from './components/Collapsible.js';
 export { useCollapsible, type CollapsibleContextValue } from './components/Collapsible.js';
+export {
+  Details,
+  type DetailsProps,
+  type DetailsVariants,
+  type DetailsSummaryVariants,
+} from './components/Details.js';
 
 export * as Dialog from './components/Dialog.js';
 export { useDialog, type DialogContextValue, type DialogPlacement } from './components/Dialog.js';

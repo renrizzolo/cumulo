@@ -91,14 +91,26 @@ export interface TextProps extends ElementProps<HTMLElement> {
   type?: TextVariants['type'];
   /** Explicit element override */
   as?: TextElement;
+  /** Font size token override. */
   size?: TextVariants['size'];
+  /** Font weight token override. */
   weight?: TextVariants['weight'];
+  /** Line height token override. */
   lineHeight?: TextVariants['lineHeight'];
+  /**
+   * Text color token.
+   * @default 'default'
+   */
   color?: TextVariants['color'];
+  /** Horizontal text alignment. */
   align?: TextVariants['align'];
+  /** Text wrapping behavior. */
   wrap?: TextVariants['wrap'];
+  /** CSS text-transform. */
   transform?: TextVariants['transform'];
+  /** Truncates overflowing text on a single line with an ellipsis. */
   truncate?: boolean;
+  /** Text contents. */
   children?: React.ReactNode;
 }
 

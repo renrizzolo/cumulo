@@ -15,6 +15,68 @@ Modal overlay built on the native HTML5 `<dialog>` element with declarative ligh
 import * as Dialog from '@cumulo/core/components/Dialog';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Dialog</Code> when a task requires immediate attention, confirmation, or focused
+          input in a modal overlay that blocks background interaction (such as destructive
+          confirmations, forms, drawers, or bottom sheets).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Dialog</Code> for non-modal overlays anchored to a trigger without blocking the
+          rest of the page. Use <Link href="/components/popover">Popover</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Dialog</Code> for brief, non-interactive hover or focus hints. Use{' '}
+          <Link href="/components/tooltip">Tooltip</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Dialog.Root</Code>;
+          choose either controlled or uncontrolled state.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Render <Code>Dialog.Handle</Code> inside <Code>{'placement="center"'}</Code> dialogs;
+          reserve it for sheet placements (<Code>bottom</Code>, <Code>left</Code>,{' '}
+          <Code>right</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Render <Code>Dialog.Content</Code> outside <Code>Dialog.Root</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Native modal dialog">
@@ -58,7 +120,7 @@ import * as Dialog from '@cumulo/core/components/Dialog';
 </ComponentPreview>
 
 <ComponentPreview title="Sheet placements">
-  <HStack gap="sm" wrap>
+  <HStack gap="sm" wrap="wrap">
     <Dialog.Root>
       <Dialog.Trigger variant="secondary">Bottom sheet</Dialog.Trigger>
       <Dialog.Content placement="bottom" size="sm">
@@ -132,6 +194,39 @@ import * as Dialog from '@cumulo/core/components/Dialog';
 
   </HStack>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab',
+      behavior: 'Moves focus through focusable elements trapped inside the open modal dialog.',
+    },
+    {
+      key: 'Shift + Tab',
+      behavior:
+        'Moves focus backward through focusable elements trapped inside the open modal dialog.',
+    },
+    {
+      key: 'Escape',
+      behavior: (
+        <>
+          Closes the dialog via native <Code>cancel</Code> event handling and restores focus to{' '}
+          <Code>Dialog.Trigger</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates <Code>Dialog.Trigger</Code> or <Code>Dialog.Close</Code> when focused.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

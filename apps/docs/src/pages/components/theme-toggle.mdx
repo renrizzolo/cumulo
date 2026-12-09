@@ -12,11 +12,70 @@ Interactive button switching between system, light, and dark color schemes.
 import { ThemeToggle } from '@cumulo/core/components/ThemeToggle';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>ThemeToggle</Code> in an application header or settings bar to switch between{' '}
+          <Code>light</Code>, <Code>dark</Code>, and <Code>system</Code> color modes via{' '}
+          <Code>useTheme()</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>ThemeToggle</Code> inside a broader settings form where color mode is saved
+          alongside other preferences. Use <Link href="/components/switch">Switch</Link> or{' '}
+          <Link href="/components/radio">Radio & RadioGroup</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass an empty array to <Code>cycle</Code> when <Code>{'mode="cycle"'}</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview>
   <ThemeToggle />
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the toggle button (skipped when <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Toggles between light and dark (<Code>{'mode="toggle"'}</Code>) or advances to the next
+          mode in <Code>cycle</Code> (<Code>{'mode="cycle"'}</Code>).
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

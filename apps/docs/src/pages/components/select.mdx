@@ -19,6 +19,57 @@ import * as Field from '@cumulo/core/components/Field';
 const RegionSelect = createSelect<'us-east' | 'us-west' | 'eu-central' | 'ap-south'>();
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Select</Code> when picking a single option from 5 or more choices in a form.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Select</Code> when 2–4 options work better side-by-side without a dropdown. Use{' '}
+          <Link href="/components/radio">Radio & RadioGroup</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Select</Code> to trigger commands or navigation actions instead of selecting a
+          form value. Use <Link href="/components/menu">Menu</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use standalone <Code>Select</Code> when the control has a visible label, description, or
+          error message. Use <Link href="/components/field">Field</Link> (<Code>Field.Select</Code>{' '}
+          inside <Code>Field.Root</Code>) instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Select.Root</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Field select integration">
@@ -112,6 +163,35 @@ Matches `Button` and `Input` control heights across `2xs`, `xs`, `sm`, `md`, and
     </VStack>
   </Container>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the <Code>{'<select>'}</Code> control (skipped when{' '}
+          <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Space / Enter / ArrowDown / ArrowUp',
+      behavior: (
+        <>
+          Opens the native <Code>::picker(select)</Code> dropdown when closed, or navigates options
+          when open.
+        </>
+      ),
+    },
+    {
+      key: 'Escape',
+      behavior: 'Closes the open picker without changing the selected value.',
+    },
+  ]}
+/>
 
 ## Component API
 

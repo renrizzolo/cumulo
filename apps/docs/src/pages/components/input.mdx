@@ -15,14 +15,67 @@ Text input field with variant, intent, sizing (`2xs` through `lg`), and `leading
 import { Input } from '@cumulo/core/components/Input';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Input</Code> for single-line text, email, password, search, URL, or numeric
+          entry.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use standalone <Code>Input</Code> when the field has a visible label, helper description,
+          or validation error. Use <Link href="/components/field">Field</Link> (
+          <Code>Field.Input</Code> inside <Code>Field.Root</Code>) instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Input</Code> for multi-line text entry. Use{' '}
+          <Link href="/components/textarea">Textarea</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Input</Code>; choose
+          either controlled or uncontrolled state.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Assume <Code>disabled</Code> on <Code>Input</Code> disables interactive{' '}
+          <Code>trailing</Code> buttons; disable those buttons separately.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Default input">
   <Container size="sm" padding="none">
     <VStack gap="md">
       <Input placeholder="Default input" />
-      <Input intent="success" defaultValue="Valid input value" />
       <Input intent="error" defaultValue="Invalid input value" />
+      <Input disabled defaultValue="Disabled input" />
     </VStack>
   </Container>
 </ComponentPreview>
@@ -104,6 +157,44 @@ Supports `2xs`, `xs`, `sm`, `md`, and `lg` control heights matching `Button` and
     </VStack>
   </Container>
 </ComponentPreview>
+
+## Value change callback
+
+In addition to the native `onChange` event handler, `Input` (and `Field.Input`) accepts `onValueChange?: (value: string) => void` for direct string state updates, matching `Textarea`, `Select`, `Slider`, and `Tabs`.
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus into and out of the underlying <Code>{'<input>'}</Code> element (skipped when{' '}
+          <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Enter',
+      behavior: (
+        <>
+          Submits the enclosing <Code>{'<form>'}</Code> when inside a form.
+        </>
+      ),
+    },
+    {
+      key: 'Standard text keys',
+      behavior: (
+        <>
+          Native <Code>{'<input>'}</Code> editing, selection, and clipboard shortcuts apply;{' '}
+          <Code>leading</Code> and <Code>trailing</Code> adornments are excluded from input focus
+          unless interactive.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

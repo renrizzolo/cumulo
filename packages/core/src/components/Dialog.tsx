@@ -68,10 +68,18 @@ export const useDialog = (): DialogContextValue => {
  * -----------------------------------------------------------------------------------------------*/
 
 interface DialogProps {
+  /** Controlled open state of the modal dialog. */
   open?: boolean;
+  /**
+   * Initial open state for uncontrolled usage.
+   * @default false
+   */
   defaultOpen?: boolean;
+  /** Callback fired when the dialog opens or closes. */
   onOpenChange?: (open: boolean) => void;
+  /** Dialog subcomponents (`Dialog.Trigger`, `Dialog.Content`, etc.). */
   children?: ReactNode;
+  /** Optional base ID used to derive ARIA relationships between dialog parts. */
   id?: string;
 }
 

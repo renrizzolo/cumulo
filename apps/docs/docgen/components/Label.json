@@ -3,6 +3,26 @@
   "path": "../../packages/core/src/components/Label.tsx",
   "fileName": "Label.tsx",
   "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "Label text or contents.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Label.tsx",
+        "name": "LabelProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Label.tsx",
+          "name": "LabelProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -25,7 +45,7 @@
     },
     "htmlFor": {
       "defaultValue": null,
-      "description": "",
+      "description": "ID of the form control associated with this label.",
       "name": "htmlFor",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Label.tsx",

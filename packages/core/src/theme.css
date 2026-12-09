@@ -131,6 +131,7 @@
     --theme-container-lg: 1024px;
     --theme-container-xl: 1280px;
     --theme-container-2xl: 1440px;
+    --theme-container-3xl: 1680px;
 
     /* Breakpoints (matching container sizes) */
     --theme-breakpoint-sm: 640px;
@@ -190,28 +191,46 @@
     /* Base canvas and text colors */
     --theme-bg-0: light-dark(#ffffff, #030712);
     --theme-bg-1: light-dark(
-      color-mix(in oklch, var(--theme-bg-0), black 2%),
-      color-mix(in oklch, var(--theme-bg-0), white 10%)
+      color-mix(in oklch, var(--theme-bg-0), black 1.2%),
+      color-mix(in oklch, var(--theme-bg-0), white 8%)
     );
     --theme-bg-2: light-dark(
-      color-mix(in oklch, var(--theme-bg-0), black 4%),
-      color-mix(in oklch, var(--theme-bg-0), white 14%)
+      color-mix(in oklch, var(--theme-bg-0), black 3%),
+      color-mix(in oklch, var(--theme-bg-0), white 12%)
     );
     --theme-bg-3: light-dark(
-      color-mix(in oklch, var(--theme-bg-0), black 6%),
-      color-mix(in oklch, var(--theme-bg-0), white 18%)
+      color-mix(in oklch, var(--theme-bg-0), black 5.5%),
+      color-mix(in oklch, var(--theme-bg-0), white 16%)
     );
     --theme-bg-4: light-dark(
-      color-mix(in oklch, var(--theme-bg-0), black 11%),
-      color-mix(in oklch, var(--theme-bg-0), white 24%)
+      color-mix(in oklch, var(--theme-bg-0), black 9%),
+      color-mix(in oklch, var(--theme-bg-0), white 21%)
+    );
+
+    /* Secondary control fills (decoupled from subtle surface elevation levels) */
+    --theme-secondary-0: light-dark(
+      color-mix(in oklch, var(--theme-bg-0), black 4.5%),
+      color-mix(in oklch, var(--theme-bg-0), white 13%)
+    );
+    --theme-secondary-1: light-dark(
+      color-mix(in oklch, var(--theme-bg-0), black 7%),
+      color-mix(in oklch, var(--theme-bg-0), white 17.5%)
+    );
+    --theme-secondary-2: light-dark(
+      color-mix(in oklch, var(--theme-bg-0), black 9.5%),
+      color-mix(in oklch, var(--theme-bg-0), white 22%)
+    );
+    --theme-secondary-3: light-dark(
+      color-mix(in oklch, var(--theme-bg-0), black 12.5%),
+      color-mix(in oklch, var(--theme-bg-0), white 26.5%)
     );
 
     --theme-fg: light-dark(#0f172a, #f8fafc);
     --theme-muted: var(--theme-grey-700);
-    --theme-subtle: var(--theme-grey-500);
+    --theme-subtle: light-dark(var(--theme-grey-500), var(--theme-grey-600));
     --theme-border: light-dark(
       color-mix(in oklch, var(--theme-bg-0), black 12%),
-      color-mix(in oklch, var(--theme-bg-0), white 17%)
+      color-mix(in oklch, var(--theme-bg-0), white 18%)
     );
 
     /* Seed colors for intent scales */
@@ -1311,6 +1330,10 @@
   [data-theme='default'],
   [data-theme] {
     --theme-control-depth: 1;
+    --theme-control-border: light-dark(
+      color-mix(in oklch, var(--theme-bg-0), black 18%),
+      color-mix(in oklch, var(--theme-bg-0), white 29%)
+    );
     --theme-control-border-width: 1px;
     --theme-control-bg-image: none;
     --theme-control-bg-image-hover: var(--theme-control-bg-image);
@@ -1363,7 +1386,7 @@
       rgb(0 0 0 / calc(0.1 * var(--theme-control-depth, 1))),
       rgb(255 255 255 / calc(0.12 * var(--theme-control-depth, 1)))
     );
-    --theme-control-secondary-border: var(--theme-border);
+    --theme-control-secondary-border: var(--theme-control-border);
     --theme-control-shadow:
       inset 0 1px 0
         light-dark(
@@ -1432,7 +1455,7 @@
       rgb(0 0 0 / calc(0.14 * var(--theme-control-depth, 1))),
       rgb(255 255 255 / calc(0.14 * var(--theme-control-depth, 1)))
     );
-    --theme-control-secondary-border: var(--theme-border);
+    --theme-control-secondary-border: var(--theme-control-border);
     --theme-control-shadow:
       inset 0 1px 0
         light-dark(
@@ -1510,15 +1533,16 @@
     --surface-muted: var(--theme-muted);
     --surface-subtle: var(--theme-subtle);
     --surface-border: var(--theme-border);
+    --surface-control-border: var(--theme-control-border);
     --surface-stroke-width: var(--theme-surface-stroke-width);
     --surface-primary: var(--theme-surface-primary);
     --surface-primary-hover: light-dark(var(--theme-primary-100), var(--theme-primary-200));
     --surface-primary-fg: var(--theme-fg);
     --surface-primary-border: var(--theme-primary-border);
-    --surface-secondary: var(--surface-bg-x1);
-    --surface-secondary-hover: var(--surface-bg-x2);
+    --surface-secondary: var(--theme-secondary-0);
+    --surface-secondary-hover: var(--theme-secondary-1);
     --surface-secondary-fg: var(--theme-fg);
-    --surface-secondary-border: var(--theme-border);
+    --surface-secondary-border: var(--surface-control-border);
     --surface-shadow: none;
   }
 
@@ -1526,21 +1550,29 @@
   .surface-2 {
     --surface-fg: var(--theme-fg);
     --surface-muted: var(--theme-muted);
-    --surface-border: var(--theme-border);
     --surface-primary: var(--theme-surface-primary);
     --surface-primary-fg: var(--theme-fg);
     --surface-primary-border: var(--theme-primary-border);
     --surface-secondary-fg: var(--theme-fg);
-    --surface-secondary: var(--surface-bg-x1);
-    --surface-secondary-hover: var(--surface-bg-x2);
-    --surface-secondary-border: var(--theme-border);
+    --surface-secondary-border: var(--surface-control-border);
   }
 
   .surface-1 {
     --surface-bg: var(--theme-bg-1);
     --surface-bg-x1: var(--theme-bg-2);
     --surface-bg-x2: var(--theme-bg-3);
+    --surface-subtle: var(--theme-subtle);
+    --surface-border: light-dark(
+      color-mix(in oklch, var(--theme-border), black 2%),
+      color-mix(in oklch, var(--theme-border), white 7%)
+    );
+    --surface-control-border: light-dark(
+      color-mix(in oklch, var(--theme-control-border), black 3%),
+      color-mix(in oklch, var(--theme-control-border), white 9%)
+    );
     --surface-primary-hover: light-dark(var(--theme-primary-100), var(--theme-primary-200));
+    --surface-secondary: var(--theme-secondary-1);
+    --surface-secondary-hover: var(--theme-secondary-2);
     --surface-shadow: var(--theme-shadow-0);
   }
 
@@ -1549,7 +1581,17 @@
     --surface-bg-x1: var(--theme-bg-3);
     --surface-bg-x2: var(--theme-bg-4);
     --surface-subtle: var(--theme-grey-600);
+    --surface-border: light-dark(
+      color-mix(in oklch, var(--theme-border), black 4%),
+      color-mix(in oklch, var(--theme-border), white 13%)
+    );
+    --surface-control-border: light-dark(
+      color-mix(in oklch, var(--theme-control-border), black 6%),
+      color-mix(in oklch, var(--theme-control-border), white 16%)
+    );
     --surface-primary-hover: light-dark(var(--theme-primary-200), var(--theme-primary-300));
+    --surface-secondary: var(--theme-secondary-2);
+    --surface-secondary-hover: var(--theme-secondary-3);
     --surface-shadow: var(--theme-shadow-1);
   }
 
@@ -1558,8 +1600,17 @@
     --surface-bg-x1: light-dark(var(--theme-primary-100), var(--theme-primary-200));
     --surface-bg-x2: light-dark(var(--theme-primary-200), var(--theme-primary-300));
     --surface-border: var(--theme-primary-border);
+    --surface-control-border: light-dark(var(--theme-primary-300), var(--theme-primary-400));
     --surface-secondary: light-dark(var(--theme-primary-100), var(--theme-primary-200));
     --surface-secondary-hover: light-dark(var(--theme-primary-200), var(--theme-primary-300));
-    --surface-secondary-border: var(--theme-primary-border);
+    --surface-secondary-border: var(--surface-control-border);
+  }
+
+  /* Keep raised / 3D secondary button borders aligned with nested surface control borders */
+  [data-control-style='raised'] :is(.surface-0, .surface-1, .surface-2, .surface-primary),
+  :is(.surface-0, .surface-1, .surface-2, .surface-primary)[data-control-style='raised'],
+  [data-control-style='3d'] :is(.surface-0, .surface-1, .surface-2, .surface-primary),
+  :is(.surface-0, .surface-1, .surface-2, .surface-primary)[data-control-style='3d'] {
+    --theme-control-secondary-border: var(--surface-control-border);
   }
 }

@@ -8,55 +8,24 @@ import * as Tabs from '@cumulo/core/components/Tabs';
 import { Text } from '@cumulo/core/components/Text';
 import { vars } from '@cumulo/core/contract';
 import { style } from '@cumulo/css';
+import type {
+  DocgenData,
+  DocgenProp,
+  DocgenPropType,
+  DocgenSubcomponent,
+  ExpandedPropType,
+} from '@renr/parcel-reporter-docgen';
 import React from 'react';
 
 import { highlightTypeTokens, type HighlightedTypeToken } from '../highlighter';
 
-export type DocgenExpandedType =
-  | {
-      kind: 'mapped-union';
-      alias?: string;
-      values?: string[];
-      valueType: string;
-      keys: string[];
-      formatted: string;
-    }
-  | {
-      kind: 'alias' | 'object' | 'union' | 'function';
-      formatted: string;
-    };
-
-export interface DocgenPropType {
-  name: string;
-  raw?: string;
-  value?: Array<{ value: string }>;
-  expanded?: DocgenExpandedType;
-}
-
-export interface DocgenProp {
-  name: string;
-  description?: string;
-  required: boolean;
-  type: DocgenPropType;
-  defaultValue?: { value: string } | null;
-  shortPropTypeName?: string | null;
-}
-
-export interface DocgenSubcomponent {
-  name: string;
-  description?: string;
-  props?: Record<string, DocgenProp>;
-}
-
-export interface DocgenData {
-  name: string;
-  path?: string;
-  fileName?: string;
-  description?: string;
-  props?: Record<string, DocgenProp>;
-  /** Compound parts keyed by part name (e.g. `Root`, `Trigger`). */
-  subcomponents?: Record<string, DocgenSubcomponent>;
-}
+export type {
+  DocgenData,
+  DocgenProp,
+  DocgenPropType,
+  DocgenSubcomponent,
+  ExpandedPropType as DocgenExpandedType,
+};
 
 export interface PropsTableProps {
   data?: DocgenData | null;
@@ -376,7 +345,7 @@ export async function PropsTable({
         ))}
       </Tabs.List>
       {renderedTabs.map((tab) => (
-        <Tabs.Content key={tab.key} value={tab.key}>
+        <Tabs.Content key={tab.key} value={tab.key} keepMounted>
           <VStack gap="sm">
             {tab.description ? <Description source={tab.description} /> : null}
             {tab.table}

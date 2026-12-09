@@ -16,6 +16,42 @@ Breaks out of the horizontal bounds of an enclosing [`Container`](/components/co
 import { Bleed } from '@cumulo/core/components/Bleed';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Bleed</Code> inside a <Link href="/components/container">Container</Link> when a
+          section, banner, header, or media block needs to extend past the container's max-width or
+          padding.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Bleed</Code> for standard width-constrained sections. Use{' '}
+          <Link href="/components/container">Container</Link> directly instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Render <Code>Bleed</Code> outside a <Link href="/components/container">Container</Link>;
+          it relies on the parent's <Code>container-type: inline-size</Code> context (
+          <Code>100cqi</Code>).
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 ### Full breakout
@@ -66,7 +102,7 @@ Set `contain` to bleed a section's background and borders edge-to-edge while kee
 
 ### Partial breakout
 
-Use `size` (`sm`, `md`, `lg`, `xl`, `2xl`, or `full`) to expand beyond a narrower `Container` up to a specific maximum width while staying centered.
+Use `size` (`sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, or `full`) to expand beyond a narrower `Container` up to a specific maximum width while staying centered.
 
 <ComponentPreview>
   <Container size="sm" padding="md">

@@ -20,6 +20,8 @@ import { CodeBlock } from './CodeBlock';
 import { ColorTokens } from './ColorTokens';
 import { ComponentPreview } from './ComponentPreview';
 import { ExternalArrowIcon, GitHubIcon, subtleLinkStyle } from './ExternalLinks';
+import { GuidanceTable } from './GuidanceTable';
+import { KeyboardTable } from './KeyboardTable';
 import { Link } from './Link';
 import { Logo } from './Logo';
 import { PropsTable, type DocgenData } from './PropsTable';
@@ -49,15 +51,22 @@ const components = {
   h4: (props: React.ComponentProps<typeof Heading>) => <Heading as="h4" size="lg" {...props} />,
   p: MDXParagraph,
   code: (props: React.ComponentProps<typeof Code>) => <Code {...props} />,
+  Code: (props: React.ComponentProps<typeof Code>) => <Code variant="subtle" {...props} />,
   hr: () => <Divider />,
   CodeBlock,
   ColorTokens,
   Logo,
   TokenTable,
   PropsTable,
+  GuidanceTable,
+  KeyboardTable,
   ComponentPreview,
   BundlerAlert,
 };
+
+declare global {
+  type MDXProvidedComponents = typeof components;
+}
 
 // this applies base text styles to the child markdown content.
 const styles = style({

@@ -20,6 +20,80 @@ import * as RadioGroup from '@cumulo/core/components/RadioGroup';
 const PlanRadioGroup = RadioGroup.createRadioGroup<'standard' | 'pro' | 'enterprise'>();
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>RadioGroup.Root</Code> and <Code>RadioGroup.Item</Code> when only one option can
+          be selected from 2–4 mutually exclusive choices. <Code>RadioGroup.Root</Code> manages the
+          shared <Code>name</Code>, <Code>value</Code>, <Code>onValueChange</Code>,{' '}
+          <Code>intent</Code>, and <Code>size</Code> context automatically.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Link href="/components/field">Field</Link> (<Code>Field.RadioGroup</Code> and{' '}
+          <Code>Field.Radio</Code>) when pairing a radio group with a field label, description, or
+          validation error.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use standalone <Code>Radio</Code> for standard radio groups unless you're managing custom{' '}
+          <Code>name</Code> and <Code>checked</Code> state outside <Code>RadioGroup.Root</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Radio</Code> when multiple options can be selected at once. Use{' '}
+          <Link href="/components/checkbox">Checkbox</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>RadioGroup</Code> when there are 5 or more options. Use{' '}
+          <Link href="/components/select">Select</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>RadioGroup.Root</Code>
+          , or both <Code>checked</Code> and <Code>defaultChecked</Code> to standalone{' '}
+          <Code>Radio</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Omit <Code>value</Code> on <Code>RadioGroup.Item</Code> inside{' '}
+          <Code>RadioGroup.Root</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="RadioGroup">
@@ -152,6 +226,32 @@ Inside `Field.Root`, `Field.RadioGroup` and `Field.Radio` wire `aria-labelledby`
 
   </VStack>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior:
+        'Moves focus into or out of the radio group (landing on the checked item, or the first item if none is checked).',
+    },
+    {
+      key: 'ArrowDown / ArrowRight',
+      behavior:
+        'Moves focus and selection to the next enabled radio option in the group, wrapping around.',
+    },
+    {
+      key: 'ArrowUp / ArrowLeft',
+      behavior:
+        'Moves focus and selection to the previous enabled radio option in the group, wrapping around.',
+    },
+    {
+      key: 'Space',
+      behavior: "Selects the focused radio option if it isn't already checked.",
+    },
+  ]}
+/>
 
 ## RadioGroup API
 

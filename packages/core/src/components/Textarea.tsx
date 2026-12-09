@@ -76,9 +76,23 @@ const textareaRecipe = recipe(
 export type TextareaVariants = RecipeVariants<typeof textareaRecipe>;
 
 export interface TextareaProps extends ElementProps<HTMLTextAreaElement> {
+  /**
+   * Control size scale.
+   * @default 'md'
+   */
   size?: TextareaVariants['size'];
+  /**
+   * CSS resize handle behavior.
+   * @default 'vertical'
+   */
   resize?: TextareaVariants['resize'];
+  /**
+   * Validation/visual intent.
+   * @default 'default'
+   */
   intent?: TextareaVariants['intent'];
+  /** Callback fired with the updated string value whenever the textarea changes. */
+  onValueChange?: (value: string) => void;
 }
 
 export function Textarea({
@@ -87,6 +101,8 @@ export function Textarea({
   intent = 'default',
   className,
   id,
+  onChange,
+  onValueChange,
   ref,
   ...props
 }: TextareaProps): React.JSX.Element {
@@ -97,7 +113,22 @@ export function Textarea({
     resize,
   });
 
-  return <textarea ref={ref} id={id} className={cx(classes, className)} {...props} />;
+  const handleChange: React.ChangeEventHandler<HTMLTextAreaElement> | undefined = onValueChange
+    ? (event) => {
+        onChange?.(event);
+        onValueChange(event.target.value);
+      }
+    : onChange;
+
+  return (
+    <textarea
+      ref={ref}
+      id={id}
+      onChange={handleChange}
+      className={cx(classes, className)}
+      {...props}
+    />
+  );
 }
 
 Textarea.displayName = 'Textarea';

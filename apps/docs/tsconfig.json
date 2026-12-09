@@ -3,7 +3,11 @@
   "compilerOptions": {
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "allowJs": true
+    "allowJs": true,
+    "allowArbitraryExtensions": true
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*"],
+  "mdx": {
+    "checkMdx": true
+  }
 }

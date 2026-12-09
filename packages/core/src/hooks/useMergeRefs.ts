@@ -38,6 +38,6 @@ export function mergeRefs<T>(...refs: PossibleRef<T>[]): (node: T | null) => voi
  * ```
  */
 export function useMergeRefs<T>(...refs: PossibleRef<T>[]): (node: T | null) => void {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps, react/use-memo
   return useCallback(mergeRefs(...refs), refs);
 }

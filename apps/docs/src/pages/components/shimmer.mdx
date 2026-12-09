@@ -1,0 +1,146 @@
+import Layout from '../../components/MDXLayout.tsx';
+import * as Card from '@cumulo/core/components/Card';
+import { Container } from '@cumulo/core/components/Container';
+import { Heading } from '@cumulo/core/components/Heading';
+import { Shimmer } from '@cumulo/core/components/Shimmer';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+import shimmerDoc from '../../../docgen/components/Shimmer.json';
+export default Layout;
+
+# Shimmer
+
+Inset loading overlay (`aria-hidden="true"`) that covers an existing component with a sweeping gradient animation and automatic `prefers-reduced-motion` support.
+
+```tsx
+import { Shimmer } from '@cumulo/core/components/Shimmer';
+```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Shimmer</Code> as a non-blocking overlay on top of rendered cards or surfaces
+          while background data refreshes.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Shimmer</Code> when no content has loaded yet and placeholder shapes are needed.
+          Use <Link href="/components/skeleton">Skeleton</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Shimmer</Code> for inline button spinners or determinate progress bars. Use{' '}
+          <Link href="/components/spinner">Spinner</Link> or{' '}
+          <Link href="/components/progress">Progress</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Place <Code>Shimmer</Code> inside a parent without <Code>position: relative</Code> (or a
+          positioned ancestor); it uses <Code>position: absolute; inset: 0</Code> to cover its
+          container.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Examples
+
+Place `<Shimmer />` inside any relatively positioned container such as `<Card.Root>` or `<Surface>`. It automatically inherits the parent's border radius (`border-radius: inherit`) and disables pointer events while active.
+
+<ComponentPreview title="Card loading overlay">
+  <Container size="sm" padding="none">
+    <Card.Root level={1} style={{ position: 'relative' }}>
+      <VStack gap="sm">
+        <Heading as="h3" size="md">
+          Edge deployment metrics
+        </Heading>
+        <Text size="sm" color="muted">
+          Syncing regional request latency and cache hit ratios across 34 edge PoPs.
+        </Text>
+      </VStack>
+      <Shimmer />
+    </Card.Root>
+  </Container>
+</ComponentPreview>
+
+## Intensity variants
+
+Choose between `subtle`, `medium` (default), and `strong` depending on how much the shimmer should contrast over the underlying content.
+
+<ComponentPreview title="Intensity levels">
+  <Container size="sm" padding="none">
+    <VStack gap="md">
+      <Card.Root level={1} style={{ position: 'relative' }}>
+        <HStack justify="between" align="center">
+          <Text size="sm" weight="medium">
+            Subtle shimmer
+          </Text>
+          <Text size="xs" color="muted">
+            intensity="subtle"
+          </Text>
+        </HStack>
+        <Shimmer intensity="subtle" />
+      </Card.Root>
+
+      <Card.Root level={1} style={{ position: 'relative' }}>
+        <HStack justify="between" align="center">
+          <Text size="sm" weight="medium">
+            Medium shimmer
+          </Text>
+          <Text size="xs" color="muted">
+            intensity="medium"
+          </Text>
+        </HStack>
+        <Shimmer intensity="medium" />
+      </Card.Root>
+
+      <Card.Root level={1} style={{ position: 'relative' }}>
+        <HStack justify="between" align="center">
+          <Text size="sm" weight="medium">
+            Strong shimmer
+          </Text>
+          <Text size="xs" color="muted">
+            intensity="strong"
+          </Text>
+        </HStack>
+        <Shimmer intensity="strong" />
+      </Card.Root>
+    </VStack>
+
+  </Container>
+</ComponentPreview>
+
+## Conditional & static usage
+
+Pass `active={false}` to unmount the overlay when loading completes, or `animated={false}` to render a static scrim without the sweeping gradient.
+
+<ComponentPreview title="Static shimmer">
+  <Container size="sm" padding="none">
+    <Card.Root level={1} style={{ position: 'relative' }}>
+      <Text size="sm">Static loading overlay (animated=false)</Text>
+      <Shimmer animated={false} />
+    </Card.Root>
+  </Container>
+</ComponentPreview>
+
+## Component API
+
+<PropsTable data={shimmerDoc} />

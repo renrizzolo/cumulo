@@ -15,6 +15,51 @@ Cards group related content and actions into a distinct, elevated surface contai
 import * as Card from '@cumulo/core/components/Card';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Card</Code> to group related content, metadata, and actions in an elevated box
+          with optional <Code>Card.Header</Code>, <Code>Card.Body</Code>, and{' '}
+          <Code>Card.Footer</Code> slots.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Card</Code> when you only need a generic elevated or bordered container without
+          structured slots. Use <Link href="/components/surface">Surface</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Card</Code> for scrollable layout regions or edge-divided app-frame panes. Use{' '}
+          <Link href="/components/panel">Panel</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Make <Code>Card.Root</Code> interactive. Place{' '}
+          <Link href="/components/button">Button</Link> or <Link href="/components/link">Link</Link>{' '}
+          elements inside <Code>Card.Body</Code> or <Code>Card.Footer</Code> for actions.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Compound card structure and elevation">

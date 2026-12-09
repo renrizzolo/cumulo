@@ -14,6 +14,43 @@ Contextual surface container that coordinates depth levels (`0`, `1`, `2`), sema
 import { Surface } from '@cumulo/core/components/Surface';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Surface</Code> as the base elevation and background container (
+          <Code>level</Code> <Code>0</Code>–<Code>3</Code>) when you need theme-aware surface
+          contrast, borders, or <Code>{'variant="primary"'}</Code> styling without card slots.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Surface</Code> when grouping content with structured <Code>Card.Header</Code>,{' '}
+          <Code>Card.Body</Code>, and <Code>Card.Footer</Code> slots. Use{' '}
+          <Link href="/components/card">Card</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Surface</Code> for structural app-frame regions that need edge-specific{' '}
+          <Code>divider</Code> borders or <Code>scrollbar</Code> overflow management. Use{' '}
+          <Link href="/components/panel">Panel</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview>

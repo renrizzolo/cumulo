@@ -5,7 +5,7 @@
   "props": {
     "align": {
       "defaultValue": null,
-      "description": "",
+      "description": "Horizontal text alignment.",
       "name": "align",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -97,6 +97,26 @@
       },
       "shortPropTypeName": null
     },
+    "children": {
+      "defaultValue": null,
+      "description": "Text contents.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Text.tsx",
+        "name": "TextProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Text.tsx",
+          "name": "TextProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -121,7 +141,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "",
+      "description": "Text color token.",
       "name": "color",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -171,7 +191,7 @@
     },
     "lineHeight": {
       "defaultValue": null,
-      "description": "",
+      "description": "Line height token override.",
       "name": "lineHeight",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -225,7 +245,7 @@
     },
     "size": {
       "defaultValue": null,
-      "description": "",
+      "description": "Font size token override.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -278,7 +298,7 @@
     },
     "transform": {
       "defaultValue": null,
-      "description": "",
+      "description": "CSS text-transform.",
       "name": "transform",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -316,7 +336,7 @@
     },
     "truncate": {
       "defaultValue": null,
-      "description": "",
+      "description": "Truncates overflowing text on a single line with an ellipsis.",
       "name": "truncate",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -380,7 +400,7 @@
     },
     "weight": {
       "defaultValue": null,
-      "description": "",
+      "description": "Font weight token override.",
       "name": "weight",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -418,7 +438,7 @@
     },
     "wrap": {
       "defaultValue": null,
-      "description": "",
+      "description": "Text wrapping behavior.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",

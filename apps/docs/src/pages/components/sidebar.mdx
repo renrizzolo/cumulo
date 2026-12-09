@@ -24,6 +24,60 @@ import * as Sidebar from '@cumulo/core/components/Sidebar';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Sidebar</Code> as the collapsible side container inside{' '}
+          <Link href="/components/app-frame">AppFrame</Link> to host navigation, workspace
+          switchers, and collapse toggles.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pair <Code>Sidebar.Root</Code> with <Link href="/components/side-nav">SideNav</Link>{' '}
+          inside it; <Code>Sidebar</Code> manages the collapsible rail or drawer frame, while{' '}
+          <Code>SideNav</Code> renders the links.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Sidebar</Code> for non-collapsible layout regions or scrollable sub-panes. Use{' '}
+          <Link href="/components/panel">Panel</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>collapsed</Code> and <Code>defaultCollapsed</Code> to{' '}
+          <Code>Sidebar.Root</Code> or <Code>Sidebar.Provider</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Call <Code>useSidebar()</Code> outside <Code>Sidebar.Root</Code> or{' '}
+          <Code>Sidebar.Provider</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview frame title="Collapsible sidebar with toggle">
@@ -249,7 +303,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
                 </Heading>
               </div>
             }
-          ></Sidebar.Header>
+          />
         </Panel>
         <Panel scrollbar="thin" padding="sm">
           <SideNav.Root>
@@ -292,7 +346,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
       </Sidebar.Root>
       <Panel flex={1} padding="md">
         <Text as="div" size="sm">
-          <HStack gap="xs" items="center">
+          <HStack gap="xs" align="center">
             <Text>This toggles the sidebar: </Text>
             <Sidebar.Toggle />
           </HStack>
@@ -627,6 +681,30 @@ Use `Sidebar.Body` for the scrollable navigation area and drop [`PanelSplitter`]
     </Panel>
   </HStack>
 </ComponentPreview>
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus through <Code>Sidebar.Toggle</Code> and interactive items inside the sidebar
+          (when <Code>{'hoverBehaviour="expand"'}</Code>, focusing inside a collapsed sidebar
+          expands it).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates <Code>Sidebar.Toggle</Code> to collapse or expand the sidebar.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

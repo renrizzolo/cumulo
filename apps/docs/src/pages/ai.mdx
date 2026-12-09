@@ -3,13 +3,13 @@ export default Layout;
 
 # Working with AI
 
-Configure AI coding assistants such as Claude Code, Cursor, Copilot, Codex, and Antigravity to generate Cumulo components and tokens instead of generic HTML (`<div>`), arbitrary utility classes, or monolithic inputs.
+Configure AI coding assistants such as Claude Code, Copilot, Codex, and Antigravity to generate Cumulo components and tokens instead of generic HTML (`<div>`), arbitrary utility classes, or monolithic inputs.
 
 Giving your assistant explicit rules for Cumulo primitives and design tokens helps it produce accessible, on-system code on the first pass.
 
 ## Agent rules
 
-Add this snippet to your project's `.cursorrules`, `AGENTS.md`, or custom instructions:
+Add this snippet to your project's `AGENTS.md`, or custom instructions:
 
 <CodeBlock lang="txt">
 {`You are building user interfaces with Cumulo UI (@cumulo/core and @cumulo/css).
@@ -19,7 +19,7 @@ RULES:
 1. Layout & Responsive Props: Never use raw <div> for layout or flexbox/grid. Use <HStack>, <VStack>, <Stack>, <Grid.Root>/<Grid.Item>, <Container>, and <Flow>. Use responsive breakpoint objects (e.g. direction={{ initial: 'column', md: 'row' }}, columns={{ initial: 1, sm: 2, lg: 3 }}) instead of manual media-query CSS. Because <Heading> and <Text> apply CSS text-box-trim, use at least gap="sm" (not 2xs/xs) when stacking text vertically in <VStack>.
 2. Forms: Always use compound <Field.Root>, <Field.Label>, <Field.Input>, <Field.Error> slots.
 3. Styling & Responsive Recipes: Never use Tailwind classes or arbitrary hex values. Use @cumulo/css style() or recipe({ responsiveVariants }) with tokens from vars.\* (@cumulo/core), and defineBreakpoints() with recipe({ breakpoints }) for custom @media or @container queries. Always look for available layout primitives before reaching for custom styles.
-4. Theming & Breakpoints: Use data-theme for creating branded themes in CSS ([data-theme='<theme-name>'] { --color-primary-base: ... }) and --theme-breakpoint-\* for custom breakpoints (synced to vars.breakpoint via generate-theme or the bundler plugin theme option). Import @cumulo/core/theme.css at your application root to supply base variables and resets, or provide a custom stylesheet defining the variables.
+4. Theming & Breakpoints: Use data-theme for creating branded themes in CSS ([data-theme='<theme-name>'] { --color-primary-base: ... }) and --theme-breakpoint-\* for custom breakpoints (synced to vars.breakpoint via \`npx @cumulo/core generate-theme\` or the bundler plugin theme option). Import @cumulo/core/theme.css at your application root to supply base variables and resets, or provide a custom stylesheet defining the variables.
 5. Overrides: Cumulo styles live in @layer components and responsive variants in @layer responsive.bp-\*, so any plain (unlayered) className or stylesheet rule overrides them without !important or specificity hacks.
 
 SELF-CHECK:
@@ -27,9 +27,19 @@ Before completing your response, re-read your generated code and replace any uns
 
 </CodeBlock>
 
+## Rule verification
+
+Verify Cumulo rules with automated checks and code review:
+
+- **Static CSS & token rules** (`no-dynamic-vars`, `no-raw-css-var`, `no-non-top-level-styles`, `no-runtime-css-import`): Checked automatically by [`@cumulo/oxlint-plugin`](/oxlint-plugin) (`oxlint`) in your editor and CI.
+- **Type safety & fixed platform semantics** (valid `vars.*` paths, prop types, omitted `role`/`popover` invariants): Checked automatically by TypeScript (`tsc --noEmit`).
+- **Layout primitives & compound `<Field.*>` usage** (no raw `<div>` for flex/grid, no monolithic inputs, `gap="sm"` minimum for stacked typography): Checked manually during code review or the AI self-check above.
+
 ## Machine interfaces
 
-For coding agents and tools that consume machine-readable context directly:
+Coding agents and tools can fetch machine-readable context directly without authentication:
 
+- **[`/dsds.json`](/dsds.json)**: Design System Documentation Schema (DSDS) manifest linking all component specs and source files.
+- **[`/api/components.json`](/api/components.json)**: Machine-readable index of all component prop APIs (with per-component contracts at `/api/components/<slug>.json`).
 - **[`/llms.txt`](/llms.txt)**: Curated index of Cumulo components, negative layout and styling rules, and design tokens contract.
 - **[`/llms-full.txt`](/llms-full.txt)**: Expanded TypeScript prop interfaces and component patterns for large context windows.

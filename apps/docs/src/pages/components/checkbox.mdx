@@ -14,6 +14,50 @@ An accessible, token-styled form control that supports checked, unchecked, indet
 import { Checkbox } from '@cumulo/core/components/Checkbox';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Checkbox</Code> when you need zero, one, or multiple independent options in a
+          form, or to confirm an agreement before submitting.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Checkbox</Code> for settings that take effect immediately without form
+          submission. Use <Link href="/components/switch">Switch</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Checkbox</Code> when only one option can be selected from a mutually exclusive
+          set. Use <Link href="/components/radio">Radio & RadioGroup</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>checked</Code> and <Code>defaultChecked</Code>, or both{' '}
+          <Code>indeterminate</Code> and <Code>defaultIndeterminate</Code>, to <Code>Checkbox</Code>
+          .
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Checkbox control">
@@ -126,6 +170,30 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
 
   </VStack>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the checkbox <Code>{'<input>'}</Code> (skipped when{' '}
+          <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Space',
+      behavior: (
+        <>
+          Toggles the checked state (and clears the <Code>indeterminate</Code> state if set).
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

@@ -68,10 +68,24 @@ const badgeRecipe = recipe(
 export type BadgeVariants = RecipeVariants<typeof badgeRecipe>;
 
 export interface BadgeProps extends ElementProps<HTMLSpanElement> {
+  /**
+   * Visual style variant.
+   * @default 'primary'
+   */
   variant?: Exclude<BadgeVariants['variant'], 'ghost'>;
+  /**
+   * Semantic color intent.
+   * @default 'primary'
+   */
   intent?: BadgeVariants['intent'];
+  /**
+   * Badge size scale.
+   * @default 'xs'
+   */
   size?: Exclude<BadgeVariants['size'], 'lg' | 'xl'>;
+  /** Decorative palette color override. */
   color?: BadgeVariants['color'];
+  /** Badge contents. */
   children?: React.ReactNode;
 }
 

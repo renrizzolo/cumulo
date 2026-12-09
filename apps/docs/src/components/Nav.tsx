@@ -31,17 +31,35 @@ import { Logo } from './Logo';
 import { useMobileNav } from './MobileNavContext';
 import { Version } from './Version';
 
-interface NavItem {
-  label: string;
-  path: RoutePath;
-  htmlPath: RouteHtml;
-  badge?: string;
-  keywords?: string[];
+type ComponentRoutePath = Extract<RoutePath, `/components/${string}`>;
+type GuideRoutePath = Exclude<RoutePath, ComponentRoutePath>;
+
+interface NavItem<P extends RoutePath = RoutePath> {
+  readonly label: string;
+  readonly path: P;
+  readonly htmlPath: RouteHtml;
+  readonly badge?: string;
+  readonly keywords?: readonly string[];
 }
 
-interface NavSection {
-  title: string;
-  items: NavItem[];
+interface NavSection<P extends RoutePath = RoutePath> {
+  readonly title: string;
+  readonly items: readonly NavItem<P>[];
+}
+
+/**
+ * Compile-time exhaustiveness guard ensuring every route matching `ExpectedPath`
+ * in `apps/docs/routes.ts` is represented in the navigation config.
+ */
+function defineNavSections<ExpectedPath extends RoutePath>() {
+  return function <const T extends readonly NavSection<ExpectedPath>[]>(
+    sections: T,
+    ..._missing: Exclude<ExpectedPath, T[number]['items'][number]['path']> extends never
+      ? []
+      : [missingRoute: Exclude<ExpectedPath, T[number]['items'][number]['path']>]
+  ): readonly NavSection<ExpectedPath>[] {
+    return sections;
+  };
 }
 
 const desktopNavContainerStyle = style(
@@ -261,7 +279,7 @@ function ClearIcon(): React.JSX.Element {
   );
 }
 
-const DOC_SECTIONS: NavSection[] = [
+const DOC_SECTIONS = defineNavSections<GuideRoutePath>()([
   {
     title: 'Getting Started',
     items: [
@@ -317,6 +335,21 @@ const DOC_SECTIONS: NavSection[] = [
         ],
       },
       {
+        label: 'Linting (@cumulo/oxlint-plugin)',
+        path: '/oxlint-plugin',
+        htmlPath: '/oxlint-plugin.html',
+        keywords: [
+          'oxlint',
+          'lint',
+          'eslint',
+          'plugin',
+          'no-dynamic-vars',
+          'no-raw-css-var',
+          'no-non-top-level-styles',
+          'no-runtime-css-import',
+        ],
+      },
+      {
         label: 'Working with AI',
         path: '/ai',
         htmlPath: '/ai.html',
@@ -331,9 +364,9 @@ const DOC_SECTIONS: NavSection[] = [
       },
     ],
   },
-];
+]);
 
-const COMPONENT_SECTIONS: NavSection[] = [
+const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
   {
     title: 'Layout',
     items: [
@@ -425,6 +458,12 @@ const COMPONENT_SECTIONS: NavSection[] = [
         path: '/components/collapsible',
         htmlPath: '/components/collapsible.html',
         keywords: ['accordion', 'disclosure', 'expand', 'collapse', 'details'],
+      },
+      {
+        label: 'Details',
+        path: '/components/details',
+        htmlPath: '/components/details.html',
+        keywords: ['accordion', 'disclosure', 'summary', 'faq', 'expand', 'collapse'],
       },
       {
         label: 'Link',
@@ -551,6 +590,24 @@ const COMPONENT_SECTIONS: NavSection[] = [
         keywords: ['box', 'panel', 'tile', 'container', 'surface'],
       },
       {
+        label: 'Progress',
+        path: '/components/progress',
+        htmlPath: '/components/progress.html',
+        keywords: ['progressbar', 'loading', 'meter', 'percentage', 'status', 'indeterminate'],
+      },
+      {
+        label: 'Shimmer',
+        path: '/components/shimmer',
+        htmlPath: '/components/shimmer.html',
+        keywords: ['loading', 'overlay', 'streaming', 'sweep', 'placeholder', 'busy'],
+      },
+      {
+        label: 'Skeleton',
+        path: '/components/skeleton',
+        htmlPath: '/components/skeleton.html',
+        keywords: ['placeholder', 'loading', 'shimmer', 'pulse', 'streaming'],
+      },
+      {
         label: 'Spinner',
         path: '/components/spinner',
         htmlPath: '/components/spinner.html',
@@ -628,7 +685,7 @@ const COMPONENT_SECTIONS: NavSection[] = [
       },
     ],
   },
-];
+]);
 
 export function SidebarNavToggle(): React.JSX.Element {
   return (
@@ -664,8 +721,8 @@ function isEditableElement(target: EventTarget | null): boolean {
 interface DocNavState {
   query: string;
   isFiltering: boolean;
-  filteredDocSections: NavSection[];
-  filteredComponentSections: NavSection[];
+  filteredDocSections: readonly NavSection[];
+  filteredComponentSections: readonly NavSection[];
   totalMatches: number;
 }
 
@@ -776,7 +833,7 @@ function DocNavProvider({ currentPage, children }: DocNavProviderProps): React.J
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [sidebar, openMobileNav]);
 
-  const filteredComponentSections = useMemo((): NavSection[] => {
+  const filteredComponentSections = useMemo((): readonly NavSection[] => {
     if (!isFiltering) return COMPONENT_SECTIONS;
     return COMPONENT_SECTIONS.map((section): NavSection => ({
       ...section,
@@ -784,7 +841,7 @@ function DocNavProvider({ currentPage, children }: DocNavProviderProps): React.J
     })).filter((section) => section.items.length > 0);
   }, [isFiltering, normalizedQuery]);
 
-  const filteredDocSections = useMemo((): NavSection[] => {
+  const filteredDocSections = useMemo((): readonly NavSection[] => {
     if (!isFiltering) return DOC_SECTIONS;
     return DOC_SECTIONS.map((section): NavSection => ({
       ...section,

@@ -15,6 +15,54 @@ Panels provide versatile structural containers for layout regions, headers, side
 import { Panel } from '@cumulo/core/components/Panel';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Panel</Code> for structural layout regions—such as headers, sidebars, and
+          scrollable content panes inside <Link href="/components/app-frame">AppFrame</Link> or{' '}
+          <Link href="/components/dialog">Dialog</Link>—that need per-edge <Code>divider</Code>{' '}
+          borders or styled <Code>scrollbar</Code> overflow.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Panel</Code> for self-contained content cards with <Code>Card.Header</Code>,{' '}
+          <Code>Card.Body</Code>, and <Code>Card.Footer</Code>. Use{' '}
+          <Link href="/components/card">Card</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Panel</Code> when you need surface elevation levels (
+          <Code>{'level={0..3}'}</Code>) or <Code>{'variant="primary"'}</Code> contrast. Use{' '}
+          <Link href="/components/surface">Surface</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Combine <Code>{'overflow="none"'}</Code> with <Code>scrollbar</Code>;{' '}
+          <Code>scrollbar</Code> only applies when <Code>overflow</Code> is <Code>auto</Code> or{' '}
+          <Code>scroll</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Panel with dividers">

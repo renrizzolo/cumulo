@@ -130,10 +130,24 @@ const switchThumbRecipe = recipe(
 export type SwitchVariants = RecipeVariants<typeof switchRecipe>;
 
 export interface SwitchProps extends ElementProps<HTMLInputElement> {
+  /** Controlled checked state. */
   checked?: boolean;
+  /**
+   * Initial checked state for uncontrolled usage.
+   * @default false
+   */
   defaultChecked?: boolean;
+  /**
+   * Validation/visual intent.
+   * @default 'default'
+   */
   intent?: SwitchVariants['intent'];
+  /**
+   * Switch size scale.
+   * @default 'md'
+   */
   size?: SwitchVariants['size'];
+  /** Callback fired with the new checked boolean when toggled. */
   onCheckedChange?: (checked: boolean) => void;
 }
 

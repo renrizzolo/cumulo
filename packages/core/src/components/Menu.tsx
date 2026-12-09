@@ -56,9 +56,16 @@ export const useMenu = (): MenuContextValue => {
  * -----------------------------------------------------------------------------------------------*/
 
 export interface MenuRootProps {
+  /** Controlled open state of the menu. */
   open?: boolean;
+  /**
+   * Initial open state for uncontrolled usage.
+   * @default false
+   */
   defaultOpen?: boolean;
+  /** Callback fired when the menu opens or closes. */
   onOpenChange?: (open: boolean) => void;
+  /** Optional base ID used to derive CSS anchor names and ARIA attributes. */
   id?: string;
   /**
    * Surface elevation level for the menu content.
@@ -66,6 +73,7 @@ export interface MenuRootProps {
    * @default 0
    */
   level?: MenuLevel;
+  /** Menu subcomponents (`Menu.Trigger`, `Menu.Content`, etc.). */
   children?: ReactNode;
 }
 
@@ -287,6 +295,10 @@ export const menuContentRecipe = recipe(
 export type MenuContentVariants = RecipeVariants<typeof menuContentRecipe>;
 
 export interface MenuContentProps extends Omit<ElementProps<HTMLDivElement>, 'role' | 'popover'> {
+  /**
+   * Anchor placement relative to the menu trigger.
+   * @default 'bottom-start'
+   */
   placement?: MenuContentVariants['placement'];
   /**
    * Surface elevation level for the menu content.
@@ -402,10 +414,10 @@ export const menuItemRecipe = recipe(
       boxSizing: 'border-box',
       transition: `background-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
       ':hover': {
-        backgroundColor: vars.surface.bg.x1,
+        backgroundColor: vars.surface.secondary.DEFAULT,
       },
       ':focus-visible': {
-        backgroundColor: vars.surface.bg.x1,
+        backgroundColor: vars.surface.secondary.DEFAULT,
       },
       ':disabled': {
         opacity: 0.5,
@@ -476,15 +488,23 @@ const itemShortcutStyle = style(
 export type MenuItemVariants = RecipeVariants<typeof menuItemRecipe>;
 
 export interface MenuItemProps extends Omit<ElementProps<HTMLButtonElement>, 'role'> {
+  /**
+   * Semantic visual intent. Use `error` for destructive actions.
+   * @default 'default'
+   */
   intent?: MenuItemVariants['intent'];
+  /** Optional leading icon rendered before the item label. */
   icon?: ReactNode;
+  /** Optional keyboard shortcut hint rendered at the trailing edge. */
   shortcut?: ReactNode;
   /**
    * Whether clicking the item automatically closes the menu.
    * @default true
    */
   closeOnSelect?: boolean;
+  /** Callback fired when the menu item is activated via click or keyboard. */
   onSelect?: () => void;
+  /** Menu item label. */
   children?: ReactNode;
 }
 

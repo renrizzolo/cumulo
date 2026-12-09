@@ -20,7 +20,9 @@ const labelStyle = style(
 );
 
 export interface LabelProps extends ElementProps<HTMLLabelElement> {
+  /** ID of the form control associated with this label. */
   htmlFor?: string;
+  /** Label text or contents. */
   children?: React.ReactNode;
 }
 

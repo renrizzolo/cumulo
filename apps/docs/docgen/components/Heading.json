@@ -5,7 +5,7 @@
   "props": {
     "align": {
       "defaultValue": null,
-      "description": "",
+      "description": "Horizontal text alignment.",
       "name": "align",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -45,7 +45,7 @@
       "defaultValue": {
         "value": "h2"
       },
-      "description": "",
+      "description": "Semantic heading tag or element override.",
       "name": "as",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -93,6 +93,26 @@
       },
       "shortPropTypeName": null
     },
+    "children": {
+      "defaultValue": null,
+      "description": "Heading contents.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+        "name": "HeadingProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+          "name": "HeadingProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -117,7 +137,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "",
+      "description": "Text color token.",
       "name": "color",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -183,7 +203,7 @@
     },
     "size": {
       "defaultValue": null,
-      "description": "",
+      "description": "Visual font size scale. Defaults based on the `as` heading level.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -233,7 +253,7 @@
     },
     "transform": {
       "defaultValue": null,
-      "description": "",
+      "description": "CSS text-transform.",
       "name": "transform",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -271,7 +291,7 @@
     },
     "truncate": {
       "defaultValue": null,
-      "description": "",
+      "description": "Truncates overflowing text on a single line with an ellipsis.",
       "name": "truncate",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -293,7 +313,7 @@
       "defaultValue": {
         "value": "bold"
       },
-      "description": "",
+      "description": "Font weight token.",
       "name": "weight",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -331,7 +351,7 @@
     },
     "wrap": {
       "defaultValue": null,
-      "description": "",
+      "description": "Text wrapping behavior.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
