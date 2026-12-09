@@ -345,7 +345,7 @@ export async function PropsTable({
         ))}
       </Tabs.List>
       {renderedTabs.map((tab) => (
-        <Tabs.Content key={tab.key} value={tab.key}>
+        <Tabs.Content key={tab.key} value={tab.key} keepMounted>
           <VStack gap="sm">
             {tab.description ? <Description source={tab.description} /> : null}
             {tab.table}

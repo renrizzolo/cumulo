@@ -94,11 +94,26 @@ export interface RadioProps<T extends string = string> extends Omit<
   ElementProps<HTMLInputElement>,
   'value' | 'defaultValue'
 > {
+  /** Option value matched against the parent `RadioGroup` selection. */
   value?: T;
+  /** Controlled checked state for standalone usage. */
   checked?: boolean;
+  /**
+   * Initial checked state for standalone uncontrolled usage.
+   * @default false
+   */
   defaultChecked?: boolean;
+  /**
+   * Validation/visual intent.
+   * @default 'default'
+   */
   intent?: RadioVariants['intent'];
+  /**
+   * Radio indicator size scale.
+   * @default 'md'
+   */
   size?: RadioVariants['size'];
+  /** Callback fired with the new checked boolean when selected. */
   onCheckedChange?: (checked: boolean) => void;
 }
 

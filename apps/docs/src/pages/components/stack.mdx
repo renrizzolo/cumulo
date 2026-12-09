@@ -13,6 +13,71 @@ Flexbox layout primitive providing horizontal (`HStack`) and vertical (`VStack`)
 import { Stack, HStack, VStack } from '@cumulo/core/components/Stack';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Stack</Code> (<Code>HStack</Code> for rows, <Code>VStack</Code> for columns) for
+          one-dimensional flexbox layouts, spacing between sibling controls, and responsive
+          direction switching.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Stack</Code> for two-dimensional column/row layouts, <Code>auto-fit</Code> card
+          grids, or multi-column spanning items. Use <Link href="/components/grid">Grid</Link>{' '}
+          instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>VStack</Code> for long-form editorial prose where heading spacing should scale
+          rhythmically. Use <Link href="/components/flow">Flow</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Stack</Code> alone to constrain page width. Wrap it in{' '}
+          <Link href="/components/container">Container</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>{'gap="2xs"'}</Code> or <Code>{'gap="xs"'}</Code> on <Code>VStack</Code> with
+          stacked <Code>Text</Code> or <Code>Heading</Code> elements. Because Cumulo typography uses{' '}
+          <Code>text-box: trim-both cap alphabetic</Code>, use at least <Code>{'gap="sm"'}</Code> or{' '}
+          <Link href="/components/flow">Flow</Link>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use raw <Code>{'<div>'}</Code> elements for flexbox layouts when <Code>Stack</Code>,{' '}
+          <Code>HStack</Code>, or <Code>VStack</Code> fits.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview>

@@ -64,14 +64,36 @@ export type SurfaceTag =
   | 'main';
 
 export interface SurfaceProps extends Omit<StackProps, 'as'> {
+  /**
+   * Semantic HTML element tag to render.
+   * @default 'div'
+   */
   as?: SurfaceTag;
-  /** Sometimes it's desired to have the background colour only. */
+  /**
+   * Whether to render a 1px surface border. Sometimes it's desired to have the background colour only.
+   * @default true
+   */
   bordered?: SurfaceVariants['bordered'];
+  /**
+   * Surface elevation level controlling background token depth.
+   * @default 1
+   */
   level?: SurfaceVariants['level'];
+  /**
+   * Surface visual variant.
+   * @default 'default'
+   */
   variant?: SurfaceVariants['variant'];
+  /** Inner padding token. */
   padding?: SurfaceVariants['padding'];
+  /**
+   * Border radius token.
+   * @default 'xl'
+   */
   radius?: SurfaceVariants['radius'];
+  /** Overflow behavior. */
   overflow?: SurfaceVariants['overflow'];
+  /** Surface contents. */
   children?: React.ReactNode;
 }
 

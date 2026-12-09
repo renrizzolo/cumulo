@@ -14,6 +14,33 @@ Vertical text flow and rhythm primitive based on [Andy Bell's lobotomized owl fl
 import { Flow } from '@cumulo/core/components/Flow';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Flow</Code> for editorial or documentation content where consecutive paragraphs,
+          lists, and headings (<Code>h2</Code>, <Code>h3</Code>, <Code>h4</Code>) need automatic
+          typographic rhythm.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Flow</Code> for UI controls, form fields, or cards that need uniform token gaps
+          (<Code>{'gap="sm"'}</Code>, <Code>{'gap="md"'}</Code>). Use{' '}
+          <Link href="/components/stack">Stack</Link> (<Code>VStack</Code>) instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 Use `Flow` to create vertical text rhythm with `md`, `lg`, or `xl` spacing between elements. Space before headings (`h2`, `h3`, `h4`) is larger to separate sections.
@@ -33,7 +60,7 @@ Use `Flow` to create vertical text rhythm with `md`, `lg`, or `xl` spacing betwe
   </Flow>
 </ComponentPreview>
 
-`gap` accepts either a scalar spacing value or a responsive breakpoint object (for example, `gap={{ initial: 'sm', md: 'lg' }}`). See [responsive variants](/responsive) for details.
+`space` accepts either a scalar spacing value or a responsive breakpoint object (for example, `space={{ initial: 'md', md: 'lg' }}`). See [responsive variants](/responsive) for details.
 
 ## Component API
 

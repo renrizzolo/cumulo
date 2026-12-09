@@ -50,8 +50,17 @@ export const useTabs = (): TabsContextValue => {
 
 interface TabsProps<T extends string = string>
   extends Omit<ElementProps<HTMLDivElement>, 'defaultValue' | 'onChange'>, ValueGroupProps<T> {
+  /**
+   * Layout and arrow-key navigation orientation.
+   * @default 'horizontal'
+   */
   orientation?: TabsOrientation;
+  /**
+   * Visual tab list and trigger style.
+   * @default 'line'
+   */
   variant?: TabsVariant;
+  /** `Tabs.List` and `Tabs.Content` subcomponents. */
   children?: ReactNode;
 }
 
@@ -327,7 +336,12 @@ type TabsTriggerVariants = RecipeVariants<typeof tabsTriggerRecipe>;
 
 interface TabsTriggerProps<T extends string = string>
   extends Omit<ElementProps<HTMLButtonElement>, 'value' | 'defaultValue'>, ValueItemProps<T> {
+  /**
+   * Disables this tab trigger and skips it during keyboard arrow navigation.
+   * @default false
+   */
   disabled?: boolean;
+  /** Tab trigger label. */
   children?: ReactNode;
 }
 

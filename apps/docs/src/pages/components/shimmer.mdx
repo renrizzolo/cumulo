@@ -5,6 +5,7 @@ import { Heading } from '@cumulo/core/components/Heading';
 import { Shimmer } from '@cumulo/core/components/Shimmer';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Text } from '@cumulo/core/components/Text';
+import shimmerDoc from '../../../docgen/components/Shimmer.json';
 export default Layout;
 
 # Shimmer
@@ -14,6 +15,51 @@ Inset loading overlay (`aria-hidden="true"`) that covers an existing component w
 ```tsx
 import { Shimmer } from '@cumulo/core/components/Shimmer';
 ```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Shimmer</Code> as a non-blocking overlay on top of rendered cards or surfaces
+          while background data refreshes.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Shimmer</Code> when no content has loaded yet and placeholder shapes are needed.
+          Use <Link href="/components/skeleton">Skeleton</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Shimmer</Code> for inline button spinners or determinate progress bars. Use{' '}
+          <Link href="/components/spinner">Spinner</Link> or{' '}
+          <Link href="/components/progress">Progress</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Place <Code>Shimmer</Code> inside a parent without <Code>position: relative</Code> (or a
+          positioned ancestor); it uses <Code>position: absolute; inset: 0</Code> to cover its
+          container.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Examples
 
@@ -94,3 +140,7 @@ Pass `active={false}` to unmount the overlay when loading completes, or `animate
     </Card.Root>
   </Container>
 </ComponentPreview>
+
+## Component API
+
+<PropsTable data={shimmerDoc} />

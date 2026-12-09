@@ -15,6 +15,57 @@ An accessible range slider component for selecting numeric values along a track,
 import { Slider } from '@cumulo/core/components/Slider';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Slider</Code> for adjusting a continuous or stepped numeric value within a
+          bounded range (such as volume, opacity, or thresholds) where relative position matters
+          more than exact digits.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Slider</Code> when exact numeric entry is required. Use{' '}
+          <Link href="/components/input">Input</Link> (<Code>{'type="number"'}</Code>) instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Slider</Code> to display read-only completion status. Use{' '}
+          <Link href="/components/progress">Progress</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Slider</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Set <Code>min</Code> greater than or equal to <Code>max</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Range slider">
@@ -108,6 +159,50 @@ Configure `min`, `max`, and `step` to constrain value increments.
 
   </VStack>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the range <Code>{'<input type="range">'}</Code> (skipped when{' '}
+          <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'ArrowRight / ArrowUp',
+      behavior: (
+        <>
+          Increases the value by one <Code>step</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'ArrowLeft / ArrowDown',
+      behavior: (
+        <>
+          Decreases the value by one <Code>step</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Home / End',
+      behavior: (
+        <>
+          Sets the value to <Code>min</Code> or <Code>max</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'PageUp / PageDown',
+      behavior: 'Increases or decreases the value by a larger native step increment.',
+    },
+  ]}
+/>
 
 ## Component API
 

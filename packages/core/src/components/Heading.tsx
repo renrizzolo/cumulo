@@ -56,14 +56,32 @@ export type HeadingVariants = RecipeVariants<typeof headingRecipe>;
 export type HeadingLevel = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'div' | 'span';
 
 export interface HeadingProps extends ElementProps<HTMLElement> {
+  /**
+   * Semantic heading tag or element override.
+   * @default 'h2'
+   */
   as?: HeadingLevel;
+  /** Visual font size scale. Defaults based on the `as` heading level. */
   size?: HeadingVariants['size'];
+  /**
+   * Font weight token.
+   * @default 'bold'
+   */
   weight?: TextSharedVariants['weight'];
+  /**
+   * Text color token.
+   * @default 'default'
+   */
   color?: TextSharedVariants['color'];
+  /** Horizontal text alignment. */
   align?: TextSharedVariants['align'];
+  /** Text wrapping behavior. */
   wrap?: TextSharedVariants['wrap'];
+  /** CSS text-transform. */
   transform?: TextSharedVariants['transform'];
+  /** Heading contents. */
   children?: React.ReactNode;
+  /** Truncates overflowing text on a single line with an ellipsis. */
   truncate?: boolean;
 }
 

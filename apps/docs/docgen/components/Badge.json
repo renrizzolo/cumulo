@@ -3,6 +3,26 @@
   "path": "../../packages/core/src/components/Badge.tsx",
   "fileName": "Badge.tsx",
   "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "Badge contents.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Badge.tsx",
+        "name": "BadgeProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Badge.tsx",
+          "name": "BadgeProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -25,7 +45,7 @@
     },
     "color": {
       "defaultValue": null,
-      "description": "",
+      "description": "Decorative palette color override.",
       "name": "color",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Badge.tsx",
@@ -71,8 +91,10 @@
       "shortPropTypeName": null
     },
     "intent": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'primary'"
+      },
+      "description": "Semantic color intent.",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Badge.tsx",
@@ -131,7 +153,7 @@
       "defaultValue": {
         "value": "xs"
       },
-      "description": "",
+      "description": "Badge size scale.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Badge.tsx",
@@ -168,8 +190,10 @@
       "shortPropTypeName": null
     },
     "variant": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'primary'"
+      },
+      "description": "Visual style variant.",
       "name": "variant",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Badge.tsx",

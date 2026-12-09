@@ -14,6 +14,67 @@ Accessible horizontal progress indicator (`role="progressbar"`) supporting deter
 import { Progress } from '@cumulo/core/components/Progress';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Progress</Code> (<Code>{'role="progressbar"'}</Code>) for determinate completion
+          percentages (such as file uploads or quota usage) or linear indeterminate loading bars.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Progress</Code> for compact inline or button-sized loading indicators. Use{' '}
+          <Link href="/components/spinner">Spinner</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Progress</Code> to preview content layout shapes while data loads. Use{' '}
+          <Link href="/components/skeleton">Skeleton</Link> or{' '}
+          <Link href="/components/shimmer">Shimmer</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Progress</Code> when you need an interactive value control. Use{' '}
+          <Link href="/components/slider">Slider</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Omit <Code>label</Code> (or <Code>aria-label</Code> / <Code>aria-labelledby</Code>) on{' '}
+          <Code>Progress</Code>; assistive technologies require an accessible name.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Set <Code>value</Code> greater than <Code>max</Code> or less than <Code>0</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Determinate and indeterminate progress">

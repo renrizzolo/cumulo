@@ -27,7 +27,7 @@
       "defaultValue": {
         "value": "horizontal"
       },
-      "description": "",
+      "description": "Orientation of the divider rule.",
       "name": "orientation",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Divider.tsx",
@@ -77,7 +77,7 @@
       "defaultValue": {
         "value": "none"
       },
-      "description": "",
+      "description": "Margin spacing around the divider along its perpendicular axis.",
       "name": "spacing",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Divider.tsx",

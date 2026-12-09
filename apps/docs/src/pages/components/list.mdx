@@ -11,6 +11,42 @@ List provides accessible, semantic list primitives (`<ul>`, `<ol>`) with support
 import * as List from '@cumulo/core/components/List';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>List</Code> (<Code>List.Root</Code> and <Code>List.Item</Code>) for unordered (
+          <Code>{'<ul>'}</Code>) or ordered (<Code>{'<ol>'}</Code>) items with hanging indentation,
+          custom markers, or numeric counters.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>List</Code> for key-value pairs (<Code>{'<dl>'}</Code> / <Code>{'<dt>'}</Code> /{' '}
+          <Code>{'<dd>'}</Code>). Use{' '}
+          <Link href="/components/description-list">DescriptionList</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>List</Code> to compare structured multi-column records. Use{' '}
+          <Link href="/components/table">Table</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Icon and emoji list">

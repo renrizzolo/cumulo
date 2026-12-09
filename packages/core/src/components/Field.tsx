@@ -72,7 +72,9 @@ const fieldErrorStyle = style(
 );
 
 interface FieldProps extends StackProps {
+  /** Field subcomponents (`Field.Label`, `Field.Input`, `Field.Description`, `Field.Error`, etc.). */
   children?: React.ReactNode;
+  /** Marks the field as invalid, propagating `aria-invalid` and error intent to child controls. Inferred automatically when `Field.Error` is mounted. */
   isInvalid?: boolean;
 }
 

@@ -11,6 +11,41 @@ DescriptionList provides semantic definition list primitives (`<dl>`, `<dt>`, `<
 import * as DescriptionList from '@cumulo/core/components/DescriptionList';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>DescriptionList</Code> (<Code>{'<dl>'}</Code>, <Code>{'<dt>'}</Code>,{' '}
+          <Code>{'<dd>'}</Code>) for structured key-value metadata, specifications, or
+          term-definition pairs.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>DescriptionList</Code> for single-value bulleted, numbered, or icon-marked
+          lists. Use <Link href="/components/list">List</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>DescriptionList</Code> when data has 3 or more attributes per row that need
+          column headers. Use <Link href="/components/table">Table</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Description list with icons">

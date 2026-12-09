@@ -5,7 +5,7 @@
   "props": {
     "checked": {
       "defaultValue": null,
-      "description": "",
+      "description": "Controlled checked state for standalone usage.",
       "name": "checked",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -47,7 +47,7 @@
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Initial checked state for standalone uncontrolled usage.",
       "name": "defaultChecked",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -66,8 +66,10 @@
       "shortPropTypeName": null
     },
     "intent": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'default'"
+      },
+      "description": "Validation/visual intent.",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -99,7 +101,7 @@
     },
     "onCheckedChange": {
       "defaultValue": null,
-      "description": "",
+      "description": "Callback fired with the new checked boolean when selected.",
       "name": "onCheckedChange",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -134,8 +136,10 @@
       "shortPropTypeName": null
     },
     "size": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'md'"
+      },
+      "description": "Radio indicator size scale.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -170,7 +174,7 @@
     },
     "value": {
       "defaultValue": null,
-      "description": "",
+      "description": "Option value matched against the parent `RadioGroup` selection.",
       "name": "value",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Radio.tsx",

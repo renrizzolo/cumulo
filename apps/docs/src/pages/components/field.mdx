@@ -15,6 +15,59 @@ Accessible compound form field coordinating labels, inputs, selects, textareas, 
 import * as Field from '@cumulo/core/components/Field';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Field</Code> for every form control that needs a label, helper description, or
+          validation error. <Code>Field.Root</Code> wires <Code>htmlFor</Code>,{' '}
+          <Code>aria-labelledby</Code>, <Code>aria-describedby</Code>, <Code>aria-invalid</Code>,
+          and error intent automatically.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Field</Code> for self-labeled controls without a visible label, description, or
+          error slot (such as a toolbar search input with <Code>aria-label</Code>). Use standalone{' '}
+          <Link href="/components/input">Input</Link>,{' '}
+          <Link href="/components/textarea">Textarea</Link>,{' '}
+          <Link href="/components/select">Select</Link>,{' '}
+          <Link href="/components/checkbox">Checkbox</Link>,{' '}
+          <Link href="/components/switch">Switch</Link>, or{' '}
+          <Link href="/components/slider">Slider</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Render <Code>Field.*</Code> subcomponents outside <Code>Field.Root</Code>. Use standalone
+          controls (<Code>Input</Code>, <Code>Textarea</Code>, <Code>Select</Code>, etc.) when not
+          inside <Code>Field.Root</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass monolithic <Code>{'<input label="..." error="..." />'}</Code> props. Compose{' '}
+          <Code>Field.Label</Code> and <Code>Field.Error</Code> slots inside <Code>Field.Root</Code>{' '}
+          instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Compound form fields">

@@ -13,6 +13,49 @@ Inline and block-level code formatting with intent-aware visual variants.
 import { Code } from '@cumulo/core/components/Code';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Code</Code> for inline identifiers, prop names, file paths, or short CLI
+          commands inside prose or tables.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Code</Code> for keyboard shortcuts or keystrokes (<Code>⌘K</Code>,{' '}
+          <Code>Escape</Code>). Use <Link href="/components/kbd">Kbd</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Code</Code> for status indicators, counts, or category tags. Use{' '}
+          <Link href="/components/badge">Badge</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Code</Code> for regular prose or labels. Use{' '}
+          <Link href="/components/text">Text</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview>

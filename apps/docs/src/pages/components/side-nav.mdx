@@ -15,6 +15,68 @@ Accessible sidebar navigation supporting collapsible groups, badge counters, act
 import * as SideNav from '@cumulo/core/components/SideNav';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>SideNav</Code> for vertical navigation links, section headings, and collapsible
+          link groups inside a <Link href="/components/sidebar">Sidebar</Link>.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pair <Link href="/components/sidebar">Sidebar</Link> for the collapsible outer container
+          with <Code>SideNav</Code> for the navigation items inside it.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>SideNav</Code> to switch between local in-page panels rather than navigating
+          across routes. Use <Link href="/components/tabs">Tabs</Link> (
+          <Code>{'orientation="vertical"'}</Code>) instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>SideNav</Code> for inline prose or standalone links. Use{' '}
+          <Link href="/components/link">Link</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to a collapsible{' '}
+          <Code>SideNav.Group</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass <Code>{'tooltip={true}'}</Code> without <Code>label</Code> or <Code>title</Code> on{' '}
+          <Code>SideNav.Item</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Grouped and collapsible navigation">
@@ -167,6 +229,31 @@ import * as SideNav from '@cumulo/core/components/SideNav';
     </Panel>
   </Sidebar.Root>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus sequentially across <Code>SideNav.Item</Code> links/buttons and collapsible{' '}
+          <Code>SideNav.Group</Code> triggers (skipped when disabled).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates the focused <Code>SideNav.Item</Code> (or <Code>Enter</Code> follows an anchor{' '}
+          <Code>href</Code>) and toggles collapsible <Code>SideNav.Group</Code> sections.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

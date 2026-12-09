@@ -98,7 +98,15 @@ const adornmentSlotStyle = style(
 export type InputVariants = RecipeVariants<typeof inputRecipe>;
 
 export interface InputProps extends ElementProps<HTMLInputElement> {
+  /**
+   * Validation/visual intent.
+   * @default 'default'
+   */
   intent?: InputVariants['intent'];
+  /**
+   * Control height and font size scale.
+   * @default 'md'
+   */
   size?: InputVariants['size'];
   /**
    * Optional icon or adornment rendered at the start of the input.

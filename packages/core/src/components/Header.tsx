@@ -6,13 +6,30 @@ import { VStack, HStack, type StackVariants } from './Stack.js';
 import { Text } from './Text.js';
 
 export interface HeaderProps extends ElementProps<HTMLDivElement> {
+  /** Primary heading text or custom node. */
   title?: React.ReactNode;
+  /** Secondary descriptive subtitle or custom node. */
   description?: React.ReactNode;
+  /**
+   * Semantic heading tag used when `title` is a string.
+   * @default 'h4'
+   */
   headingAs?: HeadingLevel;
+  /** Font size scale for the heading when `title` is a string. */
   size?: HeadingVariants['size'];
+  /**
+   * Vertical spacing between `title`, `description`, and `children`.
+   * @default 'sm'
+   */
   gap?: StackVariants['gap'];
+  /**
+   * Cross-axis alignment of header text content.
+   * @default 'start'
+   */
   align?: StackVariants['align'];
+  /** Optional trailing action controls (buttons, links, etc.). */
   actions?: React.ReactNode;
+  /** Optional custom content rendered below the title/description. */
   children?: React.ReactNode;
 }
 

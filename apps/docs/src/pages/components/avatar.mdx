@@ -13,6 +13,50 @@ import * as Avatar from '@cumulo/core/components/Avatar';
 import { AvatarGroup } from '@cumulo/core/components/Avatar';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Avatar</Code> to represent a person, team, or organization with a profile image,
+          initials, status badge (<Code>Avatar.Badge</Code>), or stacked <Code>Avatar.Group</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Avatar</Code> for standalone status labels, counts, or category tags. Use{' '}
+          <Link href="/components/badge">Badge</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Omit both <Code>name</Code> and <Code>aria-label</Code> on <Code>Avatar.Root</Code> for
+          anonymous or icon-only avatars; assistive technologies need an accessible name.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Attach click handlers directly to <Code>Avatar.Root</Code>. Wrap it in a{' '}
+          <Link href="/components/button">Button</Link> or <Link href="/components/link">Link</Link>{' '}
+          for interactive actions.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Basic avatars and initials">

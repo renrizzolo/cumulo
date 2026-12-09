@@ -24,6 +24,53 @@ import * as AppFrame from '@cumulo/core/components/AppFrame';
 
 `AppFrame` only handles layout. For docked, inset or floating styles, set `variant` on [`Sidebar`](/components/sidebar).
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>AppFrame</Code> as the outer application shell pairing a{' '}
+          <Link href="/components/sidebar">Sidebar</Link> with a main column (
+          <Code>AppFrame.Main</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pair <Link href="/components/sidebar">Sidebar</Link> inside <Code>AppFrame.Root</Code>{' '}
+          with <Link href="/components/panel">Panel</Link> inside <Code>AppFrame.Main</Code> for
+          collapsible navigation and scrollable content regions.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>AppFrame</Code> for page-internal layouts that aren't top-level app shells. Use{' '}
+          <Link href="/components/stack">Stack</Link> or <Link href="/components/grid">Grid</Link>{' '}
+          instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Render <Code>AppFrame.Main</Code> as <Code>{'<main>'}</Code> when a descendant already
+          renders <Code>{'<main>'}</Code>. Pass <Code>{'as="div"'}</Code> to keep one{' '}
+          <Code>{'<main>'}</Code> landmark per page.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Anatomy
 
 ```tsx

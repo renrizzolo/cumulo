@@ -13,6 +13,42 @@ Centers content horizontally with maximum width boundaries and standard padding.
 import { Container } from '@cumulo/core/components/Container';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Container</Code> to center page or section content within a consistent maximum
+          width (<Code>sm</Code> through <Code>3xl</Code>, or <Code>full</Code>) and horizontal
+          padding.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Link href="/components/bleed">Bleed</Link> inside <Code>Container</Code> when a
+          banner, header, or media block needs to break out of the container's horizontal width.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Container</Code> alone to arrange child items in rows, columns, or grids. Pair
+          it with <Link href="/components/stack">Stack</Link> or{' '}
+          <Link href="/components/grid">Grid</Link> inside.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview>

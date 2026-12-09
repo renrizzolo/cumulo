@@ -27,7 +27,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "",
+      "description": "Validation/visual intent.",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Input.tsx",
@@ -117,7 +117,7 @@
       "defaultValue": {
         "value": "md"
       },
-      "description": "",
+      "description": "Control height and font size scale.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Input.tsx",

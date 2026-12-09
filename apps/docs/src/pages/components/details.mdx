@@ -14,6 +14,42 @@ A native `<details>` and `<summary>` disclosure component with a left-aligned he
 import { Details } from '@cumulo/core/components/Details';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Details</Code> for self-contained disclosure sections or FAQ accordions using
+          native <Code>{'<details>'}</Code>/<Code>{'<summary>'}</Code> semantics and optional
+          exclusive grouping via <Code>name</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Details</Code> when you need custom trigger placement, compound composition, or
+          controlled <Code>open</Code> / <Code>onOpenChange</Code> state. Use{' '}
+          <Link href="/components/collapsible">Collapsible</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Place interactive elements (such as buttons or links) inside <Code>summary</Code>;{' '}
+          <Code>{'<summary>'}</Code> itself acts as the disclosure button.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="FAQ accordion (exclusive via name)">
@@ -76,6 +112,32 @@ import { Details } from '@cumulo/core/components/Details';
     </Details>
   </VStack>
 </ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the <Code>{'<summary>'}</Code> header element (and into expanded
+          content when open).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Toggles the disclosure open or closed when <Code>{'<summary>'}</Code> is focused. If{' '}
+          <Code>name</Code> is set, opening one item automatically closes siblings with the same{' '}
+          <Code>name</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

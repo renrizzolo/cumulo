@@ -14,6 +14,53 @@ CSS Grid layout primitive supporting fixed column counts, responsive auto-fit (`
 import * as Grid from '@cumulo/core/components/Grid';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Grid</Code> (<Code>Grid.Root</Code> and <Code>Grid.Item</Code>) for
+          two-dimensional CSS Grid layouts, responsive multi-column card grids (
+          <Code>{'columns="auto-fit"'}</Code> or breakpoint objects), and items spanning columns or
+          rows.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Grid</Code> for single-axis (1D) rows or columns of controls. Use{' '}
+          <Link href="/components/stack">Stack</Link> (<Code>HStack</Code> / <Code>VStack</Code>)
+          instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Grid</Code> for semantic tabular data with column headers and rows. Use{' '}
+          <Link href="/components/table">Table</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Combine <Code>minColumnWidth</Code> with a fixed numeric <Code>columns</Code> value (such
+          as <Code>{'columns={3}'}</Code>); <Code>minColumnWidth</Code> only applies with{' '}
+          <Code>auto-fit</Code> or <Code>auto-fill</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Fixed column grid and spanning">

@@ -3,6 +3,26 @@
   "path": "../../packages/core/src/components/Tabs.tsx",
   "fileName": "Tabs.tsx",
   "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "`Tabs.List` and `Tabs.Content` subcomponents.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tabs.tsx",
+        "name": "TabsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tabs.tsx",
+          "name": "TabsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -67,7 +87,7 @@
       "defaultValue": {
         "value": "horizontal"
       },
-      "description": "",
+      "description": "Layout and arrow-key navigation orientation.",
       "name": "orientation",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Tabs.tsx",
@@ -137,7 +157,7 @@
       "defaultValue": {
         "value": "line"
       },
-      "description": "",
+      "description": "Visual tab list and trigger style.",
       "name": "variant",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Tabs.tsx",
@@ -216,6 +236,26 @@
     "Trigger": {
       "name": "Tabs.Trigger",
       "props": {
+        "children": {
+          "defaultValue": null,
+          "description": "Tab trigger label.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tabs.tsx",
+            "name": "TabsTriggerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tabs.tsx",
+              "name": "TabsTriggerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -240,7 +280,7 @@
           "defaultValue": {
             "value": "false"
           },
-          "description": "",
+          "description": "Disables this tab trigger and skips it during keyboard arrow navigation.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Tabs.tsx",

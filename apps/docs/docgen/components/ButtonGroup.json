@@ -47,8 +47,10 @@
       "shortPropTypeName": null
     },
     "align": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'stretch'"
+      },
+      "description": "Cross-axis alignment (`align-items`). Supports responsive breakpoint objects.",
       "name": "align",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -75,8 +77,10 @@
       "shortPropTypeName": "ResponsiveValue"
     },
     "as": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'div'"
+      },
+      "description": "HTML element tag to render.",
       "name": "as",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -140,7 +144,7 @@
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Visually joins adjacent buttons with shared borders and collapsed inner radii.",
       "name": "attached",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/ButtonGroup.tsx",
@@ -155,6 +159,26 @@
       "required": false,
       "type": {
         "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "children": {
+      "defaultValue": null,
+      "description": "`ButtonGroup.Item` elements.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/ButtonGroup.tsx",
+        "name": "ButtonGroupRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/ButtonGroup.tsx",
+          "name": "ButtonGroupRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
       },
       "shortPropTypeName": null
     },
@@ -199,8 +223,10 @@
       "shortPropTypeName": null
     },
     "direction": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'column'"
+      },
+      "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
       "name": "direction",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -230,7 +256,7 @@
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Disables all buttons in the group.",
       "name": "disabled",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/ButtonGroup.tsx",
@@ -250,7 +276,7 @@
     },
     "flex": {
       "defaultValue": null,
-      "description": "",
+      "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
       "name": "flex",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -290,7 +316,7 @@
       "defaultValue": {
         "value": "2xs"
       },
-      "description": "",
+      "description": "Spacing between child elements using layout spacing tokens. Supports responsive breakpoint objects.",
       "name": "gap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -373,7 +399,7 @@
       "defaultValue": {
         "value": "true"
       },
-      "description": "",
+      "description": "Renders as `inline-flex` instead of `flex` when true.",
       "name": "inline",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -433,8 +459,10 @@
       "shortPropTypeName": null
     },
     "justify": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'start'"
+      },
+      "description": "Main-axis alignment (`justify-content`). Supports responsive breakpoint objects.",
       "name": "justify",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -491,7 +519,7 @@
       "defaultValue": {
         "value": "horizontal"
       },
-      "description": "",
+      "description": "Layout orientation.",
       "name": "orientation",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/ButtonGroup.tsx",
@@ -541,7 +569,7 @@
       "defaultValue": {
         "value": "sm"
       },
-      "description": "",
+      "description": "Control size scale propagated to child buttons.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/ButtonGroup.tsx",
@@ -605,7 +633,7 @@
     },
     "width": {
       "defaultValue": null,
-      "description": "",
+      "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
       "name": "width",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -633,8 +661,10 @@
       "shortPropTypeName": null
     },
     "wrap": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'nowrap'"
+      },
+      "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -667,7 +697,7 @@
       "props": {
         "active": {
           "defaultValue": null,
-          "description": "",
+          "description": "Explicitly marks the item as active when used outside a managed selection group.",
           "name": "active",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/ButtonGroup.tsx",
@@ -726,6 +756,26 @@
           },
           "shortPropTypeName": null
         },
+        "children": {
+          "defaultValue": null,
+          "description": "Button label or contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -747,8 +797,10 @@
           "shortPropTypeName": "string | function"
         },
         "disabled": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Disables user interaction and applies disabled styling.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -768,7 +820,7 @@
         },
         "icon": {
           "defaultValue": null,
-          "description": "",
+          "description": "Optional icon element rendered alongside the button label.",
           "name": "icon",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -787,8 +839,10 @@
           "shortPropTypeName": null
         },
         "iconPosition": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'start'"
+          },
+          "description": "Placement of the `icon` relative to `children`.",
           "name": "iconPosition",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -860,8 +914,10 @@
           "shortPropTypeName": null
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'primary'"
+          },
+          "description": "Semantic color intent.",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -939,8 +995,10 @@
           "shortPropTypeName": null
         },
         "shape": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Corner shape.",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -971,8 +1029,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Control size scale.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1038,7 +1098,7 @@
           "defaultValue": {
             "value": "auto"
           },
-          "description": "",
+          "description": "Button width behavior.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",

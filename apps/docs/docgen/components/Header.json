@@ -5,7 +5,7 @@
   "props": {
     "actions": {
       "defaultValue": null,
-      "description": "",
+      "description": "Optional trailing action controls (buttons, links, etc.).",
       "name": "actions",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Header.tsx",
@@ -27,7 +27,7 @@
       "defaultValue": {
         "value": "start"
       },
-      "description": "",
+      "description": "Cross-axis alignment of header text content.",
       "name": "align",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Header.tsx",
@@ -53,6 +53,26 @@
       },
       "shortPropTypeName": "ResponsiveValue"
     },
+    "children": {
+      "defaultValue": null,
+      "description": "Optional custom content rendered below the title/description.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Header.tsx",
+        "name": "HeaderProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Header.tsx",
+          "name": "HeaderProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -75,7 +95,7 @@
     },
     "description": {
       "defaultValue": null,
-      "description": "",
+      "description": "Secondary descriptive subtitle or custom node.",
       "name": "description",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Header.tsx",
@@ -97,7 +117,7 @@
       "defaultValue": {
         "value": "sm"
       },
-      "description": "",
+      "description": "Vertical spacing between `title`, `description`, and `children`.",
       "name": "gap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Header.tsx",
@@ -137,7 +157,7 @@
       "defaultValue": {
         "value": "h4"
       },
-      "description": "",
+      "description": "Semantic heading tag used when `title` is a string.",
       "name": "headingAs",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Header.tsx",
@@ -203,7 +223,7 @@
     },
     "size": {
       "defaultValue": null,
-      "description": "",
+      "description": "Font size scale for the heading when `title` is a string.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Header.tsx",
@@ -253,7 +273,7 @@
     },
     "title": {
       "defaultValue": null,
-      "description": "",
+      "description": "Primary heading text or custom node.",
       "name": "title",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Header.tsx",

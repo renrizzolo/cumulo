@@ -14,6 +14,50 @@ Table renders tabular data across customizable headers, rows, cells, and caption
 import * as Table from '@cumulo/core/components/Table';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Table</Code> for structured multi-column data with semantic{' '}
+          <Code>{'<thead>'}</Code>, <Code>{'<tbody>'}</Code>, <Code>{'<tr>'}</Code>,{' '}
+          <Code>{'<th>'}</Code>, and <Code>{'<td>'}</Code> elements.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Table</Code> for visual card layouts or two-dimensional UI grids. Use{' '}
+          <Link href="/components/grid">Grid</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Table</Code> for two-column key-value metadata pairs. Use{' '}
+          <Link href="/components/description-list">DescriptionList</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Table</Code> for single-column item lists. Use{' '}
+          <Link href="/components/list">List</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Examples
 
 <ComponentPreview title="Compound table component">
