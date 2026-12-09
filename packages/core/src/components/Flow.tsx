@@ -41,7 +41,7 @@ export interface FlowProps extends ElementProps<HTMLElement> {
    */
   as?: 'div' | 'article' | 'section' | 'main' | 'aside' | 'form';
   /**
-   * Vertical rhythm spacing between sibling elements (`md`, `lg`, `xl`). Supports responsive breakpoint objects.
+   * Vertical rhythm spacing between sibling elements. Supports responsive breakpoint objects.
    * @default 'lg'
    */
   space?: FlowVariants['space'];

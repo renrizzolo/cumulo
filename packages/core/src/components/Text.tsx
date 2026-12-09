@@ -91,22 +91,22 @@ export interface TextProps extends ElementProps<HTMLElement> {
   type?: TextVariants['type'];
   /** Explicit element override */
   as?: TextElement;
-  /** Font size token override (`2xs`–`4xl`). */
+  /** Font size token override. */
   size?: TextVariants['size'];
-  /** Font weight token override (`normal`, `medium`, `semibold`, `bold`). */
+  /** Font weight token override. */
   weight?: TextVariants['weight'];
-  /** Line height token override (`none`, `tight`, `snug`, `normal`, `relaxed`, `loose`). */
+  /** Line height token override. */
   lineHeight?: TextVariants['lineHeight'];
   /**
-   * Text color token (`default`, `muted`, `subtle`, `contrast`, etc.).
+   * Text color token.
    * @default 'default'
    */
   color?: TextVariants['color'];
-  /** Horizontal text alignment (`left`, `center`, `right`, `justify`). */
+  /** Horizontal text alignment. */
   align?: TextVariants['align'];
-  /** Text wrapping behavior (`wrap`, `nowrap`, `balance`, `pretty`). */
+  /** Text wrapping behavior. */
   wrap?: TextVariants['wrap'];
-  /** CSS text-transform (`uppercase`, `lowercase`, `capitalize`, `none`). */
+  /** CSS text-transform. */
   transform?: TextVariants['transform'];
   /** Truncates overflowing text on a single line with an ellipsis. */
   truncate?: boolean;

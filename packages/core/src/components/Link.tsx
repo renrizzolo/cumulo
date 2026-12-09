@@ -56,11 +56,11 @@ export type LinkVariants = RecipeVariants<typeof linkRecipe>;
 
 export interface LinkBaseProps {
   /**
-   * Visual underline and color variant (`default`, `subtle`, `plain`).
+   * Visual underline and color variant.
    * @default 'default'
    */
   variant?: LinkVariants['variant'];
-  /** Font weight token (`normal`, `medium`, `semibold`, `bold`). */
+  /** Font weight token. */
   weight?: LinkVariants['weight'];
   /**
    * Opens the link in a new tab with `target="_blank"` and `rel="noopener noreferrer"`.

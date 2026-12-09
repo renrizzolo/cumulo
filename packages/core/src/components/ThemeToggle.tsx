@@ -94,9 +94,9 @@ export interface ThemeToggleProps extends ButtonProps {
    * @default false
    */
   showLabel?: boolean;
-  /** Custom label nodes mapped by color mode (`light`, `dark`, `system`). */
+  /** Custom label nodes mapped by color mode. */
   labelMap?: Partial<Record<ColorMode, React.ReactNode>>;
-  /** Custom icon nodes mapped by color mode (`light`, `dark`, `system`). */
+  /** Custom icon nodes mapped by color mode. */
   iconMap?: Partial<Record<ColorMode, React.ReactNode>>;
 }
 

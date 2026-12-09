@@ -5,7 +5,7 @@
   "props": {
     "align": {
       "defaultValue": null,
-      "description": "Horizontal text alignment (`left`, `center`, `right`, `justify`).",
+      "description": "Horizontal text alignment.",
       "name": "align",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -141,7 +141,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "Text color token (`default`, `muted`, `subtle`, `contrast`, etc.).",
+      "description": "Text color token.",
       "name": "color",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -191,7 +191,7 @@
     },
     "lineHeight": {
       "defaultValue": null,
-      "description": "Line height token override (`none`, `tight`, `snug`, `normal`, `relaxed`, `loose`).",
+      "description": "Line height token override.",
       "name": "lineHeight",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -245,7 +245,7 @@
     },
     "size": {
       "defaultValue": null,
-      "description": "Font size token override (`2xs`–`4xl`).",
+      "description": "Font size token override.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -298,7 +298,7 @@
     },
     "transform": {
       "defaultValue": null,
-      "description": "CSS text-transform (`uppercase`, `lowercase`, `capitalize`, `none`).",
+      "description": "CSS text-transform.",
       "name": "transform",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -400,7 +400,7 @@
     },
     "weight": {
       "defaultValue": null,
-      "description": "Font weight token override (`normal`, `medium`, `semibold`, `bold`).",
+      "description": "Font weight token override.",
       "name": "weight",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -438,7 +438,7 @@
     },
     "wrap": {
       "defaultValue": null,
-      "description": "Text wrapping behavior (`wrap`, `nowrap`, `balance`, `pretty`).",
+      "description": "Text wrapping behavior.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Text.tsx",

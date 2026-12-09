@@ -176,9 +176,9 @@ export interface GridItemProps extends ElementProps<HTMLElement> {
    * @default 'div'
    */
   as?: StackTag;
-  /** Number of columns the item spans (`1`–`12` or `'full'`). Supports responsive breakpoint objects. */
+  /** Number of columns the item spans. Supports responsive breakpoint objects. */
   colSpan?: GridItemVariants['colSpan'];
-  /** Number of rows the item spans (`1`–`4`). Supports responsive breakpoint objects. */
+  /** Number of rows the item spans. Supports responsive breakpoint objects. */
   rowSpan?: GridItemVariants['rowSpan'];
   /** Grid item contents. */
   children?: React.ReactNode;

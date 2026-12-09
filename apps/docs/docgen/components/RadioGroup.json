@@ -161,7 +161,7 @@
       "defaultValue": {
         "value": "'column'"
       },
-      "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
+      "description": "Flex direction. Supports responsive breakpoint objects.",
       "name": "direction",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -211,7 +211,7 @@
     },
     "flex": {
       "defaultValue": null,
-      "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
+      "description": "Flex item growth/shrink shorthand.",
       "name": "flex",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -313,7 +313,7 @@
       "defaultValue": {
         "value": "'default'"
       },
-      "description": "Validation/visual intent propagated to child radio items (`default`, `error`).",
+      "description": "Validation/visual intent propagated to child radio items.",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -424,7 +424,7 @@
       "defaultValue": {
         "value": "vertical"
       },
-      "description": "Layout and keyboard navigation orientation (`vertical`, `horizontal`).",
+      "description": "Layout and keyboard navigation orientation.",
       "name": "orientation",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -474,7 +474,7 @@
       "defaultValue": {
         "value": "'md'"
       },
-      "description": "Size scale propagated to child radio items (`sm`, `md`, `lg`).",
+      "description": "Size scale propagated to child radio items.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -529,7 +529,7 @@
     },
     "width": {
       "defaultValue": null,
-      "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
+      "description": "Container width preset.",
       "name": "width",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -560,7 +560,7 @@
       "defaultValue": {
         "value": "'nowrap'"
       },
-      "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
+      "description": "Flex wrapping behavior. Supports responsive breakpoint objects.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -657,7 +657,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Validation/visual intent (`default`, `error`).",
+          "description": "Validation/visual intent.",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -727,7 +727,7 @@
           "defaultValue": {
             "value": "'md'"
           },
-          "description": "Radio indicator size scale (`sm`, `md`, `lg`).",
+          "description": "Radio indicator size scale.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",

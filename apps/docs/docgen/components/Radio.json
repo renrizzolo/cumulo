@@ -69,7 +69,7 @@
       "defaultValue": {
         "value": "'default'"
       },
-      "description": "Validation/visual intent (`default`, `error`).",
+      "description": "Validation/visual intent.",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -139,7 +139,7 @@
       "defaultValue": {
         "value": "'md'"
       },
-      "description": "Radio indicator size scale (`sm`, `md`, `lg`).",
+      "description": "Radio indicator size scale.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Radio.tsx",

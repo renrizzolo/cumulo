@@ -143,7 +143,7 @@ function cleanTableChildren(children: React.ReactNode): React.ReactNode {
 
 interface TableProps extends ElementProps<HTMLTableElement> {
   /**
-   * Table border style (`default` or `bordered`).
+   * Table border style.
    * @default 'default'
    */
   variant?: TableVariants['variant'];

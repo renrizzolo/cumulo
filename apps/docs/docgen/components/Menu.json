@@ -270,7 +270,7 @@
           "defaultValue": {
             "value": "'primary'"
           },
-          "description": "Semantic color intent (`primary`, `success`, `warning`, `error`, `info`).",
+          "description": "Semantic color intent.",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -351,7 +351,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Corner shape (`default` or `round`).",
+          "description": "Corner shape.",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -385,7 +385,7 @@
           "defaultValue": {
             "value": "'md'"
           },
-          "description": "Control size scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).",
+          "description": "Control size scale.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -431,7 +431,7 @@
           "defaultValue": {
             "value": "'primary'"
           },
-          "description": "Visual style variant (`primary`, `secondary`, `outline`, `ghost`).",
+          "description": "Visual style variant.",
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -474,7 +474,7 @@
           "defaultValue": {
             "value": "'auto'"
           },
-          "description": "Button width behavior (`auto`, `full`, `square`).",
+          "description": "Button width behavior.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -576,7 +576,7 @@
           "defaultValue": {
             "value": "bottom-start"
           },
-          "description": "Anchor placement relative to the menu trigger (`bottom-start`, `bottom`, `bottom-end`, `top-start`, `top`, `top-end`).",
+          "description": "Anchor placement relative to the menu trigger.",
           "name": "placement",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Menu.tsx",
@@ -731,7 +731,7 @@
           "defaultValue": {
             "value": "default"
           },
-          "description": "Semantic visual intent (`default` or `error` for destructive actions).",
+          "description": "Semantic visual intent. Use `error` for destructive actions.",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Menu.tsx",

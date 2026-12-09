@@ -104,27 +104,27 @@ export type ButtonVariants = RecipeVariants<typeof buttonRecipe>;
 
 export interface ButtonProps extends ElementProps<HTMLButtonElement> {
   /**
-   * Visual style variant (`primary`, `secondary`, `outline`, `ghost`).
+   * Visual style variant.
    * @default 'primary'
    */
   variant?: ButtonVariants['variant'];
   /**
-   * Semantic color intent (`primary`, `success`, `warning`, `error`, `info`).
+   * Semantic color intent.
    * @default 'primary'
    */
   intent?: ButtonVariants['intent'];
   /**
-   * Control size scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).
+   * Control size scale.
    * @default 'md'
    */
   size?: ButtonVariants['size'];
   /**
-   * Button width behavior (`auto`, `full`, `square`).
+   * Button width behavior.
    * @default 'auto'
    */
   width?: ButtonVariants['width'];
   /**
-   * Corner shape (`default` or `round`).
+   * Corner shape.
    * @default 'default'
    */
   shape?: ButtonVariants['shape'];

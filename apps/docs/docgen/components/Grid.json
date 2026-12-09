@@ -452,7 +452,7 @@
         },
         "colSpan": {
           "defaultValue": null,
-          "description": "Number of columns the item spans (`1`–`12` or `'full'`). Supports responsive breakpoint objects.",
+          "description": "Number of columns the item spans. Supports responsive breakpoint objects.",
           "name": "colSpan",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Grid.tsx",
@@ -496,7 +496,7 @@
         },
         "rowSpan": {
           "defaultValue": null,
-          "description": "Number of rows the item spans (`1`–`4`). Supports responsive breakpoint objects.",
+          "description": "Number of rows the item spans. Supports responsive breakpoint objects.",
           "name": "rowSpan",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Grid.tsx",

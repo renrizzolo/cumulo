@@ -481,7 +481,7 @@ export interface AvatarImageProps extends ElementProps<HTMLImageElement> {
    * @default ''
    */
   alt?: string;
-  /** Callback fired as the image transitions between loading states (`idle`, `loading`, `loaded`, `error`). */
+  /** Callback fired as the image transitions between loading states. */
   onLoadingStatusChange?: (status: ImageLoadingStatus) => void;
 }
 

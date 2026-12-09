@@ -51,12 +51,12 @@ export const useTabs = (): TabsContextValue => {
 interface TabsProps<T extends string = string>
   extends Omit<ElementProps<HTMLDivElement>, 'defaultValue' | 'onChange'>, ValueGroupProps<T> {
   /**
-   * Layout and arrow-key navigation orientation (`horizontal` or `vertical`).
+   * Layout and arrow-key navigation orientation.
    * @default 'horizontal'
    */
   orientation?: TabsOrientation;
   /**
-   * Visual tab list and trigger style (`line`, `pill`, `bordered`).
+   * Visual tab list and trigger style.
    * @default 'line'
    */
   variant?: TabsVariant;

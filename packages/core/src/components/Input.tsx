@@ -99,12 +99,12 @@ export type InputVariants = RecipeVariants<typeof inputRecipe>;
 
 export interface InputProps extends ElementProps<HTMLInputElement> {
   /**
-   * Validation/visual intent (`default`, `error`, `success`, `warning`).
+   * Validation/visual intent.
    * @default 'default'
    */
   intent?: InputVariants['intent'];
   /**
-   * Control height and font size scale (`2xs`, `xs`, `sm`, `md`, `lg`).
+   * Control height and font size scale.
    * @default 'md'
    */
   size?: InputVariants['size'];

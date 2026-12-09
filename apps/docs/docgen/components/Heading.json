@@ -5,7 +5,7 @@
   "props": {
     "align": {
       "defaultValue": null,
-      "description": "Horizontal text alignment (`left`, `center`, `right`, `justify`).",
+      "description": "Horizontal text alignment.",
       "name": "align",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -45,7 +45,7 @@
       "defaultValue": {
         "value": "h2"
       },
-      "description": "Semantic heading tag or element override (`h1`–`h6`, `div`, `span`).",
+      "description": "Semantic heading tag or element override.",
       "name": "as",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -137,7 +137,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "Text color token (`default`, `muted`, `subtle`, `contrast`, etc.).",
+      "description": "Text color token.",
       "name": "color",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -203,7 +203,7 @@
     },
     "size": {
       "defaultValue": null,
-      "description": "Visual font size scale (`xs`–`4xl`). Defaults based on the `as` heading level.",
+      "description": "Visual font size scale. Defaults based on the `as` heading level.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -253,7 +253,7 @@
     },
     "transform": {
       "defaultValue": null,
-      "description": "CSS text-transform (`uppercase`, `lowercase`, `capitalize`, `none`).",
+      "description": "CSS text-transform.",
       "name": "transform",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -313,7 +313,7 @@
       "defaultValue": {
         "value": "bold"
       },
-      "description": "Font weight token (`normal`, `medium`, `semibold`, `bold`).",
+      "description": "Font weight token.",
       "name": "weight",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -351,7 +351,7 @@
     },
     "wrap": {
       "defaultValue": null,
-      "description": "Text wrapping behavior (`wrap`, `nowrap`, `balance`, `pretty`).",
+      "description": "Text wrapping behavior.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Heading.tsx",

@@ -138,12 +138,12 @@ export interface SwitchProps extends ElementProps<HTMLInputElement> {
    */
   defaultChecked?: boolean;
   /**
-   * Validation/visual intent (`default`, `error`).
+   * Validation/visual intent.
    * @default 'default'
    */
   intent?: SwitchVariants['intent'];
   /**
-   * Switch size scale (`sm`, `md`, `lg`).
+   * Switch size scale.
    * @default 'md'
    */
   size?: SwitchVariants['size'];

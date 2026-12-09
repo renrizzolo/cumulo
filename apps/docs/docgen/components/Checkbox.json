@@ -111,7 +111,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "Validation/visual intent (`default`, `error`).",
+      "description": "Validation/visual intent.",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -201,7 +201,7 @@
       "defaultValue": {
         "value": "md"
       },
-      "description": "Checkbox size scale (`sm`, `md`, `lg`).",
+      "description": "Checkbox size scale.",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",

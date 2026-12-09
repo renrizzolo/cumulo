@@ -47,7 +47,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "Visual underline and color variant (`default`, `subtle`, `plain`).",
+      "description": "Visual underline and color variant.",
       "name": "variant",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Link.tsx",
@@ -82,7 +82,7 @@
     },
     "weight": {
       "defaultValue": null,
-      "description": "Font weight token (`normal`, `medium`, `semibold`, `bold`).",
+      "description": "Font weight token.",
       "name": "weight",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Link.tsx",

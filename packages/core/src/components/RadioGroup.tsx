@@ -28,7 +28,7 @@ export interface RadioGroupRootProps<T extends string = string>
   /** Shared HTML `name` attribute applied to all nested radio inputs. Auto-generated if omitted. */
   name?: string;
   /**
-   * Layout and keyboard navigation orientation (`vertical`, `horizontal`).
+   * Layout and keyboard navigation orientation.
    * @default 'vertical'
    */
   orientation?: RadioGroupOrientation;
@@ -38,12 +38,12 @@ export interface RadioGroupRootProps<T extends string = string>
    */
   disabled?: boolean;
   /**
-   * Validation/visual intent propagated to child radio items (`default`, `error`).
+   * Validation/visual intent propagated to child radio items.
    * @default 'default'
    */
   intent?: 'default' | 'error';
   /**
-   * Size scale propagated to child radio items (`sm`, `md`, `lg`).
+   * Size scale propagated to child radio items.
    * @default 'md'
    */
   size?: RadioVariants['size'];

@@ -109,7 +109,7 @@
       "defaultValue": {
         "value": "'lg'"
       },
-      "description": "Vertical rhythm spacing between sibling elements (`md`, `lg`, `xl`). Supports responsive breakpoint objects.",
+      "description": "Vertical rhythm spacing between sibling elements. Supports responsive breakpoint objects.",
       "name": "space",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Flow.tsx",

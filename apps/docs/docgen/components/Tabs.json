@@ -87,7 +87,7 @@
       "defaultValue": {
         "value": "horizontal"
       },
-      "description": "Layout and arrow-key navigation orientation (`horizontal` or `vertical`).",
+      "description": "Layout and arrow-key navigation orientation.",
       "name": "orientation",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Tabs.tsx",
@@ -157,7 +157,7 @@
       "defaultValue": {
         "value": "line"
       },
-      "description": "Visual tab list and trigger style (`line`, `pill`, `bordered`).",
+      "description": "Visual tab list and trigger style.",
       "name": "variant",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Tabs.tsx",

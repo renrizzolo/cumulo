@@ -188,7 +188,7 @@ interface PopoverTriggerProps extends ElementProps<HTMLElement> {
    */
   as?: React.ElementType;
   /**
-   * Interaction mode that opens the popover (`click` or `hover`).
+   * Interaction mode that opens the popover.
    * @default 'click'
    */
   trigger?: 'click' | 'hover';
@@ -208,7 +208,7 @@ interface PopoverTriggerProps extends ElementProps<HTMLElement> {
   href?: string;
   /** Router destination path when `as` is a router link component. */
   to?: string;
-  /** Native button type attribute (`button`, `submit`, `reset`). */
+  /** Native button type attribute. */
   type?: 'button' | 'submit' | 'reset';
   /** Disables the trigger and prevents opening the popover. */
   disabled?: boolean;
@@ -530,7 +530,7 @@ type PopoverVariants = RecipeVariants<typeof popoverRecipe>;
 
 type PopoverContentProps = Omit<ElementProps<HTMLDivElement>, 'role' | 'popover'> & {
   /**
-   * Anchor placement relative to the trigger (`top`, `bottom`, `left`, `right`, and `-start`/`-end` variants).
+   * Anchor placement relative to the trigger.
    * @default 'bottom-start'
    */
   placement?: PopoverVariants['placement'];

@@ -77,17 +77,17 @@ export type TextareaVariants = RecipeVariants<typeof textareaRecipe>;
 
 export interface TextareaProps extends ElementProps<HTMLTextAreaElement> {
   /**
-   * Control size scale (`xs`, `sm`, `md`, `lg`, `xl`, `inherit`).
+   * Control size scale.
    * @default 'md'
    */
   size?: TextareaVariants['size'];
   /**
-   * CSS resize handle behavior (`none`, `vertical`, `horizontal`, `both`).
+   * CSS resize handle behavior.
    * @default 'vertical'
    */
   resize?: TextareaVariants['resize'];
   /**
-   * Validation/visual intent (`default`, `error`, `success`, `warning`).
+   * Validation/visual intent.
    * @default 'default'
    */
   intent?: TextareaVariants['intent'];

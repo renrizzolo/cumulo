@@ -82,7 +82,7 @@ export interface StackProps extends ElementProps<HTMLElement> {
    */
   as?: StackTag;
   /**
-   * Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.
+   * Flex direction. Supports responsive breakpoint objects.
    * @default 'column'
    */
   direction?: StackVariants['direction'];
@@ -102,7 +102,7 @@ export interface StackProps extends ElementProps<HTMLElement> {
    */
   justify?: StackVariants['justify'];
   /**
-   * Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.
+   * Flex wrapping behavior. Supports responsive breakpoint objects.
    * @default 'nowrap'
    */
   wrap?: StackVariants['wrap'];
@@ -111,9 +111,9 @@ export interface StackProps extends ElementProps<HTMLElement> {
    * @default false
    */
   inline?: StackVariants['inline'];
-  /** Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.). */
+  /** Flex item growth/shrink shorthand. */
   flex?: StackVariants['flex'];
-  /** Container width preset (`auto`, `full`, `fit`, etc.). */
+  /** Container width preset. */
   width?: StackVariants['width'];
   /** Stack contents. */
   children?: React.ReactNode;

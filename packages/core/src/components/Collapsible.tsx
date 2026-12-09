@@ -189,7 +189,7 @@ interface CollapsibleContentProps extends ElementProps<HTMLElement> {
   children?: ReactNode;
   /** Optional class name applied to the inner grid-row wrapper element. */
   innerClassName?: string;
-  /** Sets the content width to `'full'` (`100%`) when specified. */
+  /** Expands the content width to `100%`. */
   width?: 'full';
 }
 

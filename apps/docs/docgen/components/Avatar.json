@@ -304,7 +304,7 @@
         },
         "onLoadingStatusChange": {
           "defaultValue": null,
-          "description": "Callback fired as the image transitions between loading states (`idle`, `loading`, `loaded`, `error`).",
+          "description": "Callback fired as the image transitions between loading states.",
           "name": "onLoadingStatusChange",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Avatar.tsx",

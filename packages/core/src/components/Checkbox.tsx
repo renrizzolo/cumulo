@@ -122,12 +122,12 @@ export interface CheckboxProps extends ElementProps<HTMLInputElement> {
    */
   defaultIndeterminate?: boolean;
   /**
-   * Validation/visual intent (`default`, `error`).
+   * Validation/visual intent.
    * @default 'default'
    */
   intent?: CheckboxVariants['intent'];
   /**
-   * Checkbox size scale (`sm`, `md`, `lg`).
+   * Checkbox size scale.
    * @default 'md'
    */
   size?: CheckboxVariants['size'];

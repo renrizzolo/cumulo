@@ -102,12 +102,12 @@ export const useButtonGroup = (): ButtonGroupContextValue => {
 interface ButtonGroupRootProps<T extends string = string>
   extends Omit<StackProps, 'defaultValue' | 'onChange' | 'value'>, ValueGroupProps<T> {
   /**
-   * Layout orientation (`horizontal` or `vertical`).
+   * Layout orientation.
    * @default 'horizontal'
    */
   orientation?: ButtonGroupOrientation;
   /**
-   * Control size scale propagated to child buttons (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).
+   * Control size scale propagated to child buttons.
    * @default 'md'
    */
   size?: ButtonGroupSize;

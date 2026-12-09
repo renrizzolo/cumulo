@@ -296,7 +296,7 @@ export type MenuContentVariants = RecipeVariants<typeof menuContentRecipe>;
 
 export interface MenuContentProps extends Omit<ElementProps<HTMLDivElement>, 'role' | 'popover'> {
   /**
-   * Anchor placement relative to the menu trigger (`bottom-start`, `bottom`, `bottom-end`, `top-start`, `top`, `top-end`).
+   * Anchor placement relative to the menu trigger.
    * @default 'bottom-start'
    */
   placement?: MenuContentVariants['placement'];
@@ -489,7 +489,7 @@ export type MenuItemVariants = RecipeVariants<typeof menuItemRecipe>;
 
 export interface MenuItemProps extends Omit<ElementProps<HTMLButtonElement>, 'role'> {
   /**
-   * Semantic visual intent (`default` or `error` for destructive actions).
+   * Semantic visual intent. Use `error` for destructive actions.
    * @default 'default'
    */
   intent?: MenuItemVariants['intent'];

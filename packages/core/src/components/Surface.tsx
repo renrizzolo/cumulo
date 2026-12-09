@@ -75,23 +75,23 @@ export interface SurfaceProps extends Omit<StackProps, 'as'> {
    */
   bordered?: SurfaceVariants['bordered'];
   /**
-   * Surface elevation level (`0`, `1`, `2`, `3`) controlling background token depth.
+   * Surface elevation level controlling background token depth.
    * @default 1
    */
   level?: SurfaceVariants['level'];
   /**
-   * Surface visual variant (`default` or `primary`).
+   * Surface visual variant.
    * @default 'default'
    */
   variant?: SurfaceVariants['variant'];
-  /** Inner padding token (`none`, `xs`, `sm`, `md`, `lg`, `xl`). */
+  /** Inner padding token. */
   padding?: SurfaceVariants['padding'];
   /**
-   * Border radius token (`none`, `sm`, `md`, `lg`, `xl`, `full`).
+   * Border radius token.
    * @default 'xl'
    */
   radius?: SurfaceVariants['radius'];
-  /** Overflow behavior (`visible`, `hidden`, `auto`, `scroll`). */
+  /** Overflow behavior. */
   overflow?: SurfaceVariants['overflow'];
   /** Surface contents. */
   children?: React.ReactNode;

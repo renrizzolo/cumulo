@@ -104,12 +104,12 @@ export interface RadioProps<T extends string = string> extends Omit<
    */
   defaultChecked?: boolean;
   /**
-   * Validation/visual intent (`default`, `error`).
+   * Validation/visual intent.
    * @default 'default'
    */
   intent?: RadioVariants['intent'];
   /**
-   * Radio indicator size scale (`sm`, `md`, `lg`).
+   * Radio indicator size scale.
    * @default 'md'
    */
   size?: RadioVariants['size'];

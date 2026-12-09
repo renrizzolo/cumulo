@@ -431,7 +431,7 @@
           "defaultValue": {
             "value": "click"
           },
-          "description": "Interaction mode that opens the popover (`click` or `hover`).",
+          "description": "Interaction mode that opens the popover.",
           "name": "trigger",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -463,7 +463,7 @@
         },
         "type": {
           "defaultValue": null,
-          "description": "Native button type attribute (`button`, `submit`, `reset`).",
+          "description": "Native button type attribute.",
           "name": "type",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -697,7 +697,7 @@
           "defaultValue": {
             "value": "bottom-start"
           },
-          "description": "Anchor placement relative to the trigger (`top`, `bottom`, `left`, `right`, and `-start`/`-end` variants).",
+          "description": "Anchor placement relative to the trigger.",
           "name": "placement",
           "declarations": [
             {
@@ -1064,7 +1064,7 @@
           "defaultValue": {
             "value": "'primary'"
           },
-          "description": "Semantic color intent (`primary`, `success`, `warning`, `error`, `info`).",
+          "description": "Semantic color intent.",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1145,7 +1145,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Corner shape (`default` or `round`).",
+          "description": "Corner shape.",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1179,7 +1179,7 @@
           "defaultValue": {
             "value": "sm"
           },
-          "description": "Control size scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).",
+          "description": "Control size scale.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1225,7 +1225,7 @@
           "defaultValue": {
             "value": "ghost"
           },
-          "description": "Visual style variant (`primary`, `secondary`, `outline`, `ghost`).",
+          "description": "Visual style variant.",
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1268,7 +1268,7 @@
           "defaultValue": {
             "value": "'auto'"
           },
-          "description": "Button width behavior (`auto`, `full`, `square`).",
+          "description": "Button width behavior.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
