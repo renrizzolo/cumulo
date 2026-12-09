@@ -1,10 +1,10 @@
 import { Badge } from '@cumulo/core/components/Badge';
 import { Code } from '@cumulo/core/components/Code';
-import { Heading } from '@cumulo/core/components/Heading';
 import * as Popover from '@cumulo/core/components/Popover';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
 import * as Table from '@cumulo/core/components/Table';
+import * as Tabs from '@cumulo/core/components/Tabs';
 import { Text } from '@cumulo/core/components/Text';
 import { vars } from '@cumulo/core/contract';
 import { style } from '@cumulo/css';
@@ -294,13 +294,6 @@ function Description({ source }: { source: string }): React.JSX.Element {
   );
 }
 
-function toAnchorId(label: string): string {
-  return label
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}
-
 export async function PropsTable({
   data,
   excludeProps = DEFAULT_EXCLUDE_PROPS,
@@ -312,7 +305,7 @@ export async function PropsTable({
     return renderPropsTableContent(data?.props, excludeProps);
   }
 
-  const sections = [
+  const tabs = [
     ...(hasOwnProps
       ? [
           {
@@ -330,31 +323,36 @@ export async function PropsTable({
       props: sub.props,
     })),
   ];
-  const [first] = sections;
+  const [first] = tabs;
   if (!first) return renderPropsTableContent(data?.props, excludeProps);
 
-  const renderedSections = await Promise.all(
-    sections.map(async (section) => ({
-      key: section.key,
-      id: toAnchorId(section.label),
-      label: section.label,
-      description: section.description,
-      table: await renderPropsTableContent(section.props, excludeProps),
+  const renderedTabs = await Promise.all(
+    tabs.map(async (tab) => ({
+      key: tab.key,
+      label: tab.label,
+      description: tab.description,
+      table: await renderPropsTableContent(tab.props, excludeProps),
     })),
   );
 
   return (
-    <VStack gap="xl">
-      {renderedSections.map((section) => (
-        <VStack key={section.key} gap="sm">
-          <Heading as="h3" id={section.id} size="lg">
-            {section.label}
-          </Heading>
-          {section.description ? <Description source={section.description} /> : null}
-          {section.table}
-        </VStack>
+    <Tabs.Root defaultValue={first.key} variant="line">
+      <Tabs.List>
+        {renderedTabs.map((tab) => (
+          <Tabs.Trigger key={tab.key} value={tab.key}>
+            {tab.label}
+          </Tabs.Trigger>
+        ))}
+      </Tabs.List>
+      {renderedTabs.map((tab) => (
+        <Tabs.Content key={tab.key} value={tab.key} keepMounted>
+          <VStack gap="sm">
+            {tab.description ? <Description source={tab.description} /> : null}
+            {tab.table}
+          </VStack>
+        </Tabs.Content>
       ))}
-    </VStack>
+    </Tabs.Root>
   );
 }
 
