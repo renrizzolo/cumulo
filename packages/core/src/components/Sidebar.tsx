@@ -297,7 +297,7 @@ export interface SidebarContextValue {
    */
   toggleCollapsed: () => void;
   /**
-   * Sidebar dock position (`'left'` or `'right'`).
+   * Sidebar dock position.
    */
   position: SidebarPosition;
   /**
@@ -308,7 +308,7 @@ export interface SidebarContextValue {
    */
   hoverBehaviour: SidebarHoverBehavior;
   /**
-   * Surface elevation level of the sidebar (`0 | 1 | 2`).
+   * Surface elevation level of the sidebar.
    */
   level?: SidebarLevel;
   /**
@@ -365,12 +365,12 @@ interface SidebarProviderProps {
    */
   onCollapsedChange?: (collapsed: boolean) => void;
   /**
-   * Breakpoint token (`'sm' | 'md' | 'lg' | 'xl' | '2xl'`) or pixel width below which
+   * Breakpoint token or pixel width below which
    * the sidebar automatically collapses and switches to `'overlay'` mode.
    */
   collapseBelow?: AppFrameBreakpoint;
   /**
-   * Sidebar dock position (`'left'` or `'right'`).
+   * Sidebar dock position.
    * @default 'left'
    */
   position?: SidebarVariants['position'];
@@ -391,7 +391,7 @@ interface SidebarProviderProps {
    */
   variant?: SidebarVariants['variant'];
   /**
-   * Surface elevation level of the sidebar (`0 | 1 | 2`).
+   * Surface elevation level of the sidebar.
    * When set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and
    * child nav items use the corresponding surface background and hover/active colors.
    */
@@ -582,7 +582,7 @@ function parsePixelWidth(value: number | string | undefined, fallback: number): 
 
 interface SidebarRootProps extends ElementProps<HTMLDivElement> {
   /**
-   * Override expansion type (`'push'` or `'overlay'`). If omitted, uses type from SidebarProvider.
+   * Override expansion type. If omitted, uses type from SidebarProvider.
    * @default 'push'
    */
   type?: SidebarVariants['type'];
@@ -635,12 +635,12 @@ interface SidebarRootProps extends ElementProps<HTMLDivElement> {
    */
   collapsedWidth?: '0px' | (string & {});
   /**
-   * Override dock position (`'left'` or `'right'`). If omitted, uses position from SidebarProvider.
+   * Override dock position. If omitted, uses position from SidebarProvider.
    * @default 'left'
    */
   position?: SidebarVariants['position'];
   /**
-   * Surface elevation level of the sidebar (`0 | 1 | 2`).
+   * Surface elevation level of the sidebar.
    * Defaults to `0` when `variant="inset"`.
    * If omitted, uses level from SidebarProvider.
    */
@@ -1127,7 +1127,7 @@ type SidebarBodyScrollbar = 'thin' | 'default';
 
 interface SidebarBodyProps extends ElementProps<HTMLDivElement> {
   /**
-   * Scrollbar style (`'thin'` or `'default'`).
+   * Scrollbar style.
    * @default 'thin'
    */
   scrollbar?: SidebarBodyScrollbar;
@@ -1404,7 +1404,7 @@ export interface SidebarHoverZoneProps extends ElementProps<HTMLDivElement> {
    */
   variant?: SidebarHoverZoneVariants['variant'];
   /**
-   * Dock position override (`'left'` or `'right'`).
+   * Dock position override.
    * If omitted, inherits from SidebarProvider.
    * @default 'left'
    */

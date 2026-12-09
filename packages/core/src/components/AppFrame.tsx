@@ -294,7 +294,7 @@ interface AppFrameProps extends ElementProps<HTMLDivElement> {
    */
   onSidebarCollapsedChange?: (collapsed: boolean) => void;
   /**
-   * Hover behavior for the frame's `Sidebar` when collapsed (`'expand' | 'tooltip' | 'none'`).
+   * Hover behavior for the frame's `Sidebar` when collapsed.
    */
   sidebarHoverBehaviour?: SidebarHoverBehavior;
   /**

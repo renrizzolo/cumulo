@@ -111,7 +111,7 @@ interface TopNavRootProps extends ElementProps<HTMLElement> {
    */
   translucent?: TopNavRootVariants['translucent'];
   /**
-   * Surface elevation level (`0 | 1 | 2`).
+   * Surface elevation level.
    */
   level?: TopNavLevel;
   /**

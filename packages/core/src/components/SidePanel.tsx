@@ -204,7 +204,7 @@ export interface SidePanelContextValue {
   isResizing: boolean;
   /** Whether the panel is currently rendered in overlay mode (explicitly or via `overlayBelow`). */
   isOverlay: boolean;
-  /** Assigned `AppFrame` slot (`'panel'` or `'aside'`). */
+  /** Assigned `AppFrame` slot. */
   slot: SidePanelSlot;
 }
 
@@ -250,12 +250,12 @@ interface SidePanelRootProps extends ElementProps<HTMLElement> {
    */
   type?: SidePanelType;
   /**
-   * Breakpoint token (`'sm' | 'md' | 'lg' | 'xl' | '2xl'`) or pixel width below which
+   * Breakpoint token or pixel width below which
    * the panel automatically switches from `'push'` to `'overlay'` mode.
    */
   overlayBelow?: AppFrameBreakpoint;
   /**
-   * Edge placement (`'right'` or `'left'`). Controls border side and `PanelSplitter` edge.
+   * Edge placement. Controls border side and `PanelSplitter` edge.
    * @default 'right'
    */
   position?: SidePanelPosition;
@@ -288,7 +288,7 @@ interface SidePanelRootProps extends ElementProps<HTMLElement> {
    */
   bordered?: boolean;
   /**
-   * Surface elevation level (`0 | 1 | 2`).
+   * Surface elevation level.
    */
   level?: SidePanelLevel;
   /**
@@ -663,7 +663,7 @@ SidePanelHeader.displayName = 'SidePanel.Header';
 type SidePanelBodyScrollbar = 'thin' | 'default';
 
 interface SidePanelBodyProps extends ElementProps<HTMLDivElement> {
-  /** Scrollbar style (`'thin'` or `'default'`). @default 'thin' */
+  /** Scrollbar style. @default 'thin' */
   scrollbar?: SidePanelBodyScrollbar;
   /** Padding scale for the scrollable content region. @default 'md' */
   padding?: PaddingVariant;
