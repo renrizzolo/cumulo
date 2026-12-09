@@ -6,7 +6,6 @@ import { ResizablePanelsExample } from '../../components/examples/ResizablePanel
 import { StickyContentExample } from '../../components/examples/StickyContentExample.tsx';
 import { readSourceFile } from '../../utils/readSourceFile.ts';
 import { Code } from '@cumulo/core/components/Code';
-import { Kbd } from '@cumulo/core/components/Kbd';
 import * as Table from '@cumulo/core/components/Table';
 import appFrameDoc from '../../../docgen/components/AppFrame.json';
 export default Layout;
@@ -45,9 +44,11 @@ Unlike fixed `overflow: hidden` shells, `AppFrame.Root` defaults to document-lev
       type: 'do',
       text: (
         <>
-          Use <Code>AppFrame</Code> as the outer application shell pairing a{' '}
-          <Link href="/components/sidebar">Sidebar</Link> with a main column (
-          <Code>AppFrame.Main</Code>).
+          Use <Code>AppFrame</Code> as the outer application shell coordinating{' '}
+          <Link href="/components/top-nav">TopNav</Link>,{' '}
+          <Link href="/components/sidebar">Sidebar</Link>, <Code>AppFrame.Main</Code>,{' '}
+          <Code>AppFrame.Banner</Code>, <Code>AppFrame.StickyHeader</Code>, and{' '}
+          <Link href="/components/side-panel">SidePanel</Link>.
         </>
       ),
     },
@@ -55,9 +56,8 @@ Unlike fixed `overflow: hidden` shells, `AppFrame.Root` defaults to document-lev
       type: 'do',
       text: (
         <>
-          Pair <Link href="/components/sidebar">Sidebar</Link> inside <Code>AppFrame.Root</Code>{' '}
-          with <Link href="/components/panel">Panel</Link> inside <Code>AppFrame.Main</Code> for
-          collapsible navigation and scrollable content regions.
+          Render layout regions as immediate children of <Code>AppFrame.Root</Code>; omitted slots
+          collapse to <Code>0px</Code> automatically.
         </>
       ),
     },
@@ -78,6 +78,16 @@ Unlike fixed `overflow: hidden` shells, `AppFrame.Root` defaults to document-lev
           Render <Code>AppFrame.Main</Code> as <Code>{'<main>'}</Code> when a descendant already
           renders <Code>{'<main>'}</Code>. Pass <Code>{'as="div"'}</Code> to keep one{' '}
           <Code>{'<main>'}</Code> landmark per page.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Wrap <Code>AppFrame.Root</Code> or <Code>AppFrame.Main</Code> in{' '}
+          <Code>overflow: hidden</Code>; it breaks <Code>position: sticky</Code> on headers,
+          sidebars, and side panels.
         </>
       ),
     },
@@ -246,7 +256,7 @@ All three `height` modes preserve `position: sticky` without trapping sticky des
   <Table.Header>
     <Table.Row>
       <Table.Head>Value</Table.Head>
-      <Table.Head>Behaviour</Table.Head>
+      <Table.Head>Behavior</Table.Head>
     </Table.Row>
   </Table.Header>
   <Table.Body>
@@ -294,11 +304,40 @@ const stickyToolbarStyle = style({
 });
 ```
 
-## Accessibility and keyboard shortcuts
+## Keyboard interactions
 
-- **Landmarks**: `AppFrame.Main` renders `<main>` by default (pass `as="div"` when embedding inside another `<main>`). `TopNav.Root` renders `<header>`, and `SidePanel.Root` renders `<aside>`.
-- **Skip links**: Enable `skipLinks` on `AppFrame.Root` to render a visually-hidden-until-focused navigation bar linking to every mounted region in landmark order (`Banner` → `TopNav` → `Sidebar` → `Main` → `SidePanel` → `Aside`).
-- **Sidebar shortcut**: Enable `sidebarShortcut` on `AppFrame.Root` to bind <Kbd size="xs">Ctrl</Kbd> + <Kbd size="xs">[</Kbd> (or <Kbd size="xs">⌘</Kbd> + <Kbd size="xs">[</Kbd> on macOS) to toggle the sidebar. Automatically ignored inside editable inputs and while modal `<dialog>` elements are open.
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Reveals and navigates the skip links bar (when <Code>skipLinks</Code> is enabled on{' '}
+          <Code>AppFrame.Root</Code>) to jump to any mounted landmark (<Code>Banner</Code>,{' '}
+          <Code>TopNav</Code>, <Code>Sidebar</Code>, <Code>Main</Code>, <Code>SidePanel</Code>,{' '}
+          <Code>Aside</Code>).
+        </>
+      ),
+    },
+    {
+      key: 'Ctrl + [ / ⌘ + [',
+      behavior: (
+        <>
+          Toggles the frame's <Code>Sidebar</Code> when <Code>sidebarShortcut</Code> is enabled
+          (ignored inside editable inputs and while modal <Code>{'<dialog>'}</Code> elements are
+          open).
+        </>
+      ),
+    },
+  ]}
+  note={
+    <>
+      <Code>AppFrame.Main</Code> renders <Code>{'<main>'}</Code> by default,{' '}
+      <Code>TopNav.Root</Code> renders <Code>{'<header>'}</Code>, and <Code>SidePanel.Root</Code>{' '}
+      renders <Code>{'<aside>'}</Code>.
+    </>
+  }
+/>
 
 ## Component API
 

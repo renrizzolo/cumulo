@@ -3,8 +3,6 @@ import { ResizablePanelsExample } from '../../components/examples/ResizablePanel
 import { StandaloneSplitterExample } from '../../components/examples/StandaloneSplitterExample.tsx';
 import { readSourceFile } from '../../utils/readSourceFile.ts';
 import { Code } from '@cumulo/core/components/Code';
-import { Kbd } from '@cumulo/core/components/Kbd';
-import * as Table from '@cumulo/core/components/Table';
 import panelSplitterDoc from '../../../docgen/components/PanelSplitter.json';
 export default Layout;
 export { ResizablePanelsExample, StandaloneSplitterExample };
@@ -20,6 +18,52 @@ Accessible pointer-drag and keyboard resize handle for [`Sidebar`](/components/s
 ```tsx
 import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 ```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>PanelSplitter</Code> inside <Link href="/components/sidebar">Sidebar.Root</Link>{' '}
+          or <Link href="/components/side-panel">SidePanel.Root</Link> for pointer-drag and keyboard
+          resizing with automatic edge detection and{' '}
+          <Link href="/components/app-frame">AppFrame</Link> space-sharing.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pass <Code>edge</Code>, <Code>width</Code>, <Code>minWidth</Code>, <Code>maxWidth</Code>,
+          and <Code>onResize</Code> when building a standalone resizable split pane outside{' '}
+          <Code>Sidebar</Code> or <Code>SidePanel</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>PanelSplitter</Code> as a static visual divider between non-resizable sections.
+          Use <Link href="/components/divider">Divider</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Omit <Code>label</Code> when rendering multiple splitters on the same page; screen readers
+          need distinct accessible names for each <Code>{'role="separator"'}</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Context-driven usage
 
@@ -41,55 +85,59 @@ Pass `edge`, `width`, `minWidth`, `maxWidth`, `onResize`, and optional `onResetW
   <StandaloneSplitterExample />
 </ComponentPreview>
 
-## Keyboard and pointer interactions
+## Keyboard interactions
 
-<Table.Root variant="bordered">
-  <Table.Header>
-    <Table.Row>
-      <Table.Head>Input</Table.Head>
-      <Table.Head>Action</Table.Head>
-    </Table.Row>
-  </Table.Header>
-  <Table.Body>
-    <Table.Row>
-      <Table.Cell>Pointer drag</Table.Cell>
-      <Table.Cell>Resizes continuously while clamped to min/max bounds.</Table.Cell>
-    </Table.Row>
-    <Table.Row>
-      <Table.Cell>
-        <Kbd size="xs">←</Kbd> / <Kbd size="xs">→</Kbd>
-      </Table.Cell>
-      <Table.Cell>
-        Adjusts width by <Code>step</Code> pixels (default <Code>16</Code>), respecting panel edge
-        direction.
-      </Table.Cell>
-    </Table.Row>
-    <Table.Row>
-      <Table.Cell>
-        <Kbd size="xs">Shift</Kbd> + <Kbd size="xs">←</Kbd> / <Kbd size="xs">→</Kbd>
-      </Table.Cell>
-      <Table.Cell>
-        Adjusts width by <Code>step * 3</Code> pixels (default <Code>48</Code>).
-      </Table.Cell>
-    </Table.Row>
-    <Table.Row>
-      <Table.Cell>
-        <Kbd size="xs">Home</Kbd> / <Kbd size="xs">End</Kbd>
-      </Table.Cell>
-      <Table.Cell>
-        Jumps directly to <Code>minWidth</Code> or <Code>maxWidth</Code>.
-      </Table.Cell>
-    </Table.Row>
-    <Table.Row>
-      <Table.Cell>
-        Double-click or <Kbd size="xs">Enter</Kbd>
-      </Table.Cell>
-      <Table.Cell>
-        Resets the panel back to <Code>defaultWidth</Code> (via <Code>onResetWidth</Code>).
-      </Table.Cell>
-    </Table.Row>
-  </Table.Body>
-</Table.Root>
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the splitter handle (<Code>{'role="separator"'}</Code>).
+        </>
+      ),
+    },
+    {
+      key: 'ArrowLeft / ArrowRight',
+      behavior: (
+        <>
+          Adjusts width by <Code>step</Code> pixels (default <Code>16</Code>), respecting panel edge
+          direction.
+        </>
+      ),
+    },
+    {
+      key: 'Shift + ArrowLeft / Shift + ArrowRight',
+      behavior: (
+        <>
+          Adjusts width by <Code>step * 3</Code> pixels (default <Code>48</Code>).
+        </>
+      ),
+    },
+    {
+      key: 'Home / End',
+      behavior: (
+        <>
+          Jumps directly to <Code>minWidth</Code> or <Code>maxWidth</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Enter',
+      behavior: (
+        <>
+          Resets the panel to <Code>defaultWidth</Code> (via <Code>onResetWidth</Code>).
+        </>
+      ),
+    },
+  ]}
+  note={
+    <>
+      With a pointer, drag the handle to resize continuously (clamped to <Code>minWidth</Code> and{' '}
+      <Code>maxWidth</Code>) or double-click to reset to <Code>defaultWidth</Code>.
+    </>
+  }
+/>
 
 ## Component API
 

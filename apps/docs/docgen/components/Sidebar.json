@@ -47,7 +47,7 @@
     },
     "collapseBelow": {
       "defaultValue": null,
-      "description": "Breakpoint token (`'sm' | 'md' | 'lg' | 'xl' | '2xl'`) or pixel width below which\nthe sidebar automatically collapses and switches to `'overlay'` mode.",
+      "description": "Breakpoint token or pixel width below which\nthe sidebar automatically collapses and switches to `'overlay'` mode.",
       "name": "collapseBelow",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -238,7 +238,7 @@
     },
     "level": {
       "defaultValue": null,
-      "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.\nSurface elevation level of the sidebar (`0 | 1 | 2`).\nDefaults to `0` when `variant=\"inset\"`.\nIf omitted, uses level from SidebarProvider.",
+      "description": "Surface elevation level of the sidebar.\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.\nSurface elevation level of the sidebar.\nDefaults to `0` when `variant=\"inset\"`.\nIf omitted, uses level from SidebarProvider.",
       "name": "level",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -363,7 +363,7 @@
       "defaultValue": {
         "value": "'left'\n'left'"
       },
-      "description": "Sidebar dock position (`'left'` or `'right'`).\nOverride dock position (`'left'` or `'right'`). If omitted, uses position from SidebarProvider.",
+      "description": "Sidebar dock position.\nOverride dock position. If omitted, uses position from SidebarProvider.",
       "name": "position",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -439,7 +439,7 @@
       "defaultValue": {
         "value": "'push'\n'push'"
       },
-      "description": "Expansion type of the sidebar:\n- `'push'`: Expands within document flow, pushing adjacent content.\n- `'overlay'`: Expands over adjacent content without shifting layout.\nOverride expansion type (`'push'` or `'overlay'`). If omitted, uses type from SidebarProvider.",
+      "description": "Expansion type of the sidebar:\n- `'push'`: Expands within document flow, pushing adjacent content.\n- `'overlay'`: Expands over adjacent content without shifting layout.\nOverride expansion type. If omitted, uses type from SidebarProvider.",
       "name": "type",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -541,7 +541,7 @@
       "props": {
         "collapseBelow": {
           "defaultValue": null,
-          "description": "Breakpoint token (`'sm' | 'md' | 'lg' | 'xl' | '2xl'`) or pixel width below which\nthe sidebar automatically collapses and switches to `'overlay'` mode.",
+          "description": "Breakpoint token or pixel width below which\nthe sidebar automatically collapses and switches to `'overlay'` mode.",
           "name": "collapseBelow",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -666,7 +666,7 @@
         },
         "level": {
           "defaultValue": null,
-          "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.",
+          "description": "Surface elevation level of the sidebar.\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.",
           "name": "level",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -723,7 +723,7 @@
           "defaultValue": {
             "value": "left"
           },
-          "description": "Sidebar dock position (`'left'` or `'right'`).",
+          "description": "Sidebar dock position.",
           "name": "position",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -1517,7 +1517,7 @@
           "defaultValue": {
             "value": "thin"
           },
-          "description": "Scrollbar style (`'thin'` or `'default'`).",
+          "description": "Scrollbar style.",
           "name": "scrollbar",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -1788,7 +1788,7 @@
           "defaultValue": {
             "value": "'left'"
           },
-          "description": "Dock position override (`'left'` or `'right'`).\nIf omitted, inherits from SidebarProvider.",
+          "description": "Dock position override.\nIf omitted, inherits from SidebarProvider.",
           "name": "position",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",

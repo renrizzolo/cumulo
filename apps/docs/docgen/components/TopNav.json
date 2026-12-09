@@ -105,7 +105,7 @@
     },
     "level": {
       "defaultValue": null,
-      "description": "Surface elevation level (`0 | 1 | 2`).",
+      "description": "Surface elevation level.",
       "name": "level",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/TopNav.tsx",

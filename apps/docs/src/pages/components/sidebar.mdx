@@ -52,6 +52,15 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
       type: 'dont',
       text: (
         <>
+          Use <Code>Sidebar</Code> for trailing detail inspectors or assistant drawers. Use{' '}
+          <Link href="/components/side-panel">SidePanel</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
           Use <Code>Sidebar</Code> for non-collapsible layout regions or scrollable sub-panes. Use{' '}
           <Link href="/components/panel">Panel</Link> instead.
         </>
@@ -705,6 +714,16 @@ Use `Sidebar.Body` for the scrollable navigation area and drop [`PanelSplitter`]
       ),
     },
   ]}
+  note={
+    <>
+      When <Code>sidebarShortcut</Code> is enabled on{' '}
+      <Link href="/components/app-frame">AppFrame.Root</Link>, <Code>Ctrl + [</Code> (or{' '}
+      <Code>⌘ + [</Code> on macOS) toggles the sidebar. When{' '}
+      <Link href="/components/panel-splitter">PanelSplitter</Link> is mounted inside{' '}
+      <Code>Sidebar.Root</Code>, focusing the splitter enables arrow-key, <Code>Home</Code>/
+      <Code>End</Code>, and <Code>Enter</Code> resizing.
+    </>
+  }
 />
 
 ## Component API

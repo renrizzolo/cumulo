@@ -23,6 +23,61 @@ Horizontal application navigation bar with structured `Start`, `Middle`, and `En
 import * as TopNav from '@cumulo/core/components/TopNav';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>TopNav</Code> as the sticky horizontal application bar with structured{' '}
+          <Code>TopNav.Start</Code>, <Code>TopNav.Middle</Code>, and <Code>TopNav.End</Code> slots
+          inside <Link href="/components/app-frame">AppFrame</Link> or standalone layouts.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pass <Code>{'<Sidebar.Toggle />'}</Code> to <Code>TopNav.Start</Code>'s{' '}
+          <Code>sideNavToggle</Code> prop to place the sidebar collapse control at the leading edge.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>TopNav</Code> for vertical sidebar navigation lists. Use{' '}
+          <Link href="/components/side-nav">SideNav</Link> inside{' '}
+          <Link href="/components/sidebar">Sidebar</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>TopNav</Code> to switch between local in-page content panels. Use{' '}
+          <Link href="/components/tabs">Tabs</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Render <Code>TopNav.Item</Code> without an <Code>href</Code> or <Code>onClick</Code>{' '}
+          handler. Use <Code>TopNav.Brand</Code> or <Link href="/components/text">Text</Link> for
+          non-interactive titles.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Anatomy
 
 ```tsx
@@ -140,6 +195,41 @@ import * as TopNav from '@cumulo/core/components/TopNav';
     </Table.Row>
   </Table.Body>
 </Table.Root>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus sequentially across <Code>sideNavToggle</Code>, <Code>TopNav.Brand</Code>,{' '}
+          <Code>TopNav.Item</Code> controls, and interactive elements inside{' '}
+          <Code>TopNav.Middle</Code> and <Code>TopNav.End</Code> (skipped when disabled).
+        </>
+      ),
+    },
+    {
+      key: 'Enter',
+      behavior: (
+        <>
+          Follows <Code>TopNav.Brand</Code> or <Code>TopNav.Item</Code> links and activates
+          button-rendered items.
+        </>
+      ),
+    },
+    {
+      key: 'Space',
+      behavior: (
+        <>
+          Activates button-rendered <Code>TopNav.Item</Code> controls and <Code>sideNavToggle</Code>
+          .
+        </>
+      ),
+    },
+  ]}
+/>
 
 ## Component API
 

@@ -239,7 +239,7 @@
     },
     "sidebarHoverBehaviour": {
       "defaultValue": null,
-      "description": "Hover behavior for the frame's `Sidebar` when collapsed (`'expand' | 'tooltip' | 'none'`).",
+      "description": "Hover behavior for the frame's `Sidebar` when collapsed.",
       "name": "sidebarHoverBehaviour",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",

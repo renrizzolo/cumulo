@@ -173,7 +173,7 @@
     },
     "level": {
       "defaultValue": null,
-      "description": "Surface elevation level (`0 | 1 | 2`).",
+      "description": "Surface elevation level.",
       "name": "level",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
@@ -312,7 +312,7 @@
     },
     "overlayBelow": {
       "defaultValue": null,
-      "description": "Breakpoint token (`'sm' | 'md' | 'lg' | 'xl' | '2xl'`) or pixel width below which\nthe panel automatically switches from `'push'` to `'overlay'` mode.",
+      "description": "Breakpoint token or pixel width below which\nthe panel automatically switches from `'push'` to `'overlay'` mode.",
       "name": "overlayBelow",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
@@ -338,7 +338,7 @@
       "defaultValue": {
         "value": "right"
       },
-      "description": "Edge placement (`'right'` or `'left'`). Controls border side and `PanelSplitter` edge.",
+      "description": "Edge placement. Controls border side and `PanelSplitter` edge.",
       "name": "position",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
@@ -800,7 +800,7 @@
           "defaultValue": {
             "value": "thin"
           },
-          "description": "Scrollbar style (`'thin'` or `'default'`).",
+          "description": "Scrollbar style.",
           "name": "scrollbar",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",

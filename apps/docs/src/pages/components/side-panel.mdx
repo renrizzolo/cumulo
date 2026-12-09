@@ -20,6 +20,60 @@ import { useSidePanel } from '@cumulo/core/components/SidePanel';
 import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>SidePanel</Code> for collapsible, resizable detail inspectors (
+          <Code>{'slot="panel"'}</Code>) or full-height trailing assistants (
+          <Code>{'slot="aside"'}</Code>) inside <Link href="/components/app-frame">AppFrame</Link>{' '}
+          or standalone layouts.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Keep <Code>SidePanel.Root</Code> mounted and toggle <Code>open</Code> so user-resized
+          widths persist across open and close cycles.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>SidePanel</Code> for primary leading navigation. Use{' '}
+          <Link href="/components/sidebar">Sidebar</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>SidePanel</Code> when the task requires blocking background interaction with a
+          modal backdrop. Use <Link href="/components/dialog">Dialog</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>open</Code> and <Code>defaultOpen</Code>, or both <Code>width</Code> and{' '}
+          <Code>defaultWidth</Code>, to <Code>SidePanel.Root</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
 ## Anatomy
 
 ```tsx
@@ -91,7 +145,47 @@ Keep `SidePanel.Root` mounted and toggle `open` rather than unmounting it so use
 
 ## Responsive overlay mode
 
-Pass `overlayBelow` (a breakpoint token such as `'lg'` or a pixel width such as `960`) to automatically switch `SidePanel.Root` from inline `'push'` mode to `'overlay'` mode on narrower viewports or containers. In overlay mode, pressing `Escape` while focused inside closes the panel.
+Pass `overlayBelow` (a breakpoint token such as `'lg'` or a pixel width such as `960`) to automatically switch `SidePanel.Root` from inline `'push'` mode to `'overlay'` mode on narrower viewports or containers.
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus through <Code>SidePanel.Close</Code> and interactive controls inside the open
+          panel (skipped via <Code>inert</Code> when closed).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates <Code>SidePanel.Close</Code> to close the panel when focused.
+        </>
+      ),
+    },
+    {
+      key: 'Escape',
+      behavior: (
+        <>
+          Closes the panel in <Code>{'type="overlay"'}</Code> mode (or below{' '}
+          <Code>overlayBelow</Code>) when <Code>dismissOnEscape</Code> is true.
+        </>
+      ),
+    },
+  ]}
+  note={
+    <>
+      When <Link href="/components/panel-splitter">PanelSplitter</Link> is mounted inside{' '}
+      <Code>SidePanel.Root</Code>, focusing the splitter enables arrow-key, <Code>Home</Code>/
+      <Code>End</Code>, and <Code>Enter</Code> resizing.
+    </>
+  }
+/>
 
 ## Component API
 
