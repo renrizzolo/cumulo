@@ -4,8 +4,10 @@
   "fileName": "RadioGroup.tsx",
   "props": {
     "align": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'stretch'"
+      },
+      "description": "Cross-axis alignment (`align-items`). Supports responsive breakpoint objects.",
       "name": "align",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -32,8 +34,10 @@
       "shortPropTypeName": "ResponsiveValue"
     },
     "as": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'div'"
+      },
+      "description": "HTML element tag to render.",
       "name": "as",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -93,6 +97,26 @@
       },
       "shortPropTypeName": null
     },
+    "children": {
+      "defaultValue": null,
+      "description": "RadioGroup items and labels.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
+        "name": "RadioGroupRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
+          "name": "RadioGroupRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -134,8 +158,10 @@
       "shortPropTypeName": null
     },
     "direction": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'column'"
+      },
+      "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
       "name": "direction",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -165,7 +191,7 @@
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Disables all radio items in the group.",
       "name": "disabled",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -185,7 +211,7 @@
     },
     "flex": {
       "defaultValue": null,
-      "description": "",
+      "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
       "name": "flex",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -222,8 +248,10 @@
       "shortPropTypeName": null
     },
     "gap": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'none'"
+      },
+      "description": "Spacing between child elements using layout spacing tokens. Supports responsive breakpoint objects.",
       "name": "gap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -260,8 +288,10 @@
       "shortPropTypeName": "ResponsiveValue"
     },
     "inline": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Renders as `inline-flex` instead of `flex` when true.",
       "name": "inline",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -280,8 +310,10 @@
       "shortPropTypeName": "Union"
     },
     "intent": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'default'"
+      },
+      "description": "Validation/visual intent propagated to child radio items (`default`, `error`).",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -312,8 +344,10 @@
       "shortPropTypeName": null
     },
     "justify": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'start'"
+      },
+      "description": "Main-axis alignment (`justify-content`). Supports responsive breakpoint objects.",
       "name": "justify",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -348,7 +382,7 @@
     },
     "name": {
       "defaultValue": null,
-      "description": "",
+      "description": "Shared HTML `name` attribute applied to all nested radio inputs. Auto-generated if omitted.",
       "name": "name",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -390,7 +424,7 @@
       "defaultValue": {
         "value": "vertical"
       },
-      "description": "",
+      "description": "Layout and keyboard navigation orientation (`vertical`, `horizontal`).",
       "name": "orientation",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -437,8 +471,10 @@
       "shortPropTypeName": null
     },
     "size": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'md'"
+      },
+      "description": "Size scale propagated to child radio items (`sm`, `md`, `lg`).",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -493,7 +529,7 @@
     },
     "width": {
       "defaultValue": null,
-      "description": "",
+      "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
       "name": "width",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -521,8 +557,10 @@
       "shortPropTypeName": null
     },
     "wrap": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'nowrap'"
+      },
+      "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -555,7 +593,7 @@
       "props": {
         "checked": {
           "defaultValue": null,
-          "description": "",
+          "description": "Controlled checked state for standalone usage.",
           "name": "checked",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -594,8 +632,10 @@
           "shortPropTypeName": "string | function"
         },
         "defaultChecked": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Initial checked state for standalone uncontrolled usage.",
           "name": "defaultChecked",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -614,8 +654,10 @@
           "shortPropTypeName": null
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Validation/visual intent (`default`, `error`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -647,7 +689,7 @@
         },
         "onCheckedChange": {
           "defaultValue": null,
-          "description": "",
+          "description": "Callback fired with the new checked boolean when selected.",
           "name": "onCheckedChange",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -682,8 +724,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Radio indicator size scale (`sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",

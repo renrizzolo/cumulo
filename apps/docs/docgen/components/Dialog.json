@@ -3,11 +3,31 @@
   "path": "../../packages/core/src/components/Dialog.tsx",
   "fileName": "Dialog.tsx",
   "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "Dialog subcomponents (`Dialog.Trigger`, `Dialog.Content`, etc.).",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Dialog.tsx",
+        "name": "DialogProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Dialog.tsx",
+          "name": "DialogProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "defaultOpen": {
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Initial open state for uncontrolled usage.",
       "name": "defaultOpen",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Dialog.tsx",
@@ -27,7 +47,7 @@
     },
     "id": {
       "defaultValue": null,
-      "description": "",
+      "description": "Optional base ID used to derive ARIA relationships between dialog parts.",
       "name": "id",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Dialog.tsx",
@@ -47,7 +67,7 @@
     },
     "onOpenChange": {
       "defaultValue": null,
-      "description": "",
+      "description": "Callback fired when the dialog opens or closes.",
       "name": "onOpenChange",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Dialog.tsx",
@@ -67,7 +87,7 @@
     },
     "open": {
       "defaultValue": null,
-      "description": "",
+      "description": "Controlled open state of the modal dialog.",
       "name": "open",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Dialog.tsx",
@@ -90,6 +110,26 @@
     "Trigger": {
       "name": "Dialog.Trigger",
       "props": {
+        "children": {
+          "defaultValue": null,
+          "description": "Button label or contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -111,8 +151,10 @@
           "shortPropTypeName": "string | function"
         },
         "disabled": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Disables user interaction and applies disabled styling.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -132,7 +174,7 @@
         },
         "icon": {
           "defaultValue": null,
-          "description": "",
+          "description": "Optional icon element rendered alongside the button label.",
           "name": "icon",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -151,8 +193,10 @@
           "shortPropTypeName": null
         },
         "iconPosition": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'start'"
+          },
+          "description": "Placement of the `icon` relative to `children`.",
           "name": "iconPosition",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -183,8 +227,10 @@
           "shortPropTypeName": null
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'primary'"
+          },
+          "description": "Semantic color intent (`primary`, `success`, `warning`, `error`, `info`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -262,8 +308,10 @@
           "shortPropTypeName": null
         },
         "shape": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Corner shape (`default` or `round`).",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -294,8 +342,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Control size scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -338,8 +388,10 @@
           "shortPropTypeName": null
         },
         "variant": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'primary'"
+          },
+          "description": "Visual style variant (`primary`, `secondary`, `outline`, `ghost`).",
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -379,8 +431,10 @@
           "shortPropTypeName": null
         },
         "width": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'auto'"
+          },
+          "description": "Button width behavior (`auto`, `full`, `square`).",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -777,7 +831,7 @@
           "defaultValue": {
             "value": "center"
           },
-          "description": "",
+          "description": "Cross-axis alignment (`align-items`). Supports responsive breakpoint objects.",
           "name": "align",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -804,8 +858,10 @@
           "shortPropTypeName": "ResponsiveValue"
         },
         "as": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'div'"
+          },
+          "description": "HTML element tag to render.",
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -865,6 +921,26 @@
           },
           "shortPropTypeName": null
         },
+        "children": {
+          "defaultValue": null,
+          "description": "Stack contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
+            "name": "StackProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
+              "name": "StackProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -886,8 +962,10 @@
           "shortPropTypeName": "string | function"
         },
         "direction": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'column'"
+          },
+          "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
           "name": "direction",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -915,7 +993,7 @@
         },
         "flex": {
           "defaultValue": null,
-          "description": "",
+          "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
           "name": "flex",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -955,7 +1033,7 @@
           "defaultValue": {
             "value": "xs"
           },
-          "description": "",
+          "description": "Spacing between child elements using layout spacing tokens. Supports responsive breakpoint objects.",
           "name": "gap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -992,8 +1070,10 @@
           "shortPropTypeName": "ResponsiveValue"
         },
         "inline": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Renders as `inline-flex` instead of `flex` when true.",
           "name": "inline",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1015,7 +1095,7 @@
           "defaultValue": {
             "value": "end"
           },
-          "description": "",
+          "description": "Main-axis alignment (`justify-content`). Supports responsive breakpoint objects.",
           "name": "justify",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1066,7 +1146,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "",
+          "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1094,8 +1174,10 @@
           "shortPropTypeName": null
         },
         "wrap": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'nowrap'"
+          },
+          "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1128,7 +1210,7 @@
       "props": {
         "align": {
           "defaultValue": null,
-          "description": "",
+          "description": "Horizontal text alignment (`left`, `center`, `right`, `justify`).",
           "name": "align",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -1168,7 +1250,7 @@
           "defaultValue": {
             "value": "h2"
           },
-          "description": "",
+          "description": "Semantic heading tag or element override (`h1`–`h6`, `div`, `span`).",
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -1216,6 +1298,26 @@
           },
           "shortPropTypeName": null
         },
+        "children": {
+          "defaultValue": null,
+          "description": "Heading contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+            "name": "HeadingProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+              "name": "HeadingProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -1237,8 +1339,10 @@
           "shortPropTypeName": "string | function"
         },
         "color": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Text color token (`default`, `muted`, `subtle`, `contrast`, etc.).",
           "name": "color",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -1306,7 +1410,7 @@
           "defaultValue": {
             "value": "xl"
           },
-          "description": "",
+          "description": "Visual font size scale (`xs`–`4xl`). Defaults based on the `as` heading level.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -1356,7 +1460,7 @@
         },
         "transform": {
           "defaultValue": null,
-          "description": "",
+          "description": "CSS text-transform (`uppercase`, `lowercase`, `capitalize`, `none`).",
           "name": "transform",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -1394,7 +1498,7 @@
         },
         "truncate": {
           "defaultValue": null,
-          "description": "",
+          "description": "Truncates overflowing text on a single line with an ellipsis.",
           "name": "truncate",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -1413,8 +1517,10 @@
           "shortPropTypeName": null
         },
         "weight": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'bold'"
+          },
+          "description": "Font weight token (`normal`, `medium`, `semibold`, `bold`).",
           "name": "weight",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -1452,7 +1558,7 @@
         },
         "wrap": {
           "defaultValue": null,
-          "description": "",
+          "description": "Text wrapping behavior (`wrap`, `nowrap`, `balance`, `pretty`).",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -1495,7 +1601,7 @@
       "props": {
         "align": {
           "defaultValue": null,
-          "description": "",
+          "description": "Horizontal text alignment (`left`, `center`, `right`, `justify`).",
           "name": "align",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1587,6 +1693,26 @@
           },
           "shortPropTypeName": null
         },
+        "children": {
+          "defaultValue": null,
+          "description": "Text contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Text.tsx",
+            "name": "TextProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Text.tsx",
+              "name": "TextProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -1611,7 +1737,7 @@
           "defaultValue": {
             "value": "default"
           },
-          "description": "",
+          "description": "Text color token (`default`, `muted`, `subtle`, `contrast`, etc.).",
           "name": "color",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1661,7 +1787,7 @@
         },
         "lineHeight": {
           "defaultValue": null,
-          "description": "",
+          "description": "Line height token override (`none`, `tight`, `snug`, `normal`, `relaxed`, `loose`).",
           "name": "lineHeight",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1715,7 +1841,7 @@
         },
         "size": {
           "defaultValue": null,
-          "description": "",
+          "description": "Font size token override (`2xs`–`4xl`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1768,7 +1894,7 @@
         },
         "transform": {
           "defaultValue": null,
-          "description": "",
+          "description": "CSS text-transform (`uppercase`, `lowercase`, `capitalize`, `none`).",
           "name": "transform",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1806,7 +1932,7 @@
         },
         "truncate": {
           "defaultValue": null,
-          "description": "",
+          "description": "Truncates overflowing text on a single line with an ellipsis.",
           "name": "truncate",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1870,7 +1996,7 @@
         },
         "weight": {
           "defaultValue": null,
-          "description": "",
+          "description": "Font weight token override (`normal`, `medium`, `semibold`, `bold`).",
           "name": "weight",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1908,7 +2034,7 @@
         },
         "wrap": {
           "defaultValue": null,
-          "description": "",
+          "description": "Text wrapping behavior (`wrap`, `nowrap`, `balance`, `pretty`).",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1949,6 +2075,26 @@
     "Close": {
       "name": "Dialog.Close",
       "props": {
+        "children": {
+          "defaultValue": null,
+          "description": "Button label or contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -1970,8 +2116,10 @@
           "shortPropTypeName": "string | function"
         },
         "disabled": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Disables user interaction and applies disabled styling.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1991,7 +2139,7 @@
         },
         "icon": {
           "defaultValue": null,
-          "description": "",
+          "description": "Optional icon element rendered alongside the button label.",
           "name": "icon",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -2010,8 +2158,10 @@
           "shortPropTypeName": null
         },
         "iconPosition": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'start'"
+          },
+          "description": "Placement of the `icon` relative to `children`.",
           "name": "iconPosition",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -2042,8 +2192,10 @@
           "shortPropTypeName": null
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'primary'"
+          },
+          "description": "Semantic color intent (`primary`, `success`, `warning`, `error`, `info`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -2121,8 +2273,10 @@
           "shortPropTypeName": null
         },
         "shape": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Corner shape (`default` or `round`).",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -2153,8 +2307,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Control size scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -2200,7 +2356,7 @@
           "defaultValue": {
             "value": "secondary"
           },
-          "description": "",
+          "description": "Visual style variant (`primary`, `secondary`, `outline`, `ghost`).",
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -2240,8 +2396,10 @@
           "shortPropTypeName": null
         },
         "width": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'auto'"
+          },
+          "description": "Button width behavior (`auto`, `full`, `square`).",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",

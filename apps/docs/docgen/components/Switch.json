@@ -5,7 +5,7 @@
   "props": {
     "checked": {
       "defaultValue": null,
-      "description": "",
+      "description": "Controlled checked state.",
       "name": "checked",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -47,7 +47,7 @@
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Initial checked state for uncontrolled usage.",
       "name": "defaultChecked",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -69,7 +69,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "",
+      "description": "Validation/visual intent (`default`, `error`).",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -101,7 +101,7 @@
     },
     "onCheckedChange": {
       "defaultValue": null,
-      "description": "",
+      "description": "Callback fired with the new checked boolean when toggled.",
       "name": "onCheckedChange",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -139,7 +139,7 @@
       "defaultValue": {
         "value": "md"
       },
-      "description": "",
+      "description": "Switch size scale (`sm`, `md`, `lg`).",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Switch.tsx",

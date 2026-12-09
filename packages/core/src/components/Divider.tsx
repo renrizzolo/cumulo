@@ -86,7 +86,15 @@ const dividerRecipe = recipe(
 export type DividerVariants = RecipeVariants<typeof dividerRecipe>;
 
 export interface DividerProps extends ElementProps<HTMLHRElement> {
+  /**
+   * Orientation of the divider rule.
+   * @default 'horizontal'
+   */
   orientation?: DividerVariants['orientation'];
+  /**
+   * Margin spacing around the divider along its perpendicular axis.
+   * @default 'none'
+   */
   spacing?: DividerVariants['spacing'];
 }
 

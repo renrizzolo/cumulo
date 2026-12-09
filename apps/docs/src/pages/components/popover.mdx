@@ -14,6 +14,79 @@ A lightweight non-modal floating overlay built on the native [Popover API](https
 import * as Popover from '@cumulo/core/components/Popover';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Popover</Code> for non-modal, anchored floating panels that contain interactive
+          controls (buttons, forms, quick settings) and dismiss when clicking outside or pressing{' '}
+          <Code>Escape</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/dialog">Dialog</Link> instead of <Code>Popover</Code> when the
+          overlay must be modal and block interaction with the background page.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/tooltip">Tooltip</Link> instead of <Code>Popover</Code> for
+          brief, non-interactive text hints triggered on hover or focus (
+          <Code>{'role="tooltip"'}</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/menu">Menu</Link> instead of <Code>Popover</Code> for a list
+          of selectable action items with arrow-key navigation.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass both <Code>open</Code> and <Code>defaultOpen</Code> to{' '}
+          <Code>Popover.Root</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not place interactive controls inside <Code>Popover.Content</Code> when{' '}
+          <Code>{'variant="tooltip"'}</Code> is used; use <Code>{'variant="dialog"'}</Code>{' '}
+          (default) for interactive popovers.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not override <Code>role</Code> or <Code>popover</Code> on <Code>Popover.Content</Code>;
+          these platform semantics are managed internally (enforced at compile time via TypeScript{' '}
+          <Code>Omit</Code>).
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Native popover">
@@ -35,6 +108,39 @@ import * as Popover from '@cumulo/core/components/Popover';
   </Popover.Root>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Toggles the popover open or closed when <Code>Popover.Trigger</Code> is focused, or closes
+          when
+          <Code>Popover.Close</Code> is focused.
+        </>
+      ),
+    },
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus into and through interactive elements inside <Code>Popover.Content</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Escape',
+      behavior: (
+        <>
+          Dismisses the open <Code>{'popover="auto"'}</Code> overlay and returns focus to{' '}
+          <Code>Popover.Trigger</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={popoverDoc} />

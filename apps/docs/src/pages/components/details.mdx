@@ -14,6 +14,43 @@ A native `<details>` and `<summary>` disclosure component with a left-aligned he
 import { Details } from '@cumulo/core/components/Details';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Details</Code> for self-contained disclosure sections or FAQ accordions where
+          native <Code>{'<details>'}</Code>/<Code>{'<summary>'}</Code> semantics and optional
+          exclusive grouping via <Code>name</Code> are desired.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/collapsible">Collapsible</Link> instead of{' '}
+          <Code>Details</Code> when you need custom trigger placement, compound{' '}
+          <Code>Collapsible.Trigger</Code> / <Code>Collapsible.Content</Code> composition, or
+          controlled <Code>open</Code> / <Code>onOpenChange</Code> React state.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not place interactive elements (such as buttons or links) inside the{' '}
+          <Code>summary</Code> prop, as <Code>{'<summary>'}</Code> itself acts as the native
+          disclosure button.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="FAQ accordion (exclusive via name)">
@@ -77,6 +114,31 @@ import { Details } from '@cumulo/core/components/Details';
   </VStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the <Code>{'<summary>'}</Code> header element (and into expanded
+          content when open).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Toggles the disclosure open or closed when <Code>{'<summary>'}</Code> is focused. If{' '}
+          <Code>name</Code> is set, opening one item automatically closes siblings with the same{' '}
+          <Code>name</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={detailsDoc} />

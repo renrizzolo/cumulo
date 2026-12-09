@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "parcel serve --config .parcelrc",
-    "build": "rm -rf dist && parcel build --config .parcelrc",
+    "build": "rm -rf dist && parcel build --config .parcelrc && node scripts/generate-api-contract.mjs",
     "start": "npx http-server ./dist",
     "type-check:mdx": "node scripts/mdx-typecheck.mjs --noEmit",
     "type-check": "oxlint && pnpm run type-check:mdx"

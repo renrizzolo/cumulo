@@ -17,6 +17,66 @@ import { createButtonGroup } from '@cumulo/core/components/ButtonGroup';
 const PeriodButtonGroup = createButtonGroup<'daily' | 'weekly' | 'monthly' | 'yearly'>();
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>ButtonGroup</Code> to group related action buttons or render a segmented
+          single-select toggle control (e.g., view switchers or time-range filters).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/tabs">Tabs</Link> instead of <Code>ButtonGroup</Code> when
+          each selection switches between distinct content panels (<Code>{'role="tabpanel"'}</Code>
+          ).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/radio">Radio & RadioGroup</Link> instead of{' '}
+          <Code>ButtonGroup</Code> inside forms where a standard radio input is expected.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use standalone <Link href="/components/button">Button</Link> for independent actions.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass both <Code>value</Code> and <Code>defaultValue</Code> to{' '}
+          <Code>ButtonGroup.Root</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not render <Code>ButtonGroup.Item</Code> outside <Code>ButtonGroup.Root</Code> when
+          relying on managed selection state.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="ButtonGroup control">
@@ -128,6 +188,53 @@ Supports all standard button sizes: `xs`, `sm`, `md`, `lg`.
   </VStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus into or out of the group (landing on the active item via roving{' '}
+          <Code>tabIndex</Code>).
+        </>
+      ),
+    },
+    {
+      key: 'ArrowRight / ArrowLeft',
+      behavior: (
+        <>
+          Moves focus and selection between items when <Code>{'orientation="horizontal"'}</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'ArrowDown / ArrowUp',
+      behavior: (
+        <>
+          Moves focus and selection between items when <Code>{'orientation="vertical"'}</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Home / End',
+      behavior: (
+        <>
+          Moves focus to the first or last enabled <Code>ButtonGroup.Item</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates or selects the focused <Code>ButtonGroup.Item</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={buttonGroupDoc} />

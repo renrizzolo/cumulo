@@ -107,13 +107,33 @@ function IndeterminateIcon({ className }: { className?: string } = {}): React.JS
 }
 
 export interface CheckboxProps extends ElementProps<HTMLInputElement> {
+  /** Controlled checked state. */
   checked?: boolean;
+  /**
+   * Initial checked state for uncontrolled usage.
+   * @default false
+   */
   defaultChecked?: boolean;
+  /** Controlled indeterminate (mixed) visual state. */
   indeterminate?: boolean;
+  /**
+   * Initial indeterminate state for uncontrolled usage.
+   * @default false
+   */
   defaultIndeterminate?: boolean;
+  /**
+   * Validation/visual intent (`default`, `error`).
+   * @default 'default'
+   */
   intent?: CheckboxVariants['intent'];
+  /**
+   * Checkbox size scale (`sm`, `md`, `lg`).
+   * @default 'md'
+   */
   size?: CheckboxVariants['size'];
+  /** Callback fired with the new checked boolean when toggled. */
   onCheckedChange?: (checked: boolean) => void;
+  /** Callback fired when the indeterminate state changes. */
   onIndeterminateChange?: (indeterminate: boolean) => void;
 }
 

@@ -3,6 +3,26 @@
   "path": "../../packages/core/src/components/Table.tsx",
   "fileName": "Table.tsx",
   "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "Table sections (`Table.Header`, `Table.Body`, `Table.Footer`, `Table.Caption`).",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Table.tsx",
+        "name": "TableProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Table.tsx",
+          "name": "TableProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -27,7 +47,7 @@
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Enables subtle row hover highlighting.",
       "name": "interactive",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Table.tsx",
@@ -65,7 +85,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "",
+      "description": "Table border style (`default` or `bordered`).",
       "name": "variant",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Table.tsx",

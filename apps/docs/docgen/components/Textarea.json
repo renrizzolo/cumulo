@@ -27,7 +27,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "",
+      "description": "Validation/visual intent (`default`, `error`, `success`, `warning`).",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
@@ -97,7 +97,7 @@
       "defaultValue": {
         "value": "vertical"
       },
-      "description": "",
+      "description": "CSS resize handle behavior (`none`, `vertical`, `horizontal`, `both`).",
       "name": "resize",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
@@ -137,7 +137,7 @@
       "defaultValue": {
         "value": "md"
       },
-      "description": "",
+      "description": "Control size scale (`xs`, `sm`, `md`, `lg`, `xl`, `inherit`).",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Textarea.tsx",

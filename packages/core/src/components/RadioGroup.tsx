@@ -25,11 +25,29 @@ export const useRadioGroup = (): RadioGroupContextValue | null => {
 
 export interface RadioGroupRootProps<T extends string = string>
   extends Omit<StackProps, 'defaultValue' | 'onChange' | 'value'>, ValueGroupProps<T> {
+  /** Shared HTML `name` attribute applied to all nested radio inputs. Auto-generated if omitted. */
   name?: string;
+  /**
+   * Layout and keyboard navigation orientation (`vertical`, `horizontal`).
+   * @default 'vertical'
+   */
   orientation?: RadioGroupOrientation;
+  /**
+   * Disables all radio items in the group.
+   * @default false
+   */
   disabled?: boolean;
+  /**
+   * Validation/visual intent propagated to child radio items (`default`, `error`).
+   * @default 'default'
+   */
   intent?: 'default' | 'error';
+  /**
+   * Size scale propagated to child radio items (`sm`, `md`, `lg`).
+   * @default 'md'
+   */
   size?: RadioVariants['size'];
+  /** RadioGroup items and labels. */
   children?: ReactNode;
 }
 

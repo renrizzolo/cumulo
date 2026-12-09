@@ -12,6 +12,51 @@ Headings establish typographic hierarchy with semantic HTML levels and scalable 
 import { Heading } from '@cumulo/core/components/Heading';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Heading</Code> for semantic section titles (<Code>h1</Code> through{' '}
+          <Code>h6</Code>) that define the document outline and visual hierarchy.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/text">Text</Link> instead of <Code>Heading</Code> for body
+          copy, labels, captions, or non-structural display text (<Code>{'type="display"'}</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not skip heading hierarchy levels solely for visual sizing; keep{' '}
+          <Code>{'as="h1"'}</Code>–<Code>{'"h6"'}</Code> semantic and use <Code>size</Code> to
+          adjust the visual scale independently.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not stack <Code>Heading</Code> and <Code>Text</Code> inside a <Code>VStack</Code> with{' '}
+          <Code>{'gap="2xs"'}</Code> or <Code>{'gap="xs"'}</Code> (use at least{' '}
+          <Code>{'gap="sm"'}</Code> or <Code>{'<Flow>'}</Code> because{' '}
+          <Code>text-box: trim-both cap alphabetic</Code> is applied).
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Heading levels and scales">
@@ -26,6 +71,9 @@ import { Heading } from '@cumulo/core/components/Heading';
   </VStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={headingDoc} />

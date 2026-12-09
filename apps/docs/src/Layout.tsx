@@ -164,6 +164,18 @@ export default function Layout({
           href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400..700;1,400..700&family=IBM+Plex+Mono:wght@500;600&display=swap"
           rel="stylesheet"
         />
+        <link
+          rel="alternate"
+          type="application/json"
+          href="/dsds.json"
+          title="Cumulo UI DSDS Contract"
+        />
+        <link
+          rel="alternate"
+          type="application/json"
+          href="/api/components.json"
+          title="Cumulo UI Component APIs"
+        />
         <ThemeScript defaultTheme="docs" />
         {/* Strip whitespace-only text nodes in <head> before hydration (e.g. Netlify Edge's `\n<!-- ... -->` injection after `<meta charset="utf-8">`). */}
         <script

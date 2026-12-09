@@ -15,6 +15,69 @@ Modal overlay built on the native HTML5 `<dialog>` element with declarative ligh
 import * as Dialog from '@cumulo/core/components/Dialog';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Dialog</Code> when a task requires the user's immediate attention, confirmation,
+          or focused input in a modal top-layer overlay that blocks interaction with the background
+          page (such as destructive confirmations, forms, or slide-over drawers/bottom sheets).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/popover">Popover</Link> instead of <Code>Dialog</Code> when
+          the overlay is non-modal and anchored to a trigger button without blocking the rest of the
+          page.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/tooltip">Tooltip</Link> instead of <Code>Dialog</Code> for
+          brief, non-interactive hover/focus hints.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass both <Code>open</Code> and <Code>defaultOpen</Code> to{' '}
+          <Code>Dialog.Root</Code> (choose either controlled or uncontrolled state).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not render <Code>Dialog.Handle</Code> inside <Code>{'placement="center"'}</Code>{' '}
+          dialogs; <Code>Dialog.Handle</Code> is intended for sheet placements (<Code>bottom</Code>,{' '}
+          <Code>left</Code>, <Code>right</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not render <Code>Dialog.Content</Code> outside <Code>Dialog.Root</Code> (verified at
+          runtime by <Code>useDialog()</Code> throwing an error).
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Native modal dialog">
@@ -133,6 +196,38 @@ import * as Dialog from '@cumulo/core/components/Dialog';
   </HStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab',
+      behavior: 'Moves focus through focusable elements trapped inside the open modal dialog.',
+    },
+    {
+      key: 'Shift + Tab',
+      behavior:
+        'Moves focus backward through focusable elements trapped inside the open modal dialog.',
+    },
+    {
+      key: 'Escape',
+      behavior: (
+        <>
+          Closes the dialog via native <Code>cancel</Code> event handling and restores focus to{' '}
+          <Code>Dialog.Trigger</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates <Code>Dialog.Trigger</Code> or <Code>Dialog.Close</Code> when focused.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={dialogDoc} />

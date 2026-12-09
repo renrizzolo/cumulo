@@ -55,12 +55,25 @@ const linkRecipe = recipe(
 export type LinkVariants = RecipeVariants<typeof linkRecipe>;
 
 export interface LinkBaseProps {
+  /**
+   * Visual underline and color variant (`default`, `subtle`, `plain`).
+   * @default 'default'
+   */
   variant?: LinkVariants['variant'];
+  /** Font weight token (`normal`, `medium`, `semibold`, `bold`). */
   weight?: LinkVariants['weight'];
+  /**
+   * Opens the link in a new tab with `target="_blank"` and `rel="noopener noreferrer"`.
+   * @default false
+   */
   external?: boolean;
 }
 
 export type LinkProps<E extends React.ElementType = 'a'> = LinkBaseProps & {
+  /**
+   * Polymorphic element or router link component to render.
+   * @default 'a'
+   */
   as?: E;
 } & Omit<React.ComponentProps<E>, keyof LinkBaseProps | 'as'>;
 

@@ -76,8 +76,20 @@ const textareaRecipe = recipe(
 export type TextareaVariants = RecipeVariants<typeof textareaRecipe>;
 
 export interface TextareaProps extends ElementProps<HTMLTextAreaElement> {
+  /**
+   * Control size scale (`xs`, `sm`, `md`, `lg`, `xl`, `inherit`).
+   * @default 'md'
+   */
   size?: TextareaVariants['size'];
+  /**
+   * CSS resize handle behavior (`none`, `vertical`, `horizontal`, `both`).
+   * @default 'vertical'
+   */
   resize?: TextareaVariants['resize'];
+  /**
+   * Validation/visual intent (`default`, `error`, `success`, `warning`).
+   * @default 'default'
+   */
   intent?: TextareaVariants['intent'];
   /** Callback fired with the updated string value whenever the textarea changes. */
   onValueChange?: (value: string) => void;

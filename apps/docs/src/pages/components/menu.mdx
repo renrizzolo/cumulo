@@ -13,6 +13,68 @@ Accessible action menu built on native HTML5 `popover="auto"` and CSS Anchor Pos
 import * as Menu from '@cumulo/core/components/Menu';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Menu</Code> to present a list of contextual actions, commands, or navigation
+          choices triggered by a button (<Code>{'role="menu"'}</Code> /{' '}
+          <Code>{'role="menuitem"'}</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/popover">Popover</Link> instead of <Code>Menu</Code> when the
+          anchored overlay needs arbitrary interactive content (forms, sliders, toggles) rather than
+          a list of action items.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/select">Select</Link> instead of <Code>Menu</Code> when the
+          user is choosing a value for a form field.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Menu.Root</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not override <Code>role</Code> or <Code>popover</Code> on <Code>Menu.Content</Code>, or{' '}
+          <Code>role</Code> on <Code>Menu.Item</Code> (enforced at compile time via TypeScript{' '}
+          <Code>Omit</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not render <Code>Menu.Item</Code> outside <Code>Menu.Root</Code> /{' '}
+          <Code>Menu.Content</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Dropdown action menu">
@@ -39,6 +101,56 @@ import * as Menu from '@cumulo/core/components/Menu';
   </HStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Opens the menu when <Code>Menu.Trigger</Code> is focused, or activates the focused{' '}
+          <Code>Menu.Item</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'ArrowDown',
+      behavior: (
+        <>
+          Opens the menu and focuses the first item (from trigger), or moves focus to the next
+          enabled
+          <Code>Menu.Item</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'ArrowUp',
+      behavior: (
+        <>
+          Opens the menu and focuses the last item (from trigger), or moves focus to the previous
+          enabled <Code>Menu.Item</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Home / End',
+      behavior: (
+        <>
+          Moves focus to the first or last enabled <Code>Menu.Item</Code> in the menu.
+        </>
+      ),
+    },
+    {
+      key: 'Escape',
+      behavior: (
+        <>
+          Closes the menu and returns focus to <Code>Menu.Trigger</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={menuDoc} />

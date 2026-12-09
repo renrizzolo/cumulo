@@ -15,6 +15,58 @@ Text input field with variant, intent, sizing (`2xs` through `lg`), and `leading
 import { Input } from '@cumulo/core/components/Input';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Input</Code> for single-line text, email, password, search, URL, or numeric
+          entry.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/field">Field</Link> (<Code>Field.Input</Code> inside{' '}
+          <Code>Field.Root</Code>) instead of standalone <Code>Input</Code> whenever the input has a
+          visible label, helper description, or validation error message.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/textarea">Textarea</Link> instead of <Code>Input</Code> when
+          the user needs to enter or edit multi-line text.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Input</Code>{' '}
+          (choose either controlled or uncontrolled state).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass <Code>disabled</Code> and expect interactive <Code>trailing</Code> buttons
+          inside <Code>Input</Code> to remain active without disabling them separately.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Default input">
@@ -109,6 +161,39 @@ Supports `2xs`, `xs`, `sm`, `md`, and `lg` control heights matching `Button` and
 
 In addition to the native `onChange` event handler, `Input` (and `Field.Input`) accepts `onValueChange?: (value: string) => void` for direct string state updates, matching `Textarea`, `Select`, `Slider`, and `Tabs`.
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus into and out of the underlying <Code>{'<input>'}</Code> element (skipped when{' '}
+          <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Enter',
+      behavior: (
+        <>
+          Submits the enclosing <Code>{'<form>'}</Code> when inside a form.
+        </>
+      ),
+    },
+    {
+      key: 'Standard text keys',
+      behavior: (
+        <>
+          Native <Code>{'<input>'}</Code> editing, selection, and clipboard shortcuts apply;{' '}
+          <Code>leading</Code> and <Code>trailing</Code> adornments are excluded from input focus
+          unless interactive.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={inputDoc} />

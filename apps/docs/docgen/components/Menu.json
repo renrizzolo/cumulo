@@ -3,11 +3,31 @@
   "path": "../../packages/core/src/components/Menu.tsx",
   "fileName": "Menu.tsx",
   "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "Menu subcomponents (`Menu.Trigger`, `Menu.Content`, etc.).",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Menu.tsx",
+        "name": "MenuRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Menu.tsx",
+          "name": "MenuRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "defaultOpen": {
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Initial open state for uncontrolled usage.",
       "name": "defaultOpen",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Menu.tsx",
@@ -27,7 +47,7 @@
     },
     "id": {
       "defaultValue": null,
-      "description": "",
+      "description": "Optional base ID used to derive CSS anchor names and ARIA attributes.",
       "name": "id",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Menu.tsx",
@@ -87,7 +107,7 @@
     },
     "onOpenChange": {
       "defaultValue": null,
-      "description": "",
+      "description": "Callback fired when the menu opens or closes.",
       "name": "onOpenChange",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Menu.tsx",
@@ -107,7 +127,7 @@
     },
     "open": {
       "defaultValue": null,
-      "description": "",
+      "description": "Controlled open state of the menu.",
       "name": "open",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Menu.tsx",
@@ -130,6 +150,26 @@
     "Trigger": {
       "name": "Menu.Trigger",
       "props": {
+        "children": {
+          "defaultValue": null,
+          "description": "Button label or contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -151,8 +191,10 @@
           "shortPropTypeName": "string | function"
         },
         "disabled": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Disables user interaction and applies disabled styling.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -172,7 +214,7 @@
         },
         "icon": {
           "defaultValue": null,
-          "description": "",
+          "description": "Optional icon element rendered alongside the button label.",
           "name": "icon",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -191,8 +233,10 @@
           "shortPropTypeName": null
         },
         "iconPosition": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'start'"
+          },
+          "description": "Placement of the `icon` relative to `children`.",
           "name": "iconPosition",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -223,8 +267,10 @@
           "shortPropTypeName": null
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'primary'"
+          },
+          "description": "Semantic color intent (`primary`, `success`, `warning`, `error`, `info`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -302,8 +348,10 @@
           "shortPropTypeName": null
         },
         "shape": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Corner shape (`default` or `round`).",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -334,8 +382,10 @@
           "shortPropTypeName": null
         },
         "size": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'md'"
+          },
+          "description": "Control size scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -378,8 +428,10 @@
           "shortPropTypeName": null
         },
         "variant": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'primary'"
+          },
+          "description": "Visual style variant (`primary`, `secondary`, `outline`, `ghost`).",
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -419,8 +471,10 @@
           "shortPropTypeName": null
         },
         "width": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'auto'"
+          },
+          "description": "Button width behavior (`auto`, `full`, `square`).",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -522,7 +576,7 @@
           "defaultValue": {
             "value": "bottom-start"
           },
-          "description": "",
+          "description": "Anchor placement relative to the menu trigger (`bottom-start`, `bottom`, `bottom-end`, `top-start`, `top`, `top-end`).",
           "name": "placement",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Menu.tsx",
@@ -591,6 +645,26 @@
     "Item": {
       "name": "Menu.Item",
       "props": {
+        "children": {
+          "defaultValue": null,
+          "description": "Menu item label.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Menu.tsx",
+            "name": "MenuItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Menu.tsx",
+              "name": "MenuItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -635,7 +709,7 @@
         },
         "icon": {
           "defaultValue": null,
-          "description": "",
+          "description": "Optional leading icon rendered before the item label.",
           "name": "icon",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Menu.tsx",
@@ -657,7 +731,7 @@
           "defaultValue": {
             "value": "default"
           },
-          "description": "",
+          "description": "Semantic visual intent (`default` or `error` for destructive actions).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Menu.tsx",
@@ -689,7 +763,7 @@
         },
         "onSelect": {
           "defaultValue": null,
-          "description": "",
+          "description": "Callback fired when the menu item is activated via click or keyboard.",
           "name": "onSelect",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Menu.tsx",
@@ -725,7 +799,7 @@
         },
         "shortcut": {
           "defaultValue": null,
-          "description": "",
+          "description": "Optional keyboard shortcut hint rendered at the trailing edge.",
           "name": "shortcut",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Menu.tsx",
@@ -870,7 +944,7 @@
           "defaultValue": {
             "value": "xs"
           },
-          "description": "",
+          "description": "Margin spacing around the divider along its perpendicular axis.",
           "name": "spacing",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Divider.tsx",

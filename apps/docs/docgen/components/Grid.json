@@ -7,7 +7,7 @@
       "defaultValue": {
         "value": "stretch"
       },
-      "description": "",
+      "description": "Vertical alignment of grid items (`align-items`). Supports responsive breakpoint objects.",
       "name": "align",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Grid.tsx",
@@ -37,7 +37,7 @@
       "defaultValue": {
         "value": "div"
       },
-      "description": "",
+      "description": "HTML element tag to render.",
       "name": "as",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Grid.tsx",
@@ -97,6 +97,26 @@
       },
       "shortPropTypeName": null
     },
+    "children": {
+      "defaultValue": null,
+      "description": "Grid children.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Grid.tsx",
+        "name": "GridProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Grid.tsx",
+          "name": "GridProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -149,7 +169,7 @@
     },
     "flex": {
       "defaultValue": null,
-      "description": "",
+      "description": "Flex item growth/shrink shorthand when nested inside a flex container.",
       "name": "flex",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Grid.tsx",
@@ -189,7 +209,7 @@
       "defaultValue": {
         "value": "md"
       },
-      "description": "",
+      "description": "Gap between grid tracks using spacing tokens. Supports responsive breakpoint objects.",
       "name": "gap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Grid.tsx",
@@ -229,7 +249,7 @@
       "defaultValue": {
         "value": "stretch"
       },
-      "description": "",
+      "description": "Horizontal alignment of grid items (`justify-items`). Supports responsive breakpoint objects.",
       "name": "justify",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Grid.tsx",
@@ -279,7 +299,7 @@
     },
     "padding": {
       "defaultValue": null,
-      "description": "",
+      "description": "Inner padding token. Supports responsive breakpoint objects.",
       "name": "padding",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Grid.tsx",
@@ -330,7 +350,7 @@
           "defaultValue": {
             "value": "div"
           },
-          "description": "",
+          "description": "HTML element tag to render.",
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Grid.tsx",
@@ -390,6 +410,26 @@
           },
           "shortPropTypeName": null
         },
+        "children": {
+          "defaultValue": null,
+          "description": "Grid item contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Grid.tsx",
+            "name": "GridItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Grid.tsx",
+              "name": "GridItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -412,7 +452,7 @@
         },
         "colSpan": {
           "defaultValue": null,
-          "description": "",
+          "description": "Number of columns the item spans (`1`–`12` or `'full'`). Supports responsive breakpoint objects.",
           "name": "colSpan",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Grid.tsx",
@@ -456,7 +496,7 @@
         },
         "rowSpan": {
           "defaultValue": null,
-          "description": "",
+          "description": "Number of rows the item spans (`1`–`4`). Supports responsive breakpoint objects.",
           "name": "rowSpan",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Grid.tsx",

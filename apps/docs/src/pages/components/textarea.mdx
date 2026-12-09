@@ -14,6 +14,49 @@ import { Textarea } from '@cumulo/core/components/Textarea';
 import * as Field from '@cumulo/core/components/Field';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Textarea</Code> when the user needs to enter or edit multi-line free-form text
+          (descriptions, comments, feedback).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/input">Input</Link> instead of <Code>Textarea</Code> for
+          single-line values such as names, emails, URLs, or search queries.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/field">Field</Link> (<Code>Field.Textarea</Code> inside{' '}
+          <Code>Field.Root</Code>) when pairing the textarea with a label, description, or
+          validation error.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Textarea</Code>
+          .
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Textarea within Field">
@@ -37,6 +80,25 @@ import * as Field from '@cumulo/core/components/Field';
 
 In addition to the native `onChange` event handler, `Textarea` (and `Field.Textarea`) accepts `onValueChange?: (value: string) => void` for direct string state updates, matching `Input`, `Select`, `Slider`, and `Tabs`.
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus into and out of the <Code>{'<textarea>'}</Code> element (skipped when{' '}
+          <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Enter',
+      behavior: 'Inserts a newline character rather than submitting the enclosing form.',
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={textareaDoc} />

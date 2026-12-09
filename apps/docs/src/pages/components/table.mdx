@@ -14,6 +14,50 @@ Table renders tabular data across customizable headers, rows, cells, and caption
 import * as Table from '@cumulo/core/components/Table';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Table</Code> for structured multi-column data with semantic{' '}
+          <Code>{'<thead>'}</Code>, <Code>{'<tbody>'}</Code>, <Code>{'<tr>'}</Code>,{' '}
+          <Code>{'<th>'}</Code>, and <Code>{'<td>'}</Code> elements so rows and columns can be
+          compared and announced by screen readers.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/grid">Grid</Link> instead of <Code>Table</Code> for visual
+          card layouts or two-dimensional UI arrangement that is not tabular data.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/description-list">DescriptionList</Link> instead of{' '}
+          <Code>Table</Code> for two-column key-value metadata pairs.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/list">List</Link> instead of <Code>Table</Code> for
+          single-column item lists.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Compound table component">
@@ -60,6 +104,12 @@ import * as Table from '@cumulo/core/components/Table';
   </Table.Root>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  nonInteractive
+  note={'Cell` (such as buttons or links) remain keyboard-focusable.'}
+/>
 ## Component API
 
 <PropsTable data={tableDoc} />

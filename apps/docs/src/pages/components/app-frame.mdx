@@ -24,6 +24,52 @@ import * as AppFrame from '@cumulo/core/components/AppFrame';
 
 `AppFrame` only handles layout. For docked, inset or floating styles, set `variant` on [`Sidebar`](/components/sidebar).
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>AppFrame</Code> as the outer application shell that pairs a{' '}
+          <Link href="/components/sidebar">Sidebar</Link> with a main column (
+          <Code>AppFrame.Main</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/sidebar">Sidebar</Link> inside <Code>AppFrame.Root</Code> for
+          the collapsible navigation region, and <Link href="/components/panel">Panel</Link> inside{' '}
+          <Code>AppFrame.Main</Code> for scrollable content and header/footer regions.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/stack">Stack</Link> or{' '}
+          <Link href="/components/grid">Grid</Link> instead of <Code>AppFrame</Code> for
+          page-internal content layouts that are not top-level app shells.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not render <Code>AppFrame.Main</Code> as a <Code>{'<main>'}</Code> if a descendant
+          already renders a <Code>{'<main>'}</Code> landmark; pass <Code>{'as="div"'}</Code> to{' '}
+          <Code>AppFrame.Main</Code> so the document has only one <Code>{'<main>'}</Code> landmark.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Anatomy
 
 ```tsx
@@ -131,6 +177,18 @@ The `height` prop sets how the frame fills vertical space.
 
 `AppFrame.Main` renders a `<main>` landmark by default. If a descendant already renders `<main>`, pass `as="div"` so the page has only one.
 
+## Keyboard interactions
+
+<KeyboardTable
+  nonInteractive
+  note={
+    <>
+      <Code>AppFrame.Root</Code> and <Code>AppFrame.Main</Code> are non-interactive structural
+      layout containers that take no keyboard input and must not be made interactive. Keyboard focus
+      moves naturally through interactive landmarks and controls placed inside them.
+    </>
+  }
+/>
 ## Component API
 
 <PropsTable data={appFrameDoc} />

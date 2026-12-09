@@ -474,8 +474,14 @@ function AvatarRoot({
 }
 
 export interface AvatarImageProps extends ElementProps<HTMLImageElement> {
+  /** Image URL for the avatar. Triggers fallback rendering while loading or on error. */
   src?: string;
+  /**
+   * Accessible alternative text for the avatar image.
+   * @default ''
+   */
   alt?: string;
+  /** Callback fired as the image transitions between loading states (`idle`, `loading`, `loaded`, `error`). */
   onLoadingStatusChange?: (status: ImageLoadingStatus) => void;
 }
 

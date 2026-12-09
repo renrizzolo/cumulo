@@ -13,6 +13,40 @@ Compound inline callout and status banner for communicating contextual feedback,
 import * as Alert from '@cumulo/core/components/Alert';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Alert</Code> for prominent inline feedback banners—such as warnings, validation
+          summaries, maintenance notices, or errors—that contain a title, description, or recovery
+          action.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/badge">Badge</Link> instead of <Code>Alert</Code> for compact,
+          single-word status pills or numeric counts.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/dialog">Dialog</Link> instead of <Code>Alert</Code> when a
+          critical notice requires modal confirmation before the user can continue.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Alert intents">
@@ -94,6 +128,20 @@ Alerts support `secondary` (default), `outline`, and `primary` visual variants, 
   </VStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  nonInteractive
+  note={
+    <>
+      <Code>Alert.Root</Code>, <Code>Alert.Icon</Code>, <Code>Alert.Content</Code>,{' '}
+      <Code>Alert.Title</Code>, and <Code>Alert.Description</Code> are non-interactive feedback
+      containers that take no keyboard input and must not be made interactive. Action controls
+      placed inside <Code>Alert.Actions</Code> (such as{' '}
+      <Link href="/components/button">Button</Link>) retain standard keyboard focus and activation.
+    </>
+  }
+/>
 ## Component API
 
 <PropsTable data={alertDoc} />

@@ -23,6 +23,60 @@ import * as Sidebar from '@cumulo/core/components/Sidebar';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Sidebar</Code> as the collapsible side container inside{' '}
+          <Link href="/components/app-frame">AppFrame</Link> to host navigation, workspace
+          switchers, and collapse toggles.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/side-nav">SideNav</Link> inside <Code>Sidebar.Root</Code> for
+          the actual list of navigation links and collapsible groups; <Code>Sidebar</Code> manages
+          the outer rail/drawer frame and collapsed state, while <Code>SideNav</Code> renders the
+          links.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/panel">Panel</Link> instead of <Code>Sidebar</Code> for
+          non-collapsible layout regions or scrollable sub-panes.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass both <Code>collapsed</Code> and <Code>defaultCollapsed</Code> to{' '}
+          <Code>Sidebar.Root</Code> / <Code>Sidebar.Provider</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not call <Code>useSidebar()</Code> outside <Code>Sidebar.Root</Code> or{' '}
+          <Code>Sidebar.Provider</Code> (verified at runtime by throwing an error).
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview frame title="Collapsible sidebar with toggle">
@@ -586,6 +640,30 @@ A two-tier navigation pattern pairing a slim rail with an adjacent secondary sid
   <DualSidebarExample />
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus through <Code>Sidebar.Toggle</Code> and interactive items inside the sidebar
+          (when
+          <Code>{'hoverBehaviour="expand"'}</Code>, focusing inside a collapsed sidebar expands it).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates <Code>Sidebar.Toggle</Code> to collapse or expand the sidebar.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={sidebarDoc} />

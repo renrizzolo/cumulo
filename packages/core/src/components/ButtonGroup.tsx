@@ -101,7 +101,15 @@ export const useButtonGroup = (): ButtonGroupContextValue => {
 
 interface ButtonGroupRootProps<T extends string = string>
   extends Omit<StackProps, 'defaultValue' | 'onChange' | 'value'>, ValueGroupProps<T> {
+  /**
+   * Layout orientation (`horizontal` or `vertical`).
+   * @default 'horizontal'
+   */
   orientation?: ButtonGroupOrientation;
+  /**
+   * Control size scale propagated to child buttons (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).
+   * @default 'md'
+   */
   size?: ButtonGroupSize;
   /** Button variant applied to the currently selected item (default: 'secondary') */
   activeVariant?: ButtonGroupVariant;
@@ -109,8 +117,17 @@ interface ButtonGroupRootProps<T extends string = string>
   inactiveVariant?: ButtonGroupVariant;
   /** Default button intent inherited by items in the group */
   intent?: ButtonGroupIntent;
+  /**
+   * Disables all buttons in the group.
+   * @default false
+   */
   disabled?: boolean;
+  /**
+   * Visually joins adjacent buttons with shared borders and collapsed inner radii.
+   * @default false
+   */
   attached?: boolean;
+  /** `ButtonGroup.Item` elements. */
   children?: ReactNode;
 }
 
@@ -195,6 +212,7 @@ function ButtonGroupRoot<T extends string = string>({
 
 interface ButtonGroupItemProps<T extends string = string>
   extends Omit<ButtonProps, 'value' | 'variant'>, ValueItemProps<T> {
+  /** Explicitly marks the item as active when used outside a managed selection group. */
   active?: boolean;
   /** Override the group's activeVariant for this specific item */
   activeVariant?: ButtonGroupVariant;

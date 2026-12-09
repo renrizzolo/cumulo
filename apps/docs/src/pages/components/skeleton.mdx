@@ -14,6 +14,40 @@ Accessible loading placeholder (`aria-hidden="true"`) for streaming layouts, med
 import { Skeleton } from '@cumulo/core/components/Skeleton';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Skeleton</Code> as a structural placeholder matching the approximate shape of
+          text, avatars, or media blocks before initial data arrives.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/shimmer">Shimmer</Link> instead of <Code>Skeleton</Code> when
+          existing content is already mounted and being refreshed in place.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/spinner">Spinner</Link> or{' '}
+          <Link href="/components/progress">Progress</Link> instead of <Code>Skeleton</Code> for
+          button loading states or determinate progress bars.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Skeleton variants">
@@ -70,6 +104,9 @@ Set `animated={false}` to disable the pulse animation when rendering static wire
   </Container>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={skeletonDoc} />

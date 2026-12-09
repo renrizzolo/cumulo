@@ -13,6 +13,47 @@ Inline and block-level code formatting with intent-aware visual variants.
 import { Code } from '@cumulo/core/components/Code';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Code</Code> to format inline code identifiers, prop names, file paths, or short
+          CLI commands inside prose or tables.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/kbd">Kbd</Link> instead of <Code>Code</Code> when representing
+          keyboard shortcuts or keystrokes (<Code>⌘K</Code>, <Code>Escape</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/badge">Badge</Link> instead of <Code>Code</Code> for status
+          indicators, counts, or category tags.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/text">Text</Link> for regular prose or labels.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview>
@@ -35,6 +76,9 @@ By default, `Code` renders with `display="inline"` and `box-decoration-break: cl
   </Text>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={codeDoc} />

@@ -3,11 +3,31 @@
   "path": "../../packages/core/src/components/Popover.tsx",
   "fileName": "Popover.tsx",
   "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "Popover subcomponents (`Popover.Trigger`, `Popover.Content`, etc.).",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Popover.tsx",
+        "name": "PopoverProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Popover.tsx",
+          "name": "PopoverProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "defaultOpen": {
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Initial open state for uncontrolled usage.",
       "name": "defaultOpen",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -49,7 +69,7 @@
     },
     "id": {
       "defaultValue": null,
-      "description": "",
+      "description": "Optional base ID used to derive CSS anchor names and ARIA attributes.",
       "name": "id",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -109,7 +129,7 @@
     },
     "onOpenChange": {
       "defaultValue": null,
-      "description": "",
+      "description": "Callback fired when the popover opens or closes.",
       "name": "onOpenChange",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -129,7 +149,7 @@
     },
     "open": {
       "defaultValue": null,
-      "description": "",
+      "description": "Controlled open state of the popover.",
       "name": "open",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -154,7 +174,7 @@
       "props": {
         "aria-haspopup": {
           "defaultValue": null,
-          "description": "Indicates the availability and type of interactive popup element, such as menu or dialog, that can be triggered by an element.",
+          "description": "ARIA popup role hint announced to assistive technologies.",
           "name": "aria-haspopup",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -173,8 +193,10 @@
           "shortPropTypeName": "Union"
         },
         "as": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "Button"
+          },
+          "description": "Element or component rendered as the trigger.",
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -214,7 +236,7 @@
         },
         "disabled": {
           "defaultValue": null,
-          "description": "",
+          "description": "Disables the trigger and prevents opening the popover.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -234,7 +256,7 @@
         },
         "href": {
           "defaultValue": null,
-          "description": "",
+          "description": "Destination URL when `as` is a link component.",
           "name": "href",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -254,7 +276,7 @@
         },
         "intent": {
           "defaultValue": null,
-          "description": "",
+          "description": "Button semantic intent when rendered with the default `Button` trigger.",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -311,7 +333,7 @@
         },
         "shape": {
           "defaultValue": null,
-          "description": "",
+          "description": "Button corner shape when rendered with the default `Button` trigger.",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -343,7 +365,7 @@
         },
         "size": {
           "defaultValue": null,
-          "description": "",
+          "description": "Button size scale when rendered with the default `Button` trigger.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -387,7 +409,7 @@
         },
         "to": {
           "defaultValue": null,
-          "description": "",
+          "description": "Router destination path when `as` is a router link component.",
           "name": "to",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -409,7 +431,7 @@
           "defaultValue": {
             "value": "click"
           },
-          "description": "",
+          "description": "Interaction mode that opens the popover (`click` or `hover`).",
           "name": "trigger",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -441,7 +463,7 @@
         },
         "type": {
           "defaultValue": null,
-          "description": "",
+          "description": "Native button type attribute (`button`, `submit`, `reset`).",
           "name": "type",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -476,7 +498,7 @@
         },
         "variant": {
           "defaultValue": null,
-          "description": "",
+          "description": "Button visual variant when rendered with the default `Button` trigger.",
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -517,7 +539,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "",
+          "description": "Button width behavior when rendered with the default `Button` trigger.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -675,7 +697,7 @@
           "defaultValue": {
             "value": "bottom-start"
           },
-          "description": "",
+          "description": "Anchor placement relative to the trigger (`top`, `bottom`, `left`, `right`, and `-start`/`-end` variants).",
           "name": "placement",
           "declarations": [
             {
@@ -920,6 +942,28 @@
           },
           "shortPropTypeName": null
         },
+        "children": {
+          "defaultValue": {
+            "value": "Close"
+          },
+          "description": "Button label or contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "name": "ButtonProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -941,8 +985,10 @@
           "shortPropTypeName": "string | function"
         },
         "disabled": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Disables user interaction and applies disabled styling.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -962,7 +1008,7 @@
         },
         "icon": {
           "defaultValue": null,
-          "description": "",
+          "description": "Optional icon element rendered alongside the button label.",
           "name": "icon",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -981,8 +1027,10 @@
           "shortPropTypeName": null
         },
         "iconPosition": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'start'"
+          },
+          "description": "Placement of the `icon` relative to `children`.",
           "name": "iconPosition",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1013,8 +1061,10 @@
           "shortPropTypeName": null
         },
         "intent": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'primary'"
+          },
+          "description": "Semantic color intent (`primary`, `success`, `warning`, `error`, `info`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1092,8 +1142,10 @@
           "shortPropTypeName": null
         },
         "shape": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Corner shape (`default` or `round`).",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1127,7 +1179,7 @@
           "defaultValue": {
             "value": "sm"
           },
-          "description": "",
+          "description": "Control size scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1173,7 +1225,7 @@
           "defaultValue": {
             "value": "ghost"
           },
-          "description": "",
+          "description": "Visual style variant (`primary`, `secondary`, `outline`, `ghost`).",
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1213,8 +1265,10 @@
           "shortPropTypeName": null
         },
         "width": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'auto'"
+          },
+          "description": "Button width behavior (`auto`, `full`, `square`).",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",

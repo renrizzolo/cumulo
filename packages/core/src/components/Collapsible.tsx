@@ -46,10 +46,21 @@ export const useCollapsible = (): CollapsibleContextValue => {
  * -----------------------------------------------------------------------------------------------*/
 
 interface CollapsibleProps extends StackProps {
+  /** Controlled expanded state. */
   open?: boolean;
+  /**
+   * Initial expanded state for uncontrolled usage.
+   * @default false
+   */
   defaultOpen?: boolean;
+  /** Callback fired when the expanded state changes. */
   onOpenChange?: (open: boolean) => void;
+  /**
+   * Disables toggling of the collapsible section.
+   * @default false
+   */
   disabled?: boolean;
+  /** Collapsible trigger and content subcomponents. */
   children?: ReactNode;
 }
 
@@ -174,8 +185,11 @@ function CollapsibleTrigger({
  * -----------------------------------------------------------------------------------------------*/
 
 interface CollapsibleContentProps extends ElementProps<HTMLElement> {
+  /** Collapsible panel contents. */
   children?: ReactNode;
+  /** Optional class name applied to the inner grid-row wrapper element. */
   innerClassName?: string;
+  /** Sets the content width to `'full'` (`100%`) when specified. */
   width?: 'full';
 }
 

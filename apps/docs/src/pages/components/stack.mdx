@@ -13,6 +13,71 @@ Flexbox layout primitive providing horizontal (`HStack`) and vertical (`VStack`)
 import { Stack, HStack, VStack } from '@cumulo/core/components/Stack';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Stack</Code> (<Code>HStack</Code> for rows, <Code>VStack</Code> for columns) for
+          one-dimensional flexbox layouts, spacing between sibling controls, and responsive
+          direction switching.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/grid">Grid</Link> instead of <Code>Stack</Code> for
+          two-dimensional column/row layouts, card grids (<Code>auto-fit</Code>), or items spanning
+          multiple columns (<Code>Grid.Item</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/flow">Flow</Link> instead of <Code>VStack</Code> for long-form
+          editorial prose where spacing before headings (<Code>h2</Code>, <Code>h3</Code>,{' '}
+          <Code>h4</Code>) should tighten/expand rhythmically.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/container">Container</Link> to constrain content to a centered
+          maximum width.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not use <Code>{'gap="2xs"'}</Code> or <Code>{'gap="xs"'}</Code> on <Code>VStack</Code>{' '}
+          containing stacked <Code>{'<Text>'}</Code> or <Code>{'<Heading>'}</Code> elements; because
+          Cumulo typography uses <Code>text-box: trim-both cap alphabetic</Code>, lines will
+          visually collide—use at least <Code>{'gap="sm"'}</Code> (or <Code>{'<Flow>'}</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass raw <Code>{'<div>'}</Code> elements for flexbox layouts when{' '}
+          <Code>Stack</Code>, <Code>HStack</Code>, or <Code>VStack</Code> can be used.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview>
@@ -41,6 +106,17 @@ import { Stack, HStack, VStack } from '@cumulo/core/components/Stack';
   </Stack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  nonInteractive
+  note={
+    <>
+      <Code>Stack</Code>, <Code>HStack</Code>, and <Code>VStack</Code> are non-interactive layout
+      containers that take no keyboard input and must not be made interactive.
+    </>
+  }
+/>
 ## Component API
 
 <PropsTable data={stackDoc} />

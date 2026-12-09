@@ -15,6 +15,51 @@ An interactive compound component that expands and collapses content with smooth
 import * as Collapsible from '@cumulo/core/components/Collapsible';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Collapsible</Code> when you need custom layout between the trigger and
+          expandable content, or when you need controlled React state (<Code>open</Code> /{' '}
+          <Code>onOpenChange</Code>) and <Code>disabled</Code> support.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/details">Details</Link> instead of <Code>Collapsible</Code>{' '}
+          for standard disclosure sections or native exclusive FAQ accordions using the{' '}
+          <Code>name</Code> attribute.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass both <Code>open</Code> and <Code>defaultOpen</Code> to{' '}
+          <Code>Collapsible.Root</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not render <Code>Collapsible.Trigger</Code> or <Code>Collapsible.Content</Code> outside{' '}
+          <Code>Collapsible.Root</Code> (verified at runtime by <Code>useCollapsible()</Code>{' '}
+          throwing an error).
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Basic collapsible">
@@ -40,6 +85,31 @@ import * as Collapsible from '@cumulo/core/components/Collapsible';
   </Collapsible.Root>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from <Code>Collapsible.Trigger</Code> (skipped when{' '}
+          <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Toggles <Code>Collapsible.Content</Code> open or closed and updates{' '}
+          <Code>aria-expanded</Code> on
+          <Code>Collapsible.Trigger</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={collapsibleDoc} />

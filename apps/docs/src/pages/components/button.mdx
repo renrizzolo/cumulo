@@ -12,6 +12,58 @@ Buttons trigger actions with a single click or tap.
 import { Button } from '@cumulo/core/components/Button';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Button</Code> to trigger an in-page action, submit a form, or open an overlay (
+          <Code>Dialog</Code>, <Code>Popover</Code>, <Code>Menu</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/link">Link</Link> instead of <Code>Button</Code> when
+          navigating to a URL or route.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/button-group">ButtonGroup</Link> instead of standalone{' '}
+          <Code>Button</Code>s when presenting a set of mutually exclusive segmented toggles or
+          grouped actions.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not use <Code>Button</Code> for URL navigation; use{' '}
+          <Link href="/components/link">Link</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass <Code>{'width="square"'}</Code> with multi-word text labels;{' '}
+          <Code>{'width="square"'}</Code> is intended for single-icon buttons.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview>
@@ -91,6 +143,30 @@ Buttons come in `2xs`, `xs`, `sm`, `md`, `lg`, and `xl` sizes, with `default` an
   </HStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the <Code>{'<button>'}</Code> element (skipped when{' '}
+          <Code>disabled</Code> or <Code>loading</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates the button and fires <Code>onClick</Code> (or submits the enclosing form when{' '}
+          <Code>{'type="submit"'}</Code>).
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={buttonDoc} />

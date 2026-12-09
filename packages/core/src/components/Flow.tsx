@@ -35,8 +35,17 @@ const flowRecipe = recipe(
 export type FlowVariants = RecipeVariants<typeof flowRecipe>;
 
 export interface FlowProps extends ElementProps<HTMLElement> {
+  /**
+   * HTML element tag to render.
+   * @default 'div'
+   */
   as?: 'div' | 'article' | 'section' | 'main' | 'aside' | 'form';
+  /**
+   * Vertical rhythm spacing between sibling elements (`md`, `lg`, `xl`). Supports responsive breakpoint objects.
+   * @default 'lg'
+   */
   space?: FlowVariants['space'];
+  /** Flow contents. */
   children?: React.ReactNode;
 }
 

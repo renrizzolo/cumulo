@@ -15,6 +15,53 @@ Panels provide versatile structural containers for layout regions, headers, side
 import { Panel } from '@cumulo/core/components/Panel';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Panel</Code> for structural layout regions—such as headers, sidebars, and
+          scrollable content panes inside <Link href="/components/app-frame">AppFrame</Link> or{' '}
+          <Link href="/components/dialog">Dialog</Link>—that need per-edge <Code>divider</Code>{' '}
+          borders or styled <Code>scrollbar</Code> overflow.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/card">Card</Link> instead of <Code>Panel</Code> for
+          self-contained content cards with <Code>Card.Header</Code>, <Code>Card.Body</Code>, and{' '}
+          <Code>Card.Footer</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/surface">Surface</Link> instead of <Code>Panel</Code> when you
+          need surface elevation levels (<Code>{'level={0..3}'}</Code>) or{' '}
+          <Code>{'variant="primary"'}</Code> background contrast.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not combine <Code>{'overflow="none"'}</Code> with <Code>scrollbar</Code> expecting
+          scrollbars to appear; <Code>scrollbar</Code> only applies when <Code>overflow</Code>{' '}
+          allows scrolling (<Code>auto</Code> or <Code>scroll</Code>).
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Panel with dividers">
@@ -99,6 +146,18 @@ import { Panel } from '@cumulo/core/components/Panel';
   </HStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  nonInteractive
+  note={
+    <>
+      When <Code>scrollbar</Code> is enabled and content overflows, the browser's native scroll
+      container supports <Code>ArrowUp</Code> / <Code>ArrowDown</Code> / <Code>PageUp</Code> /{' '}
+      <Code>PageDown</Code> scrolling when focused.
+    </>
+  }
+/>
 ## Component API
 
 <PropsTable data={panelDoc} />

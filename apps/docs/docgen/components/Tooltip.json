@@ -174,7 +174,7 @@
       "props": {
         "aria-haspopup": {
           "defaultValue": null,
-          "description": "Indicates the availability and type of interactive popup element, such as menu or dialog, that can be triggered by an element.",
+          "description": "ARIA popup role hint announced to assistive technologies.",
           "name": "aria-haspopup",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -193,8 +193,10 @@
           "shortPropTypeName": "Union"
         },
         "as": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "Button"
+          },
+          "description": "Element or component rendered as the trigger.",
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -234,7 +236,7 @@
         },
         "disabled": {
           "defaultValue": null,
-          "description": "",
+          "description": "Disables the trigger and prevents opening the popover.",
           "name": "disabled",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -254,7 +256,7 @@
         },
         "href": {
           "defaultValue": null,
-          "description": "",
+          "description": "Destination URL when `as` is a link component.",
           "name": "href",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -274,7 +276,7 @@
         },
         "intent": {
           "defaultValue": null,
-          "description": "",
+          "description": "Button semantic intent when rendered with the default `Button` trigger.",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -331,7 +333,7 @@
         },
         "shape": {
           "defaultValue": null,
-          "description": "",
+          "description": "Button corner shape when rendered with the default `Button` trigger.",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -363,7 +365,7 @@
         },
         "size": {
           "defaultValue": null,
-          "description": "",
+          "description": "Button size scale when rendered with the default `Button` trigger.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -407,7 +409,7 @@
         },
         "to": {
           "defaultValue": null,
-          "description": "",
+          "description": "Router destination path when `as` is a router link component.",
           "name": "to",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -427,7 +429,7 @@
         },
         "type": {
           "defaultValue": null,
-          "description": "",
+          "description": "Native button type attribute (`button`, `submit`, `reset`).",
           "name": "type",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -462,7 +464,7 @@
         },
         "variant": {
           "defaultValue": null,
-          "description": "",
+          "description": "Button visual variant when rendered with the default `Button` trigger.",
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
@@ -503,7 +505,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "",
+          "description": "Button width behavior when rendered with the default `Button` trigger.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",

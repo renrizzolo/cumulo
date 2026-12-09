@@ -57,8 +57,14 @@ export const usePopover = (): PopoverContextValue => {
  * -----------------------------------------------------------------------------------------------*/
 
 interface PopoverProps {
+  /** Controlled open state of the popover. */
   open?: boolean;
+  /**
+   * Initial open state for uncontrolled usage.
+   * @default false
+   */
   defaultOpen?: boolean;
+  /** Callback fired when the popover opens or closes. */
   onOpenChange?: (open: boolean) => void;
   /**
    * Surface elevation level for the popover content.
@@ -71,7 +77,9 @@ interface PopoverProps {
    * @default 0
    */
   delay?: number;
+  /** Popover subcomponents (`Popover.Trigger`, `Popover.Content`, etc.). */
   children?: ReactNode;
+  /** Optional base ID used to derive CSS anchor names and ARIA attributes. */
   id?: string;
 }
 
@@ -174,17 +182,35 @@ function PopoverRoot({
  * -----------------------------------------------------------------------------------------------*/
 
 interface PopoverTriggerProps extends ElementProps<HTMLElement> {
+  /**
+   * Element or component rendered as the trigger.
+   * @default Button
+   */
   as?: React.ElementType;
+  /**
+   * Interaction mode that opens the popover (`click` or `hover`).
+   * @default 'click'
+   */
   trigger?: 'click' | 'hover';
+  /** Button visual variant when rendered with the default `Button` trigger. */
   variant?: ButtonProps['variant'];
+  /** Button semantic intent when rendered with the default `Button` trigger. */
   intent?: ButtonProps['intent'];
+  /** Button size scale when rendered with the default `Button` trigger. */
   size?: ButtonProps['size'];
+  /** Button corner shape when rendered with the default `Button` trigger. */
   shape?: ButtonProps['shape'];
+  /** Button width behavior when rendered with the default `Button` trigger. */
   width?: ButtonProps['width'];
+  /** ARIA popup role hint announced to assistive technologies. */
   'aria-haspopup'?: React.AriaAttributes['aria-haspopup'];
+  /** Destination URL when `as` is a link component. */
   href?: string;
+  /** Router destination path when `as` is a router link component. */
   to?: string;
+  /** Native button type attribute (`button`, `submit`, `reset`). */
   type?: 'button' | 'submit' | 'reset';
+  /** Disables the trigger and prevents opening the popover. */
   disabled?: boolean;
 }
 
@@ -503,6 +529,10 @@ const popoverRecipe = recipe(
 type PopoverVariants = RecipeVariants<typeof popoverRecipe>;
 
 type PopoverContentProps = Omit<ElementProps<HTMLDivElement>, 'role' | 'popover'> & {
+  /**
+   * Anchor placement relative to the trigger (`top`, `bottom`, `left`, `right`, and `-start`/`-end` variants).
+   * @default 'bottom-start'
+   */
   placement?: PopoverVariants['placement'];
   children?: ReactNode;
 } & (PopoverDialogOptions | PopoverTooltipOptions);

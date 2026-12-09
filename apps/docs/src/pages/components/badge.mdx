@@ -12,6 +12,59 @@ Badges highlight status, metadata, tags, or count indicators across application 
 import { Badge } from '@cumulo/core/components/Badge';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Badge</Code> for compact, non-interactive status pills, counts, or category
+          metadata labels.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/alert">Alert</Link> instead of <Code>Badge</Code> for
+          multi-line feedback banners with a title, description, or action.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/avatar">Avatar</Link> (<Code>Avatar.Root</Code> /{' '}
+          <Code>Avatar.Badge</Code>) instead of <Code>Badge</Code> when representing a user or
+          organization identity.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/code">Code</Link> for inline code snippets or{' '}
+          <Link href="/components/kbd">Kbd</Link> for keyboard shortcuts.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass both <Code>color</Code> (decorative palette) and <Code>intent</Code> (semantic
+          status) expecting both to apply; <Code>color</Code> overrides <Code>intent</Code> styling
+          when both are provided.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Primary">
@@ -95,6 +148,16 @@ import { Badge } from '@cumulo/core/components/Badge';
   </HStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  nonInteractive
+  note={
+    <>
+      Use <Link href="/components/button">Button</Link> for clickable tag or filter actions.
+    </>
+  }
+/>
 ## Component API
 
 <PropsTable data={badgeDoc} />

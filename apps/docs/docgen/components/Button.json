@@ -3,6 +3,26 @@
   "path": "../../packages/core/src/components/Button.tsx",
   "fileName": "Button.tsx",
   "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "Button label or contents.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Button.tsx",
+        "name": "ButtonProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Button.tsx",
+          "name": "ButtonProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -24,8 +44,10 @@
       "shortPropTypeName": "string | function"
     },
     "disabled": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Disables user interaction and applies disabled styling.",
       "name": "disabled",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -45,7 +67,7 @@
     },
     "icon": {
       "defaultValue": null,
-      "description": "",
+      "description": "Optional icon element rendered alongside the button label.",
       "name": "icon",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -67,7 +89,7 @@
       "defaultValue": {
         "value": "start"
       },
-      "description": "",
+      "description": "Placement of the `icon` relative to `children`.",
       "name": "iconPosition",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -101,7 +123,7 @@
       "defaultValue": {
         "value": "primary"
       },
-      "description": "",
+      "description": "Semantic color intent (`primary`, `success`, `warning`, `error`, `info`).",
       "name": "intent",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -182,7 +204,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "",
+      "description": "Corner shape (`default` or `round`).",
       "name": "shape",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -216,7 +238,7 @@
       "defaultValue": {
         "value": "md"
       },
-      "description": "",
+      "description": "Control size scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).",
       "name": "size",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -262,7 +284,7 @@
       "defaultValue": {
         "value": "primary"
       },
-      "description": "",
+      "description": "Visual style variant (`primary`, `secondary`, `outline`, `ghost`).",
       "name": "variant",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -305,7 +327,7 @@
       "defaultValue": {
         "value": "auto"
       },
-      "description": "",
+      "description": "Button width behavior (`auto`, `full`, `square`).",
       "name": "width",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Button.tsx",

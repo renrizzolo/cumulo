@@ -13,6 +13,49 @@ Accessible anchor component with focus ring styling, underline offset variants (
 import { Link } from '@cumulo/core/components/Link';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Link</Code> for navigation to another page, route, external URL, or in-page
+          anchor (<Code>#section</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/button">Button</Link> instead of <Code>Link</Code> for actions
+          that mutate state, submit forms, or open dialogs/menus without navigating.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/side-nav">SideNav</Link> (<Code>SideNav.Item</Code>) instead
+          of <Code>Link</Code> for primary sidebar navigation lists.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not omit <Code>href</Code> (or router destination prop when using <Code>as</Code>); an{' '}
+          <Code>{'<a>'}</Code> without <Code>href</Code> is not keyboard-focusable. Use{' '}
+          <Link href="/components/button">Button</Link> for non-navigation click handlers.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Link variants">
@@ -38,6 +81,29 @@ import { Link } from '@cumulo/core/components/Link';
   </VStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the <Code>{'<a>'}</Code> element with a visible focus ring.
+        </>
+      ),
+    },
+    {
+      key: 'Enter',
+      behavior: (
+        <>
+          Follows the link <Code>href</Code> (opening in a new tab with{' '}
+          <Code>{'rel="noopener noreferrer"'}</Code> when <Code>external</Code> is true).
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={linkDoc} />

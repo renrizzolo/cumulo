@@ -11,6 +11,40 @@ DescriptionList provides semantic definition list primitives (`<dl>`, `<dt>`, `<
 import * as DescriptionList from '@cumulo/core/components/DescriptionList';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>DescriptionList</Code> (<Code>{'<dl>'}</Code>, <Code>{'<dt>'}</Code>,{' '}
+          <Code>{'<dd>'}</Code>) to display structured key-value metadata, specifications, or
+          term-definition pairs.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/list">List</Link> instead of <Code>DescriptionList</Code> for
+          single-value bulleted, numbered, or icon-marked lists.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/table">Table</Link> instead of <Code>DescriptionList</Code>{' '}
+          when data has 3 or more attributes per row that need column headers.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Description list with icons">
@@ -81,6 +115,20 @@ import * as DescriptionList from '@cumulo/core/components/DescriptionList';
   </DescriptionList.Root>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  nonInteractive
+  note={
+    <>
+      <Code>DescriptionList.Root</Code>, <Code>DescriptionList.Item</Code>,{' '}
+      <Code>DescriptionList.Term</Code>, and <Code>DescriptionList.Description</Code> are
+      non-interactive semantic definition list elements (<Code>{'<dl>'}</Code>,{' '}
+      <Code>{'<dt>'}</Code>, <Code>{'<dd>'}</Code>) that take no keyboard input and must not be made
+      interactive.
+    </>
+  }
+/>
 ## Component API
 
 <PropsTable data={descriptionListDoc} />

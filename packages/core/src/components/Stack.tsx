@@ -76,15 +76,46 @@ export type StackTag =
   | 'span';
 
 export interface StackProps extends ElementProps<HTMLElement> {
+  /**
+   * HTML element tag to render.
+   * @default 'div'
+   */
   as?: StackTag;
+  /**
+   * Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.
+   * @default 'column'
+   */
   direction?: StackVariants['direction'];
+  /**
+   * Spacing between child elements using layout spacing tokens. Supports responsive breakpoint objects.
+   * @default 'none'
+   */
   gap?: StackVariants['gap'];
+  /**
+   * Cross-axis alignment (`align-items`). Supports responsive breakpoint objects.
+   * @default 'stretch'
+   */
   align?: StackVariants['align'];
+  /**
+   * Main-axis alignment (`justify-content`). Supports responsive breakpoint objects.
+   * @default 'start'
+   */
   justify?: StackVariants['justify'];
+  /**
+   * Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.
+   * @default 'nowrap'
+   */
   wrap?: StackVariants['wrap'];
+  /**
+   * Renders as `inline-flex` instead of `flex` when true.
+   * @default false
+   */
   inline?: StackVariants['inline'];
+  /** Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.). */
   flex?: StackVariants['flex'];
+  /** Container width preset (`auto`, `full`, `fit`, etc.). */
   width?: StackVariants['width'];
+  /** Stack contents. */
   children?: React.ReactNode;
 }
 

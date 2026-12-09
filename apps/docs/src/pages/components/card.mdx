@@ -15,6 +15,41 @@ Cards group related content and actions into a distinct, elevated surface contai
 import * as Card from '@cumulo/core/components/Card';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Card</Code> to group related content, metadata, and actions into a
+          self-contained elevated box with optional <Code>Card.Header</Code>, <Code>Card.Body</Code>
+          , and <Code>Card.Footer</Code> slots.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/surface">Surface</Link> instead of <Code>Card</Code> when you
+          only need a generic elevated/bordered background container without structured
+          header/body/footer slots.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/panel">Panel</Link> instead of <Code>Card</Code> for
+          scrollable layout regions or edge-divided app-frame panes.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Compound card structure and elevation">
@@ -52,6 +87,20 @@ import * as Card from '@cumulo/core/components/Card';
   </HStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  nonInteractive
+  note={
+    <>
+      <Code>Card.Root</Code>, <Code>Card.Header</Code>, <Code>Card.Body</Code>, and{' '}
+      <Code>Card.Footer</Code> are non-interactive containers that take no keyboard input and must
+      not be made interactive; place interactive <Link href="/components/button">Button</Link> or{' '}
+      <Link href="/components/link">Link</Link> elements inside <Code>Card.Footer</Code> or{' '}
+      <Code>Card.Body</Code> for actions.
+    </>
+  }
+/>
 ## Component API
 
 <PropsTable data={cardDoc} />

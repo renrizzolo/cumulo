@@ -14,6 +14,50 @@ An accessible, token-styled form control that supports checked, unchecked, indet
 import { Checkbox } from '@cumulo/core/components/Checkbox';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Checkbox</Code> when users can select zero, one, or multiple independent options
+          in a form, or confirm an agreement before submitting.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/switch">Switch</Link> instead of <Code>Checkbox</Code> when
+          toggling a setting takes effect immediately without form submission.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/radio">Radio & RadioGroup</Link> instead of{' '}
+          <Code>Checkbox</Code> when the user must choose exactly one option from a mutually
+          exclusive set.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not pass both <Code>checked</Code> and <Code>defaultChecked</Code>, or both{' '}
+          <Code>indeterminate</Code> and <Code>defaultIndeterminate</Code>, to <Code>Checkbox</Code>
+          .
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Checkbox control">
@@ -127,6 +171,29 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
   </VStack>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the checkbox <Code>{'<input>'}</Code> (skipped when{' '}
+          <Code>disabled</Code> is true).
+        </>
+      ),
+    },
+    {
+      key: 'Space',
+      behavior: (
+        <>
+          Toggles the checked state (and clears the <Code>indeterminate</Code> state if set).
+        </>
+      ),
+    },
+  ]}
+/>
 ## Component API
 
 <PropsTable data={checkboxDoc} />

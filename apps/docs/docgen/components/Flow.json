@@ -7,7 +7,7 @@
       "defaultValue": {
         "value": "div"
       },
-      "description": "",
+      "description": "HTML element tag to render.",
       "name": "as",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Flow.tsx",
@@ -49,6 +49,26 @@
       },
       "shortPropTypeName": null
     },
+    "children": {
+      "defaultValue": null,
+      "description": "Flow contents.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Flow.tsx",
+        "name": "FlowProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Flow.tsx",
+          "name": "FlowProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -86,8 +106,10 @@
       "shortPropTypeName": null
     },
     "space": {
-      "defaultValue": null,
-      "description": "",
+      "defaultValue": {
+        "value": "'lg'"
+      },
+      "description": "Vertical rhythm spacing between sibling elements (`md`, `lg`, `xl`). Supports responsive breakpoint objects.",
       "name": "space",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Flow.tsx",

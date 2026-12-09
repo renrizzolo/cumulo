@@ -7,7 +7,7 @@
       "defaultValue": {
         "value": "stretch"
       },
-      "description": "",
+      "description": "Cross-axis alignment (`align-items`). Supports responsive breakpoint objects.",
       "name": "align",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -37,7 +37,7 @@
       "defaultValue": {
         "value": "div"
       },
-      "description": "",
+      "description": "HTML element tag to render.",
       "name": "as",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -97,6 +97,26 @@
       },
       "shortPropTypeName": null
     },
+    "children": {
+      "defaultValue": null,
+      "description": "Stack contents.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Stack.tsx",
+        "name": "StackProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Stack.tsx",
+          "name": "StackProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -121,7 +141,7 @@
       "defaultValue": {
         "value": "column"
       },
-      "description": "",
+      "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
       "name": "direction",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -149,7 +169,7 @@
     },
     "flex": {
       "defaultValue": null,
-      "description": "",
+      "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
       "name": "flex",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -189,7 +209,7 @@
       "defaultValue": {
         "value": "none"
       },
-      "description": "",
+      "description": "Spacing between child elements using layout spacing tokens. Supports responsive breakpoint objects.",
       "name": "gap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -229,7 +249,7 @@
       "defaultValue": {
         "value": "false"
       },
-      "description": "",
+      "description": "Renders as `inline-flex` instead of `flex` when true.",
       "name": "inline",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -251,7 +271,7 @@
       "defaultValue": {
         "value": "start"
       },
-      "description": "",
+      "description": "Main-axis alignment (`justify-content`). Supports responsive breakpoint objects.",
       "name": "justify",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -302,7 +322,7 @@
     },
     "width": {
       "defaultValue": null,
-      "description": "",
+      "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
       "name": "width",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -333,7 +353,7 @@
       "defaultValue": {
         "value": "nowrap"
       },
-      "description": "",
+      "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",

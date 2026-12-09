@@ -97,6 +97,10 @@ export type GridVariants = RecipeVariants<typeof gridRecipe>;
 export type GridItemVariants = RecipeVariants<typeof gridItemRecipe>;
 
 export interface GridProps extends ElementProps<HTMLElement> {
+  /**
+   * HTML element tag to render.
+   * @default 'div'
+   */
   as?: StackTag;
   /**
    * Number of columns or responsive `'auto-fit'` / `'auto-fill'` behavior.
@@ -108,11 +112,26 @@ export interface GridProps extends ElementProps<HTMLElement> {
    * @default '220px'
    */
   minColumnWidth?: string;
+  /**
+   * Gap between grid tracks using spacing tokens. Supports responsive breakpoint objects.
+   * @default 'md'
+   */
   gap?: GridVariants['gap'];
+  /** Inner padding token. Supports responsive breakpoint objects. */
   padding?: GridVariants['padding'];
+  /**
+   * Vertical alignment of grid items (`align-items`). Supports responsive breakpoint objects.
+   * @default 'stretch'
+   */
   align?: GridVariants['align'];
+  /**
+   * Horizontal alignment of grid items (`justify-items`). Supports responsive breakpoint objects.
+   * @default 'stretch'
+   */
   justify?: GridVariants['justify'];
+  /** Flex item growth/shrink shorthand when nested inside a flex container. */
   flex?: GridVariants['flex'];
+  /** Grid children. */
   children?: React.ReactNode;
 }
 
@@ -152,9 +171,16 @@ function GridRoot({
 }
 
 export interface GridItemProps extends ElementProps<HTMLElement> {
+  /**
+   * HTML element tag to render.
+   * @default 'div'
+   */
   as?: StackTag;
+  /** Number of columns the item spans (`1`–`12` or `'full'`). Supports responsive breakpoint objects. */
   colSpan?: GridItemVariants['colSpan'];
+  /** Number of rows the item spans (`1`–`4`). Supports responsive breakpoint objects. */
   rowSpan?: GridItemVariants['rowSpan'];
+  /** Grid item contents. */
   children?: React.ReactNode;
 }
 

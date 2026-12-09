@@ -14,6 +14,68 @@ Accessible horizontal progress indicator (`role="progressbar"`) supporting deter
 import { Progress } from '@cumulo/core/components/Progress';
 ```
 
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Progress</Code> (<Code>{'role="progressbar"'}</Code>) to show determinate
+          completion percentage (e.g., file upload, quota usage) or a linear indeterminate loading
+          bar.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/spinner">Spinner</Link> instead of <Code>Progress</Code> for
+          compact inline or button-sized indeterminate loading indicators.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/skeleton">Skeleton</Link> or{' '}
+          <Link href="/components/shimmer">Shimmer</Link> instead of <Code>Progress</Code> to
+          preview content layout shapes while data is loading.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Link href="/components/slider">Slider</Link> instead of <Code>Progress</Code> when
+          the user can interactively drag or adjust the value.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not omit <Code>label</Code> (or <Code>aria-label</Code> / <Code>aria-labelledby</Code>)
+          on <Code>Progress</Code>; assistive technologies require an accessible name for{' '}
+          <Code>{'role="progressbar"'}</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Do not set <Code>value</Code> greater than <Code>max</Code> or less than <Code>0</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
 ## Examples
 
 <ComponentPreview title="Determinate and indeterminate progress">
@@ -79,6 +141,9 @@ Use `intent` to communicate semantic progress status across `primary`, `success`
   </Container>
 </ComponentPreview>
 
+## Keyboard interactions
+
+<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={progressDoc} />

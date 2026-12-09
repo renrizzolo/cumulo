@@ -264,7 +264,7 @@
           "defaultValue": {
             "value": ""
           },
-          "description": "",
+          "description": "Accessible alternative text for the avatar image.",
           "name": "alt",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Avatar.tsx",
@@ -304,7 +304,7 @@
         },
         "onLoadingStatusChange": {
           "defaultValue": null,
-          "description": "",
+          "description": "Callback fired as the image transitions between loading states (`idle`, `loading`, `loaded`, `error`).",
           "name": "onLoadingStatusChange",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Avatar.tsx",
@@ -344,7 +344,7 @@
         },
         "src": {
           "defaultValue": null,
-          "description": "",
+          "description": "Image URL for the avatar. Triggers fallback rendering while loading or on error.",
           "name": "src",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Avatar.tsx",
