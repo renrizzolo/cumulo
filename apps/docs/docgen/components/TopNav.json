@@ -856,8 +856,10 @@
           "shortPropTypeName": null
         },
         "spacing": {
-          "defaultValue": null,
-          "description": "",
+          "defaultValue": {
+            "value": "'none'"
+          },
+          "description": "Margin spacing around the divider along its perpendicular axis.",
           "name": "spacing",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Divider.tsx",

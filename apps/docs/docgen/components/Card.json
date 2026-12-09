@@ -151,7 +151,7 @@
       "defaultValue": {
         "value": "'column'"
       },
-      "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
+      "description": "Flex direction. Supports responsive breakpoint objects.",
       "name": "direction",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -179,7 +179,7 @@
     },
     "flex": {
       "defaultValue": null,
-      "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
+      "description": "Flex item growth/shrink shorthand.",
       "name": "flex",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -318,7 +318,7 @@
       "defaultValue": {
         "value": "1"
       },
-      "description": "Surface elevation level (`0`, `1`, `2`, `3`) controlling background token depth.",
+      "description": "Surface elevation level controlling background token depth.",
       "name": "level",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Surface.tsx",
@@ -355,7 +355,7 @@
       "defaultValue": {
         "value": "hidden"
       },
-      "description": "Overflow behavior (`visible`, `hidden`, `auto`, `scroll`).",
+      "description": "Overflow behavior.",
       "name": "overflow",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Surface.tsx",
@@ -395,7 +395,7 @@
       "defaultValue": {
         "value": "md"
       },
-      "description": "Inner padding token (`none`, `xs`, `sm`, `md`, `lg`, `xl`).",
+      "description": "Inner padding token.",
       "name": "padding",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Surface.tsx",
@@ -444,7 +444,7 @@
       "defaultValue": {
         "value": "lg"
       },
-      "description": "Border radius token (`none`, `sm`, `md`, `lg`, `xl`, `full`).",
+      "description": "Border radius token.",
       "name": "radius",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Surface.tsx",
@@ -512,7 +512,7 @@
       "defaultValue": {
         "value": "default"
       },
-      "description": "Surface visual variant (`default` or `primary`).",
+      "description": "Surface visual variant.",
       "name": "variant",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Surface.tsx",
@@ -544,7 +544,7 @@
     },
     "width": {
       "defaultValue": null,
-      "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
+      "description": "Container width preset.",
       "name": "width",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -575,7 +575,7 @@
       "defaultValue": {
         "value": "'nowrap'"
       },
-      "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
+      "description": "Flex wrapping behavior. Supports responsive breakpoint objects.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -744,7 +744,7 @@
           "defaultValue": {
             "value": "'column'"
           },
-          "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
+          "description": "Flex direction. Supports responsive breakpoint objects.",
           "name": "direction",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -774,7 +774,7 @@
           "defaultValue": {
             "value": "1"
           },
-          "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
+          "description": "Flex item growth/shrink shorthand.",
           "name": "flex",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -927,7 +927,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
+          "description": "Container width preset.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -958,7 +958,7 @@
           "defaultValue": {
             "value": "'nowrap'"
           },
-          "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
+          "description": "Flex wrapping behavior. Supports responsive breakpoint objects.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1127,7 +1127,7 @@
           "defaultValue": {
             "value": "'column'"
           },
-          "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
+          "description": "Flex direction. Supports responsive breakpoint objects.",
           "name": "direction",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1155,7 +1155,7 @@
         },
         "flex": {
           "defaultValue": null,
-          "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
+          "description": "Flex item growth/shrink shorthand.",
           "name": "flex",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1308,7 +1308,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
+          "description": "Container width preset.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1339,7 +1339,7 @@
           "defaultValue": {
             "value": "'nowrap'"
           },
-          "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
+          "description": "Flex wrapping behavior. Supports responsive breakpoint objects.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",

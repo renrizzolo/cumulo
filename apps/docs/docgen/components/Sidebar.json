@@ -1015,7 +1015,7 @@
           "defaultValue": {
             "value": "'primary'"
           },
-          "description": "Semantic color intent (`primary`, `success`, `warning`, `error`, `info`).",
+          "description": "Semantic color intent.",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1096,7 +1096,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Corner shape (`default` or `round`).",
+          "description": "Corner shape.",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1130,7 +1130,7 @@
           "defaultValue": {
             "value": "'md'"
           },
-          "description": "Control size scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).",
+          "description": "Control size scale.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1176,7 +1176,7 @@
           "defaultValue": {
             "value": "'primary'"
           },
-          "description": "Visual style variant (`primary`, `secondary`, `outline`, `ghost`).",
+          "description": "Visual style variant.",
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1219,7 +1219,7 @@
           "defaultValue": {
             "value": "'auto'"
           },
-          "description": "Button width behavior (`auto`, `full`, `square`).",
+          "description": "Button width behavior.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",

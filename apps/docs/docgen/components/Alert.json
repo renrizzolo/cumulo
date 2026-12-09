@@ -338,7 +338,7 @@
           "defaultValue": {
             "value": "'column'"
           },
-          "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
+          "description": "Flex direction. Supports responsive breakpoint objects.",
           "name": "direction",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -368,7 +368,7 @@
           "defaultValue": {
             "value": "1"
           },
-          "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
+          "description": "Flex item growth/shrink shorthand.",
           "name": "flex",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -521,7 +521,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
+          "description": "Container width preset.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -552,7 +552,7 @@
           "defaultValue": {
             "value": "'nowrap'"
           },
-          "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
+          "description": "Flex wrapping behavior. Supports responsive breakpoint objects.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -585,7 +585,7 @@
       "props": {
         "align": {
           "defaultValue": null,
-          "description": "Horizontal text alignment (`left`, `center`, `right`, `justify`).",
+          "description": "Horizontal text alignment.",
           "name": "align",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -625,7 +625,7 @@
           "defaultValue": {
             "value": "div"
           },
-          "description": "Semantic heading tag or element override (`h1`–`h6`, `div`, `span`).",
+          "description": "Semantic heading tag or element override.",
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -717,7 +717,7 @@
           "defaultValue": {
             "value": "inherit"
           },
-          "description": "Text color token (`default`, `muted`, `subtle`, `contrast`, etc.).",
+          "description": "Text color token.",
           "name": "color",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -785,7 +785,7 @@
           "defaultValue": {
             "value": "sm"
           },
-          "description": "Visual font size scale (`xs`–`4xl`). Defaults based on the `as` heading level.",
+          "description": "Visual font size scale. Defaults based on the `as` heading level.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -835,7 +835,7 @@
         },
         "transform": {
           "defaultValue": null,
-          "description": "CSS text-transform (`uppercase`, `lowercase`, `capitalize`, `none`).",
+          "description": "CSS text-transform.",
           "name": "transform",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -895,7 +895,7 @@
           "defaultValue": {
             "value": "semibold"
           },
-          "description": "Font weight token (`normal`, `medium`, `semibold`, `bold`).",
+          "description": "Font weight token.",
           "name": "weight",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -933,7 +933,7 @@
         },
         "wrap": {
           "defaultValue": null,
-          "description": "Text wrapping behavior (`wrap`, `nowrap`, `balance`, `pretty`).",
+          "description": "Text wrapping behavior.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Heading.tsx",
@@ -976,7 +976,7 @@
       "props": {
         "align": {
           "defaultValue": null,
-          "description": "Horizontal text alignment (`left`, `center`, `right`, `justify`).",
+          "description": "Horizontal text alignment.",
           "name": "align",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1112,7 +1112,7 @@
           "defaultValue": {
             "value": "inherit"
           },
-          "description": "Text color token (`default`, `muted`, `subtle`, `contrast`, etc.).",
+          "description": "Text color token.",
           "name": "color",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1162,7 +1162,7 @@
         },
         "lineHeight": {
           "defaultValue": null,
-          "description": "Line height token override (`none`, `tight`, `snug`, `normal`, `relaxed`, `loose`).",
+          "description": "Line height token override.",
           "name": "lineHeight",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1218,7 +1218,7 @@
           "defaultValue": {
             "value": "sm"
           },
-          "description": "Font size token override (`2xs`–`4xl`).",
+          "description": "Font size token override.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1271,7 +1271,7 @@
         },
         "transform": {
           "defaultValue": null,
-          "description": "CSS text-transform (`uppercase`, `lowercase`, `capitalize`, `none`).",
+          "description": "CSS text-transform.",
           "name": "transform",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1373,7 +1373,7 @@
         },
         "weight": {
           "defaultValue": null,
-          "description": "Font weight token override (`normal`, `medium`, `semibold`, `bold`).",
+          "description": "Font weight token override.",
           "name": "weight",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1411,7 +1411,7 @@
         },
         "wrap": {
           "defaultValue": null,
-          "description": "Text wrapping behavior (`wrap`, `nowrap`, `balance`, `pretty`).",
+          "description": "Text wrapping behavior.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1590,7 +1590,7 @@
           "defaultValue": {
             "value": "'column'"
           },
-          "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
+          "description": "Flex direction. Supports responsive breakpoint objects.",
           "name": "direction",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1618,7 +1618,7 @@
         },
         "flex": {
           "defaultValue": null,
-          "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
+          "description": "Flex item growth/shrink shorthand.",
           "name": "flex",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1771,7 +1771,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
+          "description": "Container width preset.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -1802,7 +1802,7 @@
           "defaultValue": {
             "value": "'nowrap'"
           },
-          "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
+          "description": "Flex wrapping behavior. Supports responsive breakpoint objects.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
