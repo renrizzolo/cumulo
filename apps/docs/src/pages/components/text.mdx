@@ -20,8 +20,8 @@ import { Text } from '@cumulo/core/components/Text';
       type: 'do',
       text: (
         <>
-          Use <Code>Text</Code> for paragraphs, descriptions, captions, eyebrows, and inline/block
-          copy with consistent <Code>text-box-trim</Code> typography tokens.
+          Use <Code>Text</Code> for paragraphs, descriptions, captions, eyebrows, and inline or
+          block copy with consistent <Code>text-box-trim</Code> typography tokens.
         </>
       ),
     },
@@ -29,8 +29,8 @@ import { Text } from '@cumulo/core/components/Text';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/heading">Heading</Link> instead of <Code>Text</Code> for
-          semantic document headings (<Code>h1</Code>–<Code>h6</Code>).
+          Use <Code>Text</Code> for semantic document headings (<Code>h1</Code>–<Code>h6</Code>).
+          Use <Link href="/components/heading">Heading</Link> instead.
         </>
       ),
     },
@@ -38,8 +38,8 @@ import { Text } from '@cumulo/core/components/Text';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/code">Code</Link> instead of <Code>Text</Code> for inline code
-          snippets, identifiers, or CLI commands.
+          Use <Code>Text</Code> for inline code snippets, identifiers, or CLI commands. Use{' '}
+          <Link href="/components/code">Code</Link> instead.
         </>
       ),
     },
@@ -47,8 +47,8 @@ import { Text } from '@cumulo/core/components/Text';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/field">Field</Link> (<Code>Field.Label</Code>) instead of{' '}
-          <Code>Text</Code> for form control labels requiring <Code>htmlFor</Code> association.
+          Use <Code>Text</Code> for form control labels requiring <Code>htmlFor</Code> association.
+          Use <Link href="/components/field">Field</Link> (<Code>Field.Label</Code>) instead.
         </>
       ),
     },
@@ -56,15 +56,16 @@ import { Text } from '@cumulo/core/components/Text';
       type: 'dont',
       text: (
         <>
-          Do not stack <Code>Text</Code> elements inside a <Code>VStack</Code> with{' '}
-          <Code>{'gap="2xs"'}</Code> or <Code>{'gap="xs"'}</Code>; use at least{' '}
-          <Code>{'gap="sm"'}</Code> or <Link href="/components/flow">Flow</Link> to avoid vertical
-          line collision from <Code>text-box: trim-both cap alphabetic</Code>.
+          Stack <Code>Text</Code> elements inside a <Code>VStack</Code> with{' '}
+          <Code>{'gap="2xs"'}</Code> or <Code>{'gap="xs"'}</Code>. Use at least{' '}
+          <Code>{'gap="sm"'}</Code> or <Link href="/components/flow">Flow</Link> to avoid line
+          collision from <Code>text-box: trim-both cap alphabetic</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview>
@@ -91,9 +92,6 @@ import { Text } from '@cumulo/core/components/Text';
   </Flow>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={textDoc} />

@@ -23,10 +23,10 @@ import * as Field from '@cumulo/core/components/Field';
       type: 'do',
       text: (
         <>
-          Use <Code>Field</Code> for every form control that needs an associated label, helper
-          description, or validation error message. <Code>Field.Root</Code> automatically wires{' '}
-          <Code>htmlFor</Code>, <Code>aria-labelledby</Code>, <Code>aria-describedby</Code>,{' '}
-          <Code>aria-invalid</Code>, and error intent across child controls.
+          Use <Code>Field</Code> for every form control that needs a label, helper description, or
+          validation error. <Code>Field.Root</Code> wires <Code>htmlFor</Code>,{' '}
+          <Code>aria-labelledby</Code>, <Code>aria-describedby</Code>, <Code>aria-invalid</Code>,
+          and error intent automatically.
         </>
       ),
     },
@@ -34,14 +34,14 @@ import * as Field from '@cumulo/core/components/Field';
       type: 'dont',
       text: (
         <>
-          Use standalone <Link href="/components/input">Input</Link>,{' '}
+          Use <Code>Field</Code> for self-labeled controls without a visible label, description, or
+          error slot (such as a toolbar search input with <Code>aria-label</Code>). Use standalone{' '}
+          <Link href="/components/input">Input</Link>,{' '}
           <Link href="/components/textarea">Textarea</Link>,{' '}
           <Link href="/components/select">Select</Link>,{' '}
           <Link href="/components/checkbox">Checkbox</Link>,{' '}
           <Link href="/components/switch">Switch</Link>, or{' '}
-          <Link href="/components/slider">Slider</Link> only when building a self-labeled control
-          without a visible label, description, or error slot (for example, a toolbar search input
-          with <Code>aria-label</Code>).
+          <Link href="/components/slider">Slider</Link> instead.
         </>
       ),
     },
@@ -49,12 +49,9 @@ import * as Field from '@cumulo/core/components/Field';
       type: 'dont',
       text: (
         <>
-          Do not render <Code>Field.Input</Code>, <Code>Field.Textarea</Code>,{' '}
-          <Code>Field.Select</Code>, <Code>Field.Checkbox</Code>, <Code>Field.Switch</Code>,{' '}
-          <Code>Field.Slider</Code>, <Code>Field.RadioGroup</Code>, <Code>Field.Label</Code>,{' '}
-          <Code>Field.Description</Code>, or <Code>Field.Error</Code> outside{' '}
-          <Code>Field.Root</Code>; use the standalone primitives (<Code>Input</Code>,{' '}
-          <Code>Textarea</Code>, etc.) outside <Code>Field.Root</Code>.
+          Render <Code>Field.*</Code> subcomponents outside <Code>Field.Root</Code>. Use standalone
+          controls (<Code>Input</Code>, <Code>Textarea</Code>, <Code>Select</Code>, etc.) when not
+          inside <Code>Field.Root</Code>.
         </>
       ),
     },
@@ -62,14 +59,15 @@ import * as Field from '@cumulo/core/components/Field';
       type: 'dont',
       text: (
         <>
-          Do not pass raw <Code>{'<input label="..." error="..." />'}</Code> props; always compose{' '}
+          Pass monolithic <Code>{'<input label="..." error="..." />'}</Code> props. Compose{' '}
           <Code>Field.Label</Code> and <Code>Field.Error</Code> slots inside <Code>Field.Root</Code>{' '}
-          (verified via TypeScript and code review).
+          instead.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Compound form fields">
@@ -168,22 +166,6 @@ import * as Field from '@cumulo/core/components/Field';
   </Container>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable
-  nonInteractive
-  note={
-    <>
-      <Code>Field.Root</Code>, <Code>Field.Label</Code>, <Code>Field.Description</Code>,{' '}
-      <Code>Field.Error</Code>, and <Code>Field.Group</Code> are non-interactive structural wrappers
-      that take no keyboard input. Keyboard navigation is handled by the nested control (
-      <Code>Field.Input</Code>, <Code>Field.Textarea</Code>, <Code>Field.Select</Code>,{' '}
-      <Code>Field.Checkbox</Code>, <Code>Field.Switch</Code>, <Code>Field.Slider</Code>,{' '}
-      <Code>Field.RadioGroup</Code>); clicking <Code>Field.Label</Code> focuses its associated
-      control via <Code>htmlFor</Code>.
-    </>
-  }
-/>
 ## Component API
 
 <PropsTable data={fieldDoc} />

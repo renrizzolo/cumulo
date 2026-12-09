@@ -11,17 +11,10 @@ export interface KeyboardRow {
   behavior: React.ReactNode;
 }
 
-export type KeyboardTableProps =
-  | {
-      rows: KeyboardRow[];
-      nonInteractive?: never;
-      note?: React.ReactNode;
-    }
-  | {
-      nonInteractive: true;
-      rows?: never;
-      note?: React.ReactNode;
-    };
+export interface KeyboardTableProps {
+  rows: KeyboardRow[];
+  note?: React.ReactNode;
+}
 
 const keyCellStyle = style(
   {
@@ -69,17 +62,7 @@ function renderKeyCombination(keyCombo: string): React.ReactNode {
   });
 }
 
-export function KeyboardTable(props: KeyboardTableProps): React.JSX.Element {
-  if (props.nonInteractive) {
-    return (
-      <Text as="p" type="body">
-        This component is non-interactive, takes no keyboard input, and must not be made
-        interactive.
-        {props.note ? <> {props.note}</> : null}
-      </Text>
-    );
-  }
-
+export function KeyboardTable({ rows, note }: KeyboardTableProps): React.JSX.Element {
   return (
     <VStack gap="sm">
       <Table.Root variant="bordered">
@@ -90,7 +73,7 @@ export function KeyboardTable(props: KeyboardTableProps): React.JSX.Element {
           </Table.Row>
         </Table.Header>
         <Table.Body>
-          {props.rows.map((row, index) => (
+          {rows.map((row, index) => (
             // oxlint-disable-next-line react/no-array-index-key
             <Table.Row key={index}>
               <Table.Cell className={keyCellStyle.className}>
@@ -105,9 +88,9 @@ export function KeyboardTable(props: KeyboardTableProps): React.JSX.Element {
           ))}
         </Table.Body>
       </Table.Root>
-      {props.note ? (
+      {note ? (
         <Text as="p" type="body" size="sm" color="muted">
-          {props.note}
+          {note}
         </Text>
       ) : null}
     </VStack>

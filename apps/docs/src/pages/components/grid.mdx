@@ -33,8 +33,9 @@ import * as Grid from '@cumulo/core/components/Grid';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/stack">Stack</Link> (<Code>HStack</Code> / <Code>VStack</Code>
-          ) instead of <Code>Grid</Code> for single-axis (1D) rows or columns of controls.
+          Use <Code>Grid</Code> for single-axis (1D) rows or columns of controls. Use{' '}
+          <Link href="/components/stack">Stack</Link> (<Code>HStack</Code> / <Code>VStack</Code>)
+          instead.
         </>
       ),
     },
@@ -42,32 +43,24 @@ import * as Grid from '@cumulo/core/components/Grid';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/table">Table</Link> instead of <Code>Grid</Code> for semantic
-          tabular data with column headers and rows.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
-          Do not combine <Code>minColumnWidth</Code> with a fixed numeric <Code>columns</Code> value
-          (for example <Code>{'columns={3}'}</Code>); <Code>minColumnWidth</Code> only applies when{' '}
-          <Code>columns</Code> is <Code>auto-fit</Code> or <Code>auto-fill</Code>.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
-          Do not use <Code>Grid</Code> for semantic data tables; use{' '}
+          Use <Code>Grid</Code> for semantic tabular data with column headers and rows. Use{' '}
           <Link href="/components/table">Table</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Combine <Code>minColumnWidth</Code> with a fixed numeric <Code>columns</Code> value (such
+          as <Code>{'columns={3}'}</Code>); <Code>minColumnWidth</Code> only applies with{' '}
+          <Code>auto-fit</Code> or <Code>auto-fill</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Fixed column grid and spanning">
@@ -156,17 +149,6 @@ Use `columns="auto-fit"` with `minColumnWidth` to create responsive card grids w
   </Grid.Root>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable
-  nonInteractive
-  note={
-    <>
-      <Code>Grid.Root</Code> and <Code>Grid.Item</Code> are non-interactive layout containers that
-      take no keyboard input and must not be made interactive.
-    </>
-  }
-/>
 ## Component API
 
 <PropsTable data={gridDoc} />

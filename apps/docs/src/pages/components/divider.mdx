@@ -21,7 +21,7 @@ import { Divider } from '@cumulo/core/components/Divider';
       type: 'do',
       text: (
         <>
-          Use <Code>Divider</Code> to visually separate distinct sections of content horizontally (
+          Use <Code>Divider</Code> to visually separate distinct sections horizontally (
           <Code>{'<hr>'}</Code>) or inline items vertically (<Code>{'orientation="vertical"'}</Code>
           ).
         </>
@@ -31,14 +31,15 @@ import { Divider } from '@cumulo/core/components/Divider';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/stack">Stack</Link> <Code>gap</Code> or{' '}
-          <Link href="/components/flow">Flow</Link> spacing instead of <Code>Divider</Code> when
-          whitespace alone is enough to separate items.
+          Use <Code>Divider</Code> when whitespace alone is enough to separate items. Use{' '}
+          <Link href="/components/stack">Stack</Link> <Code>gap</Code> or{' '}
+          <Link href="/components/flow">Flow</Link> spacing instead.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Horizontal and vertical dividers">
@@ -57,9 +58,6 @@ import { Divider } from '@cumulo/core/components/Divider';
   </VStack>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={dividerDoc} />

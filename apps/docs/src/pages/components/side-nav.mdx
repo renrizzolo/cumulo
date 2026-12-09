@@ -23,8 +23,17 @@ import * as SideNav from '@cumulo/core/components/SideNav';
       type: 'do',
       text: (
         <>
-          Use <Code>SideNav</Code> to render vertical navigation links, section headings, and
-          collapsible link groups inside a <Link href="/components/sidebar">Sidebar</Link>.
+          Use <Code>SideNav</Code> for vertical navigation links, section headings, and collapsible
+          link groups inside a <Link href="/components/sidebar">Sidebar</Link>.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pair <Link href="/components/sidebar">Sidebar</Link> for the collapsible outer container
+          with <Code>SideNav</Code> for the navigation items inside it.
         </>
       ),
     },
@@ -32,8 +41,9 @@ import * as SideNav from '@cumulo/core/components/SideNav';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/sidebar">Sidebar</Link> for the outer collapsible container
-          and <Code>SideNav</Code> for the navigation items inside it.
+          Use <Code>SideNav</Code> to switch between local in-page panels rather than navigating
+          across routes. Use <Link href="/components/tabs">Tabs</Link> (
+          <Code>{'orientation="vertical"'}</Code>) instead.
         </>
       ),
     },
@@ -41,9 +51,8 @@ import * as SideNav from '@cumulo/core/components/SideNav';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/tabs">Tabs</Link> (<Code>{'orientation="vertical"'}</Code>)
-          instead of <Code>SideNav</Code> when switching between local in-page panels rather than
-          navigating across routes.
+          Use <Code>SideNav</Code> for inline prose or standalone links. Use{' '}
+          <Link href="/components/link">Link</Link> instead.
         </>
       ),
     },
@@ -51,16 +60,7 @@ import * as SideNav from '@cumulo/core/components/SideNav';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/link">Link</Link> instead of <Code>SideNav</Code> for inline
-          prose or standalone links.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
-          Do not pass both <Code>open</Code> and <Code>defaultOpen</Code> to a collapsible{' '}
+          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to a collapsible{' '}
           <Code>SideNav.Group</Code>.
         </>
       ),
@@ -69,13 +69,14 @@ import * as SideNav from '@cumulo/core/components/SideNav';
       type: 'dont',
       text: (
         <>
-          Do not pass <Code>{'tooltip={true}'}</Code> without <Code>label</Code> or{' '}
-          <Code>title</Code> on <Code>SideNav.Item</Code>.
+          Pass <Code>{'tooltip={true}'}</Code> without <Code>label</Code> or <Code>title</Code> on{' '}
+          <Code>SideNav.Item</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Grouped and collapsible navigation">
@@ -238,8 +239,7 @@ import * as SideNav from '@cumulo/core/components/SideNav';
       behavior: (
         <>
           Moves focus sequentially across <Code>SideNav.Item</Code> links/buttons and collapsible{' '}
-          <Code>SideNav.Group</Code>
-          triggers (disabled items are skipped).
+          <Code>SideNav.Group</Code> triggers (skipped when disabled).
         </>
       ),
     },
@@ -254,6 +254,7 @@ import * as SideNav from '@cumulo/core/components/SideNav';
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={sideNavDoc} />

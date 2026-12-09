@@ -21,9 +21,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       type: 'do',
       text: (
         <>
-          Use <Code>Menu</Code> to present a list of contextual actions, commands, or navigation
-          choices triggered by a button (<Code>{'role="menu"'}</Code> /{' '}
-          <Code>{'role="menuitem"'}</Code>).
+          Use <Code>Menu</Code> for a list of contextual actions, commands, or navigation choices
+          triggered by a button (<Code>{'role="menu"'}</Code> / <Code>{'role="menuitem"'}</Code>).
         </>
       ),
     },
@@ -31,9 +30,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/popover">Popover</Link> instead of <Code>Menu</Code> when the
-          anchored overlay needs arbitrary interactive content (forms, sliders, toggles) rather than
-          a list of action items.
+          Use <Code>Menu</Code> when an anchored overlay needs arbitrary interactive content (forms,
+          sliders, or toggles). Use <Link href="/components/popover">Popover</Link> instead.
         </>
       ),
     },
@@ -41,8 +39,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/select">Select</Link> instead of <Code>Menu</Code> when the
-          user is choosing a value for a form field.
+          Use <Code>Menu</Code> to choose a value for a form field. Use{' '}
+          <Link href="/components/select">Select</Link> instead.
         </>
       ),
     },
@@ -50,7 +48,7 @@ import * as Menu from '@cumulo/core/components/Menu';
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Menu.Root</Code>.
+          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Menu.Root</Code>.
         </>
       ),
     },
@@ -58,9 +56,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       type: 'dont',
       text: (
         <>
-          Do not override <Code>role</Code> or <Code>popover</Code> on <Code>Menu.Content</Code>, or{' '}
-          <Code>role</Code> on <Code>Menu.Item</Code> (enforced at compile time via TypeScript{' '}
-          <Code>Omit</Code>).
+          Override <Code>role</Code> or <Code>popover</Code> on <Code>Menu.Content</Code>, or{' '}
+          <Code>role</Code> on <Code>Menu.Item</Code>; these semantics are managed internally.
         </>
       ),
     },
@@ -68,13 +65,14 @@ import * as Menu from '@cumulo/core/components/Menu';
       type: 'dont',
       text: (
         <>
-          Do not render <Code>Menu.Item</Code> outside <Code>Menu.Root</Code> /{' '}
-          <Code>Menu.Content</Code>.
+          Render <Code>Menu.Item</Code> outside <Code>Menu.Root</Code> and <Code>Menu.Content</Code>
+          .
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Dropdown action menu">
@@ -119,8 +117,7 @@ import * as Menu from '@cumulo/core/components/Menu';
       behavior: (
         <>
           Opens the menu and focuses the first item (from trigger), or moves focus to the next
-          enabled
-          <Code>Menu.Item</Code>.
+          enabled <Code>Menu.Item</Code>.
         </>
       ),
     },
@@ -151,6 +148,7 @@ import * as Menu from '@cumulo/core/components/Menu';
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={menuDoc} />

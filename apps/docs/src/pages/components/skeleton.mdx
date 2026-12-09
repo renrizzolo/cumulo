@@ -31,8 +31,8 @@ import { Skeleton } from '@cumulo/core/components/Skeleton';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/shimmer">Shimmer</Link> instead of <Code>Skeleton</Code> when
-          existing content is already mounted and being refreshed in place.
+          Use <Code>Skeleton</Code> when existing content is already mounted and refreshing in
+          place. Use <Link href="/components/shimmer">Shimmer</Link> instead.
         </>
       ),
     },
@@ -40,14 +40,15 @@ import { Skeleton } from '@cumulo/core/components/Skeleton';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/spinner">Spinner</Link> or{' '}
-          <Link href="/components/progress">Progress</Link> instead of <Code>Skeleton</Code> for
-          button loading states or determinate progress bars.
+          Use <Code>Skeleton</Code> for button loading states or determinate progress bars. Use{' '}
+          <Link href="/components/spinner">Spinner</Link> or{' '}
+          <Link href="/components/progress">Progress</Link> instead.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Skeleton variants">
@@ -104,9 +105,6 @@ Set `animated={false}` to disable the pulse animation when rendering static wire
   </Container>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={skeletonDoc} />

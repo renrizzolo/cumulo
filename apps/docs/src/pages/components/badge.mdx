@@ -21,7 +21,7 @@ import { Badge } from '@cumulo/core/components/Badge';
       text: (
         <>
           Use <Code>Badge</Code> for compact, non-interactive status pills, counts, or category
-          metadata labels.
+          labels.
         </>
       ),
     },
@@ -29,8 +29,8 @@ import { Badge } from '@cumulo/core/components/Badge';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/alert">Alert</Link> instead of <Code>Badge</Code> for
-          multi-line feedback banners with a title, description, or action.
+          Use <Code>Badge</Code> for multi-line feedback banners with a title, description, or
+          action. Use <Link href="/components/alert">Alert</Link> instead.
         </>
       ),
     },
@@ -38,9 +38,9 @@ import { Badge } from '@cumulo/core/components/Badge';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/avatar">Avatar</Link> (<Code>Avatar.Root</Code> /{' '}
-          <Code>Avatar.Badge</Code>) instead of <Code>Badge</Code> when representing a user or
-          organization identity.
+          Use <Code>Badge</Code> to represent a person or organization identity. Use{' '}
+          <Link href="/components/avatar">Avatar</Link> (<Code>Avatar.Root</Code> /{' '}
+          <Code>Avatar.Badge</Code>) instead.
         </>
       ),
     },
@@ -48,8 +48,9 @@ import { Badge } from '@cumulo/core/components/Badge';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/code">Code</Link> for inline code snippets or{' '}
-          <Link href="/components/kbd">Kbd</Link> for keyboard shortcuts.
+          Use <Code>Badge</Code> for inline code snippets or keyboard shortcuts. Use{' '}
+          <Link href="/components/code">Code</Link> or <Link href="/components/kbd">Kbd</Link>{' '}
+          instead.
         </>
       ),
     },
@@ -57,14 +58,23 @@ import { Badge } from '@cumulo/core/components/Badge';
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>color</Code> (decorative palette) and <Code>intent</Code> (semantic
-          status) expecting both to apply; <Code>color</Code> overrides <Code>intent</Code> styling
-          when both are provided.
+          Make <Code>Badge</Code> clickable for tags or filters. Use{' '}
+          <Link href="/components/button">Button</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>color</Code> and <Code>intent</Code> expecting both to apply;{' '}
+          <Code>color</Code> overrides <Code>intent</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Primary">
@@ -148,16 +158,6 @@ import { Badge } from '@cumulo/core/components/Badge';
   </HStack>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable
-  nonInteractive
-  note={
-    <>
-      Use <Link href="/components/button">Button</Link> for clickable tag or filter actions.
-    </>
-  }
-/>
 ## Component API
 
 <PropsTable data={badgeDoc} />

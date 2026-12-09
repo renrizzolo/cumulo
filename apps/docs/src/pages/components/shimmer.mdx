@@ -24,8 +24,8 @@ import { Shimmer } from '@cumulo/core/components/Shimmer';
       type: 'do',
       text: (
         <>
-          Use <Code>Shimmer</Code> as a non-blocking overlay on top of already-rendered cards or
-          surfaces while background data is refreshing.
+          Use <Code>Shimmer</Code> as a non-blocking overlay on top of rendered cards or surfaces
+          while background data refreshes.
         </>
       ),
     },
@@ -33,8 +33,8 @@ import { Shimmer } from '@cumulo/core/components/Shimmer';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/skeleton">Skeleton</Link> instead of <Code>Shimmer</Code> when
-          no content is loaded yet and placeholder shapes are needed.
+          Use <Code>Shimmer</Code> when no content has loaded yet and placeholder shapes are needed.
+          Use <Link href="/components/skeleton">Skeleton</Link> instead.
         </>
       ),
     },
@@ -42,9 +42,9 @@ import { Shimmer } from '@cumulo/core/components/Shimmer';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/spinner">Spinner</Link> or{' '}
-          <Link href="/components/progress">Progress</Link> for inline button spinners or
-          determinate progress bars.
+          Use <Code>Shimmer</Code> for inline button spinners or determinate progress bars. Use{' '}
+          <Link href="/components/spinner">Spinner</Link> or{' '}
+          <Link href="/components/progress">Progress</Link> instead.
         </>
       ),
     },
@@ -52,14 +52,15 @@ import { Shimmer } from '@cumulo/core/components/Shimmer';
       type: 'dont',
       text: (
         <>
-          Do not place <Code>Shimmer</Code> inside a parent without <Code>position: relative</Code>{' '}
-          (or positioned ancestor), as <Code>Shimmer</Code> uses{' '}
-          <Code>position: absolute; inset: 0</Code> to cover its container.
+          Place <Code>Shimmer</Code> inside a parent without <Code>position: relative</Code> (or a
+          positioned ancestor); it uses <Code>position: absolute; inset: 0</Code> to cover its
+          container.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 Place `<Shimmer />` inside any relatively positioned container such as `<Card.Root>` or `<Surface>`. It automatically inherits the parent's border radius (`border-radius: inherit`) and disables pointer events while active.
@@ -140,9 +141,6 @@ Pass `active={false}` to unmount the overlay when loading completes, or `animate
   </Container>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={shimmerDoc} />

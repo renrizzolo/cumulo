@@ -32,9 +32,9 @@ import { Input } from '@cumulo/core/components/Input';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/field">Field</Link> (<Code>Field.Input</Code> inside{' '}
-          <Code>Field.Root</Code>) instead of standalone <Code>Input</Code> whenever the input has a
-          visible label, helper description, or validation error message.
+          Use standalone <Code>Input</Code> when the field has a visible label, helper description,
+          or validation error. Use <Link href="/components/field">Field</Link> (
+          <Code>Field.Input</Code> inside <Code>Field.Root</Code>) instead.
         </>
       ),
     },
@@ -42,8 +42,8 @@ import { Input } from '@cumulo/core/components/Input';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/textarea">Textarea</Link> instead of <Code>Input</Code> when
-          the user needs to enter or edit multi-line text.
+          Use <Code>Input</Code> for multi-line text entry. Use{' '}
+          <Link href="/components/textarea">Textarea</Link> instead.
         </>
       ),
     },
@@ -51,8 +51,8 @@ import { Input } from '@cumulo/core/components/Input';
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Input</Code>{' '}
-          (choose either controlled or uncontrolled state).
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Input</Code>; choose
+          either controlled or uncontrolled state.
         </>
       ),
     },
@@ -60,13 +60,14 @@ import { Input } from '@cumulo/core/components/Input';
       type: 'dont',
       text: (
         <>
-          Do not pass <Code>disabled</Code> and expect interactive <Code>trailing</Code> buttons
-          inside <Code>Input</Code> to remain active without disabling them separately.
+          Assume <Code>disabled</Code> on <Code>Input</Code> disables interactive{' '}
+          <Code>trailing</Code> buttons; disable those buttons separately.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Default input">
@@ -194,6 +195,7 @@ In addition to the native `onChange` event handler, `Input` (and `Field.Input`) 
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={inputDoc} />

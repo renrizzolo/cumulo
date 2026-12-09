@@ -30,8 +30,8 @@ import { Kbd } from '@cumulo/core/components/Kbd';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/code">Code</Link> instead of <Code>Kbd</Code> for code
-          identifiers, CLI flags, or file paths.
+          Use <Code>Kbd</Code> for code identifiers, CLI flags, or file paths. Use{' '}
+          <Link href="/components/code">Code</Link> instead.
         </>
       ),
     },
@@ -39,13 +39,14 @@ import { Kbd } from '@cumulo/core/components/Kbd';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/badge">Badge</Link> instead of <Code>Kbd</Code> for status
-          labels or numeric counts.
+          Use <Code>Kbd</Code> for status labels or numeric counts. Use{' '}
+          <Link href="/components/badge">Badge</Link> instead.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Keyboard shortcuts">
@@ -78,9 +79,6 @@ import { Kbd } from '@cumulo/core/components/Kbd';
   </HStack>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={kbdDoc} />

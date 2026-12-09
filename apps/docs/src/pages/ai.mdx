@@ -29,15 +29,15 @@ Before completing your response, re-read your generated code and replace any uns
 
 ## Rule verification
 
-Every Cumulo rule is checked by an explicit automated or manual step:
+Verify Cumulo rules with automated checks and code review:
 
-- **Static CSS & token rules** (`no-dynamic-vars`, `no-raw-css-var`, `no-non-top-level-styles`, `no-runtime-css-import`): **Automated** via [`@cumulo/oxlint-plugin`](/oxlint-plugin) (`oxlint`) in your editor and CI.
-- **Type safety & fixed platform semantics** (valid `vars.*` paths, prop types, omitted `role`/`popover` invariants): **Automated** via TypeScript (`tsc --noEmit`).
-- **Layout primitives & compound `<Field.*>` usage** (no raw `<div>` for flex/grid, no monolithic inputs, `gap="sm"` minimum for stacked typography): **Manual** via code review or the AI self-check loop above.
+- **Static CSS & token rules** (`no-dynamic-vars`, `no-raw-css-var`, `no-non-top-level-styles`, `no-runtime-css-import`): Checked automatically by [`@cumulo/oxlint-plugin`](/oxlint-plugin) (`oxlint`) in your editor and CI.
+- **Type safety & fixed platform semantics** (valid `vars.*` paths, prop types, omitted `role`/`popover` invariants): Checked automatically by TypeScript (`tsc --noEmit`).
+- **Layout primitives & compound `<Field.*>` usage** (no raw `<div>` for flex/grid, no monolithic inputs, `gap="sm"` minimum for stacked typography): Checked manually during code review or the AI self-check above.
 
 ## Machine interfaces
 
-For coding agents and tools that consume machine-readable context directly (unauthenticated):
+Coding agents and tools can fetch machine-readable context directly without authentication:
 
 - **[`/dsds.json`](/dsds.json)**: Design System Documentation Schema (DSDS) manifest linking all component specs and source files.
 - **[`/api/components.json`](/api/components.json)**: Machine-readable index of all component prop APIs (with per-component contracts at `/api/components/<slug>.json`).

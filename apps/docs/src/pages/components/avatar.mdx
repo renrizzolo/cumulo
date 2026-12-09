@@ -21,9 +21,8 @@ import { AvatarGroup } from '@cumulo/core/components/Avatar';
       type: 'do',
       text: (
         <>
-          Use <Code>Avatar</Code> to visually represent a user, team, or organization identity with
-          a profile image, derived initials, status indicator (<Code>Avatar.Badge</Code>), or
-          stacked <Code>Avatar.Group</Code>.
+          Use <Code>Avatar</Code> to represent a person, team, or organization with a profile image,
+          initials, status badge (<Code>Avatar.Badge</Code>), or stacked <Code>Avatar.Group</Code>.
         </>
       ),
     },
@@ -31,9 +30,8 @@ import { AvatarGroup } from '@cumulo/core/components/Avatar';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/badge">Badge</Link> instead of <Code>Avatar</Code> when
-          displaying standalone status labels, counts, or category tags not tied to a user or
-          account portrait.
+          Use <Code>Avatar</Code> for standalone status labels, counts, or category tags. Use{' '}
+          <Link href="/components/badge">Badge</Link> instead.
         </>
       ),
     },
@@ -41,14 +39,24 @@ import { AvatarGroup } from '@cumulo/core/components/Avatar';
       type: 'dont',
       text: (
         <>
-          Do not omit both <Code>name</Code> and <Code>aria-label</Code> on <Code>Avatar.Root</Code>{' '}
-          when rendering an anonymous or icon-only avatar, as assistive technologies need an
-          accessible name.
+          Omit both <Code>name</Code> and <Code>aria-label</Code> on <Code>Avatar.Root</Code> for
+          anonymous or icon-only avatars; assistive technologies need an accessible name.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Attach click handlers directly to <Code>Avatar.Root</Code>. Wrap it in a{' '}
+          <Link href="/components/button">Button</Link> or <Link href="/components/link">Link</Link>{' '}
+          for interactive actions.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Basic avatars and initials">
@@ -123,20 +131,6 @@ import { AvatarGroup } from '@cumulo/core/components/Avatar';
   </VStack>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable
-  nonInteractive
-  note={
-    <>
-      <Code>Avatar.Root</Code>, <Code>Avatar.Image</Code>, <Code>Avatar.Fallback</Code>,{' '}
-      <Code>Avatar.Badge</Code>, and <Code>Avatar.Group</Code> are non-interactive display elements
-      that take no keyboard input and must not be made interactive. Wrap <Code>Avatar.Root</Code> in
-      a <Link href="/components/button">Button</Link> or <Link href="/components/link">Link</Link>{' '}
-      if clicking an avatar should trigger an action or navigation.
-    </>
-  }
-/>
 ## Component API
 
 <PropsTable data={avatarDoc} />

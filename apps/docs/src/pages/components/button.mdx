@@ -21,7 +21,7 @@ import { Button } from '@cumulo/core/components/Button';
       text: (
         <>
           Use <Code>Button</Code> to trigger an in-page action, submit a form, or open an overlay (
-          <Code>Dialog</Code>, <Code>Popover</Code>, <Code>Menu</Code>).
+          <Code>Dialog</Code>, <Code>Popover</Code>, or <Code>Menu</Code>).
         </>
       ),
     },
@@ -29,26 +29,7 @@ import { Button } from '@cumulo/core/components/Button';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/link">Link</Link> instead of <Code>Button</Code> when
-          navigating to a URL or route.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
-          Use <Link href="/components/button-group">ButtonGroup</Link> instead of standalone{' '}
-          <Code>Button</Code>s when presenting a set of mutually exclusive segmented toggles or
-          grouped actions.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
-          Do not use <Code>Button</Code> for URL navigation; use{' '}
+          Use <Code>Button</Code> to navigate to a URL or route. Use{' '}
           <Link href="/components/link">Link</Link> instead.
         </>
       ),
@@ -57,13 +38,23 @@ import { Button } from '@cumulo/core/components/Button';
       type: 'dont',
       text: (
         <>
-          Do not pass <Code>{'width="square"'}</Code> with multi-word text labels;{' '}
-          <Code>{'width="square"'}</Code> is intended for single-icon buttons.
+          Use standalone <Code>Button</Code> components for mutually exclusive segmented toggles or
+          grouped actions. Use <Link href="/components/button-group">ButtonGroup</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass <Code>{'width="square"'}</Code> with multi-word text labels; reserve it for
+          single-icon buttons.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview>
@@ -167,6 +158,7 @@ Buttons come in `2xs`, `xs`, `sm`, `md`, `lg`, and `xl` sizes, with `default` an
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={buttonDoc} />

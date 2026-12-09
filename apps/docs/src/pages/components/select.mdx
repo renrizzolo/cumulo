@@ -27,8 +27,7 @@ const RegionSelect = createSelect<'us-east' | 'us-west' | 'eu-central' | 'ap-sou
       type: 'do',
       text: (
         <>
-          Use <Code>Select</Code> when a user must pick a single option from a list of 5 or more
-          choices in a form.
+          Use <Code>Select</Code> when picking a single option from 5 or more choices in a form.
         </>
       ),
     },
@@ -36,9 +35,8 @@ const RegionSelect = createSelect<'us-east' | 'us-west' | 'eu-central' | 'ap-sou
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/radio">Radio & RadioGroup</Link> instead of{' '}
-          <Code>Select</Code> when there are 2–4 options that benefit from being visible
-          side-by-side without opening a dropdown.
+          Use <Code>Select</Code> when 2–4 options work better side-by-side without a dropdown. Use{' '}
+          <Link href="/components/radio">Radio & RadioGroup</Link> instead.
         </>
       ),
     },
@@ -46,8 +44,8 @@ const RegionSelect = createSelect<'us-east' | 'us-west' | 'eu-central' | 'ap-sou
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/menu">Menu</Link> instead of <Code>Select</Code> for
-          triggering commands or navigation actions rather than selecting a form value.
+          Use <Code>Select</Code> to trigger commands or navigation actions instead of selecting a
+          form value. Use <Link href="/components/menu">Menu</Link> instead.
         </>
       ),
     },
@@ -55,8 +53,9 @@ const RegionSelect = createSelect<'us-east' | 'us-west' | 'eu-central' | 'ap-sou
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/field">Field</Link> (<Code>Field.Select</Code> inside{' '}
-          <Code>Field.Root</Code>) whenever the select has a label, description, or error message.
+          Use standalone <Code>Select</Code> when the control has a visible label, description, or
+          error message. Use <Link href="/components/field">Field</Link> (<Code>Field.Select</Code>{' '}
+          inside <Code>Field.Root</Code>) instead.
         </>
       ),
     },
@@ -64,13 +63,13 @@ const RegionSelect = createSelect<'us-east' | 'us-west' | 'eu-central' | 'ap-sou
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>value</Code> and <Code>defaultValue</Code> to{' '}
-          <Code>Select.Root</Code>.
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Select.Root</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Field select integration">
@@ -193,6 +192,7 @@ Matches `Button` and `Input` control heights across `2xs`, `xs`, `sm`, `md`, and
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={selectDoc} />

@@ -25,8 +25,8 @@ import { Bleed } from '@cumulo/core/components/Bleed';
       text: (
         <>
           Use <Code>Bleed</Code> inside a <Link href="/components/container">Container</Link> when a
-          section, banner, header, or media block needs to expand beyond the container's max-width
-          or padding without causing horizontal page overflow.
+          section, banner, header, or media block needs to extend past the container's max-width or
+          padding.
         </>
       ),
     },
@@ -34,9 +34,8 @@ import { Bleed } from '@cumulo/core/components/Bleed';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/container">Container</Link> directly for standard
-          width-constrained sections; <Code>Bleed</Code> requires an enclosing{' '}
-          <Code>Container</Code> (which establishes the CSS containment context).
+          Use <Code>Bleed</Code> for standard width-constrained sections. Use{' '}
+          <Link href="/components/container">Container</Link> directly instead.
         </>
       ),
     },
@@ -44,15 +43,15 @@ import { Bleed } from '@cumulo/core/components/Bleed';
       type: 'dont',
       text: (
         <>
-          Do not use <Code>Bleed</Code> outside a{' '}
-          <Link href="/components/container">Container</Link>; <Code>Bleed</Code> relies on the
-          parent <Code>Container</Code>'s <Code>container-type: inline-size</Code> context (
-          <Code>100cqi</Code>) to calculate breakout widths.
+          Render <Code>Bleed</Code> outside a <Link href="/components/container">Container</Link>;
+          it relies on the parent's <Code>container-type: inline-size</Code> context (
+          <Code>100cqi</Code>).
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 ### Full breakout
@@ -122,9 +121,6 @@ Use `size` (`sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, or `full`) to expand beyond a 
 
 Both `size` and `contain` accept responsive breakpoint objects (for example, `size={{ initial: 'full', lg: 'xl' }}`). See [responsive variants](/responsive) for details.
 
-## Keyboard interactions
-
-<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={bleedDoc} />

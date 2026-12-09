@@ -22,9 +22,9 @@ import { Details } from '@cumulo/core/components/Details';
       type: 'do',
       text: (
         <>
-          Use <Code>Details</Code> for self-contained disclosure sections or FAQ accordions where
+          Use <Code>Details</Code> for self-contained disclosure sections or FAQ accordions using
           native <Code>{'<details>'}</Code>/<Code>{'<summary>'}</Code> semantics and optional
-          exclusive grouping via <Code>name</Code> are desired.
+          exclusive grouping via <Code>name</Code>.
         </>
       ),
     },
@@ -32,10 +32,9 @@ import { Details } from '@cumulo/core/components/Details';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/collapsible">Collapsible</Link> instead of{' '}
-          <Code>Details</Code> when you need custom trigger placement, compound{' '}
-          <Code>Collapsible.Trigger</Code> / <Code>Collapsible.Content</Code> composition, or
-          controlled <Code>open</Code> / <Code>onOpenChange</Code> React state.
+          Use <Code>Details</Code> when you need custom trigger placement, compound composition, or
+          controlled <Code>open</Code> / <Code>onOpenChange</Code> state. Use{' '}
+          <Link href="/components/collapsible">Collapsible</Link> instead.
         </>
       ),
     },
@@ -43,14 +42,14 @@ import { Details } from '@cumulo/core/components/Details';
       type: 'dont',
       text: (
         <>
-          Do not place interactive elements (such as buttons or links) inside the{' '}
-          <Code>summary</Code> prop, as <Code>{'<summary>'}</Code> itself acts as the native
-          disclosure button.
+          Place interactive elements (such as buttons or links) inside <Code>summary</Code>;{' '}
+          <Code>{'<summary>'}</Code> itself acts as the disclosure button.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="FAQ accordion (exclusive via name)">
@@ -139,6 +138,7 @@ import { Details } from '@cumulo/core/components/Details';
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={detailsDoc} />

@@ -23,7 +23,7 @@ import { Switch } from '@cumulo/core/components/Switch';
       text: (
         <>
           Use <Code>Switch</Code> for binary on/off settings that take effect immediately without
-          requiring a form submit action.
+          form submission.
         </>
       ),
     },
@@ -31,9 +31,8 @@ import { Switch } from '@cumulo/core/components/Switch';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/checkbox">Checkbox</Link> instead of <Code>Switch</Code> for
-          multi-select lists, indeterminate parent/child states, or confirmations that are submitted
-          with a form.
+          Use <Code>Switch</Code> for multi-select lists, indeterminate states, or confirmations
+          submitted with a form. Use <Link href="/components/checkbox">Checkbox</Link> instead.
         </>
       ),
     },
@@ -41,13 +40,13 @@ import { Switch } from '@cumulo/core/components/Switch';
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>checked</Code> and <Code>defaultChecked</Code> to{' '}
-          <Code>Switch</Code>.
+          Pass both <Code>checked</Code> and <Code>defaultChecked</Code> to <Code>Switch</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Switch toggle">
@@ -190,6 +189,7 @@ Inside `Field.Root`, switches synchronize IDs, descriptions, accessibility attri
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={switchDoc} />

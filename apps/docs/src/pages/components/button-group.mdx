@@ -25,8 +25,8 @@ const PeriodButtonGroup = createButtonGroup<'daily' | 'weekly' | 'monthly' | 'ye
       type: 'do',
       text: (
         <>
-          Use <Code>ButtonGroup</Code> to group related action buttons or render a segmented
-          single-select toggle control (e.g., view switchers or time-range filters).
+          Use <Code>ButtonGroup</Code> for grouped action buttons or a segmented single-select
+          toggle (such as view switchers or time-range filters).
         </>
       ),
     },
@@ -34,9 +34,8 @@ const PeriodButtonGroup = createButtonGroup<'daily' | 'weekly' | 'monthly' | 'ye
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/tabs">Tabs</Link> instead of <Code>ButtonGroup</Code> when
-          each selection switches between distinct content panels (<Code>{'role="tabpanel"'}</Code>
-          ).
+          Use <Code>ButtonGroup</Code> to switch between distinct content panels (
+          <Code>{'role="tabpanel"'}</Code>). Use <Link href="/components/tabs">Tabs</Link> instead.
         </>
       ),
     },
@@ -44,8 +43,8 @@ const PeriodButtonGroup = createButtonGroup<'daily' | 'weekly' | 'monthly' | 'ye
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/radio">Radio & RadioGroup</Link> instead of{' '}
-          <Code>ButtonGroup</Code> inside forms where a standard radio input is expected.
+          Use <Code>ButtonGroup</Code> in forms expecting a standard radio input. Use{' '}
+          <Link href="/components/radio">Radio & RadioGroup</Link> instead.
         </>
       ),
     },
@@ -53,7 +52,8 @@ const PeriodButtonGroup = createButtonGroup<'daily' | 'weekly' | 'monthly' | 'ye
       type: 'dont',
       text: (
         <>
-          Use standalone <Link href="/components/button">Button</Link> for independent actions.
+          Use <Code>ButtonGroup</Code> for independent actions. Use standalone{' '}
+          <Link href="/components/button">Button</Link> components instead.
         </>
       ),
     },
@@ -61,7 +61,7 @@ const PeriodButtonGroup = createButtonGroup<'daily' | 'weekly' | 'monthly' | 'ye
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>value</Code> and <Code>defaultValue</Code> to{' '}
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to{' '}
           <Code>ButtonGroup.Root</Code>.
         </>
       ),
@@ -70,13 +70,14 @@ const PeriodButtonGroup = createButtonGroup<'daily' | 'weekly' | 'monthly' | 'ye
       type: 'dont',
       text: (
         <>
-          Do not render <Code>ButtonGroup.Item</Code> outside <Code>ButtonGroup.Root</Code> when
-          relying on managed selection state.
+          Render <Code>ButtonGroup.Item</Code> outside <Code>ButtonGroup.Root</Code> when relying on
+          managed selection state.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="ButtonGroup control">
@@ -235,6 +236,7 @@ Supports all standard button sizes: `xs`, `sm`, `md`, `lg`.
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={buttonGroupDoc} />

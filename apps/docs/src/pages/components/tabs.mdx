@@ -25,9 +25,9 @@ const SettingsTabs = createTabs<'account' | 'password' | 'notifications'>();
       type: 'do',
       text: (
         <>
-          Use <Code>Tabs</Code> to organize related content into multiple panels where only one
-          panel is visible at a time (<Code>{'role="tablist"'}</Code> / <Code>{'role="tab"'}</Code>{' '}
-          / <Code>{'role="tabpanel"'}</Code>).
+          Use <Code>Tabs</Code> to organize related content into multiple panels where one panel is
+          visible at a time (<Code>{'role="tablist"'}</Code> / <Code>{'role="tab"'}</Code> /{' '}
+          <Code>{'role="tabpanel"'}</Code>).
         </>
       ),
     },
@@ -35,9 +35,9 @@ const SettingsTabs = createTabs<'account' | 'password' | 'notifications'>();
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/button-group">ButtonGroup</Link> instead of <Code>Tabs</Code>{' '}
-          for segmented toggles or action buttons that do not switch{' '}
-          <Code>{'role="tabpanel"'}</Code> content regions.
+          Use <Code>Tabs</Code> for segmented toggles or action buttons that don't switch{' '}
+          <Code>{'role="tabpanel"'}</Code> regions. Use{' '}
+          <Link href="/components/button-group">ButtonGroup</Link> instead.
         </>
       ),
     },
@@ -45,8 +45,8 @@ const SettingsTabs = createTabs<'account' | 'password' | 'notifications'>();
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/side-nav">SideNav</Link> instead of vertical <Code>Tabs</Code>{' '}
-          for top-level route navigation.
+          Use vertical <Code>Tabs</Code> for top-level route navigation. Use{' '}
+          <Link href="/components/side-nav">SideNav</Link> instead.
         </>
       ),
     },
@@ -54,8 +54,7 @@ const SettingsTabs = createTabs<'account' | 'password' | 'notifications'>();
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>value</Code> and <Code>defaultValue</Code> to{' '}
-          <Code>Tabs.Root</Code>.
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Tabs.Root</Code>.
         </>
       ),
     },
@@ -63,14 +62,14 @@ const SettingsTabs = createTabs<'account' | 'password' | 'notifications'>();
       type: 'dont',
       text: (
         <>
-          Do not render <Code>Tabs.List</Code>, <Code>Tabs.Trigger</Code>, or{' '}
-          <Code>Tabs.Content</Code> outside <Code>Tabs.Root</Code> (verified at runtime by{' '}
-          <Code>useTabs()</Code> throwing an error).
+          Render <Code>Tabs.List</Code>, <Code>Tabs.Trigger</Code>, or <Code>Tabs.Content</Code>{' '}
+          outside <Code>Tabs.Root</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Horizontal tabs">
@@ -211,8 +210,7 @@ Pass `keepMounted` on `Tabs.Content` to keep inactive panels mounted in the DOM 
       behavior: (
         <>
           Moves focus into <Code>Tabs.List</Code> (landing on the active <Code>Tabs.Trigger</Code>)
-          and then into the active
-          <Code>Tabs.Content</Code> panel.
+          and then into the active <Code>Tabs.Content</Code> panel.
         </>
       ),
     },
@@ -252,6 +250,7 @@ Pass `keepMounted` on `Tabs.Content` to keep inactive panels mounted in the DOM 
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={tabsDoc} />

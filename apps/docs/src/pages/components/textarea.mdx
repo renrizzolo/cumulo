@@ -22,8 +22,8 @@ import * as Field from '@cumulo/core/components/Field';
       type: 'do',
       text: (
         <>
-          Use <Code>Textarea</Code> when the user needs to enter or edit multi-line free-form text
-          (descriptions, comments, feedback).
+          Use <Code>Textarea</Code> for multi-line free-form text such as descriptions, comments, or
+          feedback.
         </>
       ),
     },
@@ -31,8 +31,8 @@ import * as Field from '@cumulo/core/components/Field';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/input">Input</Link> instead of <Code>Textarea</Code> for
-          single-line values such as names, emails, URLs, or search queries.
+          Use <Code>Textarea</Code> for single-line values such as names, emails, URLs, or search
+          queries. Use <Link href="/components/input">Input</Link> instead.
         </>
       ),
     },
@@ -40,9 +40,9 @@ import * as Field from '@cumulo/core/components/Field';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/field">Field</Link> (<Code>Field.Textarea</Code> inside{' '}
-          <Code>Field.Root</Code>) when pairing the textarea with a label, description, or
-          validation error.
+          Use standalone <Code>Textarea</Code> when the field has a visible label, description, or
+          validation error. Use <Link href="/components/field">Field</Link> (
+          <Code>Field.Textarea</Code> inside <Code>Field.Root</Code>) instead.
         </>
       ),
     },
@@ -50,13 +50,13 @@ import * as Field from '@cumulo/core/components/Field';
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Textarea</Code>
-          .
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Textarea</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Textarea within Field">
@@ -99,6 +99,7 @@ In addition to the native `onChange` event handler, `Textarea` (and `Field.Texta
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={textareaDoc} />

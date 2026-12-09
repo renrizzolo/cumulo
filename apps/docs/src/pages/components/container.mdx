@@ -21,34 +21,34 @@ import { Container } from '@cumulo/core/components/Container';
       type: 'do',
       text: (
         <>
-          Use <Code>Container</Code> to horizontally center page or section content within a
-          consistent maximum width (<Code>sm</Code> through <Code>3xl</Code>, or <Code>full</Code>)
-          and horizontal padding.
+          Use <Code>Container</Code> to center page or section content within a consistent maximum
+          width (<Code>sm</Code> through <Code>3xl</Code>, or <Code>full</Code>) and horizontal
+          padding.
         </>
       ),
     },
     {
-      type: 'dont',
-      text: (
-        <>
-          Use <Link href="/components/stack">Stack</Link> or{' '}
-          <Link href="/components/grid">Grid</Link> inside <Code>Container</Code> to arrange child
-          items in rows, columns, or grids.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
+      type: 'do',
       text: (
         <>
           Use <Link href="/components/bleed">Bleed</Link> inside <Code>Container</Code> when a
-          banner, header, or media block needs to break out of <Code>Container</Code>'s horizontal
-          width.
+          banner, header, or media block needs to break out of the container's horizontal width.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Container</Code> alone to arrange child items in rows, columns, or grids. Pair
+          it with <Link href="/components/stack">Stack</Link> or{' '}
+          <Link href="/components/grid">Grid</Link> inside.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview>
@@ -63,9 +63,6 @@ Both `size` and `padding` accept responsive breakpoint objects (for example, `pa
 
 To break a section, header, or media element out of a `Container`'s bounds, wrap it in [`Bleed`](/components/bleed).
 
-## Keyboard interactions
-
-<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={containerDoc} />

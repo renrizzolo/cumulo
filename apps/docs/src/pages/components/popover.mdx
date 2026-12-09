@@ -22,9 +22,8 @@ import * as Popover from '@cumulo/core/components/Popover';
       type: 'do',
       text: (
         <>
-          Use <Code>Popover</Code> for non-modal, anchored floating panels that contain interactive
-          controls (buttons, forms, quick settings) and dismiss when clicking outside or pressing{' '}
-          <Code>Escape</Code>.
+          Use <Code>Popover</Code> for non-modal, anchored floating panels with interactive controls
+          (buttons, forms, or quick settings) that dismiss on outside click or <Code>Escape</Code>.
         </>
       ),
     },
@@ -32,8 +31,8 @@ import * as Popover from '@cumulo/core/components/Popover';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/dialog">Dialog</Link> instead of <Code>Popover</Code> when the
-          overlay must be modal and block interaction with the background page.
+          Use <Code>Popover</Code> when the overlay must be modal and block background interaction.
+          Use <Link href="/components/dialog">Dialog</Link> instead.
         </>
       ),
     },
@@ -41,9 +40,9 @@ import * as Popover from '@cumulo/core/components/Popover';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/tooltip">Tooltip</Link> instead of <Code>Popover</Code> for
-          brief, non-interactive text hints triggered on hover or focus (
-          <Code>{'role="tooltip"'}</Code>).
+          Use <Code>Popover</Code> for brief, non-interactive text hints on hover or focus (
+          <Code>{'role="tooltip"'}</Code>). Use <Link href="/components/tooltip">Tooltip</Link>{' '}
+          instead.
         </>
       ),
     },
@@ -51,8 +50,8 @@ import * as Popover from '@cumulo/core/components/Popover';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/menu">Menu</Link> instead of <Code>Popover</Code> for a list
-          of selectable action items with arrow-key navigation.
+          Use <Code>Popover</Code> for a list of selectable action items with arrow-key navigation.
+          Use <Link href="/components/menu">Menu</Link> instead.
         </>
       ),
     },
@@ -60,8 +59,7 @@ import * as Popover from '@cumulo/core/components/Popover';
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>open</Code> and <Code>defaultOpen</Code> to{' '}
-          <Code>Popover.Root</Code>.
+          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Popover.Root</Code>.
         </>
       ),
     },
@@ -69,9 +67,9 @@ import * as Popover from '@cumulo/core/components/Popover';
       type: 'dont',
       text: (
         <>
-          Do not place interactive controls inside <Code>Popover.Content</Code> when{' '}
-          <Code>{'variant="tooltip"'}</Code> is used; use <Code>{'variant="dialog"'}</Code>{' '}
-          (default) for interactive popovers.
+          Place interactive controls inside <Code>Popover.Content</Code> when{' '}
+          <Code>{'variant="tooltip"'}</Code> is set. Use <Code>{'variant="dialog"'}</Code> (default)
+          for interactive popovers.
         </>
       ),
     },
@@ -79,14 +77,14 @@ import * as Popover from '@cumulo/core/components/Popover';
       type: 'dont',
       text: (
         <>
-          Do not override <Code>role</Code> or <Code>popover</Code> on <Code>Popover.Content</Code>;
-          these platform semantics are managed internally (enforced at compile time via TypeScript{' '}
-          <Code>Omit</Code>).
+          Override <Code>role</Code> or <Code>popover</Code> on <Code>Popover.Content</Code>; these
+          semantics are managed internally.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Native popover">
@@ -117,8 +115,7 @@ import * as Popover from '@cumulo/core/components/Popover';
       behavior: (
         <>
           Toggles the popover open or closed when <Code>Popover.Trigger</Code> is focused, or closes
-          when
-          <Code>Popover.Close</Code> is focused.
+          it when <Code>Popover.Close</Code> is focused.
         </>
       ),
     },
@@ -141,6 +138,7 @@ import * as Popover from '@cumulo/core/components/Popover';
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={popoverDoc} />

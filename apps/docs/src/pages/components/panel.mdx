@@ -34,9 +34,9 @@ import { Panel } from '@cumulo/core/components/Panel';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/card">Card</Link> instead of <Code>Panel</Code> for
-          self-contained content cards with <Code>Card.Header</Code>, <Code>Card.Body</Code>, and{' '}
-          <Code>Card.Footer</Code>.
+          Use <Code>Panel</Code> for self-contained content cards with <Code>Card.Header</Code>,{' '}
+          <Code>Card.Body</Code>, and <Code>Card.Footer</Code>. Use{' '}
+          <Link href="/components/card">Card</Link> instead.
         </>
       ),
     },
@@ -44,9 +44,9 @@ import { Panel } from '@cumulo/core/components/Panel';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/surface">Surface</Link> instead of <Code>Panel</Code> when you
-          need surface elevation levels (<Code>{'level={0..3}'}</Code>) or{' '}
-          <Code>{'variant="primary"'}</Code> background contrast.
+          Use <Code>Panel</Code> when you need surface elevation levels (
+          <Code>{'level={0..3}'}</Code>) or <Code>{'variant="primary"'}</Code> contrast. Use{' '}
+          <Link href="/components/surface">Surface</Link> instead.
         </>
       ),
     },
@@ -54,14 +54,15 @@ import { Panel } from '@cumulo/core/components/Panel';
       type: 'dont',
       text: (
         <>
-          Do not combine <Code>{'overflow="none"'}</Code> with <Code>scrollbar</Code> expecting
-          scrollbars to appear; <Code>scrollbar</Code> only applies when <Code>overflow</Code>{' '}
-          allows scrolling (<Code>auto</Code> or <Code>scroll</Code>).
+          Combine <Code>{'overflow="none"'}</Code> with <Code>scrollbar</Code>;{' '}
+          <Code>scrollbar</Code> only applies when <Code>overflow</Code> is <Code>auto</Code> or{' '}
+          <Code>scroll</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Panel with dividers">
@@ -146,18 +147,6 @@ import { Panel } from '@cumulo/core/components/Panel';
   </HStack>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable
-  nonInteractive
-  note={
-    <>
-      When <Code>scrollbar</Code> is enabled and content overflows, the browser's native scroll
-      container supports <Code>ArrowUp</Code> / <Code>ArrowDown</Code> / <Code>PageUp</Code> /{' '}
-      <Code>PageDown</Code> scrolling when focused.
-    </>
-  }
-/>
 ## Component API
 
 <PropsTable data={panelDoc} />

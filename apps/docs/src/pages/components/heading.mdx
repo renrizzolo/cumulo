@@ -21,7 +21,7 @@ import { Heading } from '@cumulo/core/components/Heading';
       text: (
         <>
           Use <Code>Heading</Code> for semantic section titles (<Code>h1</Code> through{' '}
-          <Code>h6</Code>) that define the document outline and visual hierarchy.
+          <Code>h6</Code>) that define document outline and visual hierarchy.
         </>
       ),
     },
@@ -29,8 +29,8 @@ import { Heading } from '@cumulo/core/components/Heading';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/text">Text</Link> instead of <Code>Heading</Code> for body
-          copy, labels, captions, or non-structural display text (<Code>{'type="display"'}</Code>).
+          Use <Code>Heading</Code> for body copy, labels, captions, or non-structural display text.
+          Use <Link href="/components/text">Text</Link> (<Code>{'type="display"'}</Code>) instead.
         </>
       ),
     },
@@ -38,9 +38,8 @@ import { Heading } from '@cumulo/core/components/Heading';
       type: 'dont',
       text: (
         <>
-          Do not skip heading hierarchy levels solely for visual sizing; keep{' '}
-          <Code>{'as="h1"'}</Code>–<Code>{'"h6"'}</Code> semantic and use <Code>size</Code> to
-          adjust the visual scale independently.
+          Skip heading levels solely for visual sizing; keep <Code>{'as="h1"'}</Code>–
+          <Code>{'"h6"'}</Code> semantic and adjust visual scale with <Code>size</Code>.
         </>
       ),
     },
@@ -48,15 +47,16 @@ import { Heading } from '@cumulo/core/components/Heading';
       type: 'dont',
       text: (
         <>
-          Do not stack <Code>Heading</Code> and <Code>Text</Code> inside a <Code>VStack</Code> with{' '}
-          <Code>{'gap="2xs"'}</Code> or <Code>{'gap="xs"'}</Code> (use at least{' '}
-          <Code>{'gap="sm"'}</Code> or <Code>{'<Flow>'}</Code> because{' '}
-          <Code>text-box: trim-both cap alphabetic</Code> is applied).
+          Stack <Code>Heading</Code> and <Code>Text</Code> inside a <Code>VStack</Code> with{' '}
+          <Code>{'gap="2xs"'}</Code> or <Code>{'gap="xs"'}</Code>. Use at least{' '}
+          <Code>{'gap="sm"'}</Code> or <Link href="/components/flow">Flow</Link> because{' '}
+          <Code>text-box: trim-both cap alphabetic</Code> is applied.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Heading levels and scales">
@@ -71,9 +71,6 @@ import { Heading } from '@cumulo/core/components/Heading';
   </VStack>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={headingDoc} />

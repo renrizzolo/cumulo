@@ -38,13 +38,12 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
       ),
     },
     {
-      type: 'dont',
+      type: 'do',
       text: (
         <>
-          Use <Link href="/components/side-nav">SideNav</Link> inside <Code>Sidebar.Root</Code> for
-          the actual list of navigation links and collapsible groups; <Code>Sidebar</Code> manages
-          the outer rail/drawer frame and collapsed state, while <Code>SideNav</Code> renders the
-          links.
+          Pair <Code>Sidebar.Root</Code> with <Link href="/components/side-nav">SideNav</Link>{' '}
+          inside it; <Code>Sidebar</Code> manages the collapsible rail or drawer frame, while{' '}
+          <Code>SideNav</Code> renders the links.
         </>
       ),
     },
@@ -52,8 +51,8 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/panel">Panel</Link> instead of <Code>Sidebar</Code> for
-          non-collapsible layout regions or scrollable sub-panes.
+          Use <Code>Sidebar</Code> for non-collapsible layout regions or scrollable sub-panes. Use{' '}
+          <Link href="/components/panel">Panel</Link> instead.
         </>
       ),
     },
@@ -61,8 +60,8 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>collapsed</Code> and <Code>defaultCollapsed</Code> to{' '}
-          <Code>Sidebar.Root</Code> / <Code>Sidebar.Provider</Code>.
+          Pass both <Code>collapsed</Code> and <Code>defaultCollapsed</Code> to{' '}
+          <Code>Sidebar.Root</Code> or <Code>Sidebar.Provider</Code>.
         </>
       ),
     },
@@ -70,13 +69,14 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
       type: 'dont',
       text: (
         <>
-          Do not call <Code>useSidebar()</Code> outside <Code>Sidebar.Root</Code> or{' '}
-          <Code>Sidebar.Provider</Code> (verified at runtime by throwing an error).
+          Call <Code>useSidebar()</Code> outside <Code>Sidebar.Root</Code> or{' '}
+          <Code>Sidebar.Provider</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview frame title="Collapsible sidebar with toggle">
@@ -649,8 +649,8 @@ A two-tier navigation pattern pairing a slim rail with an adjacent secondary sid
       behavior: (
         <>
           Moves focus through <Code>Sidebar.Toggle</Code> and interactive items inside the sidebar
-          (when
-          <Code>{'hoverBehaviour="expand"'}</Code>, focusing inside a collapsed sidebar expands it).
+          (when <Code>{'hoverBehaviour="expand"'}</Code>, focusing inside a collapsed sidebar
+          expands it).
         </>
       ),
     },
@@ -664,6 +664,7 @@ A two-tier navigation pattern pairing a slim rail with an adjacent secondary sid
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={sidebarDoc} />

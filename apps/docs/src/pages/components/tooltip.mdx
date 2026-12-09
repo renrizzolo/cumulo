@@ -20,8 +20,8 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
       type: 'do',
       text: (
         <>
-          Use <Code>Tooltip</Code> to display a brief, non-interactive text label or hint when a
-          user hovers or focuses a control (such as an icon-only button).
+          Use <Code>Tooltip</Code> for a brief, non-interactive label or hint shown on hover or
+          focus (such as on an icon-only button).
         </>
       ),
     },
@@ -29,8 +29,8 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/popover">Popover</Link> instead of <Code>Tooltip</Code> if the
-          overlay needs interactive controls, links, or persistent click-to-open behavior.
+          Use <Code>Tooltip</Code> when an overlay needs interactive controls, links, or
+          click-to-open behavior. Use <Link href="/components/popover">Popover</Link> instead.
         </>
       ),
     },
@@ -38,8 +38,8 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/dialog">Dialog</Link> instead of <Code>Tooltip</Code> for
-          modal workflows or detailed multi-step content.
+          Use <Code>Tooltip</Code> for modal workflows or multi-step content. Use{' '}
+          <Link href="/components/dialog">Dialog</Link> instead.
         </>
       ),
     },
@@ -47,9 +47,8 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
       type: 'dont',
       text: (
         <>
-          Do not place interactive elements (buttons, links, inputs) inside{' '}
-          <Code>Tooltip.Content</Code> because <Code>Tooltip.Content</Code> uses{' '}
-          <Code>{'role="tooltip"'}</Code> and <Code>{'popover="manual"'}</Code>.
+          Place interactive elements (buttons, links, or inputs) inside <Code>Tooltip.Content</Code>
+          ; it uses <Code>{'role="tooltip"'}</Code> and <Code>{'popover="manual"'}</Code>.
         </>
       ),
     },
@@ -57,14 +56,14 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
       type: 'dont',
       text: (
         <>
-          Do not pass <Code>role</Code> or <Code>popover</Code> to <Code>Tooltip.Content</Code>;
-          these invariants are enforced at compile time via TypeScript{' '}
-          <Code>{"Omit<ElementProps<HTMLDivElement>, 'role' | 'popover'>"}</Code>.
+          Pass <Code>role</Code> or <Code>popover</Code> to <Code>Tooltip.Content</Code>; these
+          semantics are managed internally.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Native tooltip">
@@ -141,6 +140,7 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={tooltipDoc} />

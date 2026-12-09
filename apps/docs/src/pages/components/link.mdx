@@ -21,8 +21,8 @@ import { Link } from '@cumulo/core/components/Link';
       type: 'do',
       text: (
         <>
-          Use <Code>Link</Code> for navigation to another page, route, external URL, or in-page
-          anchor (<Code>#section</Code>).
+          Use <Code>Link</Code> to navigate to another page, route, external URL, or in-page anchor
+          (<Code>#section</Code>).
         </>
       ),
     },
@@ -30,8 +30,8 @@ import { Link } from '@cumulo/core/components/Link';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/button">Button</Link> instead of <Code>Link</Code> for actions
-          that mutate state, submit forms, or open dialogs/menus without navigating.
+          Use <Code>Link</Code> for actions that mutate state, submit forms, or open overlays
+          without navigating. Use <Link href="/components/button">Button</Link> instead.
         </>
       ),
     },
@@ -39,8 +39,8 @@ import { Link } from '@cumulo/core/components/Link';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/side-nav">SideNav</Link> (<Code>SideNav.Item</Code>) instead
-          of <Code>Link</Code> for primary sidebar navigation lists.
+          Use <Code>Link</Code> for primary sidebar navigation lists. Use{' '}
+          <Link href="/components/side-nav">SideNav</Link> (<Code>SideNav.Item</Code>) instead.
         </>
       ),
     },
@@ -48,14 +48,14 @@ import { Link } from '@cumulo/core/components/Link';
       type: 'dont',
       text: (
         <>
-          Do not omit <Code>href</Code> (or router destination prop when using <Code>as</Code>); an{' '}
-          <Code>{'<a>'}</Code> without <Code>href</Code> is not keyboard-focusable. Use{' '}
-          <Link href="/components/button">Button</Link> for non-navigation click handlers.
+          Omit <Code>href</Code> (or a router destination prop with <Code>as</Code>); an{' '}
+          <Code>{'<a>'}</Code> without <Code>href</Code> isn't keyboard-focusable.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Link variants">
@@ -104,6 +104,7 @@ import { Link } from '@cumulo/core/components/Link';
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={linkDoc} />

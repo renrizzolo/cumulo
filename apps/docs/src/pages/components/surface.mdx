@@ -22,10 +22,9 @@ import { Surface } from '@cumulo/core/components/Surface';
       type: 'do',
       text: (
         <>
-          Use <Code>Surface</Code> as the foundational elevation and background container (
-          <Code>level</Code> <Code>0</Code>, <Code>1</Code>, <Code>2</Code>, <Code>3</Code>) when
-          you need nested theme-aware surface contrast, borders, or{' '}
-          <Code>{'variant="primary"'}</Code> styling without card header/body/footer slots.
+          Use <Code>Surface</Code> as the base elevation and background container (
+          <Code>level</Code> <Code>0</Code>–<Code>3</Code>) when you need theme-aware surface
+          contrast, borders, or <Code>{'variant="primary"'}</Code> styling without card slots.
         </>
       ),
     },
@@ -33,9 +32,9 @@ import { Surface } from '@cumulo/core/components/Surface';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/card">Card</Link> instead of <Code>Surface</Code> when
-          grouping content with structured <Code>Card.Header</Code>, <Code>Card.Body</Code>, and{' '}
-          <Code>Card.Footer</Code> slots.
+          Use <Code>Surface</Code> when grouping content with structured <Code>Card.Header</Code>,{' '}
+          <Code>Card.Body</Code>, and <Code>Card.Footer</Code> slots. Use{' '}
+          <Link href="/components/card">Card</Link> instead.
         </>
       ),
     },
@@ -43,14 +42,15 @@ import { Surface } from '@cumulo/core/components/Surface';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/panel">Panel</Link> instead of <Code>Surface</Code> for
-          structural app-frame regions that need edge-specific <Code>divider</Code> borders or{' '}
-          <Code>scrollbar</Code> overflow management.
+          Use <Code>Surface</Code> for structural app-frame regions that need edge-specific{' '}
+          <Code>divider</Code> borders or <Code>scrollbar</Code> overflow management. Use{' '}
+          <Link href="/components/panel">Panel</Link> instead.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview>
@@ -106,9 +106,6 @@ import { Surface } from '@cumulo/core/components/Surface';
   </VStack>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable nonInteractive />
 ## Component API
 
 <PropsTable data={surfaceDoc} />

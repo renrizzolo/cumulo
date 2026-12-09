@@ -19,9 +19,9 @@ import * as List from '@cumulo/core/components/List';
       type: 'do',
       text: (
         <>
-          Use <Code>List</Code> (<Code>List.Root</Code> and <Code>List.Item</Code>) to display
-          sequential unordered (<Code>{'<ul>'}</Code>) or ordered (<Code>{'<ol>'}</Code>) items with
-          consistent hanging indentation, custom icon/emoji markers, or numeric counters.
+          Use <Code>List</Code> (<Code>List.Root</Code> and <Code>List.Item</Code>) for unordered (
+          <Code>{'<ul>'}</Code>) or ordered (<Code>{'<ol>'}</Code>) items with hanging indentation,
+          custom markers, or numeric counters.
         </>
       ),
     },
@@ -29,9 +29,9 @@ import * as List from '@cumulo/core/components/List';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/description-list">DescriptionList</Link> instead of{' '}
-          <Code>List</Code> when presenting key-value pairs (<Code>{'<dl>'}</Code> /{' '}
-          <Code>{'<dt>'}</Code> / <Code>{'<dd>'}</Code>).
+          Use <Code>List</Code> for key-value pairs (<Code>{'<dl>'}</Code> / <Code>{'<dt>'}</Code> /{' '}
+          <Code>{'<dd>'}</Code>). Use{' '}
+          <Link href="/components/description-list">DescriptionList</Link> instead.
         </>
       ),
     },
@@ -39,13 +39,14 @@ import * as List from '@cumulo/core/components/List';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/table">Table</Link> instead of <Code>List</Code> when
-          comparing structured multi-column records.
+          Use <Code>List</Code> to compare structured multi-column records. Use{' '}
+          <Link href="/components/table">Table</Link> instead.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Icon and emoji list">
@@ -86,19 +87,6 @@ import * as List from '@cumulo/core/components/List';
   </List.Root>
 </ComponentPreview>
 
-## Keyboard interactions
-
-<KeyboardTable
-  nonInteractive
-  note={
-    <>
-      <Code>List.Root</Code> and <Code>List.Item</Code> are non-interactive semantic list elements (
-      <Code>{'<ul>'}</Code> / <Code>{'<ol>'}</Code> / <Code>{'<li>'}</Code>) that take no keyboard
-      input and must not be made interactive; interactive <Link href="/components/link">Link</Link>{' '}
-      or <Link href="/components/button">Button</Link> children remain focusable.
-    </>
-  }
-/>
 ## Component API
 
 <PropsTable data={listDoc} />

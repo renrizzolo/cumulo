@@ -23,9 +23,9 @@ import { Slider } from '@cumulo/core/components/Slider';
       type: 'do',
       text: (
         <>
-          Use <Code>Slider</Code> when users need to adjust a continuous or stepped numeric value
-          within a bounded range (such as volume, opacity, or thresholds) where relative position
-          matters more than exact digit entry.
+          Use <Code>Slider</Code> for adjusting a continuous or stepped numeric value within a
+          bounded range (such as volume, opacity, or thresholds) where relative position matters
+          more than exact digits.
         </>
       ),
     },
@@ -33,8 +33,8 @@ import { Slider } from '@cumulo/core/components/Slider';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/input">Input</Link> (<Code>{'type="number"'}</Code>) instead
-          of <Code>Slider</Code> when users need to type an exact numeric value.
+          Use <Code>Slider</Code> when exact numeric entry is required. Use{' '}
+          <Link href="/components/input">Input</Link> (<Code>{'type="number"'}</Code>) instead.
         </>
       ),
     },
@@ -42,8 +42,8 @@ import { Slider } from '@cumulo/core/components/Slider';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/progress">Progress</Link> instead of <Code>Slider</Code> to
-          display read-only completion status rather than user-adjustable input.
+          Use <Code>Slider</Code> to display read-only completion status. Use{' '}
+          <Link href="/components/progress">Progress</Link> instead.
         </>
       ),
     },
@@ -51,7 +51,7 @@ import { Slider } from '@cumulo/core/components/Slider';
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Slider</Code>.
+          Pass both <Code>value</Code> and <Code>defaultValue</Code> to <Code>Slider</Code>.
         </>
       ),
     },
@@ -59,12 +59,13 @@ import { Slider } from '@cumulo/core/components/Slider';
       type: 'dont',
       text: (
         <>
-          Do not set <Code>min</Code> greater than or equal to <Code>max</Code>.
+          Set <Code>min</Code> greater than or equal to <Code>max</Code>.
         </>
       ),
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Range slider">
@@ -202,6 +203,7 @@ Configure `min`, `max`, and `step` to constrain value increments.
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={sliderDoc} />

@@ -22,8 +22,8 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
       type: 'do',
       text: (
         <>
-          Use <Code>Checkbox</Code> when users can select zero, one, or multiple independent options
-          in a form, or confirm an agreement before submitting.
+          Use <Code>Checkbox</Code> when you need zero, one, or multiple independent options in a
+          form, or to confirm an agreement before submitting.
         </>
       ),
     },
@@ -31,8 +31,8 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/switch">Switch</Link> instead of <Code>Checkbox</Code> when
-          toggling a setting takes effect immediately without form submission.
+          Use <Code>Checkbox</Code> for settings that take effect immediately without form
+          submission. Use <Link href="/components/switch">Switch</Link> instead.
         </>
       ),
     },
@@ -40,9 +40,8 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
       type: 'dont',
       text: (
         <>
-          Use <Link href="/components/radio">Radio & RadioGroup</Link> instead of{' '}
-          <Code>Checkbox</Code> when the user must choose exactly one option from a mutually
-          exclusive set.
+          Use <Code>Checkbox</Code> when only one option can be selected from a mutually exclusive
+          set. Use <Link href="/components/radio">Radio & RadioGroup</Link> instead.
         </>
       ),
     },
@@ -50,7 +49,7 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
       type: 'dont',
       text: (
         <>
-          Do not pass both <Code>checked</Code> and <Code>defaultChecked</Code>, or both{' '}
+          Pass both <Code>checked</Code> and <Code>defaultChecked</Code>, or both{' '}
           <Code>indeterminate</Code> and <Code>defaultIndeterminate</Code>, to <Code>Checkbox</Code>
           .
         </>
@@ -58,6 +57,7 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
     },
   ]}
 />
+
 ## Examples
 
 <ComponentPreview title="Checkbox control">
@@ -194,6 +194,7 @@ import { Checkbox } from '@cumulo/core/components/Checkbox';
     },
   ]}
 />
+
 ## Component API
 
 <PropsTable data={checkboxDoc} />
