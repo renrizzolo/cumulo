@@ -10,15 +10,11 @@ import * as SideNav from '@cumulo/core/components/SideNav';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Text } from '@cumulo/core/components/Text';
 import * as TopNav from '@cumulo/core/components/TopNav';
-import { style } from '@cumulo/css';
 import React, { useState } from 'react';
 
-const LayoutModeGroup = ButtonGroup.create<AppFrameLayout>();
+import { ExampleFrame } from './ExampleFrame.tsx';
 
-const frameContainerStyle = style({
-  height: '320px',
-  width: '100%',
-});
+const LayoutModeGroup = ButtonGroup.create<AppFrameLayout>();
 
 export function LayoutModesExample(): React.JSX.Element {
   const [layout, setLayout] = useState<AppFrameLayout>('top-nav');
@@ -35,7 +31,7 @@ export function LayoutModesExample(): React.JSX.Element {
         </LayoutModeGroup.Root>
       </HStack>
 
-      <div className={frameContainerStyle.className}>
+      <ExampleFrame>
         <AppFrame.Root height="full" layout={layout}>
           <TopNav.Root>
             <TopNav.Start sideNavToggle={<Sidebar.Toggle />}>
@@ -86,7 +82,7 @@ export function LayoutModesExample(): React.JSX.Element {
             </Panel>
           </AppFrame.Main>
         </AppFrame.Root>
-      </div>
+      </ExampleFrame>
     </VStack>
   );
 }

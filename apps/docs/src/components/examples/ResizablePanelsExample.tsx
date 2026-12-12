@@ -12,13 +12,9 @@ import * as SidePanel from '@cumulo/core/components/SidePanel';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Text } from '@cumulo/core/components/Text';
 import * as TopNav from '@cumulo/core/components/TopNav';
-import { style } from '@cumulo/css';
 import React, { useState } from 'react';
 
-const frameContainerStyle = style({
-  height: '340px',
-  width: '100%',
-});
+import { ExampleFrame } from './ExampleFrame.tsx';
 
 export function ResizablePanelsExample(): React.JSX.Element {
   const [sidebarWidth, setSidebarWidth] = useState(190);
@@ -26,7 +22,7 @@ export function ResizablePanelsExample(): React.JSX.Element {
   const [lastCommit, setLastCommit] = useState('Drag a border or use keyboard arrows');
 
   return (
-    <div className={frameContainerStyle.className}>
+    <ExampleFrame>
       <AppFrame.Root height="full" mainMinWidth={180}>
         <TopNav.Root>
           <TopNav.Start sideNavToggle={<Sidebar.Toggle />}>
@@ -114,6 +110,6 @@ export function ResizablePanelsExample(): React.JSX.Element {
           />
         </SidePanel.Root>
       </AppFrame.Root>
-    </div>
+    </ExampleFrame>
   );
 }

@@ -429,7 +429,7 @@
         },
         "type": {
           "defaultValue": null,
-          "description": "Native button type attribute.",
+          "description": "Native button type attribute (`button`, `submit`, `reset`).",
           "name": "type",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",

@@ -15,10 +15,7 @@ import { vars } from '@cumulo/core/contract';
 import { style } from '@cumulo/css';
 import React from 'react';
 
-const frameContainerStyle = style({
-  height: '380px',
-  width: '100%',
-});
+import { ExampleFrame } from './ExampleFrame.tsx';
 
 const stickySectionPillStyle = style({
   position: 'sticky',
@@ -40,7 +37,7 @@ const SECTIONS = [
 
 export function StickyContentExample(): React.JSX.Element {
   return (
-    <div className={frameContainerStyle.className}>
+    <ExampleFrame height="lg">
       <AppFrame.Root height="full">
         <TopNav.Root translucent>
           <TopNav.Start sideNavToggle={<Sidebar.Toggle />}>
@@ -101,6 +98,6 @@ export function StickyContentExample(): React.JSX.Element {
           </Panel>
         </AppFrame.Main>
       </AppFrame.Root>
-    </div>
+    </ExampleFrame>
   );
 }

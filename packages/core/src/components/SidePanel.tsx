@@ -34,6 +34,9 @@ export const sidePanelContract = createThemeContract(
 
 const sidePanelInternalContract = createThemeContract({ top: null }, 'sp');
 
+// Border widths snap to 0 when closed, so border-color needs no transition of its own.
+const panelTiming = `${vars.duration.normal} ${vars.ease.snap}`;
+
 const sidePanelRecipe = recipe(
   {
     layer: 'components',
@@ -51,7 +54,13 @@ const sidePanelRecipe = recipe(
         width: '320px',
       }),
       width: sidePanelContract.width,
-      transition: `width ${vars.duration.normal} ${vars.ease.snap}, margin-inline-start ${vars.duration.normal} ${vars.ease.snap}, margin-inline-end ${vars.duration.normal} ${vars.ease.snap}, box-shadow ${vars.duration.normal} ${vars.ease.snap}, border-color ${vars.duration.fast} ${vars.ease.default}, visibility ${vars.duration.normal} ${vars.ease.snap} allow-discrete`,
+      transition: [
+        `width ${panelTiming}`,
+        `margin-inline-start ${panelTiming}`,
+        `margin-inline-end ${panelTiming}`,
+        `box-shadow ${panelTiming}`,
+        `visibility ${panelTiming} allow-discrete`,
+      ].join(', '),
       ':focus': {
         outline: 'none',
       },
@@ -97,7 +106,7 @@ const sidePanelRecipe = recipe(
           gridArea: 'aside',
           zIndex: 28,
         },
-        '[data-app-frame="true"]:not([data-height="auto"]) > &': {
+        '[data-app-frame="true"][data-contained="true"] > &': {
           position: 'relative',
           top: 'auto',
           alignSelf: 'stretch',

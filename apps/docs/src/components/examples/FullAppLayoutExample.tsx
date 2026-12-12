@@ -18,10 +18,7 @@ import * as TopNav from '@cumulo/core/components/TopNav';
 import { style } from '@cumulo/css';
 import React, { useState } from 'react';
 
-const frameContainerStyle = style({
-  height: '520px',
-  width: '100%',
-});
+import { ExampleFrame } from './ExampleFrame.tsx';
 
 const bannerBarStyle = style({
   borderRadius: 0,
@@ -89,7 +86,7 @@ export function FullAppLayoutExample(): React.JSX.Element {
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   return (
-    <div className={frameContainerStyle.className}>
+    <ExampleFrame height="xl">
       <AppFrame.Root height="full" mainMinWidth={200} sidebarShortcut skipLinks>
         {showBanner && (
           <AppFrame.Banner>
@@ -272,6 +269,6 @@ export function FullAppLayoutExample(): React.JSX.Element {
           <PanelSplitter label="Resize assistant panel" tooltip="Drag to resize" />
         </SidePanel.Root>
       </AppFrame.Root>
-    </div>
+    </ExampleFrame>
   );
 }

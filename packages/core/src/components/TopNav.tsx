@@ -55,7 +55,7 @@ const topNavRecipe = recipe(
         '[data-app-frame="true"] > &': {
           gridArea: 'top-nav',
         },
-        '[data-app-frame="true"]:not([data-height="auto"]) > &': {
+        '[data-app-frame="true"][data-contained="true"] > &': {
           position: 'relative',
           top: 'auto',
         },

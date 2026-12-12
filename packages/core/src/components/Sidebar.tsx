@@ -121,14 +121,14 @@ const sidebarRecipe = recipe(
           top: `calc(${sidebarInternalContract.top} + ${sidebarContract.floatingMargin})`,
           height: `calc(${appFrameContract.viewportHeight} - ${sidebarInternalContract.top} - (${sidebarContract.floatingMargin} * 2))`,
         },
-        '[data-app-frame="true"]:not([data-height="auto"]) > &': {
+        '[data-app-frame="true"][data-contained="true"] > &': {
           position: 'relative',
           top: 'auto',
           alignSelf: 'stretch',
           height: 'auto',
           minHeight: 0,
         },
-        '[data-app-frame="true"]:not([data-height="auto"]) > &[data-variant="floating"]': {
+        '[data-app-frame="true"][data-contained="true"] > &[data-variant="floating"]': {
           top: 'auto',
           height: `calc(100% - (${sidebarContract.floatingMargin} * 2))`,
         },

@@ -12,15 +12,11 @@ import type { SidePanelType } from '@cumulo/core/components/SidePanel';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Text } from '@cumulo/core/components/Text';
 import * as TopNav from '@cumulo/core/components/TopNav';
-import { style } from '@cumulo/css';
 import React, { useState } from 'react';
 
-const PanelTypeGroup = ButtonGroup.create<SidePanelType>();
+import { ExampleFrame } from './ExampleFrame.tsx';
 
-const frameContainerStyle = style({
-  height: '360px',
-  width: '100%',
-});
+const PanelTypeGroup = ButtonGroup.create<SidePanelType>();
 
 export function DualSidePanelsExample(): React.JSX.Element {
   const [panelOpen, setPanelOpen] = useState(true);
@@ -53,7 +49,7 @@ export function DualSidePanelsExample(): React.JSX.Element {
         </PanelTypeGroup.Root>
       </HStack>
 
-      <div className={frameContainerStyle.className}>
+      <ExampleFrame>
         <AppFrame.Root height="full" mainMinWidth={160}>
           <TopNav.Root>
             <TopNav.Start>
@@ -120,7 +116,7 @@ export function DualSidePanelsExample(): React.JSX.Element {
             <PanelSplitter label="Resize assistant aside" />
           </SidePanel.Root>
         </AppFrame.Root>
-      </div>
+      </ExampleFrame>
     </VStack>
   );
 }

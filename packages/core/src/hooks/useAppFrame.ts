@@ -85,6 +85,56 @@ export function createSkipLinksStore(): SkipLinksStore {
   };
 }
 
+export type SharedResizeCallback = (entry: ResizeObserverEntry) => void;
+
+export interface SharedResizeObserver {
+  /** Observes `el` through the single underlying `ResizeObserver`; returns an unsubscribe function. */
+  observe: (el: Element, callback: SharedResizeCallback) => () => void;
+}
+
+/**
+ * Multiplexes any number of observed elements and callbacks over one lazily created
+ * `ResizeObserver`, which disconnects once nothing is observed.
+ */
+export function createSharedResizeObserver(): SharedResizeObserver {
+  const callbacks = new Map<Element, Set<SharedResizeCallback>>();
+  let observer: ResizeObserver | null = null;
+
+  return {
+    observe: (el, callback) => {
+      if (typeof ResizeObserver === 'undefined') return () => {};
+      observer ??= new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const set = callbacks.get(entry.target);
+          if (set) {
+            for (const cb of set) cb(entry);
+          }
+        }
+      });
+      let set = callbacks.get(el);
+      if (!set) {
+        set = new Set();
+        callbacks.set(el, set);
+        observer.observe(el);
+      }
+      set.add(callback);
+      return () => {
+        const current = callbacks.get(el);
+        if (!current) return;
+        current.delete(callback);
+        if (current.size === 0) {
+          callbacks.delete(el);
+          observer?.unobserve(el);
+          if (callbacks.size === 0) {
+            observer?.disconnect();
+            observer = null;
+          }
+        }
+      };
+    },
+  };
+}
+
 export interface AppFrameContextValue {
   /**
    * Grid arrangement of top navigation and sidebar:
@@ -104,6 +154,10 @@ export interface AppFrameContextValue {
    * Ref to the `AppFrame.Root` grid element for direct CSS variable updates and live geometry reads.
    */
   frameRef: React.RefObject<HTMLDivElement | null>;
+  /**
+   * Single `ResizeObserver` shared by slot height sync and breakpoint tracking inside the frame.
+   */
+  resizeObserver: SharedResizeObserver;
 }
 
 export const AppFrameContext = createContext<AppFrameContextValue | null>(null);
@@ -150,6 +204,9 @@ export function resolveBreakpointPx(breakpoint: AppFrameBreakpoint): number {
   const parsed = Number.parseFloat(BREAKPOINT_VALUES[breakpoint]);
   return Number.isFinite(parsed) ? parsed : 0;
 }
+
+/** Used by hooks rendered outside `AppFrame.Root`. */
+const FALLBACK_OBSERVER = createSharedResizeObserver();
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -198,6 +255,7 @@ export function useSyncSlotHeight<T extends HTMLElement>(
   const appFrame = useOptionalAppFrame();
   const slotRef = useRef<T | null>(null);
   const frameRef = appFrame?.frameRef;
+  const resizeObserver = appFrame?.resizeObserver ?? FALLBACK_OBSERVER;
 
   useIsomorphicLayoutEffect(() => {
     const slotEl = slotRef.current;
@@ -240,20 +298,13 @@ export function useSyncSlotHeight<T extends HTMLElement>(
 
     sync();
 
-    if (typeof ResizeObserver === 'undefined') {
-      return () => {
-        frameEl.style.removeProperty(varName);
-      };
-    }
-
-    const observer = new ResizeObserver((entries) => sync(entries));
-    observer.observe(slotEl);
+    const unobserve = resizeObserver.observe(slotEl, (entry) => sync([entry]));
 
     return () => {
-      observer.disconnect();
+      unobserve();
       frameEl.style.removeProperty(varName);
     };
-  }, [contractVar, enabled, explicitHeight, frameRef]);
+  }, [contractVar, enabled, explicitHeight, frameRef, resizeObserver]);
 
   return slotRef;
 }
@@ -269,6 +320,7 @@ const getServerBelowSnapshot = (): boolean => false;
 export function useBelowBreakpoint(breakpoint: AppFrameBreakpoint | undefined): boolean {
   const appFrame = useOptionalAppFrame();
   const frameRef = appFrame?.frameRef;
+  const resizeObserver = appFrame?.resizeObserver ?? FALLBACK_OBSERVER;
   const thresholdPx = breakpoint !== undefined ? resolveBreakpointPx(breakpoint) : null;
   const observedWidthRef = useRef<number | null>(null);
 
@@ -285,9 +337,8 @@ export function useBelowBreakpoint(breakpoint: AppFrameBreakpoint | undefined): 
         observedWidthRef.current = initialWidth;
         let lastBelow = initialWidth > 0 && initialWidth < thresholdPx;
 
-        const observer = new ResizeObserver((entries) => {
-          const entry = entries[0];
-          const width = entry?.borderBoxSize?.[0]?.inlineSize ?? entry?.contentRect.width ?? 0;
+        const unobserve = resizeObserver.observe(frameEl, (entry) => {
+          const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
           observedWidthRef.current = width;
           const nextBelow = width > 0 && width < thresholdPx;
           if (nextBelow !== lastBelow) {
@@ -295,9 +346,8 @@ export function useBelowBreakpoint(breakpoint: AppFrameBreakpoint | undefined): 
             onStoreChange();
           }
         });
-        observer.observe(frameEl);
         return () => {
-          observer.disconnect();
+          unobserve();
           observedWidthRef.current = null;
         };
       }
@@ -305,7 +355,7 @@ export function useBelowBreakpoint(breakpoint: AppFrameBreakpoint | undefined): 
       window.addEventListener('resize', onStoreChange);
       return () => window.removeEventListener('resize', onStoreChange);
     },
-    [frameRef, thresholdPx],
+    [frameRef, resizeObserver, thresholdPx],
   );
 
   const getSnapshot = useCallback((): boolean => {
@@ -319,7 +369,10 @@ export function useBelowBreakpoint(breakpoint: AppFrameBreakpoint | undefined): 
 
     const frameEl = frameRef?.current;
     if (frameEl) {
+      // Measure once and cache; the ResizeObserver in `subscribe` keeps it current afterwards,
+      // so repeated getSnapshot calls during render never force layout.
       const width = frameEl.getBoundingClientRect().width;
+      observedWidthRef.current = width;
       return width > 0 && width < thresholdPx;
     }
 

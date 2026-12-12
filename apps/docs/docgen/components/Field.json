@@ -141,7 +141,7 @@
       "defaultValue": {
         "value": "column"
       },
-      "description": "Flex direction. Supports responsive breakpoint objects.",
+      "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
       "name": "direction",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -169,7 +169,7 @@
     },
     "flex": {
       "defaultValue": null,
-      "description": "Flex item growth/shrink shorthand.",
+      "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
       "name": "flex",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -342,7 +342,7 @@
     },
     "width": {
       "defaultValue": null,
-      "description": "Container width preset.",
+      "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
       "name": "width",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -373,7 +373,7 @@
       "defaultValue": {
         "value": "'nowrap'"
       },
-      "description": "Flex wrapping behavior. Supports responsive breakpoint objects.",
+      "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
       "name": "wrap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -428,7 +428,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Validation/visual intent.",
+          "description": "Validation/visual intent (`default`, `error`, `success`, `warning`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Input.tsx",
@@ -518,7 +518,7 @@
           "defaultValue": {
             "value": "'md'"
           },
-          "description": "Control height and font size scale.",
+          "description": "Control height and font size scale (`2xs`, `xs`, `sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Input.tsx",
@@ -859,7 +859,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Validation/visual intent.",
+          "description": "Validation/visual intent (`default`, `error`, `success`, `warning`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
@@ -929,7 +929,7 @@
           "defaultValue": {
             "value": "'vertical'"
           },
-          "description": "CSS resize handle behavior.",
+          "description": "CSS resize handle behavior (`none`, `vertical`, `horizontal`, `both`).",
           "name": "resize",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
@@ -969,7 +969,7 @@
           "defaultValue": {
             "value": "'md'"
           },
-          "description": "Control size scale.",
+          "description": "Control size scale (`xs`, `sm`, `md`, `lg`, `xl`, `inherit`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Textarea.tsx",
@@ -1124,7 +1124,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Validation/visual intent.",
+          "description": "Validation/visual intent (`default`, `error`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -1214,7 +1214,7 @@
           "defaultValue": {
             "value": "'md'"
           },
-          "description": "Checkbox size scale.",
+          "description": "Checkbox size scale (`sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Checkbox.tsx",
@@ -1318,7 +1318,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Validation/visual intent.",
+          "description": "Validation/visual intent (`default`, `error`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -1388,7 +1388,7 @@
           "defaultValue": {
             "value": "'md'"
           },
-          "description": "Switch size scale.",
+          "description": "Switch size scale (`sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Switch.tsx",
@@ -1720,7 +1720,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Validation/visual intent.",
+          "description": "Validation/visual intent (`default`, `error`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -1790,7 +1790,7 @@
           "defaultValue": {
             "value": "'md'"
           },
-          "description": "Radio indicator size scale.",
+          "description": "Radio indicator size scale (`sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Radio.tsx",
@@ -2006,7 +2006,7 @@
           "defaultValue": {
             "value": "'column'"
           },
-          "description": "Flex direction. Supports responsive breakpoint objects.",
+          "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
           "name": "direction",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2056,7 +2056,7 @@
         },
         "flex": {
           "defaultValue": null,
-          "description": "Flex item growth/shrink shorthand.",
+          "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
           "name": "flex",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2158,7 +2158,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Validation/visual intent propagated to child radio items.",
+          "description": "Validation/visual intent propagated to child radio items (`default`, `error`).",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -2269,7 +2269,7 @@
           "defaultValue": {
             "value": "'vertical'"
           },
-          "description": "Layout and keyboard navigation orientation.",
+          "description": "Layout and keyboard navigation orientation (`vertical`, `horizontal`).",
           "name": "orientation",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -2319,7 +2319,7 @@
           "defaultValue": {
             "value": "'md'"
           },
-          "description": "Size scale propagated to child radio items.",
+          "description": "Size scale propagated to child radio items (`sm`, `md`, `lg`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/RadioGroup.tsx",
@@ -2374,7 +2374,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "Container width preset.",
+          "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2405,7 +2405,7 @@
           "defaultValue": {
             "value": "'nowrap'"
           },
-          "description": "Flex wrapping behavior. Supports responsive breakpoint objects.",
+          "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2737,7 +2737,7 @@
           "defaultValue": {
             "value": "column"
           },
-          "description": "Flex direction. Supports responsive breakpoint objects.",
+          "description": "Flex direction (`row`, `column`, `row-reverse`, `column-reverse`). Supports responsive breakpoint objects.",
           "name": "direction",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2765,7 +2765,7 @@
         },
         "flex": {
           "defaultValue": null,
-          "description": "Flex item growth/shrink shorthand.",
+          "description": "Flex item growth/shrink shorthand (`none`, `auto`, `1`, etc.).",
           "name": "flex",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2918,7 +2918,7 @@
         },
         "width": {
           "defaultValue": null,
-          "description": "Container width preset.",
+          "description": "Container width preset (`auto`, `full`, `fit`, etc.).",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",
@@ -2949,7 +2949,7 @@
           "defaultValue": {
             "value": "'nowrap'"
           },
-          "description": "Flex wrapping behavior. Supports responsive breakpoint objects.",
+          "description": "Flex wrapping behavior (`nowrap`, `wrap`, `wrap-reverse`). Supports responsive breakpoint objects.",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Stack.tsx",

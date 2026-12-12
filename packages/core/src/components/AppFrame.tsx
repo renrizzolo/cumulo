@@ -1,7 +1,7 @@
 'use client';
 
 import { cx, recipe, style, type RecipeVariants } from '@cumulo/css';
-import React, { useEffect, useId, useMemo, useRef, useSyncExternalStore } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
@@ -10,6 +10,7 @@ import {
   AppFrameContext,
   AppFrameMainScopeContext,
   AppFrameSkipLinksContext,
+  createSharedResizeObserver,
   createSkipLinksStore,
   useAppFrame,
   useRegisterSkipLink,
@@ -24,8 +25,8 @@ import {
   type UseRegisterSkipLinkOptions,
 } from '../hooks/useAppFrame.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import { focusRingStyles } from '../intents.js';
 import { borderBottomStyles, paddingStyles, translucentStyles } from '../layout.js';
+import { AppFrameSkipLinks } from './AppFrameSkipLinks.js';
 import * as Sidebar from './Sidebar.js';
 import { useHasScopedSidebarProvider, useSidebar, type SidebarHoverBehavior } from './Sidebar.js';
 
@@ -51,6 +52,8 @@ const appFrameRecipe = recipe(
         topOffset: `calc(${appFrameContract.bannerHeight} + ${appFrameContract.topNavHeight})`,
         viewportHeight: '100dvh',
       }),
+      // Static first-paint estimates (SSR / pre-hydration) so sticky offsets don't jump.
+      // `useSyncSlotHeight` overrides them with measured heights as inline custom properties.
       selectors: {
         '&:has(> [data-part="app-frame-banner"])': {
           ...appFrameContract.$set({
@@ -113,112 +116,7 @@ const appFrameRecipe = recipe(
   'app-frame',
 );
 
-const skipLinksNavStyle = style(
-  {
-    position: 'fixed',
-    top: vars.spacing.xs,
-    insetInlineStart: vars.spacing.xs,
-    zIndex: 100,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: vars.spacing['2xs'],
-    padding: vars.spacing.xs,
-    borderRadius: vars.radius.lg,
-    backgroundColor: vars.surface.bg.DEFAULT,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: vars.surface.border,
-    boxShadow: vars.shadow['2'],
-    opacity: 0,
-    pointerEvents: 'none',
-    transform: 'translateY(-120%)',
-    transition: `opacity ${vars.duration.fast} ${vars.ease.default}, transform ${vars.duration.fast} ${vars.ease.default}`,
-    ':focus-within': {
-      opacity: 1,
-      pointerEvents: 'auto',
-      transform: 'translateY(0)',
-    },
-  },
-  { prefix: 'app-frame-skip-links', layer: 'components' },
-);
-
-const skipLinksTitleStyle = style(
-  {
-    fontSize: vars.font.size.xs,
-    fontWeight: vars.font.weight.semibold,
-    color: vars.surface.subtle,
-    paddingInline: vars.spacing.xs,
-  },
-  { layer: 'components' },
-);
-
-const skipLinksListStyle = style(
-  {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: vars.spacing['3xs'],
-    listStyle: 'none',
-    margin: 0,
-    padding: 0,
-  },
-  { layer: 'components' },
-);
-
-const skipLinkAnchorStyle = style(
-  {
-    ...focusRingStyles,
-    display: 'block',
-    padding: `${vars.spacing['2xs']} ${vars.spacing.xs}`,
-    borderRadius: vars.radius.md,
-    fontSize: vars.font.size.sm,
-    fontWeight: vars.font.weight.medium,
-    color: vars.surface.fg,
-    textDecoration: 'none',
-    ':hover': {
-      backgroundColor: vars.surface.bg.x1,
-    },
-  },
-  { layer: 'components' },
-);
-
 type AppFrameVariants = RecipeVariants<typeof appFrameRecipe>;
-
-interface AppFrameSkipLinksProps {
-  store: SkipLinksStore;
-  label: string;
-}
-
-function AppFrameSkipLinks({ store, label }: AppFrameSkipLinksProps): React.JSX.Element | null {
-  const entries = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
-
-  if (entries.length === 0) {
-    return null;
-  }
-
-  return (
-    <nav aria-label={label} className={skipLinksNavStyle.className}>
-      <span className={skipLinksTitleStyle.className}>{label}</span>
-      <ul className={skipLinksListStyle.className}>
-        {entries.map((entry) => (
-          <li key={entry.id}>
-            <a
-              href={`#${entry.id}`}
-              className={skipLinkAnchorStyle.className}
-              onClick={() => {
-                const target = document.getElementById(entry.id);
-                if (target instanceof HTMLElement) {
-                  target.focus();
-                }
-              }}
-            >
-              {entry.label}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -363,14 +261,17 @@ function AppFrameRoot({
     [skipLinks],
   );
 
+  const [resizeObserver] = useState(createSharedResizeObserver);
+
   const contextValue = useMemo(
     (): AppFrameContextValue => ({
       layout,
       height,
       mainMinWidth,
       frameRef: rootRef,
+      resizeObserver,
     }),
-    [height, layout, mainMinWidth],
+    [height, layout, mainMinWidth, resizeObserver],
   );
 
   const hasSidebarProps =
@@ -389,6 +290,7 @@ function AppFrameRoot({
       data-app-frame="true"
       data-layout={layout}
       data-height={height}
+      data-contained={height !== 'auto' ? 'true' : undefined}
       style={styleProp}
       className={cx(appFrameRecipe({ layout, height }), className)}
       {...props}
@@ -444,7 +346,7 @@ const appFrameBannerStyle = style(
       outline: 'none',
     },
     selectors: {
-      '[data-app-frame="true"]:not([data-height="auto"]) > &': {
+      '[data-app-frame="true"][data-contained="true"] > &': {
         position: 'relative',
         top: 'auto',
       },
@@ -534,7 +436,7 @@ const appFrameMainStyle = style(
       outline: 'none',
     },
     selectors: {
-      '[data-app-frame="true"]:not([data-height="auto"]) > &': {
+      '[data-app-frame="true"][data-contained="true"] > &': {
         overflowY: 'auto',
         overflowX: 'hidden',
         minHeight: 0,
@@ -542,7 +444,7 @@ const appFrameMainStyle = style(
           topOffset: '0px',
         }),
       },
-      '[data-app-frame="true"]:not([data-height="auto"]) > & > *': {
+      '[data-app-frame="true"][data-contained="true"] > & > *': {
         flexShrink: 0,
       },
     },

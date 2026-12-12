@@ -248,8 +248,6 @@ export const borderBottomStyles = recipe(
   'layout-border-bottom',
 );
 
-export type BorderBottomVariants = RecipeVariants<typeof borderBottomStyles>;
-
 /**
  * Shared 1px top divider variant for footers and bottom action bars.
  */
@@ -269,8 +267,6 @@ export const borderTopStyles = recipe(
   },
   'layout-border-top',
 );
-
-export type BorderTopVariants = RecipeVariants<typeof borderTopStyles>;
 
 /**
  * Shared frosted-glass translucent backdrop variant for sticky headers and top navigation bars.

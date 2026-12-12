@@ -397,7 +397,7 @@
       "props": {
         "align": {
           "defaultValue": null,
-          "description": "Horizontal text alignment.",
+          "description": "Horizontal text alignment (`left`, `center`, `right`, `justify`).",
           "name": "align",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -477,7 +477,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Text color token.",
+          "description": "Text color token (`default`, `muted`, `subtle`, `contrast`, etc.).",
           "name": "color",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -592,7 +592,7 @@
         },
         "lineHeight": {
           "defaultValue": null,
-          "description": "Line height token override.",
+          "description": "Line height token override (`none`, `tight`, `snug`, `normal`, `relaxed`, `loose`).",
           "name": "lineHeight",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -646,7 +646,7 @@
         },
         "size": {
           "defaultValue": null,
-          "description": "Font size token override.",
+          "description": "Font size token override (`2xs`–`4xl`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -699,7 +699,7 @@
         },
         "transform": {
           "defaultValue": null,
-          "description": "CSS text-transform.",
+          "description": "CSS text-transform (`uppercase`, `lowercase`, `capitalize`, `none`).",
           "name": "transform",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -801,7 +801,7 @@
         },
         "weight": {
           "defaultValue": null,
-          "description": "Font weight token override.",
+          "description": "Font weight token override (`normal`, `medium`, `semibold`, `bold`).",
           "name": "weight",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -839,7 +839,7 @@
         },
         "wrap": {
           "defaultValue": null,
-          "description": "Text wrapping behavior.",
+          "description": "Text wrapping behavior (`wrap`, `nowrap`, `balance`, `pretty`).",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -882,7 +882,7 @@
       "props": {
         "align": {
           "defaultValue": null,
-          "description": "Horizontal text alignment.",
+          "description": "Horizontal text alignment (`left`, `center`, `right`, `justify`).",
           "name": "align",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -962,7 +962,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Text color token.",
+          "description": "Text color token (`default`, `muted`, `subtle`, `contrast`, etc.).",
           "name": "color",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1012,7 +1012,7 @@
         },
         "lineHeight": {
           "defaultValue": null,
-          "description": "Line height token override.",
+          "description": "Line height token override (`none`, `tight`, `snug`, `normal`, `relaxed`, `loose`).",
           "name": "lineHeight",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1066,7 +1066,7 @@
         },
         "size": {
           "defaultValue": null,
-          "description": "Font size token override.",
+          "description": "Font size token override (`2xs`–`4xl`).",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1119,7 +1119,7 @@
         },
         "transform": {
           "defaultValue": null,
-          "description": "CSS text-transform.",
+          "description": "CSS text-transform (`uppercase`, `lowercase`, `capitalize`, `none`).",
           "name": "transform",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1221,7 +1221,7 @@
         },
         "weight": {
           "defaultValue": null,
-          "description": "Font weight token override.",
+          "description": "Font weight token override (`normal`, `medium`, `semibold`, `bold`).",
           "name": "weight",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
@@ -1259,7 +1259,7 @@
         },
         "wrap": {
           "defaultValue": null,
-          "description": "Text wrapping behavior.",
+          "description": "Text wrapping behavior (`wrap`, `nowrap`, `balance`, `pretty`).",
           "name": "wrap",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Text.tsx",
