@@ -45,22 +45,9 @@
         "expanded": {
           "kind": "mapped-union",
           "alias": "ResponsiveValue",
-          "values": [
-            "\"baseline\"",
-            "\"center\"",
-            "\"end\"",
-            "\"start\"",
-            "\"stretch\""
-          ],
+          "values": ["\"baseline\"", "\"center\"", "\"end\"", "\"start\"", "\"stretch\""],
           "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
-          "keys": [
-            "initial",
-            "sm",
-            "md",
-            "lg",
-            "xl",
-            "2xl"
-          ],
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
           "formatted": "{\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
         }
       },
@@ -160,14 +147,7 @@
             "\"xs\""
           ],
           "valueType": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
-          "keys": [
-            "initial",
-            "sm",
-            "md",
-            "lg",
-            "xl",
-            "2xl"
-          ],
+          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
           "formatted": "{\n  initial?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
         }
       },
