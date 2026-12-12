@@ -183,6 +183,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/panel.rsc";
         html: "/components/panel.html";
       };
+      "/components/panel-splitter": {
+        slug: "panel-splitter";
+        path: "/components/panel-splitter";
+        rsc: "/components/panel-splitter.rsc";
+        html: "/components/panel-splitter.html";
+      };
       "/components/popover": {
         slug: "popover";
         path: "/components/popover";
@@ -218,6 +224,12 @@ declare module "@renr/parcel-rsc-router" {
         path: "/components/side-nav";
         rsc: "/components/side-nav.rsc";
         html: "/components/side-nav.html";
+      };
+      "/components/side-panel": {
+        slug: "side-panel";
+        path: "/components/side-panel";
+        rsc: "/components/side-panel.rsc";
+        html: "/components/side-panel.html";
       };
       "/components/sidebar": {
         slug: "sidebar";
@@ -296,6 +308,12 @@ declare module "@renr/parcel-rsc-router" {
         path: "/components/tooltip";
         rsc: "/components/tooltip.rsc";
         html: "/components/tooltip.html";
+      };
+      "/components/top-nav": {
+        slug: "top-nav";
+        path: "/components/top-nav";
+        rsc: "/components/top-nav.rsc";
+        html: "/components/top-nav.html";
       };
       "/css": { slug: "css"; path: "/css"; rsc: "/css.rsc"; html: "/css.html" };
       "/oxlint-plugin": {
@@ -502,6 +520,12 @@ export const flatRoutes = [
     html: "/components/panel.html",
   },
   {
+    path: "/components/panel-splitter",
+    slug: "panel-splitter",
+    rsc: "/components/panel-splitter.rsc",
+    html: "/components/panel-splitter.html",
+  },
+  {
     path: "/components/popover",
     slug: "popover",
     rsc: "/components/popover.rsc",
@@ -536,6 +560,12 @@ export const flatRoutes = [
     slug: "side-nav",
     rsc: "/components/side-nav.rsc",
     html: "/components/side-nav.html",
+  },
+  {
+    path: "/components/side-panel",
+    slug: "side-panel",
+    rsc: "/components/side-panel.rsc",
+    html: "/components/side-panel.html",
   },
   {
     path: "/components/sidebar",
@@ -614,6 +644,12 @@ export const flatRoutes = [
     slug: "tooltip",
     rsc: "/components/tooltip.rsc",
     html: "/components/tooltip.html",
+  },
+  {
+    path: "/components/top-nav",
+    slug: "top-nav",
+    rsc: "/components/top-nav.rsc",
+    html: "/components/top-nav.html",
   },
   {
     path: "/css",
@@ -850,6 +886,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/components/panel-splitter",
+      slug: "panel-splitter",
+      html: "/components/panel-splitter.html",
+      rsc: "/components/panel-splitter.rsc",
+      children: [],
+    },
+    {
       path: "/components/popover",
       slug: "popover",
       html: "/components/popover.html",
@@ -889,6 +932,13 @@ export const routeTree = {
       slug: "side-nav",
       html: "/components/side-nav.html",
       rsc: "/components/side-nav.rsc",
+      children: [],
+    },
+    {
+      path: "/components/side-panel",
+      slug: "side-panel",
+      html: "/components/side-panel.html",
+      rsc: "/components/side-panel.rsc",
       children: [],
     },
     {
@@ -980,6 +1030,13 @@ export const routeTree = {
       slug: "tooltip",
       html: "/components/tooltip.html",
       rsc: "/components/tooltip.rsc",
+      children: [],
+    },
+    {
+      path: "/components/top-nav",
+      slug: "top-nav",
+      html: "/components/top-nav.html",
+      rsc: "/components/top-nav.rsc",
       children: [],
     },
     {
@@ -1196,6 +1253,12 @@ export const routesByPage = {
     rsc: "/components/panel.rsc",
     html: "/components/panel.html",
   },
+  "/components/panel-splitter.html": {
+    path: "/components/panel-splitter",
+    slug: "panel-splitter",
+    rsc: "/components/panel-splitter.rsc",
+    html: "/components/panel-splitter.html",
+  },
   "/components/popover.html": {
     path: "/components/popover",
     slug: "popover",
@@ -1231,6 +1294,12 @@ export const routesByPage = {
     slug: "side-nav",
     rsc: "/components/side-nav.rsc",
     html: "/components/side-nav.html",
+  },
+  "/components/side-panel.html": {
+    path: "/components/side-panel",
+    slug: "side-panel",
+    rsc: "/components/side-panel.rsc",
+    html: "/components/side-panel.html",
   },
   "/components/sidebar.html": {
     path: "/components/sidebar",
@@ -1309,6 +1378,12 @@ export const routesByPage = {
     slug: "tooltip",
     rsc: "/components/tooltip.rsc",
     html: "/components/tooltip.html",
+  },
+  "/components/top-nav.html": {
+    path: "/components/top-nav",
+    slug: "top-nav",
+    rsc: "/components/top-nav.rsc",
+    html: "/components/top-nav.html",
   },
   "/css.html": {
     path: "/css",

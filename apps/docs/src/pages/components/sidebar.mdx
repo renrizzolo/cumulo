@@ -7,6 +7,7 @@ import { VStack, HStack } from '@cumulo/core/components/Stack';
 import { Heading } from '@cumulo/core/components/Heading';
 import { Text } from '@cumulo/core/components/Text';
 import { Panel } from '@cumulo/core/components/Panel';
+import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 import * as Sidebar from '@cumulo/core/components/Sidebar';
 import * as SideNav from '@cumulo/core/components/SideNav';
 import sidebarDoc from '../../../docgen/components/Sidebar.json';
@@ -44,6 +45,15 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
           Pair <Code>Sidebar.Root</Code> with <Link href="/components/side-nav">SideNav</Link>{' '}
           inside it; <Code>Sidebar</Code> manages the collapsible rail or drawer frame, while{' '}
           <Code>SideNav</Code> renders the links.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Sidebar</Code> for trailing detail inspectors or assistant drawers. Use{' '}
+          <Link href="/components/side-panel">SidePanel</Link> instead.
         </>
       ),
     },
@@ -640,6 +650,47 @@ A two-tier navigation pattern pairing a slim rail with an adjacent secondary sid
   <DualSidebarExample />
 </ComponentPreview>
 
+## Drag-to-resize with `PanelSplitter` and `Sidebar.Body`
+
+Use `Sidebar.Body` for the scrollable navigation area and drop [`PanelSplitter`](/components/panel-splitter) inside `Sidebar.Root` to let users drag or keyboard-resize the sidebar between `minWidth` and `maxWidth` (double-click to reset to `defaultWidth`).
+
+<ComponentPreview frame title="Resizable sidebar with Sidebar.Body and PanelSplitter">
+  <HStack width="full" align="stretch" gap="none" style={{ height: '260px' }}>
+    <Sidebar.Root defaultWidth={220} minWidth={160} maxWidth={340}>
+      <Sidebar.Header
+        bordered
+        padding="sm"
+        title={
+          <Heading as="h4" size="sm">
+            Resizable
+          </Heading>
+        }
+      >
+        <Sidebar.Toggle />
+      </Sidebar.Header>
+      <Sidebar.Body padding="sm">
+        <SideNav.Root aria-label="Resizable sidebar example">
+          <SideNav.Item label="Overview" active />
+          <SideNav.Item label="Analytics" />
+          <SideNav.Item label="Integrations" />
+          <SideNav.Item label="Settings" />
+        </SideNav.Root>
+      </Sidebar.Body>
+      <Sidebar.Footer bordered padding="sm">
+        <Text size="xs" color="subtle">
+          Drag right border
+        </Text>
+      </Sidebar.Footer>
+      <PanelSplitter label="Resize navigation sidebar" tooltip="Drag to resize" />
+    </Sidebar.Root>
+    <Panel flex={1} padding="md">
+      <Text as="div" size="sm">
+        Drag the sidebar&apos;s right edge or focus the splitter and press arrow keys to resize.
+      </Text>
+    </Panel>
+  </HStack>
+</ComponentPreview>
+
 ## Keyboard interactions
 
 <KeyboardTable
@@ -663,6 +714,16 @@ A two-tier navigation pattern pairing a slim rail with an adjacent secondary sid
       ),
     },
   ]}
+  note={
+    <>
+      When <Code>sidebarShortcut</Code> is enabled on{' '}
+      <Link href="/components/app-frame">AppFrame.Root</Link>, <Code>Ctrl + [</Code> (or{' '}
+      <Code>⌘ + [</Code> on macOS) toggles the sidebar. When{' '}
+      <Link href="/components/panel-splitter">PanelSplitter</Link> is mounted inside{' '}
+      <Code>Sidebar.Root</Code>, focusing the splitter enables arrow-key, <Code>Home</Code>/
+      <Code>End</Code>, and <Code>Enter</Code> resizing.
+    </>
+  }
 />
 
 ## Component API

@@ -1,9 +1,29 @@
 {
   "name": "AppFrame.Root",
-  "description": "Top-level application shell. Lays out a `Sidebar` (or any panel) next to `AppFrame.Main`\nin a horizontal row. Visual sidebar styles (`docked`, `inset`, `floating`) are configured\non `Sidebar` itself.",
+  "description": "Top-level CSS Grid application shell. Coordinates sticky positioning, offsets, responsive\ncontainer sizing, keyboard shortcuts, skip links, and `PanelSplitter` space sharing across\n`AppFrame.Banner`, `TopNav.Root`, `Sidebar.Root`, `AppFrame.Main`, `AppFrame.StickyHeader`,\nand `SidePanel.Root` (`slot=\"panel\"` and `slot=\"aside\"`).",
   "path": "../../packages/core/src/components/AppFrame.tsx",
   "fileName": "AppFrame.tsx",
   "props": {
+    "canToggleSidebarWithShortcut": {
+      "defaultValue": null,
+      "description": "Optional guard evaluated before toggling the sidebar via `sidebarShortcut`.",
+      "name": "canToggleSidebarWithShortcut",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "(() => boolean) | undefined"
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -24,11 +44,31 @@
       },
       "shortPropTypeName": "string | function"
     },
+    "defaultSidebarCollapsed": {
+      "defaultValue": null,
+      "description": "Initial uncontrolled collapsed state for the frame's `Sidebar`.",
+      "name": "defaultSidebarCollapsed",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
     "height": {
       "defaultValue": {
-        "value": "'screen'"
+        "value": "auto"
       },
-      "description": "How the frame is sized vertically:\n- `'screen'`: Locks the frame to the viewport (`100dvh`). Children scroll independently.\n- `'full'`: Fills the parent's height (`100%`). Use when embedding the frame in a sized container.\n- `'auto'`: Grows with content (minimum `100dvh`) so the document itself scrolls.",
+      "description": "Vertical sizing and scrolling mode. All three modes preserve `position: sticky` for layout slots and page content:\n- `'auto'`: Grows with content (minimum `100dvh`) so the document itself scrolls and sticky slots pin to the viewport.\n- `'screen'`: Locks the frame to `100dvh` with vertical scrolling on the frame itself.\n- `'full'`: Fills the parent's height (`100%`) with container-scoped scrolling and sticky heights (`100cqh`). Use when embedding the frame inside a sized box.",
       "name": "height",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
@@ -43,7 +83,7 @@
       "required": false,
       "type": {
         "name": "enum",
-        "raw": "\"auto\" | \"full\" | \"screen\" | undefined",
+        "raw": "AppFrameHeight | undefined",
         "value": [
           {
             "value": "\"auto\""
@@ -61,6 +101,82 @@
       },
       "shortPropTypeName": null
     },
+    "layout": {
+      "defaultValue": {
+        "value": "top-nav"
+      },
+      "description": "Grid arrangement of top navigation and sidebar:\n- `'top-nav'`: Top navigation spans across sidebar, main, and content panel (with optional full-height `aside` on the trailing edge).\n- `'sidebar'`: Sidebar spans full height beside top navigation and main content.",
+      "name": "layout",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "AppFrameLayout | undefined",
+        "value": [
+          {
+            "value": "\"sidebar\""
+          },
+          {
+            "value": "\"top-nav\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "mainMinWidth": {
+      "defaultValue": {
+        "value": "320"
+      },
+      "description": "Minimum width in pixels reserved for `AppFrame.Main` when clamping `PanelSplitter` drags on `Sidebar` and `SidePanel`.",
+      "name": "mainMinWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "onSidebarCollapsedChange": {
+      "defaultValue": null,
+      "description": "Callback fired when the frame's `Sidebar` collapsed state changes.",
+      "name": "onSidebarCollapsedChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((collapsed: boolean) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
     "ref": {
       "defaultValue": null,
       "description": "",
@@ -76,12 +192,261 @@
         "name": "Ref<HTMLDivElement> | undefined"
       },
       "shortPropTypeName": null
+    },
+    "sidebarCollapseBelow": {
+      "defaultValue": null,
+      "description": "Breakpoint token or pixel width below which the frame's `Sidebar` automatically collapses into overlay mode.",
+      "name": "sidebarCollapseBelow",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "AppFrameBreakpoint | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| \"2xl\"\n| \"lg\"\n| \"md\"\n| \"sm\"\n| \"xl\"\n| number"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "sidebarCollapsed": {
+      "defaultValue": null,
+      "description": "Controlled collapsed state for the frame's `Sidebar`.",
+      "name": "sidebarCollapsed",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "sidebarHoverBehaviour": {
+      "defaultValue": null,
+      "description": "Hover behavior for the frame's `Sidebar` when collapsed.",
+      "name": "sidebarHoverBehaviour",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "SidebarHoverBehavior | undefined",
+        "value": [
+          {
+            "value": "\"expand\""
+          },
+          {
+            "value": "\"none\""
+          },
+          {
+            "value": "\"tooltip\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "sidebarHoverLeaveDelay": {
+      "defaultValue": null,
+      "description": "Leave delay in milliseconds for the frame's `Sidebar` hover expansion.",
+      "name": "sidebarHoverLeaveDelay",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "sidebarShortcut": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Enables the `Ctrl+[` (or `Cmd+[`) keyboard shortcut to toggle the frame's `Sidebar`.\nAutomatically ignored inside text inputs and while modal `<dialog>` elements are open.",
+      "name": "sidebarShortcut",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "skipLinks": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Renders a visually-hidden-until-focused skip links bar allowing keyboard users to jump directly to mounted layout regions.",
+      "name": "skipLinks",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "skipLinksLabel": {
+      "defaultValue": {
+        "value": "Skip to"
+      },
+      "description": "Heading and accessible label for the skip links navigation bar.",
+      "name": "skipLinksLabel",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+        "name": "AppFrameProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+          "name": "AppFrameProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
     }
   },
   "subcomponents": {
+    "Banner": {
+      "name": "AppFrame.Banner",
+      "description": "Full-width sticky banner region displayed at the very top of `AppFrame.Root` above `TopNav`,\n`Sidebar`, `Main`, and `SidePanel`. Automatically updates `AppFrame` sticky offsets.",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "height": {
+          "defaultValue": null,
+          "description": "Optional explicit height in pixels or CSS length. When omitted, measured automatically.",
+          "name": "height",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameBannerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameBannerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "skipLinkLabel": {
+          "defaultValue": {
+            "value": "Banner"
+          },
+          "description": "Accessible label used by `AppFrame.Root`'s skip links bar.",
+          "name": "skipLinkLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameBannerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameBannerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
     "Main": {
       "name": "AppFrame.Main",
-      "description": "Flexible content column that fills the space beside the sidebar. Stack a header `Panel`\nand a scrollable `Panel` inside it.",
+      "description": "Primary flexible content region in `AppFrame.Root`. Flows naturally so page-level scrolling\nand `position: sticky` descendants (such as `AppFrame.StickyHeader`) work seamlessly.",
       "props": {
         "as": {
           "defaultValue": {
@@ -155,8 +520,204 @@
             "name": "Ref<HTMLElement> | undefined"
           },
           "shortPropTypeName": null
+        },
+        "skipLinkLabel": {
+          "defaultValue": {
+            "value": "Main content"
+          },
+          "description": "Accessible label used by `AppFrame.Root`'s skip links bar.",
+          "name": "skipLinkLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameMainProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameMainProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
         }
       }
+    },
+    "StickyHeader": {
+      "name": "AppFrame.StickyHeader",
+      "description": "Sticky page header intended to be placed inside `AppFrame.Main`. Automatically offsets itself\nbelow any mounted `AppFrame.Banner` and `TopNav.Root` using `appFrameContract.topOffset`.",
+      "props": {
+        "as": {
+          "defaultValue": {
+            "value": "div"
+          },
+          "description": "Semantic HTML element to render.",
+          "name": "as",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameStickyHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameStickyHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"div\" | \"header\" | undefined",
+            "value": [
+              {
+                "value": "\"div\""
+              },
+              {
+                "value": "\"header\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "bordered": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "Draws a 1px bottom border separating the sticky header from scrolling main content.",
+          "name": "bordered",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameStickyHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameStickyHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "\"false\" | \"true\" | boolean | undefined"
+          },
+          "shortPropTypeName": "Union"
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "padding": {
+          "defaultValue": {
+            "value": "sm"
+          },
+          "description": "Padding scale for the sticky header.",
+          "name": "padding",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameStickyHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameStickyHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xl\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "translucent": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Applies a frosted-glass translucent surface as content scrolls underneath.",
+          "name": "translucent",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameStickyHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameStickyHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "\"false\" | \"true\" | boolean | undefined"
+          },
+          "shortPropTypeName": "Union"
+        }
+      }
+    },
+    "ThemeContract": {
+      "name": "AppFrame.ThemeContract",
+      "description": "Type-safe theme contract providing CSS variable references and assignment helpers.",
+      "props": {}
     }
   }
 }

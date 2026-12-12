@@ -1,8 +1,10 @@
 'use client';
 
+import { AppFrameContext } from '@cumulo/core/components/AppFrame';
 import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import * as Collapsible from '@cumulo/core/components/Collapsible';
 import { Panel } from '@cumulo/core/components/Panel';
+import { SidebarContext } from '@cumulo/core/components/Sidebar';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
 import { Text } from '@cumulo/core/components/Text';
@@ -94,13 +96,17 @@ export function ComponentPreviewClient({
             radius="lg"
             className={previewCanvasStyle.className}
           >
-            {frame ? (
-              <Panel flex={1} width="full" divider>
-                {children}
-              </Panel>
-            ) : (
-              children
-            )}
+            <AppFrameContext value={null}>
+              <SidebarContext value={null}>
+                {frame ? (
+                  <Panel flex={1} width="full" divider>
+                    {children}
+                  </Panel>
+                ) : (
+                  children
+                )}
+              </SidebarContext>
+            </AppFrameContext>
           </Surface>
 
           <Collapsible.Root open={showCode} onOpenChange={setShowCode}>

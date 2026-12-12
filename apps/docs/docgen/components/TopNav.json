@@ -1,0 +1,907 @@
+{
+  "name": "TopNav.Root",
+  "description": "Top-level horizontal navigation bar. When rendered as a direct child of `AppFrame.Root`,\nslots into the `top-nav` grid area, sticks below any `AppFrame.Banner`, and automatically\ncoordinates its height with `Sidebar`, `SidePanel`, and `AppFrame.StickyHeader`.",
+  "path": "../../packages/core/src/components/TopNav.tsx",
+  "fileName": "TopNav.tsx",
+  "props": {
+    "as": {
+      "defaultValue": {
+        "value": "header"
+      },
+      "description": "Semantic HTML tag for the top navigation landmark.",
+      "name": "as",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+        "name": "TopNavRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+          "name": "TopNavRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "TopNavTag | undefined",
+        "value": [
+          {
+            "value": "\"div\""
+          },
+          {
+            "value": "\"header\""
+          },
+          {
+            "value": "\"nav\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "bordered": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Draws a 1px bottom divider border.",
+      "name": "bordered",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+        "name": "TopNavRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+          "name": "TopNavRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "\"false\" | \"true\" | boolean | undefined"
+      },
+      "shortPropTypeName": "Union"
+    },
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "height": {
+      "defaultValue": null,
+      "description": "Explicit height override in pixels or CSS length (defaults to `vars.size.xl` / `56px`).",
+      "name": "height",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+        "name": "TopNavRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+          "name": "TopNavRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | string | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "level": {
+      "defaultValue": null,
+      "description": "Surface elevation level.",
+      "name": "level",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+        "name": "TopNavRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+          "name": "TopNavRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "TopNavLevel | undefined",
+        "value": [
+          {
+            "value": "0"
+          },
+          {
+            "value": "1"
+          },
+          {
+            "value": "2"
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "skipLinkLabel": {
+      "defaultValue": {
+        "value": "Top navigation"
+      },
+      "description": "Accessible label used by `AppFrame.Root`'s skip links bar.",
+      "name": "skipLinkLabel",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+        "name": "TopNavRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+          "name": "TopNavRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "sticky": {
+      "defaultValue": null,
+      "description": "Pins the top navigation to the top edge (below any `AppFrame.Banner`).\nDefaults to `true` when rendered inside `AppFrame.Root`, `false` standalone.",
+      "name": "sticky",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+        "name": "TopNavRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+          "name": "TopNavRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "\"false\" | \"true\" | boolean | undefined"
+      },
+      "shortPropTypeName": "Union"
+    },
+    "translucent": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Applies a translucent frosted-glass surface behind scrolling content.",
+      "name": "translucent",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+        "name": "TopNavRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+          "name": "TopNavRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "\"false\" | \"true\" | boolean | undefined"
+      },
+      "shortPropTypeName": "Union"
+    }
+  },
+  "subcomponents": {
+    "Start": {
+      "name": "TopNav.Start",
+      "description": "Leading (inline-start) zone of `TopNav.Root`. Typically holds a sidebar toggle, brand mark,\nand primary navigation items.",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "sideNavToggle": {
+          "defaultValue": null,
+          "description": "Dedicated leading slot for `<Sidebar.Toggle />` or a mobile drawer trigger.",
+          "name": "sideNavToggle",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavStartProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavStartProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Middle": {
+      "name": "TopNav.Middle",
+      "description": "Center zone of `TopNav.Root`. Commonly holds global search inputs, breadcrumbs, or quick-create actions.",
+      "props": {
+        "align": {
+          "defaultValue": {
+            "value": "center"
+          },
+          "description": "Horizontal alignment of children inside the middle zone.",
+          "name": "align",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavMiddleProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavMiddleProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"center\" | \"end\" | \"start\" | undefined",
+            "value": [
+              {
+                "value": "\"center\""
+              },
+              {
+                "value": "\"end\""
+              },
+              {
+                "value": "\"start\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "maxWidth": {
+          "defaultValue": null,
+          "description": "Optional maximum width for the middle zone (e.g. `'560px'` for a centered search bar).",
+          "name": "maxWidth",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavMiddleProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavMiddleProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "End": {
+      "name": "TopNav.End",
+      "description": "Trailing (inline-end) zone of `TopNav.Root`. Commonly holds notifications, panel toggles,\ntheme switchers, and user profile menus.",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Brand": {
+      "name": "TopNav.Brand",
+      "description": "Brand logo and product title slot inside `TopNav.Start`.",
+      "props": {
+        "as": {
+          "defaultValue": null,
+          "description": "Custom element or router Link component.",
+          "name": "as",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavBrandProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavBrandProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "React.ElementType | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "href": {
+          "defaultValue": null,
+          "description": "Renders an anchor element when provided.",
+          "name": "href",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavBrandProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavBrandProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "icon": {
+          "defaultValue": null,
+          "description": "Optional leading icon or logo mark.",
+          "name": "icon",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavBrandProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavBrandProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "to": {
+          "defaultValue": null,
+          "description": "Route destination when using a router link via `as`.",
+          "name": "to",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavBrandProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavBrandProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Nav": {
+      "name": "TopNav.Nav",
+      "description": "Horizontal `<nav>` container for `TopNav.Item` links and buttons.",
+      "props": {
+        "aria-label": {
+          "defaultValue": {
+            "value": "Primary navigation"
+          },
+          "description": "Accessible label for the navigation landmark.",
+          "name": "aria-label",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavNavProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavNavProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Item": {
+      "name": "TopNav.Item",
+      "description": "Interactive horizontal navigation link or action button for `TopNav.Nav`.",
+      "props": {
+        "active": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Marks this item as the currently active route (`aria-current=\"page\"`).",
+          "name": "active",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "as": {
+          "defaultValue": null,
+          "description": "Custom element or router Link component.",
+          "name": "as",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "React.ElementType | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "badge": {
+          "defaultValue": null,
+          "description": "Optional trailing badge or counter.",
+          "name": "badge",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "disabled": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Disables interaction on this item.",
+          "name": "disabled",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "href": {
+          "defaultValue": null,
+          "description": "Renders an anchor element when provided.",
+          "name": "href",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "icon": {
+          "defaultValue": null,
+          "description": "Leading icon element.",
+          "name": "icon",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "label": {
+          "defaultValue": null,
+          "description": "Visible item label (alternative to passing `children`).",
+          "name": "label",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "to": {
+          "defaultValue": null,
+          "description": "Route destination when using a router link via `as`.",
+          "name": "to",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Divider": {
+      "name": "TopNav.Divider",
+      "description": "Subtle vertical divider separating logical groups of items inside `TopNav`.",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLHRElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "spacing": {
+          "defaultValue": {
+            "value": "'none'"
+          },
+          "description": "Margin spacing around the divider along its perpendicular axis.",
+          "name": "spacing",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Divider.tsx",
+            "name": "DividerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Divider.tsx",
+              "name": "DividerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        }
+      }
+    }
+  }
+}

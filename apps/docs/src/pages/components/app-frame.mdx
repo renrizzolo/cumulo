@@ -1,28 +1,40 @@
 import Layout from '../../components/MDXLayout.tsx';
-import { VStack } from '@cumulo/core/components/Stack';
-import { Heading } from '@cumulo/core/components/Heading';
-import { Text } from '@cumulo/core/components/Text';
+import { DualSidePanelsExample } from '../../components/examples/DualSidePanelsExample.tsx';
+import { FullAppLayoutExample } from '../../components/examples/FullAppLayoutExample.tsx';
+import { LayoutModesExample } from '../../components/examples/LayoutModesExample.tsx';
+import { ResizablePanelsExample } from '../../components/examples/ResizablePanelsExample.tsx';
+import { StickyContentExample } from '../../components/examples/StickyContentExample.tsx';
+import { readSourceFile } from '../../utils/readSourceFile.ts';
 import { Code } from '@cumulo/core/components/Code';
-import { Flow } from '@cumulo/core/components/Flow';
-import { Panel } from '@cumulo/core/components/Panel';
-import * as AppFrame from '@cumulo/core/components/AppFrame';
-import * as Sidebar from '@cumulo/core/components/Sidebar';
-import * as SideNav from '@cumulo/core/components/SideNav';
 import * as Table from '@cumulo/core/components/Table';
 import appFrameDoc from '../../../docgen/components/AppFrame.json';
 export default Layout;
+export {
+  FullAppLayoutExample,
+  StickyContentExample,
+  LayoutModesExample,
+  ResizablePanelsExample,
+  DualSidePanelsExample,
+};
+export const fullAppLayoutCode = readSourceFile('components/examples/FullAppLayoutExample.tsx');
+export const stickyContentCode = readSourceFile('components/examples/StickyContentExample.tsx');
+export const layoutModesCode = readSourceFile('components/examples/LayoutModesExample.tsx');
+export const resizablePanelsCode = readSourceFile('components/examples/ResizablePanelsExample.tsx');
+export const dualSidePanelsCode = readSourceFile('components/examples/DualSidePanelsExample.tsx');
 
 # AppFrame
 
-The top-level application shell. `AppFrame.Root` lays out a sidebar beside `AppFrame.Main` in a row, and `AppFrame.Main` stacks a header above a scrollable content area.
+The consolidated CSS Grid application shell. `AppFrame.Root` coordinates sticky layout slots, responsive sizing, space-sharing resize limits, keyboard shortcuts, and skip links across [`TopNav`](/components/top-nav), [`Sidebar`](/components/sidebar), `AppFrame.Main`, `AppFrame.StickyHeader`, and [`SidePanel`](/components/side-panel).
 
 ```tsx
-import { Panel } from '@cumulo/core/components/Panel';
-import * as Sidebar from '@cumulo/core/components/Sidebar';
 import * as AppFrame from '@cumulo/core/components/AppFrame';
+import * as TopNav from '@cumulo/core/components/TopNav';
+import * as Sidebar from '@cumulo/core/components/Sidebar';
+import * as SidePanel from '@cumulo/core/components/SidePanel';
+import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 ```
 
-`AppFrame` only handles layout. For docked, inset or floating styles, set `variant` on [`Sidebar`](/components/sidebar).
+Unlike fixed `overflow: hidden` shells, `AppFrame.Root` defaults to document-level scrolling (`height="auto"`), allowing sticky top bars, sticky page headers, sticky sidebars, and custom `position: sticky` elements inside `AppFrame.Main` to pin cleanly to the viewport.
 
 ## When to use
 
@@ -32,9 +44,11 @@ import * as AppFrame from '@cumulo/core/components/AppFrame';
       type: 'do',
       text: (
         <>
-          Use <Code>AppFrame</Code> as the outer application shell pairing a{' '}
-          <Link href="/components/sidebar">Sidebar</Link> with a main column (
-          <Code>AppFrame.Main</Code>).
+          Use <Code>AppFrame</Code> as the outer application shell coordinating{' '}
+          <Link href="/components/top-nav">TopNav</Link>,{' '}
+          <Link href="/components/sidebar">Sidebar</Link>, <Code>AppFrame.Main</Code>,{' '}
+          <Code>AppFrame.Banner</Code>, <Code>AppFrame.StickyHeader</Code>, and{' '}
+          <Link href="/components/side-panel">SidePanel</Link>.
         </>
       ),
     },
@@ -42,9 +56,8 @@ import * as AppFrame from '@cumulo/core/components/AppFrame';
       type: 'do',
       text: (
         <>
-          Pair <Link href="/components/sidebar">Sidebar</Link> inside <Code>AppFrame.Root</Code>{' '}
-          with <Link href="/components/panel">Panel</Link> inside <Code>AppFrame.Main</Code> for
-          collapsible navigation and scrollable content regions.
+          Render layout regions as immediate children of <Code>AppFrame.Root</Code>; omitted slots
+          collapse to <Code>0px</Code> automatically.
         </>
       ),
     },
@@ -68,90 +81,201 @@ import * as AppFrame from '@cumulo/core/components/AppFrame';
         </>
       ),
     },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Wrap <Code>AppFrame.Root</Code> or <Code>AppFrame.Main</Code> in{' '}
+          <Code>overflow: hidden</Code>; it breaks <Code>position: sticky</Code> on headers,
+          sidebars, and side panels.
+        </>
+      ),
+    },
   ]}
 />
 
 ## Anatomy
 
+Render layout regions as immediate children of `AppFrame.Root`. Omitted slots collapse to `0px` automatically.
+
 ```tsx
-<AppFrame.Root>
-  <Sidebar.Root>{/* navigation */}</Sidebar.Root>
+<AppFrame.Root sidebarShortcut skipLinks>
+  <AppFrame.Banner>{/* full-width sticky announcement */}</AppFrame.Banner>
+
+  <TopNav.Root>
+    <TopNav.Start sideNavToggle={<Sidebar.Toggle />}>
+      <TopNav.Brand href="/">Acme</TopNav.Brand>
+    </TopNav.Start>
+    <TopNav.Middle>{/* global search */}</TopNav.Middle>
+    <TopNav.End>{/* actions & panel toggles */}</TopNav.End>
+  </TopNav.Root>
+
+  <Sidebar.Root defaultWidth={240}>
+    <Sidebar.Body>{/* SideNav */}</Sidebar.Body>
+    <Sidebar.Footer bordered>{/* footer */}</Sidebar.Footer>
+    <PanelSplitter label="Resize sidebar" />
+  </Sidebar.Root>
+
   <AppFrame.Main>
-    <Panel as="header" divider="bottom">
-      {/* header */}
-    </Panel>
-    <Panel scrollbar="thin">{/* page content */}</Panel>
+    <AppFrame.StickyHeader>{/* sticks below Banner + TopNav */}</AppFrame.StickyHeader>
+    {/* scrolling page content */}
   </AppFrame.Main>
+
+  <SidePanel.Root slot="panel" open={inspectorOpen} onOpenChange={setInspectorOpen}>
+    <SidePanel.Header title="Details" showClose />
+    <SidePanel.Body>{/* contextual inspector */}</SidePanel.Body>
+    <PanelSplitter label="Resize details panel" />
+  </SidePanel.Root>
+
+  <SidePanel.Root slot="aside" open={assistantOpen} onOpenChange={setAssistantOpen}>
+    <SidePanel.Header title="Assistant" showClose />
+    <SidePanel.Body>{/* full-height trailing assistant */}</SidePanel.Body>
+    <PanelSplitter label="Resize assistant panel" />
+  </SidePanel.Root>
 </AppFrame.Root>
 ```
 
-## Examples
+## Full application shell
 
-<ComponentPreview frame title="Sidebar and main content">
-  <div style={{ height: 320, width: '100%' }}>
-    <AppFrame.Root height="full">
-      <Sidebar.Root variant="docked" hoverBehaviour="tooltip" width="200px">
-        <Panel padding="sm" divider="bottom">
-          <Sidebar.Header
-            title={
-              <Heading as="h4" size="sm">
-                App
-              </Heading>
-            }
-          >
-            <Sidebar.Toggle />
-          </Sidebar.Header>
-        </Panel>
-        <Panel scrollbar="thin" padding="sm">
-          <SideNav.Root aria-label="Example navigation">
-            <SideNav.Item label="Dashboard" active />
-            <SideNav.Item label="Projects" />
-            <SideNav.Item label="Settings" />
-          </SideNav.Root>
-        </Panel>
-      </Sidebar.Root>
-      <AppFrame.Main as="div">
-        <Panel as="header" divider="bottom" padding="sm">
-          <VStack style={{ minHeight: 'var(--theme-size-sm)' }} align="center">
-            <Heading as="h4" size="sm">
-              Dashboard
-            </Heading>
-          </VStack>
-        </Panel>
-        <Panel flex={1} scrollbar="thin" padding="md">
-          <Flow>
-            <Heading as="h3">App frame</Heading>
-            {Array.from({ length: 12 }, (_, i) => (
-              <Text key={i} as="p" size="sm">
-                The main area is scrollable
-              </Text>
-            ))}
-          </Flow>
-        </Panel>
-      </AppFrame.Main>
-    </AppFrame.Root>
-  </div>
+A complete workspace combining a dismissible `AppFrame.Banner`, sticky `TopNav`, collapsible and resizable `Sidebar`, scrollable `AppFrame.Main` with `AppFrame.StickyHeader`, a content-height inspector (`SidePanel` with `slot="panel"`), and a full-height assistant (`SidePanel` with `slot="aside"`).
+
+<ComponentPreview frame title="Full application layout" code={fullAppLayoutCode}>
+  <FullAppLayoutExample />
 </ComponentPreview>
 
-## Height
+## Sticky content and scrolling
 
-The `height` prop sets how the frame fills vertical space.
+`AppFrame.Banner` and `TopNav.Root` automatically report their rendered heights into `appFrameContract` CSS variables (`--app-frame-banner-height`, `--app-frame-top-nav-height`, and `--app-frame-top-offset`). `AppFrame.StickyHeader`, `Sidebar.Root`, `SidePanel.Root`, and any custom `position: sticky` elements inside `AppFrame.Main` stay aligned below them with zero manual offset calculations.
+
+<ComponentPreview frame title="Sticky headers and scrolling content" code={stickyContentCode}>
+  <StickyContentExample />
+</ComponentPreview>
+
+## Layout modes
+
+Use the `layout` prop on `AppFrame.Root` to switch between top-navigation-first (`layout="top-nav"`, default) and full-height sidebar (`layout="sidebar"`).
+
+<ComponentPreview frame title="Top-nav vs full-height sidebar layout" code={layoutModesCode}>
+  <LayoutModesExample />
+</ComponentPreview>
+
+## Drag-to-resize with PanelSplitter
+
+Drop [`PanelSplitter`](/components/panel-splitter) inside `Sidebar.Root` or `SidePanel.Root` to enable pointer dragging, keyboard arrow resizing, double-click width reset, and automatic space-sharing against `mainMinWidth`.
+
+<ComponentPreview frame title="Resizable sidebar and side panel" code={resizablePanelsCode}>
+  <ResizablePanelsExample />
+</ComponentPreview>
+
+## Dual trailing side panels
+
+`SidePanel.Root` supports two coordinated trailing grid areas: `slot="panel"` (below `TopNav` alongside `Main`) and `slot="aside"` (full height alongside both `TopNav` and `Main` below `Banner`). Both support `type="push"` (inline) and `type="overlay"`, and retain user-resized widths across close/reopen cycles when kept mounted.
+
+<ComponentPreview frame title="Inspector panel and full-height aside" code={dualSidePanelsCode}>
+  <DualSidePanelsExample />
+</ComponentPreview>
+
+## Layout slots
 
 <Table.Root variant="bordered">
   <Table.Header>
     <Table.Row>
-      <Table.Head>Value</Table.Head>
-      <Table.Head>Behaviour</Table.Head>
+      <Table.Head>Component</Table.Head>
+      <Table.Head>Grid area</Table.Head>
+      <Table.Head>Role</Table.Head>
     </Table.Row>
   </Table.Header>
   <Table.Body>
     <Table.Row>
       <Table.Cell>
-        <Code>screen</Code> (default)
+        <Code>AppFrame.Banner</Code>
       </Table.Cell>
       <Table.Cell>
-        Locks the frame to the viewport (<Code>100dvh</Code>). The sidebar and main area scroll on
-        their own.
+        <Code>banner</Code>
+      </Table.Cell>
+      <Table.Cell>Full-width sticky announcement bar pinned at the very top.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>TopNav.Root</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>top-nav</Code>
+      </Table.Cell>
+      <Table.Cell>Sticky horizontal navigation bar with Start, Middle, and End slots.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>Sidebar.Root</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>sidebar</Code>
+      </Table.Cell>
+      <Table.Cell>Collapsible, resizable leading navigation rail or drawer.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>AppFrame.Main</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>main</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Primary content column supporting <Code>AppFrame.StickyHeader</Code> and custom sticky
+        elements.
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>SidePanel.Root (slot=&quot;panel&quot;)</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>panel</Code>
+      </Table.Cell>
+      <Table.Cell>Trailing contextual inspector panel docked below TopNav.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>SidePanel.Root (slot=&quot;aside&quot;)</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Code>aside</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Full-height trailing panel spanning alongside both TopNav and Main below Banner.
+      </Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+## Height modes
+
+All three `height` modes preserve `position: sticky` without trapping sticky descendants behind `overflow: hidden`.
+
+<Table.Root variant="bordered">
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Value</Table.Head>
+      <Table.Head>Behavior</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>
+        <Code>auto</Code> (default)
+      </Table.Cell>
+      <Table.Cell>
+        Grows with content (minimum <Code>100dvh</Code>) so the document scrolls naturally and
+        sticky slots pin to the viewport.
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>screen</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Locks the frame to <Code>100dvh</Code> with vertical scrolling on the frame itself (
+        <Code>overflow-y: auto</Code>). Sticky slots pin inside the frame.
       </Table.Cell>
     </Table.Row>
     <Table.Row>
@@ -159,24 +283,61 @@ The `height` prop sets how the frame fills vertical space.
         <Code>full</Code>
       </Table.Cell>
       <Table.Cell>
-        Fills the parent's height (<Code>100%</Code>). Use this to embed the frame in a sized
-        container.
-      </Table.Cell>
-    </Table.Row>
-    <Table.Row>
-      <Table.Cell>
-        <Code>auto</Code>
-      </Table.Cell>
-      <Table.Cell>
-        Grows with its content (at least <Code>100dvh</Code>), so the whole page scrolls.
+        Fills a sized parent container (<Code>100%</Code>) with container-scoped sticky heights (
+        <Code>100cqh</Code>). Ideal for embedded frames and live previews.
       </Table.Cell>
     </Table.Row>
   </Table.Body>
 </Table.Root>
 
-## Accessibility
+## CSS contract (`appFrameContract`)
 
-`AppFrame.Main` renders a `<main>` landmark by default. If a descendant already renders `<main>`, pass `as="div"` so the page has only one.
+Import `appFrameContract` from `@cumulo/core/components/AppFrame` to align custom sticky elements (such as sticky table headers or section bars) inside `AppFrame.Main`:
+
+```tsx
+import { appFrameContract } from '@cumulo/core/components/AppFrame';
+import { style } from '@cumulo/css';
+
+const stickyToolbarStyle = style({
+  position: 'sticky',
+  top: appFrameContract.topOffset,
+});
+```
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Reveals and navigates the skip links bar (when <Code>skipLinks</Code> is enabled on{' '}
+          <Code>AppFrame.Root</Code>) to jump to any mounted landmark (<Code>Banner</Code>,{' '}
+          <Code>TopNav</Code>, <Code>Sidebar</Code>, <Code>Main</Code>, <Code>SidePanel</Code>,{' '}
+          <Code>Aside</Code>).
+        </>
+      ),
+    },
+    {
+      key: 'Ctrl + [ / ⌘ + [',
+      behavior: (
+        <>
+          Toggles the frame's <Code>Sidebar</Code> when <Code>sidebarShortcut</Code> is enabled
+          (ignored inside editable inputs and while modal <Code>{'<dialog>'}</Code> elements are
+          open).
+        </>
+      ),
+    },
+  ]}
+  note={
+    <>
+      <Code>AppFrame.Main</Code> renders <Code>{'<main>'}</Code> by default,{' '}
+      <Code>TopNav.Root</Code> renders <Code>{'<header>'}</Code>, and <Code>SidePanel.Root</Code>{' '}
+      renders <Code>{'<aside>'}</Code>.
+    </>
+  }
+/>
 
 ## Component API
 

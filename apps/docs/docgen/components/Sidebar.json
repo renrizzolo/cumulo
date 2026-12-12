@@ -45,6 +45,30 @@
       },
       "shortPropTypeName": "string | function"
     },
+    "collapseBelow": {
+      "defaultValue": null,
+      "description": "Breakpoint token or pixel width below which\nthe sidebar automatically collapses and switches to `'overlay'` mode.",
+      "name": "collapseBelow",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "name": "SidebarProviderProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "name": "SidebarProviderProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "AppFrameBreakpoint | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| \"2xl\"\n| \"lg\"\n| \"md\"\n| \"sm\"\n| \"xl\"\n| number"
+        }
+      },
+      "shortPropTypeName": null
+    },
     "collapsed": {
       "defaultValue": null,
       "description": "Controlled collapsed state.",
@@ -106,6 +130,28 @@
       "required": false,
       "type": {
         "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "defaultWidth": {
+      "defaultValue": {
+        "value": "270"
+      },
+      "description": "Initial uncontrolled expanded width in pixels (used when resizing with `PanelSplitter`).",
+      "name": "defaultWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "name": "SidebarRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "name": "SidebarRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
       },
       "shortPropTypeName": null
     },
@@ -192,7 +238,7 @@
     },
     "level": {
       "defaultValue": null,
-      "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.\nSurface elevation level of the sidebar (`0 | 1 | 2`).\nDefaults to `0` when `variant=\"inset\"`.\nIf omitted, uses level from SidebarProvider.",
+      "description": "Surface elevation level of the sidebar.\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.\nSurface elevation level of the sidebar.\nDefaults to `0` when `variant=\"inset\"`.\nIf omitted, uses level from SidebarProvider.",
       "name": "level",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -229,6 +275,50 @@
       },
       "shortPropTypeName": null
     },
+    "maxWidth": {
+      "defaultValue": {
+        "value": "480"
+      },
+      "description": "Maximum width in pixels allowed when resizing with `PanelSplitter`.",
+      "name": "maxWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "name": "SidebarRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "name": "SidebarRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "minWidth": {
+      "defaultValue": {
+        "value": "180"
+      },
+      "description": "Minimum width in pixels allowed when resizing with `PanelSplitter`.",
+      "name": "minWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "name": "SidebarRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "name": "SidebarRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
     "onCollapsedChange": {
       "defaultValue": null,
       "description": "Callback fired when collapsed state changes.",
@@ -249,11 +339,31 @@
       },
       "shortPropTypeName": "function"
     },
+    "onWidthChange": {
+      "defaultValue": null,
+      "description": "Called whenever the sidebar width changes via `PanelSplitter`.",
+      "name": "onWidthChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "name": "SidebarRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "name": "SidebarRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((width: number) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
     "position": {
       "defaultValue": {
         "value": "'left'\n'left'"
       },
-      "description": "Sidebar dock position (`'left'` or `'right'`).\nOverride dock position (`'left'` or `'right'`). If omitted, uses position from SidebarProvider.",
+      "description": "Sidebar dock position.\nOverride dock position. If omitted, uses position from SidebarProvider.",
       "name": "position",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -303,11 +413,33 @@
       },
       "shortPropTypeName": null
     },
+    "skipLinkLabel": {
+      "defaultValue": {
+        "value": "'Sidebar navigation'"
+      },
+      "description": "Accessible label used by `AppFrame.Root`'s skip links bar.",
+      "name": "skipLinkLabel",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "name": "SidebarRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "name": "SidebarRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
+    },
     "type": {
       "defaultValue": {
         "value": "'push'\n'push'"
       },
-      "description": "Expansion type of the sidebar:\n- `'push'`: Expands within document flow, pushing adjacent content.\n- `'overlay'`: Expands over adjacent content without shifting layout.\nOverride expansion type (`'push'` or `'overlay'`). If omitted, uses type from SidebarProvider.",
+      "description": "Expansion type of the sidebar:\n- `'push'`: Expands within document flow, pushing adjacent content.\n- `'overlay'`: Expands over adjacent content without shifting layout.\nOverride expansion type. If omitted, uses type from SidebarProvider.",
       "name": "type",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -384,7 +516,7 @@
     },
     "width": {
       "defaultValue": null,
-      "description": "Custom expanded width override (e.g. `'280px'`).",
+      "description": "Expanded width override (CSS length such as `'280px'` or numeric pixels such as `280`).\nPair with `onWidthChange` for controlled resizing with `PanelSplitter`.",
       "name": "width",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -398,7 +530,7 @@
       ],
       "required": false,
       "type": {
-        "name": "string | undefined"
+        "name": "number | string | undefined"
       },
       "shortPropTypeName": null
     }
@@ -407,6 +539,30 @@
     "Provider": {
       "name": "Sidebar.Provider",
       "props": {
+        "collapseBelow": {
+          "defaultValue": null,
+          "description": "Breakpoint token or pixel width below which\nthe sidebar automatically collapses and switches to `'overlay'` mode.",
+          "name": "collapseBelow",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "name": "SidebarProviderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "name": "SidebarProviderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "AppFrameBreakpoint | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| \"2xl\"\n| \"lg\"\n| \"md\"\n| \"sm\"\n| \"xl\"\n| number"
+            }
+          },
+          "shortPropTypeName": null
+        },
         "collapsed": {
           "defaultValue": null,
           "description": "Controlled collapsed state.",
@@ -510,7 +666,7 @@
         },
         "level": {
           "defaultValue": null,
-          "description": "Surface elevation level of the sidebar (`0 | 1 | 2`).\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.",
+          "description": "Surface elevation level of the sidebar.\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.",
           "name": "level",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -567,7 +723,7 @@
           "defaultValue": {
             "value": "left"
           },
-          "description": "Sidebar dock position (`'left'` or `'right'`).",
+          "description": "Sidebar dock position.",
           "name": "position",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -713,6 +869,28 @@
           },
           "shortPropTypeName": "string | function"
         },
+        "collapseLabel": {
+          "defaultValue": {
+            "value": "Collapse sidebar"
+          },
+          "description": "Accessible label used when clicking the toggle will collapse the sidebar.",
+          "name": "collapseLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "name": "SidebarToggleProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "name": "SidebarToggleProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
         "disabled": {
           "defaultValue": {
             "value": "false"
@@ -727,6 +905,50 @@
             {
               "fileName": "cumulo/packages/core/src/components/Button.tsx",
               "name": "ButtonProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "expandLabel": {
+          "defaultValue": {
+            "value": "Expand sidebar"
+          },
+          "description": "Accessible label used when clicking the toggle will expand the sidebar.",
+          "name": "expandLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "name": "SidebarToggleProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "name": "SidebarToggleProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "expandOnHover": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "When `true` and `hoverBehaviour=\"expand\"` is enabled on the sidebar, hovering this toggle\nbutton while collapsed triggers the sidebar hover flyout.",
+          "name": "expandOnHover",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "name": "SidebarToggleProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "name": "SidebarToggleProps"
             }
           ],
           "required": false,
@@ -793,7 +1015,7 @@
           "defaultValue": {
             "value": "'primary'"
           },
-          "description": "Semantic color intent (`primary`, `success`, `warning`, `error`, `info`).",
+          "description": "Semantic color intent.",
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -874,7 +1096,7 @@
           "defaultValue": {
             "value": "'default'"
           },
-          "description": "Corner shape (`default` or `round`).",
+          "description": "Corner shape.",
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -908,7 +1130,7 @@
           "defaultValue": {
             "value": "'md'"
           },
-          "description": "Control size scale (`2xs`, `xs`, `sm`, `md`, `lg`, `xl`).",
+          "description": "Control size scale.",
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -954,7 +1176,7 @@
           "defaultValue": {
             "value": "'primary'"
           },
-          "description": "Visual style variant (`primary`, `secondary`, `outline`, `ghost`).",
+          "description": "Visual style variant.",
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -997,7 +1219,7 @@
           "defaultValue": {
             "value": "'auto'"
           },
-          "description": "Button width behavior (`auto`, `full`, `square`).",
+          "description": "Button width behavior.",
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
@@ -1035,6 +1257,28 @@
     "Header": {
       "name": "Sidebar.Header",
       "props": {
+        "bordered": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Draws a 1px bottom border separating the header from the sidebar body.",
+          "name": "bordered",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "name": "SidebarHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "name": "SidebarHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "\"false\" | \"true\" | boolean | undefined"
+          },
+          "shortPropTypeName": "Union"
+        },
         "children": {
           "defaultValue": null,
           "description": "Action items or toggle buttons rendered on the trailing side of the header.",
@@ -1074,6 +1318,53 @@
             "name": "string | undefined"
           },
           "shortPropTypeName": "string | function"
+        },
+        "padding": {
+          "defaultValue": null,
+          "description": "Optional padding scale for standalone usage without an outer `<Panel>`.",
+          "name": "padding",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "name": "SidebarHeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "name": "SidebarHeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xl\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
         },
         "ref": {
           "defaultValue": null,
@@ -1128,6 +1419,131 @@
           "required": false,
           "type": {
             "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Body": {
+      "name": "Sidebar.Body",
+      "description": "Scrollable middle region of `Sidebar.Root`. Grows (`flex: 1`) to fill remaining vertical\nspace and push `Sidebar.Footer` to the bottom.",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "padding": {
+          "defaultValue": {
+            "value": "sm"
+          },
+          "description": "Padding scale for the scrollable sidebar body.",
+          "name": "padding",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "name": "SidebarBodyProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "name": "SidebarBodyProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xl\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "scrollbar": {
+          "defaultValue": {
+            "value": "thin"
+          },
+          "description": "Scrollbar style.",
+          "name": "scrollbar",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "name": "SidebarBodyProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "name": "SidebarBodyProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "SidebarBodyScrollbar | undefined",
+            "value": [
+              {
+                "value": "\"default\""
+              },
+              {
+                "value": "\"thin\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
           },
           "shortPropTypeName": null
         }
@@ -1237,6 +1653,28 @@
     "Footer": {
       "name": "Sidebar.Footer",
       "props": {
+        "bordered": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Draws a 1px top border separating the footer from the sidebar body.",
+          "name": "bordered",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "name": "SidebarFooterProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "name": "SidebarFooterProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "\"false\" | \"true\" | boolean | undefined"
+          },
+          "shortPropTypeName": "Union"
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -1256,6 +1694,53 @@
             "name": "string | undefined"
           },
           "shortPropTypeName": "string | function"
+        },
+        "padding": {
+          "defaultValue": null,
+          "description": "Optional padding scale for standalone usage without an outer `<Panel>`.",
+          "name": "padding",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "name": "SidebarFooterProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "name": "SidebarFooterProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xl\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
         },
         "ref": {
           "defaultValue": null,
@@ -1303,7 +1788,7 @@
           "defaultValue": {
             "value": "'left'"
           },
-          "description": "Dock position override (`'left'` or `'right'`).\nIf omitted, inherits from SidebarProvider.",
+          "description": "Dock position override.\nIf omitted, inherits from SidebarProvider.",
           "name": "position",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",

@@ -1,0 +1,192 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { DualSidePanelsExample } from '../../components/examples/DualSidePanelsExample.tsx';
+import { ResizablePanelsExample } from '../../components/examples/ResizablePanelsExample.tsx';
+import { readSourceFile } from '../../utils/readSourceFile.ts';
+import { Code } from '@cumulo/core/components/Code';
+import * as Table from '@cumulo/core/components/Table';
+import sidePanelDoc from '../../../docgen/components/SidePanel.json';
+export default Layout;
+export { DualSidePanelsExample, ResizablePanelsExample };
+export const dualSidePanelsCode = readSourceFile('components/examples/DualSidePanelsExample.tsx');
+export const resizablePanelsCode = readSourceFile('components/examples/ResizablePanelsExample.tsx');
+
+# SidePanel
+
+Collapsible, resizable side panel primitive for detail inspectors, context drawers, and full-height assistant panes inside [`AppFrame`](/components/app-frame) or standalone layouts.
+
+```tsx
+import * as SidePanel from '@cumulo/core/components/SidePanel';
+import { useSidePanel } from '@cumulo/core/components/SidePanel';
+import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
+```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>SidePanel</Code> for collapsible, resizable detail inspectors (
+          <Code>{'slot="panel"'}</Code>) or full-height trailing assistants (
+          <Code>{'slot="aside"'}</Code>) inside <Link href="/components/app-frame">AppFrame</Link>{' '}
+          or standalone layouts.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Keep <Code>SidePanel.Root</Code> mounted and toggle <Code>open</Code> so user-resized
+          widths persist across open and close cycles.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>SidePanel</Code> for primary leading navigation. Use{' '}
+          <Link href="/components/sidebar">Sidebar</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>SidePanel</Code> when the task requires blocking background interaction with a
+          modal backdrop. Use <Link href="/components/dialog">Dialog</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>open</Code> and <Code>defaultOpen</Code>, or both <Code>width</Code> and{' '}
+          <Code>defaultWidth</Code>, to <Code>SidePanel.Root</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Anatomy
+
+```tsx
+<SidePanel.Root
+  slot="panel"
+  open={open}
+  onOpenChange={setOpen}
+  defaultWidth={320}
+  minWidth={240}
+  maxWidth={520}
+  label="Issue details"
+>
+  <SidePanel.Header title="Details" description="Metadata" showClose />
+  <SidePanel.Body>{/* scrollable content */}</SidePanel.Body>
+  <SidePanel.Footer>{/* pinned actions */}</SidePanel.Footer>
+  <PanelSplitter label="Resize details panel" />
+</SidePanel.Root>
+```
+
+Keep `SidePanel.Root` mounted and toggle `open` rather than unmounting it so user-resized widths are retained across open/close cycles. When closed, `SidePanel.Root` sets `inert` and `aria-hidden="true"` so hidden controls are skipped by keyboard navigation.
+
+## Examples
+
+<ComponentPreview
+  frame
+  title="Inspector panel (panel) and full-height assistant (aside)"
+  code={dualSidePanelsCode}
+>
+  <DualSidePanelsExample />
+</ComponentPreview>
+
+<ComponentPreview frame title="Drag-to-resize with PanelSplitter" code={resizablePanelsCode}>
+  <ResizablePanelsExample />
+</ComponentPreview>
+
+## Slots inside AppFrame
+
+<Table.Root variant="bordered">
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Slot</Table.Head>
+      <Table.Head>Placement</Table.Head>
+      <Table.Head>Typical use</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>
+        <Code>slot=&quot;panel&quot;</Code> (default)
+      </Table.Cell>
+      <Table.Cell>
+        Inline-end of <Code>AppFrame.Main</Code>, below <Code>TopNav</Code> and{' '}
+        <Code>AppFrame.Banner</Code>.
+      </Table.Cell>
+      <Table.Cell>Issue inspectors, filters, properties, document comments.</Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>slot=&quot;aside&quot;</Code>
+      </Table.Cell>
+      <Table.Cell>
+        Full trailing edge of <Code>AppFrame.Root</Code>, alongside both <Code>TopNav</Code> and{' '}
+        <Code>AppFrame.Main</Code>, below <Code>AppFrame.Banner</Code>.
+      </Table.Cell>
+      <Table.Cell>Persistent AI assistant chat, global activity feed, co-pilot panes.</Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+## Responsive overlay mode
+
+Pass `overlayBelow` (a breakpoint token such as `'lg'` or a pixel width such as `960`) to automatically switch `SidePanel.Root` from inline `'push'` mode to `'overlay'` mode on narrower viewports or containers.
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus through <Code>SidePanel.Close</Code> and interactive controls inside the open
+          panel (skipped via <Code>inert</Code> when closed).
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates <Code>SidePanel.Close</Code> to close the panel when focused.
+        </>
+      ),
+    },
+    {
+      key: 'Escape',
+      behavior: (
+        <>
+          Closes the panel in <Code>{'type="overlay"'}</Code> mode (or below{' '}
+          <Code>overlayBelow</Code>) when <Code>dismissOnEscape</Code> is true.
+        </>
+      ),
+    },
+  ]}
+  note={
+    <>
+      When <Link href="/components/panel-splitter">PanelSplitter</Link> is mounted inside{' '}
+      <Code>SidePanel.Root</Code>, focusing the splitter enables arrow-key, <Code>Home</Code>/
+      <Code>End</Code>, and <Code>Enter</Code> resizing.
+    </>
+  }
+/>
+
+## Component API
+
+<PropsTable data={sidePanelDoc} />

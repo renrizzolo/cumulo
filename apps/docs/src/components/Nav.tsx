@@ -425,6 +425,18 @@ const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         keywords: ['scroll', 'pane', 'section', 'divider'],
       },
       {
+        label: 'PanelSplitter',
+        path: '/components/panel-splitter',
+        htmlPath: '/components/panel-splitter.html',
+        keywords: ['resize', 'drag', 'splitter', 'handle', 'separator', 'sidebar', 'panel'],
+      },
+      {
+        label: 'SidePanel',
+        path: '/components/side-panel',
+        htmlPath: '/components/side-panel.html',
+        keywords: ['inspector', 'aside', 'drawer', 'chat', 'panel', 'resizable', 'layout'],
+      },
+      {
         label: 'Stack',
         path: '/components/stack',
         htmlPath: '/components/stack.html',
@@ -476,6 +488,12 @@ const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         path: '/components/tabs',
         htmlPath: '/components/tabs.html',
         keywords: ['tablist', 'tabpanel', 'switch', 'navigation'],
+      },
+      {
+        label: 'TopNav',
+        path: '/components/top-nav',
+        htmlPath: '/components/top-nav.html',
+        keywords: ['header', 'navbar', 'topbar', 'navigation', 'appbar', 'brand'],
       },
     ],
   },

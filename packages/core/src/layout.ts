@@ -227,3 +227,64 @@ export const gapStyles = recipe(
 
 export type GapVariants = RecipeVariants<typeof gapStyles>;
 export type GapVariant = GapVariants['gap'];
+
+/**
+ * Shared 1px bottom divider variant for headers, sticky bars, and top navigation.
+ */
+export const borderBottomStyles = recipe(
+  {
+    layer: 'components',
+    variants: {
+      bordered: {
+        true: {
+          borderBottomWidth: 1,
+          borderBottomStyle: 'solid',
+          borderBottomColor: vars.surface.border,
+        },
+        false: {},
+      },
+    },
+  },
+  'layout-border-bottom',
+);
+
+/**
+ * Shared 1px top divider variant for footers and bottom action bars.
+ */
+export const borderTopStyles = recipe(
+  {
+    layer: 'components',
+    variants: {
+      bordered: {
+        true: {
+          borderTopWidth: 1,
+          borderTopStyle: 'solid',
+          borderTopColor: vars.surface.border,
+        },
+        false: {},
+      },
+    },
+  },
+  'layout-border-top',
+);
+
+/**
+ * Shared frosted-glass translucent backdrop variant for sticky headers and top navigation bars.
+ */
+export const translucentStyles = recipe(
+  {
+    layer: 'components',
+    variants: {
+      translucent: {
+        true: {
+          backgroundColor: `color-mix(in oklch, ${vars.surface.bg.DEFAULT}, transparent 18%)`,
+          backdropFilter: 'blur(8px)',
+        },
+        false: {},
+      },
+    },
+  },
+  'layout-translucent',
+);
+
+export type TranslucentVariants = RecipeVariants<typeof translucentStyles>;
