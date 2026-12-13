@@ -24,6 +24,7 @@ import {
   type AppFrameSlot,
   type SkipLinkEntry,
   type SkipLinksStore,
+  type SkipLinkTargetProps,
   type UseRegisterSkipLinkOptions,
 } from '../hooks/useAppFrame.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
@@ -419,12 +420,7 @@ const appFrameBannerStyle = style(
   { prefix: 'app-frame-banner', layer: 'components' },
 );
 
-interface AppFrameBannerProps extends ElementProps<HTMLDivElement> {
-  /**
-   * Accessible label used by `AppFrame.Root`'s skip links bar.
-   * @default 'Banner'
-   */
-  skipLinkLabel?: string;
+interface AppFrameBannerProps extends ElementProps<HTMLDivElement>, SkipLinkTargetProps {
   children?: React.ReactNode;
 }
 
@@ -500,18 +496,13 @@ const appFrameMainStyle = style(
   { prefix: 'app-frame-main', layer: 'components' },
 );
 
-interface AppFrameMainProps extends ElementProps<HTMLElement> {
+interface AppFrameMainProps extends ElementProps<HTMLElement>, SkipLinkTargetProps {
   /**
    * Element to render. Defaults to `main`; use `div` when a descendant already provides the
    * page's `<main>` landmark.
    * @default 'main'
    */
   as?: 'main' | 'div' | 'section';
-  /**
-   * Accessible label used by `AppFrame.Root`'s skip links bar.
-   * @default 'Main content'
-   */
-  skipLinkLabel?: string;
   children?: React.ReactNode;
 }
 
@@ -657,6 +648,7 @@ export type {
   AppFrameProps as RootProps,
   AppFrameVariants as RootVariants,
   SkipLinkEntry,
+  SkipLinkTargetProps,
   AppFrameStickyHeaderProps as StickyHeaderProps,
   AppFrameStickyHeaderVariants as StickyHeaderVariants,
   UseRegisterSkipLinkOptions,

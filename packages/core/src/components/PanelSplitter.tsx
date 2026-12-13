@@ -115,26 +115,39 @@ export interface PanelSplitterResizeStartArgs {
   initialWidth: number;
 }
 
-export interface PanelSplitterResizeEndArgs {
-  /** Panel width in pixels when the resize gesture began. */
-  initialWidth: number;
+export interface PanelSplitterResizeEndArgs extends PanelSplitterResizeStartArgs {
   /** Committed panel width in pixels when the resize gesture finished. */
   finalWidth: number;
 }
 
-export interface PanelSplitterContextValue {
+/** Shared width bounds for resizable panels and splitters (`Sidebar.Root`, `SidePanel.Root`, `PanelSplitter`). */
+export interface PanelResizeBounds {
+  /** Initial uncontrolled width in pixels. */
+  defaultWidth?: number;
+  /** Minimum width in pixels allowed when resizing. */
+  minWidth?: number;
+  /** Maximum width in pixels allowed when resizing. */
+  maxWidth?: number;
+}
+
+/** Shared controlled/uncontrolled resize props for resizable panels (`Sidebar.Root`, `SidePanel.Root`). */
+export interface PanelResizeProps extends PanelResizeBounds {
+  /** Controlled panel width in pixels. */
+  width?: number;
+  /** Called whenever width changes via `PanelSplitter` drag or keyboard resizing. */
+  onWidthChange?: (width: number) => void;
+}
+
+export interface PanelSplitterContextValue
+  extends
+    Required<Pick<PanelResizeBounds, 'minWidth' | 'maxWidth'>>,
+    Pick<PanelResizeBounds, 'defaultWidth'> {
   /** Which edge of the panel the splitter sits along (`'end'` for left panels, `'start'` for right panels). */
   edge: PanelSplitterEdge;
   /** Current panel width in pixels. */
   width: number;
-  /** Minimum allowed panel width in pixels. */
-  minWidth: number;
-  /** Maximum allowed panel width in pixels. */
-  maxWidth: number;
   /** Optional dynamic max-width resolver accounting for live `AppFrame` space sharing. */
   getMaxWidth?: () => number;
-  /** Default panel width in pixels (used when resetting via double-click or Enter). */
-  defaultWidth?: number;
   /** When true, hides the splitter (e.g. while the parent sidebar is collapsed). */
   hidden?: boolean;
   /** Disables resizing interactions without unmounting. */
@@ -163,10 +176,13 @@ function clampWidth(value: number, min: number, max: number): number {
   return Math.round(Math.min(effectiveMax, Math.max(min, value)));
 }
 
-export interface PanelSplitterProps extends Omit<
-  ElementProps<HTMLDivElement>,
-  'role' | 'aria-orientation' | 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax'
-> {
+export interface PanelSplitterProps
+  extends
+    Omit<
+      ElementProps<HTMLDivElement>,
+      'role' | 'aria-orientation' | 'aria-valuenow' | 'aria-valuemin' | 'aria-valuemax'
+    >,
+    PanelResizeBounds {
   /**
    * Accessible label describing what this splitter resizes.
    * @default 'Resize panel'
@@ -181,18 +197,6 @@ export interface PanelSplitterProps extends Omit<
    * Controlled panel width in pixels (for standalone usage outside `Sidebar`/`SidePanel`).
    */
   width?: number;
-  /**
-   * Default panel width in pixels used when resetting via double-click or `Enter` in standalone usage.
-   */
-  defaultWidth?: number;
-  /**
-   * Minimum width in pixels (for standalone usage outside `Sidebar`/`SidePanel`).
-   */
-  minWidth?: number;
-  /**
-   * Maximum width in pixels (for standalone usage outside `Sidebar`/`SidePanel`).
-   */
-  maxWidth?: number;
   /**
    * Pixel increment per arrow key press (`Shift` multiplies by 3).
    * @default 16
@@ -554,21 +558,12 @@ export function usePanelSplitter(): PanelSplitterContextValue | null {
   return use(PanelSplitterContext);
 }
 
-export interface UsePanelResizeOptions {
+export interface UsePanelResizeOptions
+  extends Required<PanelResizeBounds>, Pick<PanelResizeProps, 'width' | 'onWidthChange'> {
   /** Edge of the panel where `PanelSplitter` attaches (`'end'` for left panels, `'start'` for right panels). */
   edge: PanelSplitterEdge;
   /** Optional `AppFrame` slot name used for synchronous space-sharing clamping. */
   slot?: AppFrameSlot;
-  /** Controlled numeric width in pixels. */
-  width?: number;
-  /** Initial uncontrolled width in pixels. */
-  defaultWidth: number;
-  /** Minimum allowed width in pixels. */
-  minWidth: number;
-  /** Maximum allowed width in pixels. */
-  maxWidth: number;
-  /** Called whenever width changes via `PanelSplitter`. */
-  onWidthChange?: (width: number) => void;
   /** Whether the panel is currently in overlay mode. */
   isOverlay?: boolean;
   /** Whether the splitter should be hidden (e.g. collapsed sidebar or closed side panel). */

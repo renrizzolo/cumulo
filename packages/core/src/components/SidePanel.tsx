@@ -11,20 +11,22 @@ import {
   useBelowBreakpoint,
   useRegisterSkipLink,
   type AppFrameBreakpoint,
+  type SkipLinkTargetProps,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import {
   borderBottomStyles,
   borderTopStyles,
+  headerHeightStyles,
   paddingStyles,
-  type PaddingVariant,
 } from '../layout.js';
 import { Button, type ButtonProps } from './Button.js';
-import { Header } from './Header.js';
-import { Panel } from './Panel.js';
-import { PanelSplitterContext, usePanelResize } from './PanelSplitter.js';
+import { Header, type HeaderProps } from './Header.js';
+import { Panel, type PanelBodyProps } from './Panel.js';
+import { PanelSplitterContext, usePanelResize, type PanelResizeProps } from './PanelSplitter.js';
 import { HStack } from './Stack.js';
+import type { SurfaceLevel } from './Surface.js';
 
 export const sidePanelContract = createThemeContract(
   {
@@ -196,7 +198,7 @@ type SidePanelVariants = RecipeVariants<typeof sidePanelRecipe>;
 export type SidePanelType = NonNullable<SidePanelVariants['type']>;
 export type SidePanelPosition = NonNullable<SidePanelVariants['position']>;
 export type SidePanelSlot = 'panel' | 'aside';
-export type SidePanelLevel = 0 | 1 | 2;
+export type SidePanelLevel = SurfaceLevel;
 export type SidePanelTag = 'aside' | 'section' | 'div';
 
 export interface SidePanelContextValue {
@@ -233,7 +235,8 @@ export function useSidePanel(): SidePanelContextValue {
   return ctx;
 }
 
-interface SidePanelRootProps extends ElementProps<HTMLElement> {
+interface SidePanelRootProps
+  extends ElementProps<HTMLElement>, PanelResizeProps, SkipLinkTargetProps {
   /**
    * Grid slot occupied when rendered as a direct child of `AppFrame.Root`:
    * - `'panel'`: Trailing side panel beside `AppFrame.Main`, below `TopNav` (ideal for inspectors/details).
@@ -272,29 +275,6 @@ interface SidePanelRootProps extends ElementProps<HTMLElement> {
    */
   position?: SidePanelPosition;
   /**
-   * Controlled panel width in pixels.
-   */
-  width?: number;
-  /**
-   * Initial uncontrolled panel width in pixels.
-   * @default 320
-   */
-  defaultWidth?: number;
-  /**
-   * Called whenever width changes via `PanelSplitter` drag or keyboard resizing.
-   */
-  onWidthChange?: (width: number) => void;
-  /**
-   * Minimum width in pixels allowed when resizing.
-   * @default 240
-   */
-  minWidth?: number;
-  /**
-   * Maximum width in pixels allowed when resizing.
-   * @default 640
-   */
-  maxWidth?: number;
-  /**
    * Draws a 1px divider along the inner edge of the panel.
    * @default true
    */
@@ -308,10 +288,6 @@ interface SidePanelRootProps extends ElementProps<HTMLElement> {
    * @default 'Side panel'
    */
   label?: string;
-  /**
-   * Custom label for `AppFrame.Root`'s skip links bar. Defaults to `label`.
-   */
-  skipLinkLabel?: string;
   /**
    * Semantic HTML tag to render.
    * @default 'aside'
@@ -563,28 +539,10 @@ SidePanelClose.displayName = 'SidePanel.Close';
 const sidePanelHeaderRecipe = recipe(
   {
     layer: 'components',
-    extend: [paddingStyles, borderBottomStyles],
+    extend: [paddingStyles, borderBottomStyles, headerHeightStyles],
     base: {
       boxSizing: 'border-box',
       minHeight: sidePanelContract.headerHeight,
-    },
-    variants: {
-      height: {
-        auto: {},
-        'top-nav': {
-          minHeight: vars.size.xl,
-          paddingBlock: vars.spacing['2xs'],
-          selectors: {
-            '[data-app-frame="true"] &': {
-              minHeight: `max(${vars.size.md}, ${appFrameContract.topNavHeight})`,
-            },
-          },
-        },
-        sm: { minHeight: vars.size.sm, paddingBlock: vars.spacing['2xs'] },
-        md: { minHeight: vars.size.md, paddingBlock: vars.spacing['2xs'] },
-        lg: { minHeight: vars.size.lg, paddingBlock: vars.spacing['2xs'] },
-        xl: { minHeight: vars.size.xl, paddingBlock: vars.spacing['2xs'] },
-      },
     },
     compoundVariants: [
       {
@@ -611,11 +569,8 @@ const sidePanelTitleGroupStyle = style(
   { layer: 'components' },
 );
 
-interface SidePanelHeaderProps extends ElementProps<HTMLDivElement> {
-  /** Primary title displayed in the panel header. */
-  title?: React.ReactNode;
-  /** Optional subtitle or metadata displayed below `title`. */
-  description?: React.ReactNode;
+interface SidePanelHeaderProps
+  extends ElementProps<HTMLDivElement>, Pick<HeaderProps, 'title' | 'description'> {
   /** Draws a 1px bottom border separating header from body. @default true */
   bordered?: SidePanelHeaderVariants['bordered'];
   /** Padding scale for the header. @default 'sm' */
@@ -712,15 +667,7 @@ SidePanelHeader.displayName = 'SidePanel.Header';
  * SidePanel.Body
  * -----------------------------------------------------------------------------------------------*/
 
-type SidePanelBodyScrollbar = 'thin' | 'default';
-
-interface SidePanelBodyProps extends ElementProps<HTMLDivElement> {
-  /** Scrollbar style. @default 'thin' */
-  scrollbar?: SidePanelBodyScrollbar;
-  /** Padding scale for the scrollable content region. @default 'md' */
-  padding?: PaddingVariant;
-  children?: React.ReactNode;
-}
+type SidePanelBodyProps = PanelBodyProps;
 
 /**
  * Scrollable middle content area inside `SidePanel.Root`. Grows (`flex: 1`) to push `SidePanel.Footer` to the bottom.

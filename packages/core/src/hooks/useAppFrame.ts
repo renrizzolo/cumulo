@@ -34,6 +34,12 @@ export interface SkipLinkEntry {
   order: number;
 }
 
+/** Shared skip-link label prop for `AppFrame.Root` landmark slots. */
+export interface SkipLinkTargetProps {
+  /** Accessible label used by `AppFrame.Root`'s skip links bar. */
+  skipLinkLabel?: string;
+}
+
 export interface SkipLinksStore {
   register: (entry: SkipLinkEntry) => () => void;
   subscribe: (listener: () => void) => () => void;

@@ -26,8 +26,9 @@ import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { popoverTransition } from '../transitions.js';
 import { Button, type ButtonProps } from './Button.js';
+import type { SurfaceLevel } from './Surface.js';
 
-export type PopoverLevel = 0 | 1 | 2 | 'inherit';
+export type PopoverLevel = SurfaceLevel | 'inherit';
 
 export interface PopoverContextValue {
   id: string;

@@ -27,8 +27,9 @@ import { focusRing } from '../intents.js';
 import { popoverTransition } from '../transitions.js';
 import { Button, type ButtonProps } from './Button.js';
 import { Divider, type DividerProps } from './Divider.js';
+import type { SurfaceLevel } from './Surface.js';
 
-export type MenuLevel = 0 | 1 | 2 | 'inherit';
+export type MenuLevel = SurfaceLevel | 'inherit';
 
 export interface MenuContextValue {
   id: string;

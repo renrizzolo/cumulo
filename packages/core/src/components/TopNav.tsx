@@ -11,12 +11,14 @@ import {
   useOptionalAppFrame,
   useRegisterSkipLink,
   useSyncSlotHeight,
+  type SkipLinkTargetProps,
 } from '../hooks/useAppFrame.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { focusRing, focusRingStyles } from '../intents.js';
 import { borderBottomStyles, translucentStyles } from '../layout.js';
 import { Divider, type DividerProps } from './Divider.js';
 import { HStack } from './Stack.js';
+import type { SurfaceLevel } from './Surface.js';
 
 export const topNavContract = createThemeContract(
   {
@@ -91,10 +93,10 @@ const topNavRecipe = recipe(
 );
 
 type TopNavRootVariants = RecipeVariants<typeof topNavRecipe>;
-type TopNavLevel = 0 | 1 | 2;
+type TopNavLevel = SurfaceLevel;
 type TopNavTag = 'header' | 'div' | 'nav';
 
-interface TopNavRootProps extends ElementProps<HTMLElement> {
+interface TopNavRootProps extends ElementProps<HTMLElement>, SkipLinkTargetProps {
   /**
    * Semantic HTML tag for the top navigation landmark.
    * @default 'header'
@@ -124,11 +126,6 @@ interface TopNavRootProps extends ElementProps<HTMLElement> {
    * Surface elevation level.
    */
   level?: TopNavLevel;
-  /**
-   * Accessible label used by `AppFrame.Root`'s skip links bar.
-   * @default 'Top navigation'
-   */
-  skipLinkLabel?: string;
   children?: React.ReactNode;
 }
 
@@ -371,15 +368,18 @@ const topNavBrandStyle = style(
   { prefix: 'top-nav-brand', layer: 'components' },
 );
 
-interface TopNavBrandProps extends ElementProps<HTMLElement> {
-  /** Optional leading icon or logo mark. */
-  icon?: React.ReactNode;
+interface TopNavLinkProps {
   /** Renders an anchor element when provided. */
   href?: string;
   /** Route destination when using a router link via `as`. */
   to?: string;
   /** Custom element or router Link component. */
   as?: React.ElementType;
+}
+
+interface TopNavBrandProps extends ElementProps<HTMLElement>, TopNavLinkProps {
+  /** Optional leading icon or logo mark. */
+  icon?: React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -514,7 +514,7 @@ const topNavItemStyle = style(
   { prefix: 'top-nav-item', layer: 'components' },
 );
 
-interface TopNavItemProps extends ElementProps<HTMLElement> {
+interface TopNavItemProps extends ElementProps<HTMLElement>, TopNavLinkProps {
   /** Leading icon element. */
   icon?: React.ReactNode;
   /** Visible item label (alternative to passing `children`). */
@@ -525,12 +525,6 @@ interface TopNavItemProps extends ElementProps<HTMLElement> {
   active?: boolean;
   /** Disables interaction on this item. */
   disabled?: boolean;
-  /** Renders an anchor element when provided. */
-  href?: string;
-  /** Route destination when using a router link via `as`. */
-  to?: string;
-  /** Custom element or router Link component. */
-  as?: React.ElementType;
   children?: React.ReactNode;
 }
 

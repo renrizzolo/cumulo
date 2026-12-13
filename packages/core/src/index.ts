@@ -19,6 +19,7 @@ export {
   Surface,
   type SurfaceProps,
   type SurfaceVariants,
+  type SurfaceLevel,
   type SurfaceTag,
 } from './components/Surface.js';
 export { Button, type ButtonProps, type ButtonVariants } from './components/Button.js';
@@ -269,6 +270,8 @@ export {
   Panel,
   panelContract,
   type PanelProps,
+  type PanelBodyProps,
+  type PanelBodyScrollbar,
   type PanelVariants,
   type PanelScrollbar,
   type PanelDividerSide,
@@ -282,6 +285,8 @@ export {
   usePanelSplitter,
   usePanelResize,
   panelSplitterContract,
+  type PanelResizeBounds,
+  type PanelResizeProps,
   type PanelSplitterProps,
   type PanelSplitterVariants,
   type PanelSplitterEdge,
@@ -334,5 +339,6 @@ export {
   type AppFrameSlot,
   type AppFrameBreakpoint,
   type SkipLinkEntry,
+  type SkipLinkTargetProps,
   type UseRegisterSkipLinkOptions,
 } from './hooks/useAppFrame.js';

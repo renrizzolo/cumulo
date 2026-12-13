@@ -1,6 +1,7 @@
 import { recipe, type RecipeVariants } from '@cumulo/css';
 
 import { vars } from './contract.js';
+import { appFrameContract } from './hooks/useAppFrame.js';
 
 /**
  * Shared flex variants for layout primitives (Surface, Stack, Card).
@@ -288,3 +289,35 @@ export const translucentStyles = recipe(
 );
 
 export type TranslucentVariants = RecipeVariants<typeof translucentStyles>;
+
+/**
+ * Shared header height presets (including automatic `TopNav.Root` alignment inside `AppFrame.Root`)
+ * for `Sidebar.Header` and `SidePanel.Header`.
+ */
+export const headerHeightStyles = recipe(
+  {
+    layer: 'components',
+    variants: {
+      height: {
+        auto: {},
+        'top-nav': {
+          minHeight: vars.size.xl,
+          paddingBlock: vars.spacing['2xs'],
+          selectors: {
+            '[data-app-frame="true"] &': {
+              minHeight: `max(${vars.size.sm}, ${appFrameContract.topNavHeight})`,
+            },
+          },
+        },
+        sm: { minHeight: vars.size.sm, paddingBlock: vars.spacing['2xs'] },
+        md: { minHeight: vars.size.md, paddingBlock: vars.spacing['2xs'] },
+        lg: { minHeight: vars.size.lg, paddingBlock: vars.spacing['2xs'] },
+        xl: { minHeight: vars.size.xl, paddingBlock: vars.spacing['2xs'] },
+      },
+    },
+  },
+  'layout-header-height',
+);
+
+export type HeaderHeightVariants = RecipeVariants<typeof headerHeightStyles>;
+export type HeaderHeightVariant = HeaderHeightVariants['height'];

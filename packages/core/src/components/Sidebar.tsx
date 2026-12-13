@@ -22,19 +22,21 @@ import {
   useOptionalAppFrame,
   useRegisterSkipLink,
   type AppFrameBreakpoint,
+  type SkipLinkTargetProps,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import {
   borderBottomStyles,
   borderTopStyles,
+  headerHeightStyles,
   paddingStyles,
-  type PaddingVariant,
 } from '../layout.js';
 import { Button, type ButtonProps } from './Button.js';
-import { Panel } from './Panel.js';
-import { PanelSplitterContext, usePanelResize } from './PanelSplitter.js';
+import { Panel, type PanelBodyProps } from './Panel.js';
+import { PanelSplitterContext, usePanelResize, type PanelResizeProps } from './PanelSplitter.js';
 import { HStack } from './Stack.js';
+import type { SurfaceLevel } from './Surface.js';
 
 export const sidebarContract = createThemeContract(
   {
@@ -262,65 +264,76 @@ type SidebarType = NonNullable<SidebarVariants['type']>;
 type SidebarVariant = NonNullable<SidebarVariants['variant']>;
 type SidebarPosition = NonNullable<SidebarVariants['position']>;
 type SidebarHoverBehavior = 'expand' | 'tooltip' | 'none';
-type SidebarLevel = 0 | 1 | 2;
+type SidebarLevel = SurfaceLevel;
+
+interface SidebarAppearanceProps {
+  /**
+   * Expansion type of the sidebar:
+   * - `'push'`: Expands within document flow, pushing adjacent content.
+   * - `'overlay'`: Expands over adjacent content without shifting layout.
+   * @default 'push'
+   */
+  type?: SidebarType;
+  /**
+   * Visual layout variant of the sidebar:
+   * - `'docked'`: Standard pinned sidebar with outer border.
+   * - `'inset'`: Inset sidebar flush with adjacent canvas, zero inline padding on header/menu/footer.
+   * - `'floating'`: Floating sidebar elevated with rounded corners and margin.
+   * @default 'docked'
+   */
+  variant?: SidebarVariant;
+  /**
+   * Sidebar dock position.
+   * @default 'left'
+   */
+  position?: SidebarPosition;
+  /**
+   * Surface elevation level of the sidebar.
+   * When set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and
+   * child nav items use the corresponding surface background and hover/active colors.
+   * Defaults to `0` when `variant="inset"`.
+   */
+  level?: SidebarLevel;
+}
+
+interface SidebarHoverOptions {
+  /**
+   * Strategy for showing items on hover when collapsed:
+   * - `'expand'`: Expand the sidebar to full width on hover.
+   * - `'tooltip'`: Keeps sidebar collapsed and displays floating tooltips adjacent to items.
+   * - `'none'`: No hover tooltips.
+   * @default 'none'
+   */
+  hoverBehaviour?: SidebarHoverBehavior;
+  /**
+   * Delay in milliseconds before visually collapsing the sidebar after pointer leaves
+   * the sidebar and any registered hover targets. Useful for multi-element hover targets
+   * and bridging borders/gutters.
+   * @default 0
+   */
+  hoverLeaveDelay?: number;
+}
 
 export interface SidebarHoverTargetProps {
   onPointerEnter: (e: React.PointerEvent) => void;
   onPointerLeave: (e: React.PointerEvent) => void;
 }
 
-export interface SidebarContextValue {
-  /**
-   * Visual layout variant of the sidebar:
-   * - `'docked'`: Standard pinned sidebar with outer border.
-   * - `'inset'`: Inset sidebar flush with adjacent canvas, zero inline padding on header/menu/footer.
-   * - `'floating'`: Floating sidebar elevated with rounded corners and margin.
-   */
-  variant: SidebarVariant;
-  /**
-   * Expansion type of the sidebar:
-   * - `'push'`: Expands within document flow, pushing adjacent content.
-   * - `'overlay'`: Expands over adjacent content without shifting the layout.
-   */
-  type: SidebarType;
-  /**
-   * Whether the sidebar is currently explicitly toggled to collapsed mode.
-   */
+export interface SidebarContextValue
+  extends
+    Required<Pick<SidebarAppearanceProps, 'type' | 'variant' | 'position'>>,
+    Pick<SidebarAppearanceProps, 'level'>,
+    Required<Pick<SidebarHoverOptions, 'hoverBehaviour'>>,
+    Pick<SidebarHoverOptions, 'hoverLeaveDelay'> {
+  /** Whether the sidebar is currently explicitly toggled to collapsed mode. */
   collapsed: boolean;
-  /**
-   * Whether the sidebar is currently visually collapsed (accounting for hover and focus expansion).
-   */
+  /** Whether the sidebar is currently visually collapsed (accounting for hover and focus expansion). */
   visuallyCollapsed: boolean;
-  /**
-   * Sets the collapsed state of the sidebar.
-   */
+  /** Sets the collapsed state of the sidebar. */
   setCollapsed: (collapsed: boolean) => void;
-  /**
-   * Toggles the collapsed state between expanded and icon-only.
-   */
+  /** Toggles the collapsed state between expanded and icon-only. */
   toggleCollapsed: () => void;
-  /**
-   * Sidebar dock position.
-   */
-  position: SidebarPosition;
-  /**
-   * Strategy for showing items on hover when collapsed:
-   * - `'expand'`: Expand the sidebar to full width on hover.
-   * - `'tooltip'`: Keeps sidebar collapsed and displays floating tooltips adjacent to items.
-   * - `'none'`: No hover tooltips.
-   */
-  hoverBehaviour: SidebarHoverBehavior;
-  /**
-   * Surface elevation level of the sidebar.
-   */
-  level?: SidebarLevel;
-  /**
-   * Delay in milliseconds before visually collapsing the sidebar after pointer leaves.
-   */
-  hoverLeaveDelay?: number;
-  /**
-   * Event handlers to attach to any element that should participate in triggering sidebar hover expansion.
-   */
+  /** Event handlers to attach to any element that should participate in triggering sidebar hover expansion. */
   hoverTargetProps: SidebarHoverTargetProps;
 }
 
@@ -346,66 +359,21 @@ export function useSidebar(): SidebarContextValue {
   return contextValue;
 }
 
-interface SidebarProviderProps {
-  /**
-   * Expansion type of the sidebar:
-   * - `'push'`: Expands within document flow, pushing adjacent content.
-   * - `'overlay'`: Expands over adjacent content without shifting layout.
-   * @default 'push'
-   */
-  type?: SidebarVariants['type'];
-  /**
-   * Controlled collapsed state.
-   */
+interface SidebarProviderProps extends SidebarAppearanceProps, SidebarHoverOptions {
+  /** Controlled collapsed state. */
   collapsed?: boolean;
   /**
    * Uncontrolled initial collapsed state.
    * @default false
    */
   defaultCollapsed?: boolean;
-  /**
-   * Callback fired when collapsed state changes.
-   */
+  /** Callback fired when collapsed state changes. */
   onCollapsedChange?: (collapsed: boolean) => void;
   /**
    * Breakpoint token or pixel width below which
    * the sidebar automatically collapses and switches to `'overlay'` mode.
    */
   collapseBelow?: AppFrameBreakpoint;
-  /**
-   * Sidebar dock position.
-   * @default 'left'
-   */
-  position?: SidebarVariants['position'];
-  /**
-   * Strategy for showing items on hover when collapsed:
-   * - `'expand'`: Expand the sidebar to full width on hover.
-   * - `'tooltip'`: Keeps sidebar collapsed and displays floating tooltips adjacent to items.
-   * - `'none'`: No hover tooltips.
-   * @default 'none'
-   */
-  hoverBehaviour?: SidebarHoverBehavior;
-  /**
-   * Visual layout variant of the sidebar:
-   * - `'docked'`: Standard pinned sidebar with outer border.
-   * - `'inset'`: Inset sidebar flush with adjacent canvas, zero inline padding on header/menu/footer.
-   * - `'floating'`: Floating sidebar elevated with rounded corners and margin.
-   * @default 'docked'
-   */
-  variant?: SidebarVariants['variant'];
-  /**
-   * Surface elevation level of the sidebar.
-   * When set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and
-   * child nav items use the corresponding surface background and hover/active colors.
-   */
-  level?: SidebarLevel;
-  /**
-   * Delay in milliseconds before visually collapsing the sidebar after pointer leaves
-   * the sidebar and any registered hover targets. Useful for multi-element hover targets
-   * and bridging borders/gutters.
-   * @default 0
-   */
-  hoverLeaveDelay?: number;
   children?: React.ReactNode;
 }
 
@@ -583,26 +551,17 @@ function parsePixelWidth(value: number | string | undefined, fallback: number): 
   return fallback;
 }
 
-interface SidebarRootProps extends ElementProps<HTMLDivElement> {
-  /**
-   * Override expansion type. If omitted, uses type from SidebarProvider.
-   * @default 'push'
-   */
-  type?: SidebarVariants['type'];
+interface SidebarRootProps
+  extends
+    ElementProps<HTMLDivElement>,
+    SidebarAppearanceProps,
+    Omit<PanelResizeProps, 'width'>,
+    SkipLinkTargetProps {
   /**
    * Whether the sidebar displays border divider along its inner edge.
    * @default true
    */
   bordered?: SidebarVariants['bordered'];
-  /**
-   * Layout presentation variant:
-   * - `'docked'`: Standard flush sidebar docked to the edge.
-   * - `'inset'`: Sits cleanly inset below a top header or inside frame canvas.
-   * - `'floating'`: Floating elevated card with rounded corners and shadow.
-   * If omitted, uses variant from SidebarProvider.
-   * @default 'docked'
-   */
-  variant?: SidebarVariants['variant'];
   /**
    * Custom margin used for the outer margin of the floating sidebar, and included in the collapsed content spacer for the `overlay` type.
    * @default var(--theme-spacing-sm)
@@ -614,45 +573,10 @@ interface SidebarRootProps extends ElementProps<HTMLDivElement> {
    */
   width?: number | string;
   /**
-   * Initial uncontrolled expanded width in pixels (used when resizing with `PanelSplitter`).
-   * @default 270
-   */
-  defaultWidth?: number;
-  /**
-   * Minimum width in pixels allowed when resizing with `PanelSplitter`.
-   * @default 180
-   */
-  minWidth?: number;
-  /**
-   * Maximum width in pixels allowed when resizing with `PanelSplitter`.
-   * @default 480
-   */
-  maxWidth?: number;
-  /**
-   * Called whenever the sidebar width changes via `PanelSplitter`.
-   */
-  onWidthChange?: (width: number) => void;
-  /**
    * Custom collapsed width override.
    * @default var(--theme-size-xl)
    */
   collapsedWidth?: '0px' | (string & {});
-  /**
-   * Override dock position. If omitted, uses position from SidebarProvider.
-   * @default 'left'
-   */
-  position?: SidebarVariants['position'];
-  /**
-   * Surface elevation level of the sidebar.
-   * Defaults to `0` when `variant="inset"`.
-   * If omitted, uses level from SidebarProvider.
-   */
-  level?: SidebarLevel;
-  /**
-   * Accessible label used by `AppFrame.Root`'s skip links bar.
-   * @default 'Sidebar navigation'
-   */
-  skipLinkLabel?: string;
   children?: React.ReactNode;
 }
 
@@ -989,28 +913,10 @@ const collapsedHeaderSelector = '[data-visually-collapsed="true"] &';
 const sidebarHeaderRecipe = recipe(
   {
     layer: 'components',
-    extend: [paddingStyles, borderBottomStyles],
+    extend: [paddingStyles, borderBottomStyles, headerHeightStyles],
     base: {
       boxSizing: 'border-box',
       minHeight: sidebarContract.headerHeight,
-    },
-    variants: {
-      height: {
-        auto: {},
-        'top-nav': {
-          minHeight: vars.size.xl,
-          paddingBlock: vars.spacing['2xs'],
-          selectors: {
-            '[data-app-frame="true"] &': {
-              minHeight: `max(${vars.size.sm}, ${appFrameContract.topNavHeight})`,
-            },
-          },
-        },
-        sm: { minHeight: vars.size.sm, paddingBlock: vars.spacing['2xs'] },
-        md: { minHeight: vars.size.md, paddingBlock: vars.spacing['2xs'] },
-        lg: { minHeight: vars.size.lg, paddingBlock: vars.spacing['2xs'] },
-        xl: { minHeight: vars.size.xl, paddingBlock: vars.spacing['2xs'] },
-      },
     },
     compoundVariants: [
       {
@@ -1159,21 +1065,7 @@ function SidebarHeader({
 
 SidebarHeader.displayName = 'Sidebar.Header';
 
-type SidebarBodyScrollbar = 'thin' | 'default';
-
-interface SidebarBodyProps extends ElementProps<HTMLDivElement> {
-  /**
-   * Scrollbar style.
-   * @default 'thin'
-   */
-  scrollbar?: SidebarBodyScrollbar;
-  /**
-   * Padding scale for the scrollable sidebar body.
-   * @default 'sm'
-   */
-  padding?: PaddingVariant;
-  children?: React.ReactNode;
-}
+type SidebarBodyProps = PanelBodyProps;
 
 /**
  * Scrollable middle region of `Sidebar.Root`. Grows (`flex: 1`) to fill remaining vertical
@@ -1429,7 +1321,8 @@ const sidebarHoverZoneRecipe = recipe(
 
 type SidebarHoverZoneVariants = RecipeVariants<typeof sidebarHoverZoneRecipe>;
 
-export interface SidebarHoverZoneProps extends ElementProps<HTMLDivElement> {
+export interface SidebarHoverZoneProps
+  extends ElementProps<HTMLDivElement>, Pick<SidebarAppearanceProps, 'position'> {
   /**
    * Layout presentation variant:
    * - `'edge'`: Fixed to the screen or frame edge matching position.
@@ -1438,12 +1331,6 @@ export interface SidebarHoverZoneProps extends ElementProps<HTMLDivElement> {
    * @default 'edge'
    */
   variant?: SidebarHoverZoneVariants['variant'];
-  /**
-   * Dock position override.
-   * If omitted, inherits from SidebarProvider.
-   * @default 'left'
-   */
-  position?: SidebarVariants['position'];
   /**
    * Custom width override (e.g. `'16px'`, `'240px'`).
    */
