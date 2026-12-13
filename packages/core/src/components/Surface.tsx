@@ -52,6 +52,7 @@ const surfaceRecipe = recipe(
 );
 
 export type SurfaceVariants = RecipeVariants<typeof surfaceRecipe>;
+export type SurfaceLevel = NonNullable<SurfaceVariants['level']>;
 
 export type SurfaceTag =
   | 'div'

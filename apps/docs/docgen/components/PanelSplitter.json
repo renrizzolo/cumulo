@@ -1,0 +1,330 @@
+{
+  "name": "PanelSplitter",
+  "description": "Interactive drag-and-keyboard resize handle for `Sidebar.Root`, `SidePanel.Root`,\nor custom resizable panes.\n\nImplements the WAI-ARIA Window Splitter pattern (`role=\"separator\"`, `aria-valuenow`,\narrow-key resizing, `Home`/`End` min/max jumps, and double-click or `Enter` width reset).",
+  "path": "../../packages/core/src/components/PanelSplitter.tsx",
+  "fileName": "PanelSplitter.tsx",
+  "props": {
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "defaultWidth": {
+      "defaultValue": null,
+      "description": "Default panel width in pixels used when resetting via double-click or `Enter` in standalone usage.",
+      "name": "defaultWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "disabled": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Disables pointer and keyboard resizing.",
+      "name": "disabled",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "edge": {
+      "defaultValue": null,
+      "description": "Edge of the panel where the resize handle is anchored.\nAutomatically inherited from `Sidebar.Root` or `SidePanel.Root` when omitted.",
+      "name": "edge",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "PanelSplitterEdge | undefined",
+        "value": [
+          {
+            "value": "\"end\""
+          },
+          {
+            "value": "\"start\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "label": {
+      "defaultValue": {
+        "value": "Resize panel"
+      },
+      "description": "Accessible label describing what this splitter resizes.",
+      "name": "label",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "maxWidth": {
+      "defaultValue": null,
+      "description": "Maximum width in pixels (for standalone usage outside `Sidebar`/`SidePanel`).",
+      "name": "maxWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "minWidth": {
+      "defaultValue": null,
+      "description": "Minimum width in pixels (for standalone usage outside `Sidebar`/`SidePanel`).",
+      "name": "minWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "onResetWidth": {
+      "defaultValue": null,
+      "description": "Optional callback invoked on double-click or `Enter` to restore default width.",
+      "name": "onResetWidth",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "(() => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "onResize": {
+      "defaultValue": null,
+      "description": "Width update callback for standalone usage outside `Sidebar`/`SidePanel`.",
+      "name": "onResize",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((width: number) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "onResizeEnd": {
+      "defaultValue": null,
+      "description": "Called when a pointer drag or keyboard resize finishes.",
+      "name": "onResizeEnd",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((args: PanelSplitterResizeEndArgs) => void) | undefined",
+        "expanded": {
+          "kind": "function",
+          "formatted": "(args: {\n  finalWidth: number;\n  initialWidth: number;\n}) => void"
+        }
+      },
+      "shortPropTypeName": "function"
+    },
+    "onResizeStart": {
+      "defaultValue": null,
+      "description": "Called when a pointer drag or keyboard resize begins.",
+      "name": "onResizeStart",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((args: PanelSplitterResizeStartArgs) => void) | undefined",
+        "expanded": {
+          "kind": "function",
+          "formatted": "(args: {\n  initialWidth: number;\n}) => void"
+        }
+      },
+      "shortPropTypeName": "function"
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLDivElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "step": {
+      "defaultValue": {
+        "value": "16"
+      },
+      "description": "Pixel increment per arrow key press (`Shift` multiplies by 3).",
+      "name": "step",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "tooltip": {
+      "defaultValue": null,
+      "description": "Optional tooltip shown on hover/focus (automatically hidden while dragging).",
+      "name": "tooltip",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
+    "width": {
+      "defaultValue": null,
+      "description": "Controlled panel width in pixels (for standalone usage outside `Sidebar`/`SidePanel`).",
+      "name": "width",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelSplitterProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelSplitterProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    }
+  }
+}

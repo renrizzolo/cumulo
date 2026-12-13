@@ -183,6 +183,18 @@ export interface PanelProps extends ElementProps<HTMLElement> {
   children?: React.ReactNode;
 }
 
+export type PanelBodyScrollbar = Exclude<PanelScrollbar, 'none'>;
+
+/** Shared props for scrollable body subcomponents (`Sidebar.Body`, `SidePanel.Body`). */
+export interface PanelBodyProps extends ElementProps<HTMLDivElement>, Pick<PanelProps, 'padding'> {
+  /**
+   * Scrollbar style.
+   * @default 'thin'
+   */
+  scrollbar?: PanelBodyScrollbar;
+  children?: React.ReactNode;
+}
+
 export function Panel({
   as: Component = 'div',
   divider,

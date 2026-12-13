@@ -6,6 +6,7 @@ import React, {
   use,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -13,20 +14,44 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import {
+  appFrameContract,
+  AppFrameMainScopeContext,
+  SKIP_LINK_ORDER,
+  useBelowBreakpoint,
+  useOptionalAppFrame,
+  useRegisterSkipLink,
+  type AppFrameBreakpoint,
+  type SkipLinkTargetProps,
+} from '../hooks/useAppFrame.js';
+import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import {
+  borderBottomStyles,
+  borderTopStyles,
+  headerHeightStyles,
+  paddingStyles,
+} from '../layout.js';
 import { Button, type ButtonProps } from './Button.js';
+import { Panel, type PanelBodyProps } from './Panel.js';
+import { PanelSplitterContext, usePanelResize, type PanelResizeProps } from './PanelSplitter.js';
 import { HStack } from './Stack.js';
+import type { SurfaceLevel } from './Surface.js';
 
 export const sidebarContract = createThemeContract(
   {
     width: null,
     collapsedWidth: null,
     floatingMargin: null,
+    headerHeight: null,
   },
   'sidebar',
 );
 
 const defaultFloatingMargin = vars.spacing.sm;
+// `occupied` tracks the live rendered width (expanded or collapsed) and `gap` the floating
+// margin, so overlay offsets need a single rule instead of one per variant/state combination.
+const sidebarInternalContract = createThemeContract({ top: null, occupied: null, gap: null }, 'sb');
 
 const sidebarRecipe = recipe(
   {
@@ -43,14 +68,32 @@ const sidebarRecipe = recipe(
         width: '270px',
         collapsedWidth: vars.size.xl,
         floatingMargin: defaultFloatingMargin,
+        headerHeight: vars.size.sm,
       }),
-      width: sidebarContract.width,
+      ...sidebarInternalContract.$set({
+        occupied: sidebarContract.width,
+        gap: '0px',
+      }),
+      width: sidebarInternalContract.occupied,
       overflowX: 'hidden',
       overflowY: 'auto',
       transition: `width ${vars.duration.normal} ${vars.ease.snap}, margin ${vars.duration.normal} ${vars.ease.snap}, box-shadow ${vars.duration.normal} ${vars.ease.snap}`,
+      ':focus': {
+        outline: 'none',
+      },
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          transition: 'none',
+        },
+      },
       selectors: {
+        '&[data-resizing="true"]': {
+          transition: 'none',
+        },
         '&[data-visually-collapsed="true"]': {
-          width: sidebarContract.collapsedWidth,
+          ...sidebarInternalContract.$set({
+            occupied: sidebarContract.collapsedWidth,
+          }),
         },
         '&[data-collapsed="true"]:not([data-visually-collapsed="true"])': {
           zIndex: 40,
@@ -70,6 +113,43 @@ const sidebarRecipe = recipe(
             cursor: 'pointer',
             zIndex: 50,
           },
+        '[data-app-frame="true"] > &': {
+          ...sidebarInternalContract.$set({
+            top: appFrameContract.topOffset,
+          }),
+          gridArea: 'sidebar',
+          alignSelf: 'start',
+          position: 'sticky',
+          top: sidebarInternalContract.top,
+          bottom: 'auto',
+          left: 'auto',
+          right: 'auto',
+          height: `calc(${appFrameContract.viewportHeight} - ${sidebarInternalContract.top})`,
+        },
+        '[data-app-frame="true"][data-layout="sidebar"] > &': {
+          ...sidebarInternalContract.$set({
+            top: appFrameContract.bannerHeight,
+          }),
+        },
+        '[data-app-frame="true"] > &[data-variant="floating"]': {
+          top: `calc(${sidebarInternalContract.top} + ${sidebarContract.floatingMargin})`,
+          height: `calc(${appFrameContract.viewportHeight} - ${sidebarInternalContract.top} - (${sidebarContract.floatingMargin} * 2))`,
+        },
+        '[data-app-frame="true"][data-contained="true"] > &': {
+          position: 'relative',
+          top: 'auto',
+          alignSelf: 'stretch',
+          height: 'auto',
+          minHeight: 0,
+        },
+        '[data-app-frame="true"][data-contained="true"] > &[data-variant="floating"]': {
+          top: 'auto',
+          height: `calc(100% - (${sidebarContract.floatingMargin} * 2))`,
+        },
+        '[data-app-frame="true"] > &[data-type="overlay"]': {
+          minWidth: 0,
+          marginInlineEnd: `calc(-1 * (${sidebarInternalContract.occupied} + ${sidebarInternalContract.gap}))`,
+        },
       },
     },
     variants: {
@@ -82,18 +162,21 @@ const sidebarRecipe = recipe(
           top: 0,
           bottom: 0,
           zIndex: 40,
+          boxShadow: vars.shadow['2'],
         },
       },
       variant: {
         docked: {},
         inset: {
           selectors: {
-            '& [data-part="panel"]': {
-              paddingInline: 0,
-            },
+            '& [data-part="panel"], & [data-part="sidebar-body"], & [data-part="sidebar-header"], & [data-part="sidebar-footer"]':
+              {
+                paddingInline: 0,
+              },
           },
         },
         floating: {
+          ...sidebarInternalContract.$set({ gap: sidebarContract.floatingMargin }),
           height: `calc(100% - (${sidebarContract.floatingMargin} * 2))`,
           margin: sidebarContract.floatingMargin,
           borderRadius: vars.radius.xl,
@@ -181,65 +264,76 @@ type SidebarType = NonNullable<SidebarVariants['type']>;
 type SidebarVariant = NonNullable<SidebarVariants['variant']>;
 type SidebarPosition = NonNullable<SidebarVariants['position']>;
 type SidebarHoverBehavior = 'expand' | 'tooltip' | 'none';
-type SidebarLevel = 0 | 1 | 2;
+type SidebarLevel = SurfaceLevel;
+
+interface SidebarAppearanceProps {
+  /**
+   * Expansion type of the sidebar:
+   * - `'push'`: Expands within document flow, pushing adjacent content.
+   * - `'overlay'`: Expands over adjacent content without shifting layout.
+   * @default 'push'
+   */
+  type?: SidebarType;
+  /**
+   * Visual layout variant of the sidebar:
+   * - `'docked'`: Standard pinned sidebar with outer border.
+   * - `'inset'`: Inset sidebar flush with adjacent canvas, zero inline padding on header/menu/footer.
+   * - `'floating'`: Floating sidebar elevated with rounded corners and margin.
+   * @default 'docked'
+   */
+  variant?: SidebarVariant;
+  /**
+   * Sidebar dock position.
+   * @default 'left'
+   */
+  position?: SidebarPosition;
+  /**
+   * Surface elevation level of the sidebar.
+   * When set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and
+   * child nav items use the corresponding surface background and hover/active colors.
+   * Defaults to `0` when `variant="inset"`.
+   */
+  level?: SidebarLevel;
+}
+
+interface SidebarHoverOptions {
+  /**
+   * Strategy for showing items on hover when collapsed:
+   * - `'expand'`: Expand the sidebar to full width on hover.
+   * - `'tooltip'`: Keeps sidebar collapsed and displays floating tooltips adjacent to items.
+   * - `'none'`: No hover tooltips.
+   * @default 'none'
+   */
+  hoverBehaviour?: SidebarHoverBehavior;
+  /**
+   * Delay in milliseconds before visually collapsing the sidebar after pointer leaves
+   * the sidebar and any registered hover targets. Useful for multi-element hover targets
+   * and bridging borders/gutters.
+   * @default 0
+   */
+  hoverLeaveDelay?: number;
+}
 
 export interface SidebarHoverTargetProps {
   onPointerEnter: (e: React.PointerEvent) => void;
   onPointerLeave: (e: React.PointerEvent) => void;
 }
 
-export interface SidebarContextValue {
-  /**
-   * Visual layout variant of the sidebar:
-   * - `'docked'`: Standard pinned sidebar with outer border.
-   * - `'inset'`: Inset sidebar flush with adjacent canvas, zero inline padding on header/menu/footer.
-   * - `'floating'`: Floating sidebar elevated with rounded corners and margin.
-   */
-  variant: SidebarVariant;
-  /**
-   * Expansion type of the sidebar:
-   * - `'push'`: Expands within document flow, pushing adjacent content.
-   * - `'overlay'`: Expands over adjacent content without shifting the layout.
-   */
-  type: SidebarType;
-  /**
-   * Whether the sidebar is currently explicitly toggled to collapsed mode.
-   */
+export interface SidebarContextValue
+  extends
+    Required<Pick<SidebarAppearanceProps, 'type' | 'variant' | 'position'>>,
+    Pick<SidebarAppearanceProps, 'level'>,
+    Required<Pick<SidebarHoverOptions, 'hoverBehaviour'>>,
+    Pick<SidebarHoverOptions, 'hoverLeaveDelay'> {
+  /** Whether the sidebar is currently explicitly toggled to collapsed mode. */
   collapsed: boolean;
-  /**
-   * Whether the sidebar is currently visually collapsed (accounting for hover and focus expansion).
-   */
+  /** Whether the sidebar is currently visually collapsed (accounting for hover and focus expansion). */
   visuallyCollapsed: boolean;
-  /**
-   * Sets the collapsed state of the sidebar.
-   */
+  /** Sets the collapsed state of the sidebar. */
   setCollapsed: (collapsed: boolean) => void;
-  /**
-   * Toggles the collapsed state between expanded and icon-only.
-   */
+  /** Toggles the collapsed state between expanded and icon-only. */
   toggleCollapsed: () => void;
-  /**
-   * Sidebar dock position (`'left'` or `'right'`).
-   */
-  position: SidebarPosition;
-  /**
-   * Strategy for showing items on hover when collapsed:
-   * - `'expand'`: Expand the sidebar to full width on hover.
-   * - `'tooltip'`: Keeps sidebar collapsed and displays floating tooltips adjacent to items.
-   * - `'none'`: No hover tooltips.
-   */
-  hoverBehaviour: SidebarHoverBehavior;
-  /**
-   * Surface elevation level of the sidebar (`0 | 1 | 2`).
-   */
-  level?: SidebarLevel;
-  /**
-   * Delay in milliseconds before visually collapsing the sidebar after pointer leaves.
-   */
-  hoverLeaveDelay?: number;
-  /**
-   * Event handlers to attach to any element that should participate in triggering sidebar hover expansion.
-   */
+  /** Event handlers to attach to any element that should participate in triggering sidebar hover expansion. */
   hoverTargetProps: SidebarHoverTargetProps;
 }
 
@@ -247,10 +341,12 @@ interface SidebarInternalContextValue {
   setHoverSuppressed: (suppressed: boolean) => void;
   setHovered: (hovered: boolean) => void;
   setFocused: (focused: boolean) => void;
+  isResponsiveOverlay: boolean;
+  mainScopeId: string | null;
 }
 
 export const SidebarContext = createContext<SidebarContextValue | null>(null);
-const SidebarInternalContext = createContext<SidebarInternalContextValue | null>(null);
+export const SidebarInternalContext = createContext<SidebarInternalContextValue | null>(null);
 
 /**
  * Accesses the active sidebar state and controls.
@@ -263,61 +359,21 @@ export function useSidebar(): SidebarContextValue {
   return contextValue;
 }
 
-interface SidebarProviderProps {
-  /**
-   * Expansion type of the sidebar:
-   * - `'push'`: Expands within document flow, pushing adjacent content.
-   * - `'overlay'`: Expands over adjacent content without shifting layout.
-   * @default 'push'
-   */
-  type?: SidebarVariants['type'];
-  /**
-   * Controlled collapsed state.
-   */
+interface SidebarProviderProps extends SidebarAppearanceProps, SidebarHoverOptions {
+  /** Controlled collapsed state. */
   collapsed?: boolean;
   /**
    * Uncontrolled initial collapsed state.
    * @default false
    */
   defaultCollapsed?: boolean;
-  /**
-   * Callback fired when collapsed state changes.
-   */
+  /** Callback fired when collapsed state changes. */
   onCollapsedChange?: (collapsed: boolean) => void;
   /**
-   * Sidebar dock position (`'left'` or `'right'`).
-   * @default 'left'
+   * Breakpoint token or pixel width below which
+   * the sidebar automatically collapses and switches to `'overlay'` mode.
    */
-  position?: SidebarVariants['position'];
-  /**
-   * Strategy for showing items on hover when collapsed:
-   * - `'expand'`: Expand the sidebar to full width on hover.
-   * - `'tooltip'`: Keeps sidebar collapsed and displays floating tooltips adjacent to items.
-   * - `'none'`: No hover tooltips.
-   * @default 'none'
-   */
-  hoverBehaviour?: SidebarHoverBehavior;
-  /**
-   * Visual layout variant of the sidebar:
-   * - `'docked'`: Standard pinned sidebar with outer border.
-   * - `'inset'`: Inset sidebar flush with adjacent canvas, zero inline padding on header/menu/footer.
-   * - `'floating'`: Floating sidebar elevated with rounded corners and margin.
-   * @default 'docked'
-   */
-  variant?: SidebarVariants['variant'];
-  /**
-   * Surface elevation level of the sidebar (`0 | 1 | 2`).
-   * When set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and
-   * child nav items use the corresponding surface background and hover/active colors.
-   */
-  level?: SidebarLevel;
-  /**
-   * Delay in milliseconds before visually collapsing the sidebar after pointer leaves
-   * the sidebar and any registered hover targets. Useful for multi-element hover targets
-   * and bridging borders/gutters.
-   * @default 0
-   */
-  hoverLeaveDelay?: number;
+  collapseBelow?: AppFrameBreakpoint;
   children?: React.ReactNode;
 }
 
@@ -326,6 +382,7 @@ function SidebarProvider({
   collapsed: controlledCollapsed,
   defaultCollapsed = false,
   onCollapsedChange,
+  collapseBelow,
   position = 'left',
   hoverBehaviour = 'none',
   variant = 'docked',
@@ -334,10 +391,13 @@ function SidebarProvider({
   children,
 }: SidebarProviderProps): React.JSX.Element {
   const [uncontrolledCollapsed, setUncontrolledCollapsed] = useState(defaultCollapsed);
+  const [mobileCollapsed, setMobileCollapsed] = useState(true);
   const [hoverSuppressed, setHoverSuppressed] = useState(false);
   const isHoveredRef = useRef(false);
   const [isHovered, setHoveredState] = useState(false);
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const isResponsiveOverlay = useBelowBreakpoint(collapseBelow);
 
   const clearHoverTimeout = useCallback(() => {
     if (hoverTimeoutRef.current !== null) {
@@ -384,7 +444,11 @@ function SidebarProvider({
   }, []);
 
   const isControlled = controlledCollapsed !== undefined;
-  const isCollapsed = isControlled ? controlledCollapsed : uncontrolledCollapsed;
+  const isCollapsed = isControlled
+    ? controlledCollapsed
+    : isResponsiveOverlay
+      ? mobileCollapsed
+      : uncontrolledCollapsed;
 
   const isVisuallyExpanded =
     !isCollapsed || (hoverBehaviour === 'expand' && !hoverSuppressed && (isHovered || isFocused));
@@ -393,13 +457,17 @@ function SidebarProvider({
   const setCollapsed = useCallback(
     (collapsed: boolean) => {
       if (!isControlled) {
-        setUncontrolledCollapsed(collapsed);
+        if (isResponsiveOverlay) {
+          setMobileCollapsed(collapsed);
+        } else {
+          setUncontrolledCollapsed(collapsed);
+        }
       }
       clearHoverTimeout();
       setHoverSuppressed(collapsed && (isHoveredRef.current || isFocusedRef.current));
       onCollapsedChange?.(collapsed);
     },
-    [isControlled, onCollapsedChange, clearHoverTimeout],
+    [isControlled, isResponsiveOverlay, onCollapsedChange, clearHoverTimeout],
   );
 
   const toggleCollapsed = useCallback(() => {
@@ -418,9 +486,11 @@ function SidebarProvider({
     [setHovered],
   );
 
+  const effectiveType: SidebarType = isResponsiveOverlay ? 'overlay' : type;
+
   const contextValue = useMemo(
     (): SidebarContextValue => ({
-      type,
+      type: effectiveType,
       collapsed: isCollapsed,
       visuallyCollapsed,
       setCollapsed,
@@ -433,7 +503,7 @@ function SidebarProvider({
       hoverTargetProps,
     }),
     [
-      type,
+      effectiveType,
       isCollapsed,
       visuallyCollapsed,
       setCollapsed,
@@ -447,13 +517,17 @@ function SidebarProvider({
     ],
   );
 
+  const mainScopeId = use(AppFrameMainScopeContext);
+
   const internalContextValue = useMemo(
     (): SidebarInternalContextValue => ({
       setHoverSuppressed,
       setHovered,
       setFocused,
+      isResponsiveOverlay,
+      mainScopeId,
     }),
-    [setHovered, setFocused],
+    [isResponsiveOverlay, mainScopeId, setHovered, setFocused],
   );
 
   return (
@@ -465,53 +539,58 @@ function SidebarProvider({
 
 SidebarProvider.displayName = 'Sidebar.Provider';
 
-interface SidebarRootProps extends ElementProps<HTMLDivElement> {
-  /**
-   * Override expansion type (`'push'` or `'overlay'`). If omitted, uses type from SidebarProvider.
-   * @default 'push'
-   */
-  type?: SidebarVariants['type'];
+const DEFAULT_SIDEBAR_WIDTH_PX = 270;
+
+function parsePixelWidth(value: number | string | undefined, fallback: number): number {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value;
+  }
+  if (typeof value === 'string' && /^\d+(\.\d+)?px$/.test(value.trim())) {
+    return Number.parseFloat(value);
+  }
+  return fallback;
+}
+
+interface SidebarRootProps
+  extends
+    ElementProps<HTMLDivElement>,
+    SidebarAppearanceProps,
+    Omit<PanelResizeProps, 'width'>,
+    SkipLinkTargetProps {
   /**
    * Whether the sidebar displays border divider along its inner edge.
    * @default true
    */
   bordered?: SidebarVariants['bordered'];
   /**
-   * Layout presentation variant:
-   * - `'docked'`: Standard flush sidebar docked to the edge.
-   * - `'inset'`: Sits cleanly inset below a top header or inside frame canvas.
-   * - `'floating'`: Floating elevated card with rounded corners and shadow.
-   * If omitted, uses variant from SidebarProvider.
-   * @default 'docked'
-   */
-  variant?: SidebarVariants['variant'];
-  /**
    * Custom margin used for the outer margin of the floating sidebar, and included in the collapsed content spacer for the `overlay` type.
    * @default var(--theme-spacing-sm)
    */
   floatingMargin?: string;
   /**
-   * Custom expanded width override (e.g. `'280px'`).
+   * Expanded width override (CSS length such as `'280px'` or numeric pixels such as `280`).
+   * Pair with `onWidthChange` for controlled resizing with `PanelSplitter`.
    */
-  width?: string;
+  width?: number | string;
   /**
    * Custom collapsed width override.
    * @default var(--theme-size-xl)
    */
   collapsedWidth?: '0px' | (string & {});
-  /**
-   * Override dock position (`'left'` or `'right'`). If omitted, uses position from SidebarProvider.
-   * @default 'left'
-   */
-  position?: SidebarVariants['position'];
-  /**
-   * Surface elevation level of the sidebar (`0 | 1 | 2`).
-   * Defaults to `0` when `variant="inset"`.
-   * If omitted, uses level from SidebarProvider.
-   */
-  level?: SidebarLevel;
   children?: React.ReactNode;
 }
+
+const overlaySpacerStyle = style(
+  {
+    flexShrink: 0,
+    selectors: {
+      '[data-app-frame="true"] > &': {
+        gridArea: 'sidebar',
+      },
+    },
+  },
+  { layer: 'components' },
+);
 
 function SidebarRoot({
   type: typeProp,
@@ -519,9 +598,15 @@ function SidebarRoot({
   position: positionProp,
   bordered = true,
   width,
-  collapsedWidth,
+  defaultWidth,
+  minWidth = 180,
+  maxWidth = 480,
+  onWidthChange,
+  collapsedWidth: collapsedWidthProp,
   level: levelProp,
   floatingMargin,
+  skipLinkLabel = 'Sidebar navigation',
+  id: providedId,
   className,
   children,
   ref,
@@ -535,18 +620,67 @@ function SidebarRoot({
     level: levelContext,
     collapsed,
     visuallyCollapsed,
+    setCollapsed,
     hoverBehaviour,
   } = useSidebar();
   const internalContext = use(SidebarInternalContext);
+  const generatedId = useId();
+  const id = providedId ?? `sidebar-${generatedId}`;
+
   const setFocused = internalContext?.setFocused;
   const setHoverSuppressed = internalContext?.setHoverSuppressed;
   const setHovered = internalContext?.setHovered;
-  const type = typeProp ?? typeContext ?? 'push';
+  const isResponsiveOverlay = internalContext?.isResponsiveOverlay ?? false;
+
+  const type = isResponsiveOverlay ? 'overlay' : (typeProp ?? typeContext ?? 'push');
   const variant = variantProp ?? variantContext ?? 'docked';
   const position = positionProp ?? positionContext ?? 'left';
   const level = levelProp ?? levelContext ?? (variant === 'inset' ? 0 : undefined);
+  const collapsedWidth = collapsedWidthProp ?? (isResponsiveOverlay ? '0px' : undefined);
+
   const rootRef = useRef<HTMLDivElement>(null);
-  const mergedRef = useMergeRefs(ref, rootRef);
+
+  const initialNumericWidth = defaultWidth ?? parsePixelWidth(width, DEFAULT_SIDEBAR_WIDTH_PX);
+  const controlledNumericWidth =
+    typeof width === 'number' && onWidthChange !== undefined ? width : undefined;
+
+  const {
+    width: resizedNumericWidth,
+    hasResized,
+    isResizing,
+    splitterContextValue,
+  } = usePanelResize({
+    edge: position === 'right' ? 'start' : 'end',
+    slot: position === 'left' ? 'sidebar' : undefined,
+    width: controlledNumericWidth,
+    defaultWidth: initialNumericWidth,
+    minWidth,
+    maxWidth,
+    onWidthChange,
+    isOverlay: type === 'overlay',
+    hidden: visuallyCollapsed,
+    panelId: id,
+    panelRef: rootRef,
+    widthContractVar: sidebarContract.width,
+  });
+
+  const resolvedWidthCss = hasResized
+    ? `${resizedNumericWidth}px`
+    : typeof width === 'number'
+      ? `${width}px`
+      : (width ?? (defaultWidth !== undefined ? `${defaultWidth}px` : undefined));
+
+  const dismissOverlay = useCallback((): void => {
+    setCollapsed(true);
+  }, [setCollapsed]);
+
+  const dismissRef = useDismissible({
+    open: isResponsiveOverlay && !collapsed,
+    onDismiss: dismissOverlay,
+    dismissOnClickOutside: false,
+  });
+
+  const mergedRef = useMergeRefs(ref, rootRef, dismissRef);
 
   const classes = sidebarRecipe({
     type,
@@ -555,68 +689,89 @@ function SidebarRoot({
     bordered,
   });
 
-  const customWidths = useMemo((): React.CSSProperties | undefined => {
-    if (!width && !collapsedWidth) return undefined;
-    return sidebarContract.$set({
-      ...(width ? { width } : {}),
-      ...(collapsedWidth ? { collapsedWidth } : {}),
-      ...(floatingMargin ? { floatingMargin } : {}),
-    });
-  }, [width, collapsedWidth, floatingMargin]);
+  const customWidths =
+    resolvedWidthCss || collapsedWidth || floatingMargin
+      ? sidebarContract.$set({
+          ...(resolvedWidthCss ? { width: resolvedWidthCss } : {}),
+          ...(collapsedWidth ? { collapsedWidth } : {}),
+          ...(floatingMargin ? { floatingMargin } : {}),
+        })
+      : undefined;
 
   const isZeroCollapsedWidth = collapsedWidth !== undefined && parseFloat(collapsedWidth) === 0;
+  const isHiddenZeroCollapsed = isZeroCollapsedWidth && visuallyCollapsed;
+  const isInertCollapsed = isHiddenZeroCollapsed && hoverBehaviour !== 'expand';
+
+  const isSkipTarget = useRegisterSkipLink({
+    id,
+    label: skipLinkLabel,
+    order: SKIP_LINK_ORDER.sidebar,
+    enabled: !isHiddenZeroCollapsed,
+  });
 
   return (
     <>
-      <div
-        ref={mergedRef}
-        data-collapsed={collapsed ? 'true' : 'false'}
-        data-visually-collapsed={visuallyCollapsed ? 'true' : 'false'}
-        data-zero-collapsed-width={isZeroCollapsedWidth ? 'true' : undefined}
-        data-hover-behavior={hoverBehaviour}
-        style={{
-          ...customWidths,
-          ...styleProp,
-        }}
-        className={cx(level !== undefined && `surface-${level}`, classes, className)}
-        {...props}
-        onPointerEnter={(e) => {
-          setHovered?.(true);
-          props.onPointerEnter?.(e);
-        }}
-        onPointerLeave={(e) => {
-          setHovered?.(false);
-          setFocused?.(false);
-          props.onPointerLeave?.(e);
-        }}
-        onFocus={(e) => {
-          setHoverSuppressed?.(false);
-          if (e.target instanceof HTMLElement && e.target.hasAttribute('data-sidebar-toggle')) {
+      <PanelSplitterContext value={splitterContextValue}>
+        <div
+          ref={mergedRef}
+          id={id}
+          tabIndex={props.tabIndex ?? (isSkipTarget ? -1 : undefined)}
+          aria-hidden={isInertCollapsed ? true : undefined}
+          inert={isInertCollapsed ? true : undefined}
+          data-part="sidebar"
+          data-type={type}
+          data-variant={variant}
+          data-collapsed={collapsed ? 'true' : 'false'}
+          data-visually-collapsed={visuallyCollapsed ? 'true' : 'false'}
+          data-zero-collapsed-width={isZeroCollapsedWidth ? 'true' : undefined}
+          data-hover-behavior={hoverBehaviour}
+          data-resizing={isResizing ? 'true' : undefined}
+          style={{
+            ...customWidths,
+            ...styleProp,
+          }}
+          className={cx(level !== undefined && `surface-${level}`, classes, className)}
+          {...props}
+          onPointerEnter={(e) => {
+            setHovered?.(true);
+            props.onPointerEnter?.(e);
+          }}
+          onPointerLeave={(e) => {
+            setHovered?.(false);
             setFocused?.(false);
-          } else {
-            setFocused?.(true);
-          }
-          props.onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          const nextTarget = e.relatedTarget;
-          if (!(nextTarget instanceof Node) || !e.currentTarget.contains(nextTarget)) {
-            setFocused?.(false);
-          } else if (
-            nextTarget instanceof HTMLElement &&
-            nextTarget.hasAttribute('data-sidebar-toggle')
-          ) {
-            setFocused?.(false);
-          }
-          props.onBlur?.(e);
-        }}
-      >
-        {children}
-      </div>
+            props.onPointerLeave?.(e);
+          }}
+          onFocus={(e) => {
+            setHoverSuppressed?.(false);
+            if (e.target instanceof HTMLElement && e.target.hasAttribute('data-sidebar-toggle')) {
+              setFocused?.(false);
+            } else {
+              setFocused?.(true);
+            }
+            props.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            const nextTarget = e.relatedTarget;
+            if (!(nextTarget instanceof Node) || !e.currentTarget.contains(nextTarget)) {
+              setFocused?.(false);
+            } else if (
+              nextTarget instanceof HTMLElement &&
+              nextTarget.hasAttribute('data-sidebar-toggle')
+            ) {
+              setFocused?.(false);
+            }
+            props.onBlur?.(e);
+          }}
+        >
+          {children}
+        </div>
+      </PanelSplitterContext>
       {/* push the main content so that the collapsed overlay isn't covering it */}
-      {type === 'overlay' ? (
+      {type === 'overlay' && !isZeroCollapsedWidth ? (
         <div
           aria-hidden="true"
+          data-part="sidebar-spacer"
+          className={overlaySpacerStyle.className}
           style={{
             width: `calc(${collapsedWidth || vars.size.xl} + ${
               variant === 'floating' ? `(${floatingMargin || defaultFloatingMargin} * 2)` : '0px'
@@ -642,17 +797,38 @@ const toggleIconStyle = style(
 );
 
 interface SidebarToggleProps extends ButtonProps {
+  /**
+   * Accessible label used when clicking the toggle will collapse the sidebar.
+   * @default 'Collapse sidebar'
+   */
+  collapseLabel?: string;
+  /**
+   * Accessible label used when clicking the toggle will expand the sidebar.
+   * @default 'Expand sidebar'
+   */
+  expandLabel?: string;
+  /**
+   * When `true` and `hoverBehaviour="expand"` is enabled on the sidebar, hovering this toggle
+   * button while collapsed triggers the sidebar hover flyout.
+   * @default false
+   */
+  expandOnHover?: boolean;
   children?: React.ReactNode;
 }
 
 function SidebarToggle({
+  collapseLabel = 'Collapse sidebar',
+  expandLabel = 'Expand sidebar',
+  expandOnHover = false,
   className,
   children,
   onClick,
+  onPointerEnter,
+  onPointerLeave,
   ref,
   ...props
 }: SidebarToggleProps): React.JSX.Element {
-  const { collapsed, toggleCollapsed, position } = useSidebar();
+  const { collapsed, toggleCollapsed, position, hoverBehaviour, hoverTargetProps } = useSidebar();
 
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -662,6 +838,26 @@ function SidebarToggle({
       }
     },
     [onClick, toggleCollapsed],
+  );
+
+  const handlePointerEnter = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (expandOnHover && hoverBehaviour === 'expand' && collapsed) {
+        hoverTargetProps.onPointerEnter(e);
+      }
+      onPointerEnter?.(e);
+    },
+    [collapsed, expandOnHover, hoverBehaviour, hoverTargetProps, onPointerEnter],
+  );
+
+  const handlePointerLeave = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (expandOnHover && hoverBehaviour === 'expand') {
+        hoverTargetProps.onPointerLeave(e);
+      }
+      onPointerLeave?.(e);
+    },
+    [expandOnHover, hoverBehaviour, hoverTargetProps, onPointerLeave],
   );
 
   const chevronPath = position === 'right' ? 'm10 15-3-3 3-3' : 'm14 9 3 3-3 3';
@@ -677,8 +873,10 @@ function SidebarToggle({
       type="button"
       variant="ghost"
       aria-expanded={!collapsed}
-      aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      aria-label={collapsed ? expandLabel : collapseLabel}
       onClick={handleClick}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
       size="sm"
       width="square"
       className={className}
@@ -712,17 +910,29 @@ SidebarToggle.displayName = 'Sidebar.Toggle';
 
 const collapsedHeaderSelector = '[data-visually-collapsed="true"] &';
 
-const sidebarHeaderStyle = style(
+const sidebarHeaderRecipe = recipe(
   {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-    minHeight: vars.size.sm,
-    boxSizing: 'border-box',
+    layer: 'components',
+    extend: [paddingStyles, borderBottomStyles, headerHeightStyles],
+    base: {
+      boxSizing: 'border-box',
+      minHeight: sidebarContract.headerHeight,
+    },
+    compoundVariants: [
+      {
+        variants: { padding: 'none' },
+        style: { paddingBlock: 0 },
+      },
+    ],
+    defaultVariants: {
+      bordered: false,
+      height: 'auto',
+    },
   },
-  { layer: 'components' },
+  'sidebar-header',
 );
+
+type SidebarHeaderVariants = RecipeVariants<typeof sidebarHeaderRecipe>;
 
 const sidebarHeaderTitleStyle = style(
   {
@@ -770,7 +980,6 @@ const sidebarHeaderTitleCollapsedStyle = style(
 
 const sidebarHeaderActionsStyle = style(
   {
-    flexShrink: 0,
     marginLeft: 'auto',
   },
   { layer: 'components' },
@@ -786,6 +995,24 @@ interface SidebarHeaderProps extends ElementProps<HTMLDivElement> {
    */
   titleCollapsed?: React.ReactNode;
   /**
+   * Draws a 1px bottom border separating the header from the sidebar body.
+   * @default false
+   */
+  bordered?: SidebarHeaderVariants['bordered'];
+  /**
+   * Optional padding scale for standalone usage without an outer `<Panel>`.
+   */
+  padding?: SidebarHeaderVariants['padding'];
+  /**
+   * Minimum height preset for the sidebar header:
+   * - `'auto'`: Uses `sidebarContract.headerHeight` (default `vars.size.sm`).
+   * - `'top-nav'`: Matches `TopNav.Root` height (`appFrameContract.topNavHeight`, or `vars.size.xl` standalone) so bottom borders align flush.
+   * - `'sm' | 'md' | 'lg' | 'xl'`: Fixed `vars.size.*` token height.
+   * Defaults to `'top-nav'` inside `AppFrame.Root layout="sidebar"` and `'auto'` otherwise.
+   * For custom lengths, override `sidebarContract.headerHeight` via CSS variables.
+   */
+  height?: SidebarHeaderVariants['height'];
+  /**
    * Action items or toggle buttons rendered on the trailing side of the header.
    */
   children?: React.ReactNode;
@@ -794,49 +1021,110 @@ interface SidebarHeaderProps extends ElementProps<HTMLDivElement> {
 function SidebarHeader({
   title,
   titleCollapsed,
+  bordered = false,
+  padding,
+  height,
   className,
   children,
   ref,
   ...props
 }: SidebarHeaderProps): React.JSX.Element {
+  const appFrame = useOptionalAppFrame();
+  const resolvedHeight = height ?? (appFrame?.layout === 'sidebar' ? 'top-nav' : 'auto');
+
   return (
-    <div ref={ref} className={cx(sidebarHeaderStyle.className, className)} {...props}>
+    <HStack
+      ref={ref}
+      align="center"
+      justify="between"
+      width="full"
+      flex="none"
+      data-part="sidebar-header"
+      data-height={resolvedHeight}
+      className={cx(sidebarHeaderRecipe({ bordered, padding, height: resolvedHeight }), className)}
+      {...props}
+    >
       {title && <span className={sidebarHeaderTitleStyle.className}>{title}</span>}
       {titleCollapsed && (
         <span className={sidebarHeaderTitleCollapsedStyle.className}>{titleCollapsed}</span>
       )}
       {children && (
-        <HStack inline align="center" gap="xs" className={sidebarHeaderActionsStyle.className}>
+        <HStack
+          inline
+          align="center"
+          gap="xs"
+          flex="none"
+          className={sidebarHeaderActionsStyle.className}
+        >
           {children}
         </HStack>
       )}
-    </div>
+    </HStack>
   );
 }
 
 SidebarHeader.displayName = 'Sidebar.Header';
 
-const sidebarFooterStyle = style(
+type SidebarBodyProps = PanelBodyProps;
+
+/**
+ * Scrollable middle region of `Sidebar.Root`. Grows (`flex: 1`) to fill remaining vertical
+ * space and push `Sidebar.Footer` to the bottom.
+ */
+function SidebarBody({
+  scrollbar = 'thin',
+  padding = 'sm',
+  className,
+  children,
+  ref,
+  ...props
+}: SidebarBodyProps): React.JSX.Element {
+  return (
+    <Panel
+      ref={ref}
+      flex={1}
+      scrollbar={scrollbar}
+      padding={padding}
+      data-part="sidebar-body"
+      className={className}
+      {...props}
+    >
+      {children}
+    </Panel>
+  );
+}
+
+SidebarBody.displayName = 'Sidebar.Body';
+
+const sidebarFooterRecipe = recipe(
   {
-    display: 'flex',
-    alignItems: 'center',
-    width: '100%',
-    minWidth: 0,
-    boxSizing: 'border-box',
-    overflow: 'hidden',
-    whiteSpace: 'nowrap',
-    transition: `opacity ${vars.duration.fast} ${vars.ease.default}, max-height ${vars.duration.normal} ${vars.ease.default}`,
-    selectors: {
-      [collapsedHeaderSelector]: {
-        opacity: 0,
-        maxHeight: 0,
-        pointerEvents: 'none',
-        transition: `opacity ${vars.duration.fast} ${vars.ease.default}, max-height 0s linear ${vars.duration.fast}`,
+    layer: 'components',
+    extend: [paddingStyles, borderTopStyles],
+    base: {
+      minWidth: 0,
+      boxSizing: 'border-box',
+      overflow: 'hidden',
+      whiteSpace: 'nowrap',
+      transition: `opacity ${vars.duration.fast} ${vars.ease.default}, max-height ${vars.duration.normal} ${vars.ease.default}`,
+      selectors: {
+        [collapsedHeaderSelector]: {
+          opacity: 0,
+          maxHeight: 0,
+          paddingBlock: 0,
+          borderTopWidth: 0,
+          pointerEvents: 'none',
+          transition: `opacity ${vars.duration.fast} ${vars.ease.default}, max-height 0s linear ${vars.duration.fast}`,
+        },
       },
     },
+    defaultVariants: {
+      bordered: false,
+    },
   },
-  { layer: 'components' },
+  'sidebar-footer',
 );
+
+type SidebarFooterVariants = RecipeVariants<typeof sidebarFooterRecipe>;
 
 const sidebarFooterContentStyle = style(
   {
@@ -859,19 +1147,38 @@ const sidebarFooterContentStyle = style(
 );
 
 interface SidebarFooterProps extends ElementProps<HTMLDivElement> {
+  /**
+   * Draws a 1px top border separating the footer from the sidebar body.
+   * @default false
+   */
+  bordered?: SidebarFooterVariants['bordered'];
+  /**
+   * Optional padding scale for standalone usage without an outer `<Panel>`.
+   */
+  padding?: SidebarFooterVariants['padding'];
   children?: React.ReactNode;
 }
 
 function SidebarFooter({
+  bordered = false,
+  padding,
   className,
   children,
   ref,
   ...props
 }: SidebarFooterProps): React.JSX.Element {
   return (
-    <div ref={ref} className={cx(sidebarFooterStyle.className, className)} {...props}>
+    <HStack
+      ref={ref}
+      align="center"
+      width="full"
+      flex="none"
+      data-part="sidebar-footer"
+      className={cx(sidebarFooterRecipe({ bordered, padding }), className)}
+      {...props}
+    >
       {children && <div className={sidebarFooterContentStyle.className}>{children}</div>}
-    </div>
+    </HStack>
   );
 }
 
@@ -1014,7 +1321,8 @@ const sidebarHoverZoneRecipe = recipe(
 
 type SidebarHoverZoneVariants = RecipeVariants<typeof sidebarHoverZoneRecipe>;
 
-export interface SidebarHoverZoneProps extends ElementProps<HTMLDivElement> {
+export interface SidebarHoverZoneProps
+  extends ElementProps<HTMLDivElement>, Pick<SidebarAppearanceProps, 'position'> {
   /**
    * Layout presentation variant:
    * - `'edge'`: Fixed to the screen or frame edge matching position.
@@ -1023,12 +1331,6 @@ export interface SidebarHoverZoneProps extends ElementProps<HTMLDivElement> {
    * @default 'edge'
    */
   variant?: SidebarHoverZoneVariants['variant'];
-  /**
-   * Dock position override (`'left'` or `'right'`).
-   * If omitted, inherits from SidebarProvider.
-   * @default 'left'
-   */
-  position?: SidebarVariants['position'];
   /**
    * Custom width override (e.g. `'16px'`, `'240px'`).
    */
@@ -1064,13 +1366,7 @@ function SidebarHoverZone({
     position,
   });
 
-  const customStyle = useMemo((): React.CSSProperties | undefined => {
-    if (!width && !styleProp) return undefined;
-    return {
-      ...(width ? { width } : {}),
-      ...styleProp,
-    };
-  }, [width, styleProp]);
+  const customStyle = width ? { width, ...styleProp } : styleProp;
 
   const isEnabled = hoverBehaviour === 'expand';
 
@@ -1107,15 +1403,21 @@ function SidebarCombined({
   collapsed,
   defaultCollapsed,
   onCollapsedChange,
+  collapseBelow,
   position,
   hoverBehaviour,
   variant,
   bordered,
   width,
+  defaultWidth,
+  minWidth,
+  maxWidth,
+  onWidthChange,
   collapsedWidth,
   floatingMargin,
   level,
   hoverLeaveDelay,
+  skipLinkLabel,
   children,
   ...props
 }: SidebarProps): React.JSX.Element {
@@ -1125,6 +1427,7 @@ function SidebarCombined({
       collapsed={collapsed}
       defaultCollapsed={defaultCollapsed}
       onCollapsedChange={onCollapsedChange}
+      collapseBelow={collapseBelow}
       position={position}
       hoverBehaviour={hoverBehaviour}
       variant={variant}
@@ -1137,9 +1440,14 @@ function SidebarCombined({
         position={position}
         bordered={bordered}
         width={width}
+        defaultWidth={defaultWidth}
+        minWidth={minWidth}
+        maxWidth={maxWidth}
+        onWidthChange={onWidthChange}
         collapsedWidth={collapsedWidth}
         floatingMargin={floatingMargin}
         level={level}
+        skipLinkLabel={skipLinkLabel}
         {...props}
       >
         {children}
@@ -1150,16 +1458,27 @@ function SidebarCombined({
 
 SidebarCombined.displayName = 'Sidebar';
 
-function SidebarSmartRoot(props: SidebarProps): React.JSX.Element {
+/**
+ * Returns `true` when an enclosing `Sidebar.Provider` exists in the current `AppFrame.Main` scope.
+ */
+export function useHasScopedSidebarProvider(): boolean {
   const context = use(SidebarContext);
+  const internalContext = use(SidebarInternalContext);
+  const mainScopeId = use(AppFrameMainScopeContext);
+  return context !== null && (internalContext?.mainScopeId ?? null) === mainScopeId;
+}
+
+function SidebarSmartRoot(props: SidebarProps): React.JSX.Element {
+  const hasSameScopeProvider = useHasScopedSidebarProvider();
   const hasProviderProps =
     props.collapsed !== undefined ||
     props.defaultCollapsed !== undefined ||
     props.onCollapsedChange !== undefined ||
+    props.collapseBelow !== undefined ||
     props.hoverBehaviour !== undefined ||
     props.hoverLeaveDelay !== undefined;
 
-  if (context && !hasProviderProps) {
+  if (hasSameScopeProvider && !hasProviderProps) {
     return <SidebarRoot {...props} />;
   }
   return <SidebarCombined {...props} />;
@@ -1171,6 +1490,7 @@ export {
   SidebarProvider as Provider,
   SidebarToggle as Toggle,
   SidebarHeader as Header,
+  SidebarBody as Body,
   SidebarContent as Content,
   SidebarFooter as Footer,
   SidebarHoverZone as HoverZone,
@@ -1181,6 +1501,7 @@ export type {
   SidebarProviderProps as ProviderProps,
   SidebarToggleProps as ToggleProps,
   SidebarHeaderProps as HeaderProps,
+  SidebarBodyProps as BodyProps,
   SidebarContentProps as ContentProps,
   SidebarFooterProps as FooterProps,
   SidebarHoverZoneProps as HoverZoneProps,

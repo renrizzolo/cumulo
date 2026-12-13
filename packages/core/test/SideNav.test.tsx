@@ -124,4 +124,17 @@ describe('SideNav component', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: 'Item A' })).toBeInTheDocument();
   });
+
+  it('renders standalone without an enclosing Sidebar.Provider or Sidebar.Root', () => {
+    render(
+      <SideNav.Root aria-label="Standalone navigation">
+        <SideNav.Group title="Overview" collapsible>
+          <SideNav.Item href="/dashboard" label="Dashboard" active />
+        </SideNav.Group>
+      </SideNav.Root>,
+    );
+
+    expect(screen.getByRole('navigation', { name: 'Standalone navigation' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
+  });
 });

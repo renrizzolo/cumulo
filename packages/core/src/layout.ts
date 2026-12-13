@@ -1,6 +1,7 @@
 import { recipe, type RecipeVariants } from '@cumulo/css';
 
 import { vars } from './contract.js';
+import { appFrameContract } from './hooks/useAppFrame.js';
 
 /**
  * Shared flex variants for layout primitives (Surface, Stack, Card).
@@ -227,3 +228,96 @@ export const gapStyles = recipe(
 
 export type GapVariants = RecipeVariants<typeof gapStyles>;
 export type GapVariant = GapVariants['gap'];
+
+/**
+ * Shared 1px bottom divider variant for headers, sticky bars, and top navigation.
+ */
+export const borderBottomStyles = recipe(
+  {
+    layer: 'components',
+    variants: {
+      bordered: {
+        true: {
+          borderBottomWidth: 1,
+          borderBottomStyle: 'solid',
+          borderBottomColor: vars.surface.border,
+        },
+        false: {},
+      },
+    },
+  },
+  'layout-border-bottom',
+);
+
+/**
+ * Shared 1px top divider variant for footers and bottom action bars.
+ */
+export const borderTopStyles = recipe(
+  {
+    layer: 'components',
+    variants: {
+      bordered: {
+        true: {
+          borderTopWidth: 1,
+          borderTopStyle: 'solid',
+          borderTopColor: vars.surface.border,
+        },
+        false: {},
+      },
+    },
+  },
+  'layout-border-top',
+);
+
+/**
+ * Shared frosted-glass translucent backdrop variant for sticky headers and top navigation bars.
+ */
+export const translucentStyles = recipe(
+  {
+    layer: 'components',
+    variants: {
+      translucent: {
+        true: {
+          backgroundColor: `color-mix(in oklch, ${vars.surface.bg.DEFAULT}, transparent 18%)`,
+          backdropFilter: 'blur(8px)',
+        },
+        false: {},
+      },
+    },
+  },
+  'layout-translucent',
+);
+
+export type TranslucentVariants = RecipeVariants<typeof translucentStyles>;
+
+/**
+ * Shared header height presets (including automatic `TopNav.Root` alignment inside `AppFrame.Root`)
+ * for `Sidebar.Header` and `SidePanel.Header`.
+ */
+export const headerHeightStyles = recipe(
+  {
+    layer: 'components',
+    variants: {
+      height: {
+        auto: {},
+        'top-nav': {
+          minHeight: vars.size.xl,
+          paddingBlock: vars.spacing['2xs'],
+          selectors: {
+            '[data-app-frame="true"] &': {
+              minHeight: `max(${vars.size.sm}, ${appFrameContract.topNavHeight})`,
+            },
+          },
+        },
+        sm: { minHeight: vars.size.sm, paddingBlock: vars.spacing['2xs'] },
+        md: { minHeight: vars.size.md, paddingBlock: vars.spacing['2xs'] },
+        lg: { minHeight: vars.size.lg, paddingBlock: vars.spacing['2xs'] },
+        xl: { minHeight: vars.size.xl, paddingBlock: vars.spacing['2xs'] },
+      },
+    },
+  },
+  'layout-header-height',
+);
+
+export type HeaderHeightVariants = RecipeVariants<typeof headerHeightStyles>;
+export type HeaderHeightVariant = HeaderHeightVariants['height'];

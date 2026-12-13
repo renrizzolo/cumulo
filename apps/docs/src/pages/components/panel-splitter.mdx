@@ -1,0 +1,144 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { ResizablePanelsExample } from '../../components/examples/ResizablePanelsExample.tsx';
+import { StandaloneSplitterExample } from '../../components/examples/StandaloneSplitterExample.tsx';
+import { readSourceFile } from '../../utils/readSourceFile.ts';
+import { Code } from '@cumulo/core/components/Code';
+import panelSplitterDoc from '../../../docgen/components/PanelSplitter.json';
+export default Layout;
+export { ResizablePanelsExample, StandaloneSplitterExample };
+export const resizablePanelsCode = readSourceFile('components/examples/ResizablePanelsExample.tsx');
+export const standaloneSplitterCode = readSourceFile(
+  'components/examples/StandaloneSplitterExample.tsx',
+);
+
+# PanelSplitter
+
+Accessible pointer-drag and keyboard resize handle for [`Sidebar`](/components/sidebar), [`SidePanel`](/components/side-panel), and custom split-pane layouts. Built on Cumulo's `useDrag` pointer-capture primitive and the WAI-ARIA Window Splitter pattern.
+
+```tsx
+import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
+```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>PanelSplitter</Code> inside <Link href="/components/sidebar">Sidebar.Root</Link>{' '}
+          or <Link href="/components/side-panel">SidePanel.Root</Link> for pointer-drag and keyboard
+          resizing with automatic edge detection and{' '}
+          <Link href="/components/app-frame">AppFrame</Link> space-sharing.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pass <Code>edge</Code>, <Code>width</Code>, <Code>minWidth</Code>, <Code>maxWidth</Code>,
+          and <Code>onResize</Code> when building a standalone resizable split pane outside{' '}
+          <Code>Sidebar</Code> or <Code>SidePanel</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>PanelSplitter</Code> as a static visual divider between non-resizable sections.
+          Use <Link href="/components/divider">Divider</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Omit <Code>label</Code> when rendering multiple splitters on the same page; screen readers
+          need distinct accessible names for each <Code>{'role="separator"'}</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Context-driven usage
+
+Drop `<PanelSplitter />` directly inside `Sidebar.Root` or `SidePanel.Root`. It automatically detects the correct inner edge (`edge="end"` for left panels, `edge="start"` for right panels), reads min/max bounds and `AppFrame` space-sharing limits, disables width transitions while dragging, and hides automatically when a sidebar is collapsed.
+
+<ComponentPreview
+  frame
+  title="Resizable Sidebar and SidePanel inside AppFrame"
+  code={resizablePanelsCode}
+>
+  <ResizablePanelsExample />
+</ComponentPreview>
+
+## Standalone usage
+
+Pass `edge`, `width`, `minWidth`, `maxWidth`, `onResize`, and optional `onResetWidth` to resize any custom split pane outside `Sidebar` or `SidePanel`.
+
+<ComponentPreview title="Standalone dual-pane splitter" code={standaloneSplitterCode}>
+  <StandaloneSplitterExample />
+</ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus to and from the splitter handle (<Code>{'role="separator"'}</Code>).
+        </>
+      ),
+    },
+    {
+      key: 'ArrowLeft / ArrowRight',
+      behavior: (
+        <>
+          Adjusts width by <Code>step</Code> pixels (default <Code>16</Code>), respecting panel edge
+          direction.
+        </>
+      ),
+    },
+    {
+      key: 'Shift + ArrowLeft / Shift + ArrowRight',
+      behavior: (
+        <>
+          Adjusts width by <Code>step * 3</Code> pixels (default <Code>48</Code>).
+        </>
+      ),
+    },
+    {
+      key: 'Home / End',
+      behavior: (
+        <>
+          Jumps directly to <Code>minWidth</Code> or <Code>maxWidth</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Enter',
+      behavior: (
+        <>
+          Resets the panel to <Code>defaultWidth</Code> (via <Code>onResetWidth</Code>).
+        </>
+      ),
+    },
+  ]}
+  note={
+    <>
+      With a pointer, drag the handle to resize continuously (clamped to <Code>minWidth</Code> and{' '}
+      <Code>maxWidth</Code>) or double-click to reset to <Code>defaultWidth</Code>.
+    </>
+  }
+/>
+
+## Component API
+
+<PropsTable data={panelSplitterDoc} />

@@ -2,6 +2,7 @@
 
 import * as Alert from '@cumulo/core/components/Alert';
 import { type AlertVariant } from '@cumulo/core/components/Alert';
+import { appFrameContract } from '@cumulo/core/components/AppFrame';
 import * as Avatar from '@cumulo/core/components/Avatar';
 import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
@@ -72,8 +73,8 @@ const sidebarStyle = style(
     width: sidebarContract.width,
     maxWidth: '100%',
     position: 'sticky',
-    top: `calc(53px + ${vars.spacing.md})`,
-    maxHeight: `calc(100vh - 53px - (${vars.spacing.md} * 2))`,
+    top: `calc(${appFrameContract.topOffset} + ${vars.spacing.md})`,
+    maxHeight: `calc(100dvh - ${appFrameContract.topOffset} - (${vars.spacing.md} * 2))`,
     overflowY: 'auto',
     '@media': {
       '(max-width: 1280px)': {

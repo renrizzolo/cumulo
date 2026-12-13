@@ -47,8 +47,8 @@
           "alias": "ResponsiveValue",
           "values": ["\"baseline\"", "\"center\"", "\"end\"", "\"start\"", "\"stretch\""],
           "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
-          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
-          "formatted": "{\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
+          "keys": ["sm", "md", "lg", "xl", "2xl", "initial"],
+          "formatted": "{\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
         }
       },
       "shortPropTypeName": "ResponsiveValue"
@@ -113,6 +113,59 @@
       },
       "shortPropTypeName": null
     },
+    "descriptionSize": {
+      "defaultValue": null,
+      "description": "Typography size scale for string `description` content.",
+      "name": "descriptionSize",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Header.tsx",
+        "name": "HeaderProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Header.tsx",
+          "name": "HeaderProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"2xl\" | \"2xs\" | \"3xl\" | \"base\" | \"lg\" | \"md\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+        "value": [
+          {
+            "value": "\"2xl\""
+          },
+          {
+            "value": "\"2xs\""
+          },
+          {
+            "value": "\"3xl\""
+          },
+          {
+            "value": "\"base\""
+          },
+          {
+            "value": "\"lg\""
+          },
+          {
+            "value": "\"md\""
+          },
+          {
+            "value": "\"sm\""
+          },
+          {
+            "value": "\"xl\""
+          },
+          {
+            "value": "\"xs\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
     "gap": {
       "defaultValue": {
         "value": "sm"
@@ -147,8 +200,8 @@
             "\"xs\""
           ],
           "valueType": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
-          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
-          "formatted": "{\n  initial?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
+          "keys": ["sm", "md", "lg", "xl", "2xl", "initial"],
+          "formatted": "{\n  sm?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  initial?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
         }
       },
       "shortPropTypeName": "ResponsiveValue"

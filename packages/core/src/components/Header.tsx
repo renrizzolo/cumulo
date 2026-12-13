@@ -3,7 +3,7 @@ import React from 'react';
 import type { ElementProps } from '../ElementProps.js';
 import { Heading, HeadingVariants, type HeadingLevel } from './Heading.js';
 import { VStack, HStack, type StackVariants } from './Stack.js';
-import { Text } from './Text.js';
+import { Text, type TextVariants } from './Text.js';
 
 export interface HeaderProps extends ElementProps<HTMLDivElement> {
   /** Primary heading text or custom node. */
@@ -17,6 +17,8 @@ export interface HeaderProps extends ElementProps<HTMLDivElement> {
   headingAs?: HeadingLevel;
   /** Font size scale for the heading when `title` is a string. */
   size?: HeadingVariants['size'];
+  /** Typography size scale for string `description` content. */
+  descriptionSize?: TextVariants['size'];
   /**
    * Vertical spacing between `title`, `description`, and `children`.
    * @default 'sm'
@@ -40,6 +42,7 @@ export function Header({
   gap = 'sm',
   align = 'start',
   size,
+  descriptionSize,
   actions,
   children,
   className,
@@ -58,7 +61,7 @@ export function Header({
         ))}
       {description &&
         (typeof description === 'string' ? (
-          <Text type="label" color="subtle">
+          <Text type="label" size={descriptionSize} color="subtle">
             {description}
           </Text>
         ) : (

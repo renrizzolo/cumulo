@@ -1,6 +1,5 @@
 import * as AppFrame from '@cumulo/core/components/AppFrame';
 import { Container } from '@cumulo/core/components/Container';
-import { Panel } from '@cumulo/core/components/Panel';
 import * as Sidebar from '@cumulo/core/components/Sidebar';
 import { vars } from '@cumulo/core/contract';
 import { ThemeScript } from '@cumulo/core/theme/ThemeScript';
@@ -216,42 +215,38 @@ export default function Layout({
                 }
               />
               <AppFrame.Root
+                layout="sidebar"
                 height="auto"
+                sidebarShortcut
+                skipLinks
                 className={isFullWidth ? frameFullStyle.className : frameRestrictedStyle.className}
               >
+                <DocHeader />
                 <SidebarNav currentPage={currentPage} />
-                <AppFrame.Main as="div">
-                  {/* Top Responsive Navigation Bar */}
-                  <DocHeader />
-
-                  {/* Main Content Area */}
-                  <Panel as="main" flex="auto">
-                    {isFullWidth ? (
-                      <div className={builderWrapperStyle.className}>{children}</div>
-                    ) : (
-                      <div
-                        className={
-                          currentPage?.url.startsWith('/components/')
-                            ? componentContentWrapperStyle.className
-                            : contentWrapperStyle.className
+                <AppFrame.Main>
+                  {isFullWidth ? (
+                    <div className={builderWrapperStyle.className}>{children}</div>
+                  ) : (
+                    <div
+                      className={
+                        currentPage?.url.startsWith('/components/')
+                          ? componentContentWrapperStyle.className
+                          : contentWrapperStyle.className
+                      }
+                    >
+                      <Container
+                        // prose pages (overview etc.) have a smaller width than component docs
+                        size={
+                          currentPage?.url.startsWith('/components/') ||
+                          currentPage?.url === '/tokens.html'
+                            ? 'lg'
+                            : 'md'
                         }
                       >
-                        <Container
-                          // prose pages (overview etc.) have a smaller width than component docs
-                          size={
-                            currentPage?.url.startsWith('/components/') ||
-                            currentPage?.url === '/tokens.html'
-                              ? 'lg'
-                              : 'md'
-                          }
-                        >
-                          {children}
-                        </Container>
-                      </div>
-                    )}
-                  </Panel>
-
-                  {/* Footer Section */}
+                        {children}
+                      </Container>
+                    </div>
+                  )}
                 </AppFrame.Main>
               </AppFrame.Root>
               {/* footer doesn't really work with a full width layout */}
