@@ -5,7 +5,6 @@ import { Button } from '@cumulo/core/components/Button';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
 import { Kbd } from '@cumulo/core/components/Kbd';
-import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 import * as Sidebar from '@cumulo/core/components/Sidebar';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
 import * as SideNav from '@cumulo/core/components/SideNav';
@@ -1076,9 +1075,6 @@ function DesktopSidebarNav(): React.JSX.Element {
   return (
     <Sidebar.Root
       collapsedWidth="0px"
-      defaultWidth={270}
-      minWidth={220}
-      maxWidth={380}
       variant="docked"
       level={0}
       className={desktopNavContainerStyle.className}
@@ -1089,7 +1085,6 @@ function DesktopSidebarNav(): React.JSX.Element {
       <Sidebar.Body padding="sm">
         <NavPaneContent inputRef={meta.desktopInputRef} />
       </Sidebar.Body>
-      <PanelSplitter label="Resize documentation sidebar" />
     </Sidebar.Root>
   );
 }
