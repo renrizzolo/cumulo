@@ -1,6 +1,12 @@
 import type { AlertVariant } from '@cumulo/core/components/Alert';
 import { createStore } from '@xstate/store';
-import { createJSONStorage, persist, type StateStorage } from '@xstate/store/persist';
+import {
+  createJSONStorage,
+  isHydrated,
+  persist,
+  rehydrateStore,
+  type StateStorage,
+} from '@xstate/store/persist';
 import { undoRedo } from '@xstate/store/undo';
 import { dequal } from 'dequal/lite';
 import { z } from 'zod';
@@ -650,11 +656,6 @@ const persistedThemeBuilderSchema = z.object({
   applyToSite: z.boolean().optional().catch(undefined),
 });
 
-const undoStacksSchema = z.object({
-  past: z.array(z.unknown()),
-  future: z.array(z.unknown()),
-});
-
 export type ParseThemeResult = { ok: true; theme: ThemeConfig } | { ok: false; error: string };
 
 export function parseThemeJson(text: string): ParseThemeResult {
@@ -806,13 +807,36 @@ export function selectActiveThemeLabel(context: ThemeBuilderContext): string {
 }
 
 export function selectCanUndo(snapshot: unknown): boolean {
-  const parsed = undoStacksSchema.safeParse(snapshot);
-  return parsed.success && parsed.data.past.length > 0;
+  return (
+    typeof snapshot === 'object' &&
+    snapshot !== null &&
+    'past' in snapshot &&
+    Array.isArray(snapshot.past) &&
+    snapshot.past.length > 0
+  );
 }
 
 export function selectCanRedo(snapshot: unknown): boolean {
-  const parsed = undoStacksSchema.safeParse(snapshot);
-  return parsed.success && parsed.data.future.length > 0;
+  return (
+    typeof snapshot === 'object' &&
+    snapshot !== null &&
+    'future' in snapshot &&
+    Array.isArray(snapshot.future) &&
+    snapshot.future.length > 0
+  );
+}
+
+export function selectIsHydrated(snapshot: unknown): boolean {
+  if (typeof snapshot !== 'object' || snapshot === null || !('_persist' in snapshot)) {
+    return false;
+  }
+  const persistMeta = snapshot._persist;
+  return (
+    typeof persistMeta === 'object' &&
+    persistMeta !== null &&
+    'hydrated' in persistMeta &&
+    persistMeta.hydrated === true
+  );
 }
 
 export function selectActiveRadiusPreset(
@@ -1362,3 +1386,17 @@ export function createThemeBuilderStore(options?: CreateThemeBuilderStoreOptions
 export type ThemeBuilderStore = ReturnType<typeof createThemeBuilderStore>;
 
 export const themeBuilderStore: ThemeBuilderStore = createThemeBuilderStore();
+
+let themeBuilderRehydratePromise: Promise<void> | null = null;
+
+export function ensureThemeBuilderRehydrated(): Promise<void> {
+  if (isHydrated(themeBuilderStore)) {
+    return Promise.resolve();
+  }
+  if (!themeBuilderRehydratePromise) {
+    themeBuilderRehydratePromise = rehydrateStore(themeBuilderStore).finally(() => {
+      themeBuilderRehydratePromise = null;
+    });
+  }
+  return themeBuilderRehydratePromise;
+}

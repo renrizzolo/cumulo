@@ -33,7 +33,6 @@ import { vars } from '@cumulo/core/contract';
 import { useTheme } from '@cumulo/core/theme/useTheme';
 import { createTheme, createThemeContract, cx, style } from '@cumulo/css';
 import { useSelector } from '@xstate/store-react';
-import { isHydrated, rehydrateStore } from '@xstate/store/persist';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import {
@@ -43,6 +42,7 @@ import {
   PRESET_THEMES,
   RADIUS_PRESETS,
   SPACING_PRESETS,
+  ensureThemeBuilderRehydrated,
   formatRem,
   hasCustomSurfaces,
   roundPercent,
@@ -854,11 +854,22 @@ export function ThemeBuilder(): React.JSX.Element {
   const activeDurationPreset = selectActiveDurationPreset(theme);
 
   const debounceTimerRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (!isHydrated(themeBuilderStore)) {
-      void rehydrateStore(themeBuilderStore);
-    }
+    void ensureThemeBuilderRehydrated();
+  }, []);
+
+  useEffect(() => {
+    const debounceTimers = debounceTimerRef.current;
+    return () => {
+      for (const timer of Object.values(debounceTimers)) {
+        clearTimeout(timer);
+      }
+      if (copiedTimerRef.current !== null) {
+        clearTimeout(copiedTimerRef.current);
+      }
+    };
   }, []);
 
   // Debounced color commit for smooth dragging in the color picker
@@ -870,6 +881,7 @@ export function ThemeBuilder(): React.JSX.Element {
     }
 
     debounceTimerRef.current[key] = setTimeout(() => {
+      delete debounceTimerRef.current[key];
       themeBuilderStore.trigger.colorCommitted({ key, value });
     }, 50);
   }, []);
@@ -883,25 +895,34 @@ export function ThemeBuilder(): React.JSX.Element {
 
   const generatedCss = useMemo(() => buildThemeCss(theme), [theme]);
 
+  const flashCopied = useCallback((): void => {
+    themeBuilderStore.trigger.copiedChanged({ copied: true });
+    if (copiedTimerRef.current !== null) {
+      clearTimeout(copiedTimerRef.current);
+    }
+    copiedTimerRef.current = setTimeout(() => {
+      copiedTimerRef.current = null;
+      themeBuilderStore.trigger.copiedChanged({ copied: false });
+    }, 2000);
+  }, []);
+
   const handleCopy = useCallback(async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(generatedCss.exportCss);
-      themeBuilderStore.trigger.copiedChanged({ copied: true });
-      setTimeout(() => themeBuilderStore.trigger.copiedChanged({ copied: false }), 2000);
+      flashCopied();
     } catch {
       // Fallback
     }
-  }, [generatedCss.exportCss]);
+  }, [generatedCss.exportCss, flashCopied]);
 
   const handleCopyJson = useCallback(async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(JSON.stringify(theme, null, 2));
-      themeBuilderStore.trigger.copiedChanged({ copied: true });
-      setTimeout(() => themeBuilderStore.trigger.copiedChanged({ copied: false }), 2000);
+      flashCopied();
     } catch {
       // Fallback
     }
-  }, [theme]);
+  }, [theme, flashCopied]);
 
   const handleDownloadCss = useCallback((): void => {
     const safeName = (theme.name || 'my-theme').replace(/[^a-z0-9-_]/gi, '-');

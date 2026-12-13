@@ -101,19 +101,24 @@ export function selectTotalVersions(context: GenerativeUiContext): number {
   return context.groups.reduce((sum, group) => sum + group.versions.length, 0);
 }
 
-const undoStacksSchema = z.object({
-  past: z.array(z.unknown()),
-  future: z.array(z.unknown()),
-});
-
 export function selectCanUndo(snapshot: unknown): boolean {
-  const parsed = undoStacksSchema.safeParse(snapshot);
-  return parsed.success && parsed.data.past.length > 0;
+  return (
+    typeof snapshot === 'object' &&
+    snapshot !== null &&
+    'past' in snapshot &&
+    Array.isArray(snapshot.past) &&
+    snapshot.past.length > 0
+  );
 }
 
 export function selectCanRedo(snapshot: unknown): boolean {
-  const parsed = undoStacksSchema.safeParse(snapshot);
-  return parsed.success && parsed.data.future.length > 0;
+  return (
+    typeof snapshot === 'object' &&
+    snapshot !== null &&
+    'future' in snapshot &&
+    Array.isArray(snapshot.future) &&
+    snapshot.future.length > 0
+  );
 }
 
 const specVersionSchema: z.ZodType<SpecVersion> = z.object({

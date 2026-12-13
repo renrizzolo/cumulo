@@ -8,10 +8,14 @@ import { setDefaultTheme } from '@cumulo/core/theme/theme';
 import { createThemeContract, style } from '@cumulo/css';
 import { useRouter } from '@renr/parcel-rsc-router';
 import { useSelector } from '@xstate/store-react';
-import { isHydrated, rehydrateStore } from '@xstate/store/persist';
 import React, { useEffect } from 'react';
 
-import { selectActiveThemeLabel, themeBuilderStore } from '../theme-builder/themeBuilderStore';
+import {
+  ensureThemeBuilderRehydrated,
+  selectActiveThemeLabel,
+  selectIsHydrated,
+  themeBuilderStore,
+} from '../theme-builder/themeBuilderStore';
 import { syncGlobalDocsTheme } from '../theme-builder/themeCss';
 
 setDefaultTheme('docs');
@@ -63,6 +67,7 @@ function PaletteIcon(): React.JSX.Element {
 export function ThemeSwitcher(): React.JSX.Element {
   const router = useRouter();
 
+  const hydrated = useSelector(themeBuilderStore, selectIsHydrated);
   const theme = useSelector(themeBuilderStore, (snapshot) => snapshot.context.theme);
   const applyToSite = useSelector(themeBuilderStore, (snapshot) => snapshot.context.applyToSite);
   const activeThemeLabel = useSelector(themeBuilderStore, (snapshot) =>
@@ -70,14 +75,13 @@ export function ThemeSwitcher(): React.JSX.Element {
   );
 
   useEffect(() => {
-    if (!isHydrated(themeBuilderStore)) {
-      void rehydrateStore(themeBuilderStore);
-    }
+    void ensureThemeBuilderRehydrated();
   }, []);
 
   useEffect(() => {
+    if (!hydrated) return;
     syncGlobalDocsTheme(theme, applyToSite);
-  }, [theme, applyToSite]);
+  }, [hydrated, theme, applyToSite]);
 
   return (
     <HStack gap="xs" align="center">
