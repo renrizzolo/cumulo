@@ -691,6 +691,25 @@ Use `Sidebar.Body` for the scrollable navigation area and drop [`PanelSplitter`]
   </HStack>
 </ComponentPreview>
 
+## Header height & CSS variables
+
+When `Sidebar.Root` is placed inside `AppFrame.Root` with `layout="sidebar"`, `Sidebar.Header` defaults to `height="top-nav"` so its bottom border aligns flush with `TopNav.Root` (tracking `appFrameContract.topNavHeight` live). Pass `height="auto"` to opt out, pick a `vars.size.*` preset (`'sm' | 'md' | 'lg' | 'xl'`), or override `sidebarContract` CSS variables (`--sidebar-header-height`, `--sidebar-width`, `--sidebar-collapsed-width`, `--sidebar-floating-margin`):
+
+```tsx
+import * as Sidebar from '@cumulo/core/components/Sidebar';
+import { style } from '@cumulo/css';
+
+const customSidebar = style(
+  Sidebar.sidebarContract.$set({
+    headerHeight: '64px',
+  }),
+);
+
+<Sidebar.Root className={customSidebar.className}>
+  <Sidebar.Header bordered padding="sm" title="Workspace" />
+</Sidebar.Root>;
+```
+
 ## Keyboard interactions
 
 <KeyboardTable

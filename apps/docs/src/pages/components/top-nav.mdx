@@ -110,9 +110,9 @@ import * as TopNav from '@cumulo/core/components/TopNav';
 
 <ComponentPreview frame title="Compact height and surface levels">
   <VStack gap="md" width="full">
-    <TopNav.Root height={44} level={1}>
+    <TopNav.Root height="md" level={1}>
       <TopNav.Start>
-        <TopNav.Brand>Compact (44px)</TopNav.Brand>
+        <TopNav.Brand>Compact (md)</TopNav.Brand>
       </TopNav.Start>
       <TopNav.End>
         <Badge variant="outline" size="xs">
@@ -121,11 +121,11 @@ import * as TopNav from '@cumulo/core/components/TopNav';
       </TopNav.End>
     </TopNav.Root>
 
-    <TopNav.Root height={56} translucent>
+    <TopNav.Root height="xl" translucent>
       <TopNav.Start>
-        <TopNav.Brand>Translucent (56px)</TopNav.Brand>
+        <TopNav.Brand>Translucent (xl)</TopNav.Brand>
       </TopNav.Start>
-      <TopNav.Middle maxWidth="240px">
+      <TopNav.Middle maxWidth="xs">
         <Input size="sm" placeholder="Search workspace..." aria-label="Search workspace" />
       </TopNav.Middle>
       <TopNav.End>
@@ -195,6 +195,26 @@ import * as TopNav from '@cumulo/core/components/TopNav';
     </Table.Row>
   </Table.Body>
 </Table.Root>
+
+## Customizing with CSS variables
+
+`TopNav.Root` accepts `vars.size.*` presets (`'sm' | 'md' | 'lg' | 'xl'`), and `TopNav.Middle` accepts `maxWidth` presets (`'xs' | 'sm' | 'md' | 'lg' | 'full'`). For exact custom dimensions, override `topNavContract` via `style(topNavContract.$set(...))` (or set `--top-nav-height`, `--top-nav-padding-inline`, `--top-nav-gap`, or `--top-nav-middle-max-width` in CSS):
+
+```tsx
+import * as TopNav from '@cumulo/core/components/TopNav';
+import { style } from '@cumulo/css';
+
+const customTopNav = style(
+  TopNav.topNavContract.$set({
+    height: '64px',
+    middleMaxWidth: '420px',
+  }),
+);
+
+<TopNav.Root className={customTopNav.className}>...</TopNav.Root>;
+```
+
+Inside `AppFrame.Root`, any custom `TopNav.Root` height is measured automatically so `Sidebar.Header`, `SidePanel.Header` (`slot="aside"`), and sticky offsets stay aligned.
 
 ## Keyboard interactions
 

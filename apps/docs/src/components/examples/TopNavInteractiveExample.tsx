@@ -40,7 +40,7 @@ export function TopNavInteractiveExample(): React.JSX.Element {
         </TopNav.Nav>
       </TopNav.Start>
 
-      <TopNav.Middle maxWidth="300px">
+      <TopNav.Middle maxWidth="sm">
         <Input size="sm" placeholder="Jump to..." aria-label="Jump to" />
       </TopNav.Middle>
 

@@ -155,7 +155,7 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
 
   it('aligns aside SidePanel.Header and layout="sidebar" Sidebar.Header height and bottom border with TopNav', async () => {
     if (!root) throw new Error('Root not initialized');
-    root.render(<AppFrameStickyFixture height="auto" layout="sidebar" topNavHeight={64} />);
+    root.render(<AppFrameStickyFixture height="auto" layout="sidebar" tallTopNav />);
 
     await expect.element(page.getByTestId('aside-header')).toBeVisible();
 

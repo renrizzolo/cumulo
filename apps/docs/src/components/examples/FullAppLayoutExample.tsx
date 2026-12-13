@@ -108,7 +108,7 @@ export function FullAppLayoutExample(): React.JSX.Element {
             <TopNav.Brand>Cumulo</TopNav.Brand>
           </TopNav.Start>
 
-          <TopNav.Middle maxWidth="280px">
+          <TopNav.Middle maxWidth="sm">
             <Input size="sm" placeholder="Search issues..." aria-label="Search issues" />
           </TopNav.Middle>
 

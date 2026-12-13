@@ -65,6 +65,12 @@ const topNavRecipe = recipe(
       },
     },
     variants: {
+      height: {
+        sm: { minHeight: vars.size.sm },
+        md: { minHeight: vars.size.md },
+        lg: { minHeight: vars.size.lg },
+        xl: { minHeight: vars.size.xl },
+      },
       sticky: {
         true: {
           position: 'sticky',
@@ -95,9 +101,10 @@ interface TopNavRootProps extends ElementProps<HTMLElement> {
    */
   as?: TopNavTag;
   /**
-   * Explicit height override in pixels or CSS length (defaults to `vars.size.xl` / `56px`).
+   * Token height preset (`vars.size.*`). When omitted, uses `topNavContract.height` (default `vars.size.xl` / `56px`),
+   * which can be customized via `style(topNavContract.$set({ height: '...' }))` or CSS variables.
    */
-  height?: number | string;
+  height?: TopNavRootVariants['height'];
   /**
    * Draws a 1px bottom divider border.
    * @default true
@@ -140,7 +147,6 @@ function TopNavRoot({
   skipLinkLabel = 'Top navigation',
   id: providedId,
   className,
-  style: styleProp,
   children,
   ref,
   ...props
@@ -150,7 +156,7 @@ function TopNavRoot({
   const id = providedId ?? `top-nav-${generatedId}`;
   const isSticky =
     stickyProp !== undefined ? stickyProp === true || stickyProp === 'true' : appFrame !== null;
-  const heightRef = useSyncSlotHeight<HTMLElement>(appFrameContract.topNavHeight, height, isSticky);
+  const heightRef = useSyncSlotHeight<HTMLElement>(appFrameContract.topNavHeight, isSticky);
   const mergedRef = useMergeRefs(ref, heightRef);
 
   const isSkipTarget = useRegisterSkipLink({
@@ -159,14 +165,9 @@ function TopNavRoot({
     order: SKIP_LINK_ORDER.topNav,
   });
 
-  const heightCss = typeof height === 'number' ? `${height}px` : height;
-  const customStyle = heightCss
-    ? { ...topNavContract.$set({ height: heightCss }), ...styleProp }
-    : styleProp;
-
   const classes = cx(
     level !== undefined && `surface-${level}`,
-    topNavRecipe({ bordered, sticky: isSticky, translucent }),
+    topNavRecipe({ bordered, height, sticky: isSticky, translucent }),
     className,
   );
 
@@ -178,7 +179,6 @@ function TopNavRoot({
       tabIndex: props.tabIndex ?? (isSkipTarget ? -1 : undefined),
       'data-part': 'top-nav',
       'data-sticky': isSticky ? 'true' : 'false',
-      style: customStyle,
       className: classes,
       ...props,
     },
@@ -240,18 +240,32 @@ TopNavStart.displayName = 'TopNav.Start';
  * TopNav.Middle
  * -----------------------------------------------------------------------------------------------*/
 
-const topNavMiddleStyle = style(
+const topNavMiddleRecipe = recipe(
   {
-    gridArea: 'middle',
-    minWidth: 0,
-    maxWidth: topNavContract.middleMaxWidth,
-    justifySelf: 'center',
+    layer: 'components',
+    base: {
+      gridArea: 'middle',
+      minWidth: 0,
+      maxWidth: topNavContract.middleMaxWidth,
+      justifySelf: 'center',
+    },
+    variants: {
+      maxWidth: {
+        xs: { maxWidth: '240px' },
+        sm: { maxWidth: '320px' },
+        md: { maxWidth: '480px' },
+        lg: { maxWidth: vars.container.sm },
+        full: { maxWidth: '100%' },
+      },
+    },
   },
-  { prefix: 'top-nav-middle', layer: 'components' },
+  'top-nav-middle',
 );
 
 type TopNavMiddleAlign = 'start' | 'center' | 'end';
-type TopNavMiddleVariants = { align?: TopNavMiddleAlign };
+type TopNavMiddleVariants = RecipeVariants<typeof topNavMiddleRecipe> & {
+  align?: TopNavMiddleAlign;
+};
 
 interface TopNavMiddleProps extends ElementProps<HTMLDivElement> {
   /**
@@ -260,9 +274,10 @@ interface TopNavMiddleProps extends ElementProps<HTMLDivElement> {
    */
   align?: TopNavMiddleAlign;
   /**
-   * Optional maximum width for the middle zone (e.g. `'560px'` for a centered search bar).
+   * Maximum width preset for the middle zone (e.g. `'sm'` for a compact search bar).
+   * For custom lengths, override `topNavContract.middleMaxWidth` via CSS variables.
    */
-  maxWidth?: string;
+  maxWidth?: TopNavMiddleVariants['maxWidth'];
   children?: React.ReactNode;
 }
 
@@ -273,15 +288,10 @@ function TopNavMiddle({
   align = 'center',
   maxWidth,
   className,
-  style: styleProp,
   children,
   ref,
   ...props
 }: TopNavMiddleProps): React.JSX.Element {
-  const contractStyle = maxWidth
-    ? { ...topNavContract.$set({ middleMaxWidth: maxWidth }), ...styleProp }
-    : styleProp;
-
   return (
     <HStack
       ref={ref}
@@ -290,8 +300,7 @@ function TopNavMiddle({
       gap="xs"
       width="full"
       data-part="top-nav-middle"
-      style={contractStyle}
-      className={cx(topNavMiddleStyle.className, className)}
+      className={cx(topNavMiddleRecipe({ maxWidth }), className)}
       {...props}
     >
       {children}

@@ -1,6 +1,6 @@
 'use client';
 
-import { createThemeContract, cx, recipe, style, type RecipeVariants } from '@cumulo/css';
+import { cx, recipe, style, type RecipeVariants } from '@cumulo/css';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSyncExternalStore } from 'react';
 
@@ -252,7 +252,6 @@ function AppFrameRoot({
   skipLinks = false,
   skipLinksLabel = 'Skip to',
   className,
-  style: styleProp,
   children,
   ref,
   ...props
@@ -296,7 +295,6 @@ function AppFrameRoot({
       data-layout={layout}
       data-height={height}
       data-contained={height !== 'auto' ? 'true' : undefined}
-      style={styleProp}
       className={cx(appFrameRecipe({ layout, height }), className)}
       {...props}
     >
@@ -400,8 +398,6 @@ function AppFrameSkipLinks({ store, label }: AppFrameSkipLinksProps): React.JSX.
  * AppFrame.Banner
  * -----------------------------------------------------------------------------------------------*/
 
-const appFrameBannerContract = createThemeContract({ minHeight: null }, 'app-frame-banner');
-
 const appFrameBannerStyle = style(
   {
     gridArea: 'banner',
@@ -409,7 +405,6 @@ const appFrameBannerStyle = style(
     top: 0,
     zIndex: 30,
     width: '100%',
-    minHeight: appFrameBannerContract.minHeight,
     boxSizing: 'border-box',
     ':focus': {
       outline: 'none',
@@ -426,10 +421,6 @@ const appFrameBannerStyle = style(
 
 interface AppFrameBannerProps extends ElementProps<HTMLDivElement> {
   /**
-   * Optional explicit height in pixels or CSS length. When omitted, measured automatically.
-   */
-  height?: number | string;
-  /**
    * Accessible label used by `AppFrame.Root`'s skip links bar.
    * @default 'Banner'
    */
@@ -439,21 +430,20 @@ interface AppFrameBannerProps extends ElementProps<HTMLDivElement> {
 
 /**
  * Full-width sticky banner region displayed at the very top of `AppFrame.Root` above `TopNav`,
- * `Sidebar`, `Main`, and `SidePanel`. Automatically updates `AppFrame` sticky offsets.
+ * `Sidebar`, `Main`, and `SidePanel`. Automatically measures its height and updates `AppFrame`
+ * sticky offsets.
  */
 function AppFrameBanner({
-  height,
   skipLinkLabel = 'Banner',
   id: providedId,
   className,
-  style: styleProp,
   children,
   ref,
   ...props
 }: AppFrameBannerProps): React.JSX.Element {
   const generatedId = useId();
   const id = providedId ?? `app-frame-banner-${generatedId}`;
-  const heightRef = useSyncSlotHeight<HTMLDivElement>(appFrameContract.bannerHeight, height);
+  const heightRef = useSyncSlotHeight<HTMLDivElement>(appFrameContract.bannerHeight);
   const mergedRef = useMergeRefs(ref, heightRef);
 
   const isSkipTarget = useRegisterSkipLink({
@@ -462,18 +452,12 @@ function AppFrameBanner({
     order: SKIP_LINK_ORDER.banner,
   });
 
-  const heightCss = typeof height === 'number' ? `${height}px` : height;
-  const contractStyle = heightCss
-    ? { ...appFrameBannerContract.$set({ minHeight: heightCss }), ...styleProp }
-    : styleProp;
-
   return (
     <div
       ref={mergedRef}
       id={id}
       tabIndex={props.tabIndex ?? (isSkipTarget ? -1 : undefined)}
       data-part="app-frame-banner"
-      style={contractStyle}
       className={cx(appFrameBannerStyle.className, className)}
       {...props}
     >

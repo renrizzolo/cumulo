@@ -313,7 +313,7 @@ describe('AppFrame component', () => {
   it('does not sync topNavHeight onto AppFrame.Root when TopNav has sticky={false}', () => {
     render(
       <AppFrame.Root data-testid="frame">
-        <TopNav.Root sticky={false} height={56} data-testid="top-nav">
+        <TopNav.Root sticky={false} height="xl" data-testid="top-nav">
           <TopNav.Start>Brand</TopNav.Start>
         </TopNav.Root>
         <AppFrame.Main>Content</AppFrame.Main>

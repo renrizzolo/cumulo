@@ -580,18 +580,15 @@ const sidePanelHeaderRecipe = recipe(
             },
           },
         },
-        custom: {
-          paddingBlock: vars.spacing['2xs'],
-        },
+        sm: { minHeight: vars.size.sm, paddingBlock: vars.spacing['2xs'] },
+        md: { minHeight: vars.size.md, paddingBlock: vars.spacing['2xs'] },
+        lg: { minHeight: vars.size.lg, paddingBlock: vars.spacing['2xs'] },
+        xl: { minHeight: vars.size.xl, paddingBlock: vars.spacing['2xs'] },
       },
     },
     compoundVariants: [
       {
-        variants: { height: 'top-nav', padding: 'none' },
-        style: { paddingBlock: 0 },
-      },
-      {
-        variants: { height: 'custom', padding: 'none' },
+        variants: { padding: 'none' },
         style: { paddingBlock: 0 },
       },
     ],
@@ -624,13 +621,14 @@ interface SidePanelHeaderProps extends ElementProps<HTMLDivElement> {
   /** Padding scale for the header. @default 'sm' */
   padding?: SidePanelHeaderVariants['padding'];
   /**
-   * Minimum height of the panel header:
-   * - `'auto'`: Standard panel header height (`sidePanelContract.headerHeight`, default `vars.size.lg`).
+   * Minimum height preset for the panel header:
+   * - `'auto'`: Uses `sidePanelContract.headerHeight` (default `vars.size.lg`).
    * - `'top-nav'`: Matches `TopNav.Root` height (`appFrameContract.topNavHeight`, or `vars.size.xl` standalone) so bottom borders align flush.
-   * - `number | string`: Explicit CSS length applied via `sidePanelContract.headerHeight` (e.g. `56` or `'3.5rem'`).
+   * - `'sm' | 'md' | 'lg' | 'xl'`: Fixed `vars.size.*` token height.
    * Defaults to `'top-nav'` inside `slot="aside"` and `'auto'` inside `slot="panel"`.
+   * For custom lengths, override `sidePanelContract.headerHeight` via CSS variables.
    */
-  height?: 'auto' | 'top-nav' | number | (string & {});
+  height?: SidePanelHeaderVariants['height'];
   /**
    * Renders a built-in close button (`SidePanel.Close`) at the trailing edge.
    * Defaults to `true` when `onClose` is provided, `false` otherwise.
@@ -654,7 +652,6 @@ function SidePanelHeader({
   showClose,
   onClose,
   className,
-  style: styleProp,
   children,
   ref,
   ...props
@@ -662,17 +659,6 @@ function SidePanelHeader({
   const sidePanel = use(SidePanelContext);
   const shouldShowClose = showClose ?? onClose !== undefined;
   const resolvedHeight = height ?? (sidePanel?.slot === 'aside' ? 'top-nav' : 'auto');
-  const heightVariant: NonNullable<SidePanelHeaderVariants['height']> =
-    resolvedHeight === 'auto' ? 'auto' : resolvedHeight === 'top-nav' ? 'top-nav' : 'custom';
-  const customHeight =
-    heightVariant === 'custom'
-      ? typeof resolvedHeight === 'number'
-        ? `${resolvedHeight}px`
-        : resolvedHeight
-      : undefined;
-  const contractStyle = customHeight
-    ? { ...sidePanelContract.$set({ headerHeight: customHeight }), ...styleProp }
-    : styleProp;
 
   return (
     <HStack
@@ -683,9 +669,11 @@ function SidePanelHeader({
       width="full"
       flex="none"
       data-part="side-panel-header"
-      data-height={heightVariant}
-      style={contractStyle}
-      className={cx(sidePanelHeaderRecipe({ bordered, padding, height: heightVariant }), className)}
+      data-height={resolvedHeight}
+      className={cx(
+        sidePanelHeaderRecipe({ bordered, padding, height: resolvedHeight }),
+        className,
+      )}
       {...props}
     >
       {(title || description) && (

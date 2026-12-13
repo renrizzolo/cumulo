@@ -21,16 +21,22 @@ const bannerContentStyle = style({
   alignItems: 'center',
 });
 
+const tallTopNavStyle = style(
+  TopNav.topNavContract.$set({
+    height: '64px',
+  }),
+);
+
 export function AppFrameStickyFixture({
   height = 'auto',
   layout = 'top-nav',
-  topNavHeight = 56,
+  tallTopNav = false,
   panelType = 'push',
   sidebarType = 'push',
 }: {
   height?: 'auto' | 'full';
   layout?: 'top-nav' | 'sidebar';
-  topNavHeight?: number;
+  tallTopNav?: boolean;
   panelType?: 'push' | 'overlay';
   sidebarType?: 'push' | 'overlay';
 }): React.JSX.Element {
@@ -39,7 +45,10 @@ export function AppFrameStickyFixture({
       <AppFrame.Banner data-testid="banner">
         <div className={bannerContentStyle.className}>Notice banner</div>
       </AppFrame.Banner>
-      <TopNav.Root height={topNavHeight} data-testid="top-nav">
+      <TopNav.Root
+        className={tallTopNav ? tallTopNavStyle.className : undefined}
+        data-testid="top-nav"
+      >
         <TopNav.Start sideNavToggle={<Sidebar.Toggle />}>
           <TopNav.Brand>App</TopNav.Brand>
         </TopNav.Start>

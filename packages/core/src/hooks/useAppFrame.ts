@@ -261,7 +261,6 @@ export function useRegisterSkipLink({
  */
 export function useSyncSlotHeight<T extends HTMLElement>(
   contractVar: string,
-  explicitHeight?: number | string,
   enabled = true,
 ): React.RefObject<T | null> {
   const appFrame = useOptionalAppFrame();
@@ -299,10 +298,6 @@ export function useSyncSlotHeight<T extends HTMLElement>(
           : slotEl.getBoundingClientRect().height;
       if (measured > 0) {
         applyHeight(`${measured}px`);
-      } else if (typeof explicitHeight === 'number') {
-        applyHeight(`${explicitHeight}px`);
-      } else if (typeof explicitHeight === 'string') {
-        applyHeight(explicitHeight);
       }
     };
 
@@ -314,7 +309,7 @@ export function useSyncSlotHeight<T extends HTMLElement>(
       unobserve();
       frameEl.style.removeProperty(varName);
     };
-  }, [contractVar, enabled, explicitHeight, frameRef, resizeObserver]);
+  }, [contractVar, enabled, frameRef, resizeObserver]);
 
   return slotRef;
 }

@@ -147,6 +147,25 @@ Keep `SidePanel.Root` mounted and toggle `open` rather than unmounting it so use
 
 Pass `overlayBelow` (a breakpoint token such as `'lg'` or a pixel width such as `960`) to automatically switch `SidePanel.Root` from inline `'push'` mode to `'overlay'` mode on narrower viewports or containers.
 
+## Header height & CSS variables
+
+`SidePanel.Header` automatically aligns its height to `TopNav.Root` (`height="top-nav"`, backed by `appFrameContract.topNavHeight`) when rendered inside `slot="aside"` so their bottom borders meet flush, and defaults to `height="auto"` (`vars.size.lg`) inside `slot="panel"`. You can also pass any `vars.size.*` preset (`'sm' | 'md' | 'lg' | 'xl'`) or override `sidePanelContract` CSS variables (`--side-panel-header-height`, `--side-panel-width`) directly:
+
+```tsx
+import * as SidePanel from '@cumulo/core/components/SidePanel';
+import { style } from '@cumulo/css';
+
+const customSidePanel = style(
+  SidePanel.sidePanelContract.$set({
+    headerHeight: '64px',
+  }),
+);
+
+<SidePanel.Root className={customSidePanel.className}>
+  <SidePanel.Header title="Inspector" />
+</SidePanel.Root>;
+```
+
 ## Keyboard interactions
 
 <KeyboardTable
