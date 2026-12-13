@@ -23,6 +23,7 @@ export const topNavContract = createThemeContract(
     height: null,
     paddingInline: null,
     gap: null,
+    middleMaxWidth: null,
   },
   'top-nav',
 );
@@ -243,6 +244,7 @@ const topNavMiddleStyle = style(
   {
     gridArea: 'middle',
     minWidth: 0,
+    maxWidth: topNavContract.middleMaxWidth,
     justifySelf: 'center',
   },
   { prefix: 'top-nav-middle', layer: 'components' },
@@ -276,7 +278,9 @@ function TopNavMiddle({
   ref,
   ...props
 }: TopNavMiddleProps): React.JSX.Element {
-  const customStyle = maxWidth ? { maxWidth, ...styleProp } : styleProp;
+  const contractStyle = maxWidth
+    ? { ...topNavContract.$set({ middleMaxWidth: maxWidth }), ...styleProp }
+    : styleProp;
 
   return (
     <HStack
@@ -286,7 +290,7 @@ function TopNavMiddle({
       gap="xs"
       width="full"
       data-part="top-nav-middle"
-      style={customStyle}
+      style={contractStyle}
       className={cx(topNavMiddleStyle.className, className)}
       {...props}
     >

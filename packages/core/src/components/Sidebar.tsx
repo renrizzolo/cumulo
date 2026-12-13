@@ -41,6 +41,7 @@ export const sidebarContract = createThemeContract(
     width: null,
     collapsedWidth: null,
     floatingMargin: null,
+    headerHeight: null,
   },
   'sidebar',
 );
@@ -65,6 +66,7 @@ const sidebarRecipe = recipe(
         width: '270px',
         collapsedWidth: vars.size.xl,
         floatingMargin: defaultFloatingMargin,
+        headerHeight: vars.size.sm,
       }),
       ...sidebarInternalContract.$set({
         occupied: sidebarContract.width,
@@ -990,12 +992,11 @@ const sidebarHeaderRecipe = recipe(
     extend: [paddingStyles, borderBottomStyles],
     base: {
       boxSizing: 'border-box',
+      minHeight: sidebarContract.headerHeight,
     },
     variants: {
       height: {
-        auto: {
-          minHeight: vars.size.sm,
-        },
+        auto: {},
         'top-nav': {
           minHeight: vars.size.xl,
           paddingBlock: vars.spacing['2xs'],
@@ -1005,11 +1006,18 @@ const sidebarHeaderRecipe = recipe(
             },
           },
         },
+        custom: {
+          paddingBlock: vars.spacing['2xs'],
+        },
       },
     },
     compoundVariants: [
       {
         variants: { height: 'top-nav', padding: 'none' },
+        style: { paddingBlock: 0 },
+      },
+      {
+        variants: { height: 'custom', padding: 'none' },
         style: { paddingBlock: 0 },
       },
     ],
@@ -1094,11 +1102,12 @@ interface SidebarHeaderProps extends ElementProps<HTMLDivElement> {
   padding?: SidebarHeaderVariants['padding'];
   /**
    * Minimum height of the sidebar header:
-   * - `'auto'`: Standard compact sidebar header (`vars.size.sm`).
+   * - `'auto'`: Standard compact sidebar header (`sidebarContract.headerHeight`, default `vars.size.sm`).
    * - `'top-nav'`: Matches `TopNav.Root` height (`appFrameContract.topNavHeight`, or `vars.size.xl` standalone) so bottom borders align flush.
+   * - `number | string`: Explicit CSS length applied via `sidebarContract.headerHeight` (e.g. `56` or `'3.5rem'`).
    * Defaults to `'top-nav'` inside `AppFrame.Root layout="sidebar"` and `'auto'` otherwise.
    */
-  height?: SidebarHeaderVariants['height'];
+  height?: 'auto' | 'top-nav' | number | (string & {});
   /**
    * Action items or toggle buttons rendered on the trailing side of the header.
    */
@@ -1112,12 +1121,24 @@ function SidebarHeader({
   padding,
   height,
   className,
+  style: styleProp,
   children,
   ref,
   ...props
 }: SidebarHeaderProps): React.JSX.Element {
   const appFrame = useOptionalAppFrame();
   const resolvedHeight = height ?? (appFrame?.layout === 'sidebar' ? 'top-nav' : 'auto');
+  const heightVariant: NonNullable<SidebarHeaderVariants['height']> =
+    resolvedHeight === 'auto' ? 'auto' : resolvedHeight === 'top-nav' ? 'top-nav' : 'custom';
+  const customHeight =
+    heightVariant === 'custom'
+      ? typeof resolvedHeight === 'number'
+        ? `${resolvedHeight}px`
+        : resolvedHeight
+      : undefined;
+  const contractStyle = customHeight
+    ? { ...sidebarContract.$set({ headerHeight: customHeight }), ...styleProp }
+    : styleProp;
 
   return (
     <HStack
@@ -1127,8 +1148,9 @@ function SidebarHeader({
       width="full"
       flex="none"
       data-part="sidebar-header"
-      data-height={resolvedHeight}
-      className={cx(sidebarHeaderRecipe({ bordered, padding, height: resolvedHeight }), className)}
+      data-height={heightVariant}
+      style={contractStyle}
+      className={cx(sidebarHeaderRecipe({ bordered, padding, height: heightVariant }), className)}
       {...props}
     >
       {title && <span className={sidebarHeaderTitleStyle.className}>{title}</span>}

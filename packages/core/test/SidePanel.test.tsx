@@ -168,6 +168,7 @@ describe('SidePanel component', () => {
         <SidePanel.Root slot="panel" label="Panel" defaultOpen>
           <SidePanel.Header title="Inspector" data-testid="panel-header" />
           <SidePanel.Header title="Aligned" height="top-nav" data-testid="panel-header-aligned" />
+          <SidePanel.Header title="Custom" height={64} data-testid="panel-header-custom" />
         </SidePanel.Root>
       </>,
     );
@@ -176,5 +177,6 @@ describe('SidePanel component', () => {
     expect(screen.getByTestId('aside-header-auto')).toHaveAttribute('data-height', 'auto');
     expect(screen.getByTestId('panel-header')).toHaveAttribute('data-height', 'auto');
     expect(screen.getByTestId('panel-header-aligned')).toHaveAttribute('data-height', 'top-nav');
+    expect(screen.getByTestId('panel-header-custom')).toHaveAttribute('data-height', 'custom');
   });
 });
