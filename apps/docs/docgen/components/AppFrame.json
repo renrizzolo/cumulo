@@ -714,6 +714,55 @@
         }
       }
     },
+    "SkipLinks": {
+      "name": "AppFrame.SkipLinks",
+      "props": {
+        "label": {
+          "defaultValue": null,
+          "description": "",
+          "name": "label",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameSkipLinksProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameSkipLinksProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "shortPropTypeName": null
+        },
+        "store": {
+          "defaultValue": null,
+          "description": "",
+          "name": "store",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameSkipLinksProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameSkipLinksProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "SkipLinksStore",
+            "expanded": {
+              "kind": "object",
+              "formatted": "{\n  getSnapshot: () => readonly {\n    id: string;\n    label: string;\n    order: number;\n  }[];\n  register: (entry: {\n    id: string;\n    label: string;\n    order: number;\n  }) => () => void;\n  subscribe: (listener: () => void) => () => void;\n}"
+            }
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
     "ThemeContract": {
       "name": "AppFrame.ThemeContract",
       "description": "Type-safe theme contract providing CSS variable references and assignment helpers.",

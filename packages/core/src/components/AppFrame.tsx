@@ -2,12 +2,13 @@
 
 import { cx, recipe, style, type RecipeVariants } from '@cumulo/css';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import {
-  appFrameContract,
   AppFrameContext,
+  appFrameContract,
   AppFrameMainScopeContext,
   AppFrameSkipLinksContext,
   createSharedResizeObserver,
@@ -28,9 +29,12 @@ import {
 } from '../hooks/useAppFrame.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { borderBottomStyles, paddingStyles, translucentStyles } from '../layout.js';
-import { AppFrameSkipLinks } from './AppFrameSkipLinks.js';
+import * as Card from './Card.js';
+import { Link } from './Link.js';
+import * as List from './List.js';
 import * as Sidebar from './Sidebar.js';
 import { useHasScopedSidebarProvider, useSidebar, type SidebarHoverBehavior } from './Sidebar.js';
+import { Text } from './Text.js';
 
 /* -------------------------------------------------------------------------------------------------
  * AppFrame.Root
@@ -332,6 +336,70 @@ function AppFrameRoot({
 
 AppFrameRoot.displayName = 'AppFrame.Root';
 
+/** -------------------------------------------------------------------------------------------------
+ * @internal
+ * AppFrameSkipLinks
+ * ------------------------------------------------------------------------------------------------- */
+
+const skipLinksNavStyle = style(
+  {
+    position: 'fixed',
+    top: vars.spacing.xs,
+    insetInlineStart: vars.spacing.xs,
+    zIndex: 100,
+    opacity: 0,
+    pointerEvents: 'none',
+    transform: 'translateY(-120%)',
+    transition: `opacity ${vars.duration.fast} ${vars.ease.default}, transform ${vars.duration.fast} ${vars.ease.default}`,
+    ':focus-within': {
+      opacity: 1,
+      pointerEvents: 'auto',
+      transform: 'translateY(0)',
+    },
+  },
+  { prefix: 'app-frame-skip-links', layer: 'components' },
+);
+
+interface AppFrameSkipLinksProps {
+  store: SkipLinksStore;
+  label: string;
+}
+
+export function AppFrameSkipLinks({
+  store,
+  label,
+}: AppFrameSkipLinksProps): React.JSX.Element | null {
+  const entries = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+
+  if (entries.length === 0) {
+    return null;
+  }
+
+  return (
+    <Card.Root gap="md" as="nav" aria-label={label} className={skipLinksNavStyle.className}>
+      <Text>{label}</Text>
+      <List.Root gap="2xs">
+        {entries.map((entry) => (
+          <List.Item key={entry.id}>
+            <Link
+              variant="subtle"
+              href={`#${entry.id}`}
+              onClick={() => {
+                const target = document.getElementById(entry.id);
+                if (target instanceof HTMLElement) {
+                  target.focus();
+                }
+              }}
+            >
+              {entry.label}
+            </Link>
+          </List.Item>
+        ))}
+      </List.Root>
+    </Card.Root>
+  );
+}
+
 /* -------------------------------------------------------------------------------------------------
  * AppFrame.Banner
  * -----------------------------------------------------------------------------------------------*/
@@ -583,28 +651,28 @@ function AppFrameStickyHeader({
 AppFrameStickyHeader.displayName = 'AppFrame.StickyHeader';
 
 export {
-  AppFrameRoot as Root,
+  AppFrameContext,
+  appFrameContract,
   AppFrameBanner as Banner,
   AppFrameMain as Main,
+  AppFrameRoot as Root,
   AppFrameStickyHeader as StickyHeader,
-  appFrameContract,
-  AppFrameContext,
   useAppFrame,
   useRegisterSkipLink,
 };
 
 export type {
-  AppFrameProps as RootProps,
-  AppFrameVariants as RootVariants,
+  AppFrameBreakpoint,
+  AppFrameContextValue,
+  AppFrameHeight,
+  AppFrameLayout,
+  AppFrameSlot,
   AppFrameBannerProps as BannerProps,
   AppFrameMainProps as MainProps,
+  AppFrameProps as RootProps,
+  AppFrameVariants as RootVariants,
+  SkipLinkEntry,
   AppFrameStickyHeaderProps as StickyHeaderProps,
   AppFrameStickyHeaderVariants as StickyHeaderVariants,
-  AppFrameContextValue,
-  AppFrameLayout,
-  AppFrameHeight,
-  AppFrameSlot,
-  AppFrameBreakpoint,
-  SkipLinkEntry,
   UseRegisterSkipLinkOptions,
 };
