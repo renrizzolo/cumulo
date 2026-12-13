@@ -23,19 +23,23 @@ const bannerContentStyle = style({
 
 export function AppFrameStickyFixture({
   height = 'auto',
+  layout = 'top-nav',
+  topNavHeight = 56,
   panelType = 'push',
   sidebarType = 'push',
 }: {
   height?: 'auto' | 'full';
+  layout?: 'top-nav' | 'sidebar';
+  topNavHeight?: number;
   panelType?: 'push' | 'overlay';
   sidebarType?: 'push' | 'overlay';
 }): React.JSX.Element {
   const frame = (
-    <AppFrame.Root height={height} data-testid="app-frame">
+    <AppFrame.Root height={height} layout={layout} data-testid="app-frame">
       <AppFrame.Banner height={36} data-testid="banner">
         <div className={bannerContentStyle.className}>Notice banner</div>
       </AppFrame.Banner>
-      <TopNav.Root height={56} data-testid="top-nav">
+      <TopNav.Root height={topNavHeight} data-testid="top-nav">
         <TopNav.Start sideNavToggle={<Sidebar.Toggle />}>
           <TopNav.Brand>App</TopNav.Brand>
         </TopNav.Start>
@@ -47,6 +51,9 @@ export function AppFrameStickyFixture({
         maxWidth={360}
         data-testid="sidebar"
       >
+        {layout === 'sidebar' && (
+          <Sidebar.Header bordered padding="sm" title="Workspace" data-testid="sidebar-header" />
+        )}
         <Sidebar.Body>Sidebar body</Sidebar.Body>
         <PanelSplitter label="Resize sidebar" />
       </Sidebar.Root>
@@ -65,7 +72,7 @@ export function AppFrameStickyFixture({
         label="Inspector"
         data-testid="side-panel"
       >
-        <SidePanel.Header title="Inspector" />
+        <SidePanel.Header title="Inspector" data-testid="side-panel-header" />
         <SidePanel.Body>Inspector body</SidePanel.Body>
         <PanelSplitter label="Resize inspector" />
       </SidePanel.Root>
@@ -77,7 +84,12 @@ export function AppFrameStickyFixture({
         label="Assistant"
         data-testid="aside-panel"
       >
-        <SidePanel.Header title="Assistant" />
+        <SidePanel.Header
+          title="Assistant"
+          description="Full-height aside"
+          showClose
+          data-testid="aside-header"
+        />
         <SidePanel.Body>Assistant body</SidePanel.Body>
         <PanelSplitter label="Resize assistant" />
       </SidePanel.Root>

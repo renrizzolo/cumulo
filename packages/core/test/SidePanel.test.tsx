@@ -157,4 +157,26 @@ describe('SidePanel component', () => {
     expect(handleOpenChange).toHaveBeenCalledWith(false);
     expect(panel).toHaveAttribute('data-state', 'closed');
   });
+
+  it('aligns SidePanel.Header height to top-nav by default in slot="aside" and honors overrides', () => {
+    render(
+      <>
+        <SidePanel.Root slot="aside" label="Aside" defaultOpen>
+          <SidePanel.Header title="Assistant" data-testid="aside-header" />
+          <SidePanel.Header title="Compact" height="auto" data-testid="aside-header-auto" />
+        </SidePanel.Root>
+        <SidePanel.Root slot="panel" label="Panel" defaultOpen>
+          <SidePanel.Header title="Inspector" data-testid="panel-header" />
+          <SidePanel.Header title="Aligned" height="top-nav" data-testid="panel-header-aligned" />
+          <SidePanel.Header title="Custom" height={64} data-testid="panel-header-custom" />
+        </SidePanel.Root>
+      </>,
+    );
+
+    expect(screen.getByTestId('aside-header')).toHaveAttribute('data-height', 'top-nav');
+    expect(screen.getByTestId('aside-header-auto')).toHaveAttribute('data-height', 'auto');
+    expect(screen.getByTestId('panel-header')).toHaveAttribute('data-height', 'auto');
+    expect(screen.getByTestId('panel-header-aligned')).toHaveAttribute('data-height', 'top-nav');
+    expect(screen.getByTestId('panel-header-custom')).toHaveAttribute('data-height', 'custom');
+  });
 });

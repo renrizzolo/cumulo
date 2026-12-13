@@ -215,6 +215,26 @@ export function toCssLength(value: number | string | undefined): string | undefi
   return typeof value === 'number' ? `${value}px` : value;
 }
 
+export type HeaderHeight = 'auto' | 'top-nav' | number | (string & {});
+export type HeaderHeightVariant = 'auto' | 'top-nav' | 'custom';
+
+/** Resolves a panel/sidebar header `height` prop into its recipe variant and optional inline `minHeight`. */
+export function resolveHeaderHeight(
+  height: HeaderHeight | undefined,
+  defaultAlignTopNav: boolean,
+  styleProp?: React.CSSProperties,
+): { variant: HeaderHeightVariant; style: React.CSSProperties | undefined } {
+  const resolved = height ?? (defaultAlignTopNav ? 'top-nav' : 'auto');
+  if (resolved === 'auto') {
+    return { variant: 'auto', style: styleProp };
+  }
+  if (resolved === 'top-nav') {
+    return { variant: 'top-nav', style: styleProp };
+  }
+  const minHeight = toCssLength(resolved);
+  return { variant: 'custom', style: minHeight ? { minHeight, ...styleProp } : styleProp };
+}
+
 /** Visual order of layout regions in the `AppFrame.Root` skip links bar. */
 export const SKIP_LINK_ORDER: Readonly<
   Record<'banner' | 'topNav' | 'sidebar' | 'main' | 'panel' | 'aside', number>

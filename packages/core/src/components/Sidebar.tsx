@@ -17,11 +17,14 @@ import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
   AppFrameMainScopeContext,
+  resolveHeaderHeight,
   SKIP_LINK_ORDER,
   toCssLength,
   useBelowBreakpoint,
+  useOptionalAppFrame,
   useRegisterSkipLink,
   type AppFrameBreakpoint,
+  type HeaderHeight,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
@@ -987,11 +990,40 @@ const sidebarHeaderRecipe = recipe(
     layer: 'components',
     extend: [paddingStyles, borderBottomStyles],
     base: {
-      minHeight: vars.size.sm,
       boxSizing: 'border-box',
     },
+    variants: {
+      height: {
+        auto: {
+          minHeight: vars.size.sm,
+        },
+        'top-nav': {
+          minHeight: vars.size.xl,
+          paddingBlock: vars.spacing['2xs'],
+          selectors: {
+            '[data-app-frame="true"] &': {
+              minHeight: `max(${vars.size.sm}, ${appFrameContract.topNavHeight})`,
+            },
+          },
+        },
+        custom: {
+          paddingBlock: vars.spacing['2xs'],
+        },
+      },
+    },
+    compoundVariants: [
+      {
+        variants: { height: 'top-nav', padding: 'none' },
+        style: { paddingBlock: 0 },
+      },
+      {
+        variants: { height: 'custom', padding: 'none' },
+        style: { paddingBlock: 0 },
+      },
+    ],
     defaultVariants: {
       bordered: false,
+      height: 'auto',
     },
   },
   'sidebar-header',
@@ -1069,6 +1101,14 @@ interface SidebarHeaderProps extends ElementProps<HTMLDivElement> {
    */
   padding?: SidebarHeaderVariants['padding'];
   /**
+   * Minimum height of the sidebar header:
+   * - `'auto'`: Standard compact sidebar header (`vars.size.sm`).
+   * - `'top-nav'`: Matches `TopNav.Root` height (`appFrameContract.topNavHeight`, or `vars.size.xl` standalone) so bottom borders align flush.
+   * - `number | string`: Explicit CSS height override (e.g. `56` or `'3.5rem'`).
+   * Defaults to `'top-nav'` inside `AppFrame.Root layout="sidebar"` and `'auto'` otherwise.
+   */
+  height?: HeaderHeight;
+  /**
    * Action items or toggle buttons rendered on the trailing side of the header.
    */
   children?: React.ReactNode;
@@ -1079,11 +1119,20 @@ function SidebarHeader({
   titleCollapsed,
   bordered = false,
   padding,
+  height,
   className,
+  style: styleProp,
   children,
   ref,
   ...props
 }: SidebarHeaderProps): React.JSX.Element {
+  const appFrame = useOptionalAppFrame();
+  const { variant: heightVariant, style: customStyle } = resolveHeaderHeight(
+    height,
+    appFrame?.layout === 'sidebar',
+    styleProp,
+  );
+
   return (
     <HStack
       ref={ref}
@@ -1092,7 +1141,9 @@ function SidebarHeader({
       width="full"
       flex="none"
       data-part="sidebar-header"
-      className={cx(sidebarHeaderRecipe({ bordered, padding }), className)}
+      data-height={heightVariant}
+      style={customStyle}
+      className={cx(sidebarHeaderRecipe({ bordered, padding, height: heightVariant }), className)}
       {...props}
     >
       {title && <span className={sidebarHeaderTitleStyle.className}>{title}</span>}

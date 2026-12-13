@@ -55,6 +55,12 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
     expect(Math.round(stickyHeaderEl.getBoundingClientRect().top)).toBe(92);
     expect(Math.round(sidePanelEl.getBoundingClientRect().top)).toBe(92);
     expect(Math.round(asidePanelEl.getBoundingClientRect().top)).toBe(36);
+
+    const asideHeaderEl = page.getByTestId('aside-header').element();
+    expect(Math.round(asideHeaderEl.getBoundingClientRect().height)).toBe(56);
+    expect(Math.round(asideHeaderEl.getBoundingClientRect().bottom)).toBe(
+      Math.round(topNavEl.getBoundingClientRect().bottom),
+    );
   });
 
   it('keeps sticky slots pinned inside a contained frame (height="full")', async () => {
@@ -145,5 +151,29 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
     const frameTop = Math.round(frameEl.getBoundingClientRect().top);
     expect(Math.round(sidebarEl.getBoundingClientRect().top) - frameTop).toBe(92);
     expect(Math.round(sidePanelEl.getBoundingClientRect().top) - frameTop).toBe(92);
+  });
+
+  it('aligns aside SidePanel.Header and layout="sidebar" Sidebar.Header height and bottom border with TopNav', async () => {
+    if (!root) throw new Error('Root not initialized');
+    root.render(<AppFrameStickyFixture height="auto" layout="sidebar" topNavHeight={64} />);
+
+    await expect.element(page.getByTestId('aside-header')).toBeVisible();
+
+    const topNavEl = page.getByTestId('top-nav').element();
+    const asideHeaderEl = page.getByTestId('aside-header').element();
+    const sidebarHeaderEl = page.getByTestId('sidebar-header').element();
+
+    // Wait for ResizeObserver to propagate custom 64px TopNav height
+    await expect.poll(() => Math.round(asideHeaderEl.getBoundingClientRect().height)).toBe(64);
+
+    const topNavRect = topNavEl.getBoundingClientRect();
+    const asideHeaderRect = asideHeaderEl.getBoundingClientRect();
+    const sidebarHeaderRect = sidebarHeaderEl.getBoundingClientRect();
+
+    expect(Math.round(topNavRect.height)).toBe(64);
+    expect(Math.round(asideHeaderRect.height)).toBe(64);
+    expect(Math.round(sidebarHeaderRect.height)).toBe(64);
+    expect(Math.round(asideHeaderRect.bottom)).toBe(Math.round(topNavRect.bottom));
+    expect(Math.round(sidebarHeaderRect.bottom)).toBe(Math.round(topNavRect.bottom));
   });
 });
