@@ -5,7 +5,7 @@ import { Button } from '@cumulo/core/components/Button';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
 import { Kbd } from '@cumulo/core/components/Kbd';
-import { Panel } from '@cumulo/core/components/Panel';
+import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 import * as Sidebar from '@cumulo/core/components/Sidebar';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
 import * as SideNav from '@cumulo/core/components/SideNav';
@@ -64,14 +64,6 @@ function defineNavSections<ExpectedPath extends RoutePath>() {
 
 const desktopNavContainerStyle = style(
   {
-    selectors: {
-      '&&': {
-        position: 'sticky',
-        top: 0,
-        height: '100dvh',
-        alignSelf: 'flex-start',
-      },
-    },
     '@media': {
       '(max-width: 959px)': {
         display: 'none !important',
@@ -1083,19 +1075,21 @@ function DesktopSidebarNav(): React.JSX.Element {
 
   return (
     <Sidebar.Root
-      collapsedWidth={'0px'}
+      collapsedWidth="0px"
+      defaultWidth={270}
+      minWidth={220}
+      maxWidth={380}
       variant="docked"
       level={0}
       className={desktopNavContainerStyle.className}
     >
-      <Panel padding="sm" divider="bottom">
-        <Sidebar.Header title={<NavBrand />}>
-          {!sidebar.visuallyCollapsed ? <SidebarNavToggle /> : null}
-        </Sidebar.Header>
-      </Panel>
-      <Panel scrollbar="thin" padding="sm" flex={1}>
+      <Sidebar.Header bordered padding="sm" title={<NavBrand />}>
+        {!sidebar.visuallyCollapsed ? <SidebarNavToggle /> : null}
+      </Sidebar.Header>
+      <Sidebar.Body padding="sm">
         <NavPaneContent inputRef={meta.desktopInputRef} />
-      </Panel>
+      </Sidebar.Body>
+      <PanelSplitter label="Resize documentation sidebar" />
     </Sidebar.Root>
   );
 }
@@ -1126,27 +1120,25 @@ function MobileSidebarNav(): React.JSX.Element {
       >
         <Sidebar.Root
           type="overlay"
-          collapsedWidth={'0px'}
+          collapsedWidth="0px"
           variant="docked"
           className={mobileNavContainerStyle.className}
         >
-          <Panel padding="sm" divider="bottom">
-            <Sidebar.Header title={<NavBrand />}>
-              <Button
-                size="sm"
-                variant="ghost"
-                width="square"
-                shape="round"
-                onClick={closeMobileNav}
-                aria-label="Close navigation menu"
-              >
-                <CloseIcon />
-              </Button>
-            </Sidebar.Header>
-          </Panel>
-          <Panel scrollbar="thin" padding="sm" flex={1}>
+          <Sidebar.Header bordered padding="sm" title={<NavBrand />}>
+            <Button
+              size="sm"
+              variant="ghost"
+              width="square"
+              shape="round"
+              onClick={closeMobileNav}
+              aria-label="Close navigation menu"
+            >
+              <CloseIcon />
+            </Button>
+          </Sidebar.Header>
+          <Sidebar.Body padding="sm">
             <NavPaneContent inputRef={meta.mobileInputRef} />
-          </Panel>
+          </Sidebar.Body>
         </Sidebar.Root>
       </Sidebar.Provider>
     </>

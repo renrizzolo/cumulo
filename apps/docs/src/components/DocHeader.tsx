@@ -1,8 +1,9 @@
 'use client';
 
 import { Button } from '@cumulo/core/components/Button';
-import { Panel } from '@cumulo/core/components/Panel';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
+import { HStack } from '@cumulo/core/components/Stack';
+import * as TopNav from '@cumulo/core/components/TopNav';
 import { vars } from '@cumulo/core/contract';
 import { keyframes, style } from '@cumulo/css';
 import { Link } from '@renr/parcel-rsc-router';
@@ -13,21 +14,7 @@ import { useMobileNav } from './MobileNavContext';
 import { SidebarNavToggle } from './Nav';
 import { ThemeSwitcher } from './ThemeSwitcher';
 
-const topHeaderStyle = style({
-  position: 'sticky',
-  top: 0,
-  zIndex: 20,
-  padding: vars.spacing.sm,
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  backgroundColor: `color-mix(in srgb, ${vars.surface.bg.DEFAULT}, transparent 20%)`,
-  backdropFilter: 'blur(5px)',
-});
-
-const mobileBrandGroupStyle = style({
-  display: 'flex',
-  alignItems: 'center',
-  gap: vars.spacing.sm,
+const mobileOnlyStyle = style({
   '@media': {
     '(min-width: 960px)': {
       display: 'none',
@@ -35,22 +22,13 @@ const mobileBrandGroupStyle = style({
   },
 });
 
-const desktopToggleStyle = style({
+const desktopOnlyStyle = style({
   display: 'none',
-  alignItems: 'center',
-  gap: vars.spacing.sm,
   '@media': {
     '(min-width: 960px)': {
       display: 'flex',
     },
   },
-});
-
-const mobileBrandLinkStyle = style({
-  textDecoration: 'none',
-  color: 'inherit',
-  display: 'inline-flex',
-  alignItems: 'center',
 });
 
 function MenuIcon(): React.JSX.Element {
@@ -85,10 +63,6 @@ const headerAnimation = keyframes({
 });
 
 const headerBrandLinkStyle = style({
-  textDecoration: 'none',
-  color: 'inherit',
-  display: 'inline-flex',
-  alignItems: 'center',
   animation: `${headerAnimation.name} ${vars.duration.slow} ${vars.ease.default}`,
 });
 
@@ -97,41 +71,45 @@ export function DocHeader(): React.JSX.Element {
   const { isOpen: isMobileOpen, toggle: toggleMobileNav } = useMobileNav();
 
   return (
-    <Panel direction="row" divider="bottom" className={topHeaderStyle.className}>
-      {/* Mobile Header Left: Hamburger & Brand */}
-      <div className={mobileBrandGroupStyle.className}>
-        <Button
-          size="sm"
-          variant="ghost"
-          shape="round"
-          width="square"
-          data-sidebar-toggle="true"
-          onClick={toggleMobileNav}
-          aria-label={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={isMobileOpen}
-        >
-          <MenuIcon />
-        </Button>
+    <TopNav.Root translucent bordered>
+      <TopNav.Start>
+        {/* Mobile Header Left: Hamburger & Brand */}
+        <HStack align="center" gap="sm" className={mobileOnlyStyle.className}>
+          <Button
+            size="sm"
+            variant="ghost"
+            shape="round"
+            width="square"
+            data-sidebar-toggle="true"
+            onClick={toggleMobileNav}
+            aria-label={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={isMobileOpen}
+          >
+            <MenuIcon />
+          </Button>
 
-        <Link to="/" className={mobileBrandLinkStyle.className}>
-          <Logo size="lg" />
-        </Link>
-      </div>
+          <TopNav.Brand as={Link} to="/">
+            <Logo size="lg" />
+          </TopNav.Brand>
+        </HStack>
 
-      {/* Desktop Sidebar Toggle & Brand (when collapsed) */}
-      <div className={desktopToggleStyle.className}>
-        {sidebar.visuallyCollapsed ? (
-          <>
-            <SidebarNavToggle />
-            <Link to="/" className={headerBrandLinkStyle.className}>
-              <Logo />
-            </Link>
-          </>
-        ) : null}
-      </div>
+        {/* Desktop Sidebar Toggle & Brand (when collapsed) */}
+        <HStack align="center" gap="sm" className={desktopOnlyStyle.className}>
+          {sidebar.visuallyCollapsed ? (
+            <>
+              <SidebarNavToggle />
+              <TopNav.Brand as={Link} to="/" className={headerBrandLinkStyle.className}>
+                <Logo />
+              </TopNav.Brand>
+            </>
+          ) : null}
+        </HStack>
+      </TopNav.Start>
 
       {/* Header Right Controls */}
-      <ThemeSwitcher />
-    </Panel>
+      <TopNav.End>
+        <ThemeSwitcher />
+      </TopNav.End>
+    </TopNav.Root>
   );
 }
