@@ -36,7 +36,7 @@ export function AppFrameStickyFixture({
 }): React.JSX.Element {
   const frame = (
     <AppFrame.Root height={height} layout={layout} data-testid="app-frame">
-      <AppFrame.Banner height={36} data-testid="banner">
+      <AppFrame.Banner data-testid="banner">
         <div className={bannerContentStyle.className}>Notice banner</div>
       </AppFrame.Banner>
       <TopNav.Root height={topNavHeight} data-testid="top-nav">

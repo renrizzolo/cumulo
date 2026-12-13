@@ -14,7 +14,6 @@ import {
   createSharedResizeObserver,
   createSkipLinksStore,
   SKIP_LINK_ORDER,
-  toCssLength,
   useAppFrame,
   useRegisterSkipLink,
   useSyncSlotHeight,
@@ -424,10 +423,6 @@ const appFrameBannerStyle = style(
 
 interface AppFrameBannerProps extends ElementProps<HTMLDivElement> {
   /**
-   * Optional explicit height in pixels or CSS length. When omitted, measured automatically.
-   */
-  height?: number | string;
-  /**
    * Accessible label used by `AppFrame.Root`'s skip links bar.
    * @default 'Banner'
    */
@@ -440,18 +435,16 @@ interface AppFrameBannerProps extends ElementProps<HTMLDivElement> {
  * `Sidebar`, `Main`, and `SidePanel`. Automatically updates `AppFrame` sticky offsets.
  */
 function AppFrameBanner({
-  height,
   skipLinkLabel = 'Banner',
   id: providedId,
   className,
-  style: styleProp,
   children,
   ref,
   ...props
 }: AppFrameBannerProps): React.JSX.Element {
   const generatedId = useId();
   const id = providedId ?? `app-frame-banner-${generatedId}`;
-  const heightRef = useSyncSlotHeight<HTMLDivElement>(appFrameContract.bannerHeight, height);
+  const heightRef = useSyncSlotHeight<HTMLDivElement>(appFrameContract.bannerHeight);
   const mergedRef = useMergeRefs(ref, heightRef);
 
   const isSkipTarget = useRegisterSkipLink({
@@ -460,16 +453,12 @@ function AppFrameBanner({
     order: SKIP_LINK_ORDER.banner,
   });
 
-  const minHeight = toCssLength(height);
-  const customStyle = minHeight ? { minHeight, ...styleProp } : styleProp;
-
   return (
     <div
       ref={mergedRef}
       id={id}
       tabIndex={props.tabIndex ?? (isSkipTarget ? -1 : undefined)}
       data-part="app-frame-banner"
-      style={customStyle}
       className={cx(appFrameBannerStyle.className, className)}
       {...props}
     >

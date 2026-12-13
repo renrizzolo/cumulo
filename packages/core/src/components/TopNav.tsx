@@ -8,7 +8,6 @@ import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
   SKIP_LINK_ORDER,
-  toCssLength,
   useOptionalAppFrame,
   useRegisterSkipLink,
   useSyncSlotHeight,
@@ -159,7 +158,7 @@ function TopNavRoot({
     order: SKIP_LINK_ORDER.topNav,
   });
 
-  const heightCss = toCssLength(height);
+  const heightCss = typeof height === 'number' ? `${height}px` : height;
   const customStyle = heightCss
     ? { ...topNavContract.$set({ height: heightCss }), ...styleProp }
     : styleProp;

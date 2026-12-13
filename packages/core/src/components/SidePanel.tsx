@@ -7,12 +7,10 @@ import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
-  resolveHeaderHeight,
   SKIP_LINK_ORDER,
   useBelowBreakpoint,
   useRegisterSkipLink,
   type AppFrameBreakpoint,
-  type HeaderHeight,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
@@ -581,18 +579,11 @@ const sidePanelHeaderRecipe = recipe(
             },
           },
         },
-        custom: {
-          paddingBlock: vars.spacing['2xs'],
-        },
       },
     },
     compoundVariants: [
       {
         variants: { height: 'top-nav', padding: 'none' },
-        style: { paddingBlock: 0 },
-      },
-      {
-        variants: { height: 'custom', padding: 'none' },
         style: { paddingBlock: 0 },
       },
     ],
@@ -628,10 +619,9 @@ interface SidePanelHeaderProps extends ElementProps<HTMLDivElement> {
    * Minimum height of the panel header:
    * - `'auto'`: Standard panel header height (`vars.size.lg`).
    * - `'top-nav'`: Matches `TopNav.Root` height (`appFrameContract.topNavHeight`, or `vars.size.xl` standalone) so bottom borders align flush.
-   * - `number | string`: Explicit CSS height override (e.g. `56` or `'3.5rem'`).
    * Defaults to `'top-nav'` inside `slot="aside"` and `'auto'` inside `slot="panel"`.
    */
-  height?: HeaderHeight;
+  height?: SidePanelHeaderVariants['height'];
   /**
    * Renders a built-in close button (`SidePanel.Close`) at the trailing edge.
    * Defaults to `true` when `onClose` is provided, `false` otherwise.
@@ -655,18 +645,13 @@ function SidePanelHeader({
   showClose,
   onClose,
   className,
-  style: styleProp,
   children,
   ref,
   ...props
 }: SidePanelHeaderProps): React.JSX.Element {
   const sidePanel = use(SidePanelContext);
   const shouldShowClose = showClose ?? onClose !== undefined;
-  const { variant: heightVariant, style: customStyle } = resolveHeaderHeight(
-    height,
-    sidePanel?.slot === 'aside',
-    styleProp,
-  );
+  const resolvedHeight = height ?? (sidePanel?.slot === 'aside' ? 'top-nav' : 'auto');
 
   return (
     <HStack
@@ -677,9 +662,11 @@ function SidePanelHeader({
       width="full"
       flex="none"
       data-part="side-panel-header"
-      data-height={heightVariant}
-      style={customStyle}
-      className={cx(sidePanelHeaderRecipe({ bordered, padding, height: heightVariant }), className)}
+      data-height={resolvedHeight}
+      className={cx(
+        sidePanelHeaderRecipe({ bordered, padding, height: resolvedHeight }),
+        className,
+      )}
       {...props}
     >
       {(title || description) && (

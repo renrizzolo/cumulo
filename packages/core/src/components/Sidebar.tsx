@@ -17,14 +17,11 @@ import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
   AppFrameMainScopeContext,
-  resolveHeaderHeight,
   SKIP_LINK_ORDER,
-  toCssLength,
   useBelowBreakpoint,
   useOptionalAppFrame,
   useRegisterSkipLink,
   type AppFrameBreakpoint,
-  type HeaderHeight,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
@@ -743,7 +740,9 @@ function SidebarRoot({
 
   const resolvedWidthCss = hasResized
     ? `${resizedNumericWidth}px`
-    : (toCssLength(width) ?? toCssLength(defaultWidth));
+    : typeof width === 'number'
+      ? `${width}px`
+      : (width ?? (defaultWidth !== undefined ? `${defaultWidth}px` : undefined));
 
   const dismissOverlay = useCallback((): void => {
     setCollapsed(true);
@@ -1006,18 +1005,11 @@ const sidebarHeaderRecipe = recipe(
             },
           },
         },
-        custom: {
-          paddingBlock: vars.spacing['2xs'],
-        },
       },
     },
     compoundVariants: [
       {
         variants: { height: 'top-nav', padding: 'none' },
-        style: { paddingBlock: 0 },
-      },
-      {
-        variants: { height: 'custom', padding: 'none' },
         style: { paddingBlock: 0 },
       },
     ],
@@ -1104,10 +1096,9 @@ interface SidebarHeaderProps extends ElementProps<HTMLDivElement> {
    * Minimum height of the sidebar header:
    * - `'auto'`: Standard compact sidebar header (`vars.size.sm`).
    * - `'top-nav'`: Matches `TopNav.Root` height (`appFrameContract.topNavHeight`, or `vars.size.xl` standalone) so bottom borders align flush.
-   * - `number | string`: Explicit CSS height override (e.g. `56` or `'3.5rem'`).
    * Defaults to `'top-nav'` inside `AppFrame.Root layout="sidebar"` and `'auto'` otherwise.
    */
-  height?: HeaderHeight;
+  height?: SidebarHeaderVariants['height'];
   /**
    * Action items or toggle buttons rendered on the trailing side of the header.
    */
@@ -1121,17 +1112,12 @@ function SidebarHeader({
   padding,
   height,
   className,
-  style: styleProp,
   children,
   ref,
   ...props
 }: SidebarHeaderProps): React.JSX.Element {
   const appFrame = useOptionalAppFrame();
-  const { variant: heightVariant, style: customStyle } = resolveHeaderHeight(
-    height,
-    appFrame?.layout === 'sidebar',
-    styleProp,
-  );
+  const resolvedHeight = height ?? (appFrame?.layout === 'sidebar' ? 'top-nav' : 'auto');
 
   return (
     <HStack
@@ -1141,9 +1127,8 @@ function SidebarHeader({
       width="full"
       flex="none"
       data-part="sidebar-header"
-      data-height={heightVariant}
-      style={customStyle}
-      className={cx(sidebarHeaderRecipe({ bordered, padding, height: heightVariant }), className)}
+      data-height={resolvedHeight}
+      className={cx(sidebarHeaderRecipe({ bordered, padding, height: resolvedHeight }), className)}
       {...props}
     >
       {title && <span className={sidebarHeaderTitleStyle.className}>{title}</span>}
