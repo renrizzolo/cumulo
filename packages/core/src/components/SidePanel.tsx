@@ -563,13 +563,7 @@ const sidePanelHeaderRecipe = recipe(
     layer: 'components',
     extend: [paddingStyles, borderBottomStyles],
     base: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: vars.spacing.sm,
-      width: '100%',
       minHeight: vars.size.lg,
-      flexShrink: 0,
       boxSizing: 'border-box',
     },
     defaultVariants: {
@@ -628,8 +622,13 @@ function SidePanelHeader({
   const shouldShowClose = showClose ?? onClose !== undefined;
 
   return (
-    <div
+    <HStack
       ref={ref}
+      align="center"
+      justify="between"
+      gap="sm"
+      width="full"
+      flex="none"
       data-part="side-panel-header"
       className={cx(sidePanelHeaderRecipe({ bordered, padding }), className)}
       {...props}
@@ -660,7 +659,7 @@ function SidePanelHeader({
           )}
         </HStack>
       )}
-    </div>
+    </HStack>
   );
 }
 
@@ -717,11 +716,6 @@ const sidePanelFooterRecipe = recipe(
     layer: 'components',
     extend: [paddingStyles, borderTopStyles],
     base: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: vars.spacing.xs,
-      width: '100%',
-      flexShrink: 0,
       boxSizing: 'border-box',
     },
     defaultVariants: {
@@ -754,14 +748,18 @@ function SidePanelFooter({
   ...props
 }: SidePanelFooterProps): React.JSX.Element {
   return (
-    <div
+    <HStack
       ref={ref}
+      align="center"
+      gap="xs"
+      width="full"
+      flex="none"
       data-part="side-panel-footer"
       className={cx(sidePanelFooterRecipe({ bordered, padding }), className)}
       {...props}
     >
       {children}
-    </div>
+    </HStack>
   );
 }
 

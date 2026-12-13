@@ -365,10 +365,7 @@ interface AppFrameSkipLinksProps {
   label: string;
 }
 
-export function AppFrameSkipLinks({
-  store,
-  label,
-}: AppFrameSkipLinksProps): React.JSX.Element | null {
+function AppFrameSkipLinks({ store, label }: AppFrameSkipLinksProps): React.JSX.Element | null {
   const entries = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 
   if (entries.length === 0) {

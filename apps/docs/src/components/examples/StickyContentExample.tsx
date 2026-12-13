@@ -9,24 +9,18 @@ import { Panel } from '@cumulo/core/components/Panel';
 import * as Sidebar from '@cumulo/core/components/Sidebar';
 import * as SideNav from '@cumulo/core/components/SideNav';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
+import { Surface } from '@cumulo/core/components/Surface';
 import { Text } from '@cumulo/core/components/Text';
 import * as TopNav from '@cumulo/core/components/TopNav';
-import { vars } from '@cumulo/core/contract';
 import { style } from '@cumulo/css';
 import React from 'react';
 
 import { ExampleFrame } from './ExampleFrame.tsx';
 
-const stickySectionPillStyle = style({
+const stickySubHeaderStyle = style({
   position: 'sticky',
   top: `calc(${appFrameContract.topOffset} + 48px)`,
   zIndex: 5,
-  backgroundColor: vars.surface.bg.x1,
-  padding: `${vars.spacing['2xs']} ${vars.spacing.sm}`,
-  borderRadius: vars.radius.md,
-  borderWidth: 1,
-  borderStyle: 'solid',
-  borderColor: vars.surface.border,
 });
 
 const SECTIONS = [
@@ -78,11 +72,16 @@ export function StickyContentExample(): React.JSX.Element {
             <VStack gap="md">
               {SECTIONS.map((section) => (
                 <VStack key={section.id} gap="sm">
-                  <div className={stickySectionPillStyle.className}>
+                  <Surface
+                    level={2}
+                    padding="xs"
+                    radius="md"
+                    className={stickySubHeaderStyle.className}
+                  >
                     <Text size="xs" weight="semibold">
                       {section.title} (custom sticky sub-header)
                     </Text>
-                  </div>
+                  </Surface>
                   {Array.from({ length: section.items }, (_, idx) => (
                     <Card.Root key={idx} padding="sm">
                       <Text size="xs" color="muted">

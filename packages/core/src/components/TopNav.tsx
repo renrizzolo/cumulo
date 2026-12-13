@@ -14,9 +14,10 @@ import {
   useSyncSlotHeight,
 } from '../hooks/useAppFrame.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import { focusRing } from '../intents.js';
+import { focusRing, focusRingStyles } from '../intents.js';
 import { borderBottomStyles, translucentStyles } from '../layout.js';
 import { Divider, type DividerProps } from './Divider.js';
+import { HStack } from './Stack.js';
 
 export const topNavContract = createThemeContract(
   {
@@ -194,10 +195,6 @@ TopNavRoot.displayName = 'TopNav.Root';
 const topNavStartStyle = style(
   {
     gridArea: 'start',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: vars.spacing.xs,
     minWidth: 0,
   },
   { prefix: 'top-nav-start', layer: 'components' },
@@ -223,15 +220,17 @@ function TopNavStart({
   ...props
 }: TopNavStartProps): React.JSX.Element {
   return (
-    <div
+    <HStack
       ref={ref}
+      align="center"
+      gap="xs"
       data-part="top-nav-start"
       className={cx(topNavStartStyle.className, className)}
       {...props}
     >
       {sideNavToggle}
       {children}
-    </div>
+    </HStack>
   );
 }
 
@@ -241,40 +240,24 @@ TopNavStart.displayName = 'TopNav.Start';
  * TopNav.Middle
  * -----------------------------------------------------------------------------------------------*/
 
-const topNavMiddleRecipe = recipe(
+const topNavMiddleStyle = style(
   {
-    layer: 'components',
-    base: {
-      gridArea: 'middle',
-      display: 'flex',
-      alignItems: 'center',
-      gap: vars.spacing.xs,
-      minWidth: 0,
-      width: '100%',
-      justifySelf: 'center',
-    },
-    variants: {
-      align: {
-        start: { justifyContent: 'flex-start' },
-        center: { justifyContent: 'center' },
-        end: { justifyContent: 'flex-end' },
-      },
-    },
-    defaultVariants: {
-      align: 'center',
-    },
+    gridArea: 'middle',
+    minWidth: 0,
+    justifySelf: 'center',
   },
-  'top-nav-middle',
+  { prefix: 'top-nav-middle', layer: 'components' },
 );
 
-type TopNavMiddleVariants = RecipeVariants<typeof topNavMiddleRecipe>;
+type TopNavMiddleAlign = 'start' | 'center' | 'end';
+type TopNavMiddleVariants = { align?: TopNavMiddleAlign };
 
 interface TopNavMiddleProps extends ElementProps<HTMLDivElement> {
   /**
    * Horizontal alignment of children inside the middle zone.
    * @default 'center'
    */
-  align?: TopNavMiddleVariants['align'];
+  align?: TopNavMiddleAlign;
   /**
    * Optional maximum width for the middle zone (e.g. `'560px'` for a centered search bar).
    */
@@ -297,15 +280,19 @@ function TopNavMiddle({
   const customStyle = maxWidth ? { maxWidth, ...styleProp } : styleProp;
 
   return (
-    <div
+    <HStack
       ref={ref}
+      align="center"
+      justify={align}
+      gap="xs"
+      width="full"
       data-part="top-nav-middle"
       style={customStyle}
-      className={cx(topNavMiddleRecipe({ align }), className)}
+      className={cx(topNavMiddleStyle.className, className)}
       {...props}
     >
       {children}
-    </div>
+    </HStack>
   );
 }
 
@@ -318,11 +305,6 @@ TopNavMiddle.displayName = 'TopNav.Middle';
 const topNavEndStyle = style(
   {
     gridArea: 'end',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: vars.spacing['2xs'],
-    flexShrink: 0,
   },
   { prefix: 'top-nav-end', layer: 'components' },
 );
@@ -337,14 +319,18 @@ interface TopNavEndProps extends ElementProps<HTMLDivElement> {
  */
 function TopNavEnd({ className, children, ref, ...props }: TopNavEndProps): React.JSX.Element {
   return (
-    <div
+    <HStack
       ref={ref}
+      align="center"
+      justify="end"
+      gap="2xs"
+      flex="none"
       data-part="top-nav-end"
       className={cx(topNavEndStyle.className, className)}
       {...props}
     >
       {children}
-    </div>
+    </HStack>
   );
 }
 
@@ -428,9 +414,6 @@ TopNavBrand.displayName = 'TopNav.Brand';
 
 const topNavNavStyle = style(
   {
-    display: 'flex',
-    alignItems: 'center',
-    gap: vars.spacing['2xs'],
     minWidth: 0,
   },
   { prefix: 'top-nav-nav', layer: 'components' },
@@ -456,15 +439,18 @@ function TopNavNav({
   ...props
 }: TopNavNavProps): React.JSX.Element {
   return (
-    <nav
+    <HStack
+      as="nav"
       ref={ref}
+      align="center"
+      gap="2xs"
       aria-label={ariaLabel}
       data-part="top-nav-nav"
       className={cx(topNavNavStyle.className, className)}
       {...props}
     >
       {children}
-    </nav>
+    </HStack>
   );
 }
 
@@ -474,49 +460,46 @@ TopNavNav.displayName = 'TopNav.Nav';
  * TopNav.Item
  * -----------------------------------------------------------------------------------------------*/
 
-const topNavItemRecipe = recipe(
+const topNavItemStyle = style(
   {
-    layer: 'components',
-    extend: [focusRing],
-    base: {
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: vars.spacing.xs,
-      height: vars.size.sm,
-      paddingInline: vars.spacing.sm,
-      boxSizing: 'border-box',
-      borderRadius: vars.radius.md,
-      border: 'none',
-      backgroundColor: 'transparent',
-      color: vars.surface.fg,
-      fontFamily: vars.font.sans,
-      fontSize: vars.font.size.sm,
-      fontWeight: vars.font.weight.medium,
-      textDecoration: 'none',
-      whiteSpace: 'nowrap',
-      cursor: 'pointer',
-      position: 'relative',
-      flexShrink: 0,
-      transition: `background-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
-      ':hover': {
+    ...focusRingStyles,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: vars.spacing.xs,
+    height: vars.size.sm,
+    paddingInline: vars.spacing.sm,
+    boxSizing: 'border-box',
+    borderRadius: vars.radius.md,
+    border: 'none',
+    backgroundColor: 'transparent',
+    color: vars.surface.fg,
+    fontFamily: vars.font.sans,
+    fontSize: vars.font.size.sm,
+    fontWeight: vars.font.weight.medium,
+    textDecoration: 'none',
+    whiteSpace: 'nowrap',
+    cursor: 'pointer',
+    position: 'relative',
+    flexShrink: 0,
+    transition: `background-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
+    ':hover': {
+      backgroundColor: vars.surface.bg.x1,
+    },
+    selectors: {
+      '&[data-active="true"]': {
         backgroundColor: vars.surface.bg.x1,
+        color: vars.primary['600'],
+        fontWeight: vars.font.weight.semibold,
       },
-      selectors: {
-        '&[data-active="true"]': {
-          backgroundColor: vars.surface.bg.x1,
-          color: vars.primary['600'],
-          fontWeight: vars.font.weight.semibold,
-        },
-        '&[data-disabled="true"]': {
-          opacity: 0.5,
-          cursor: 'not-allowed',
-          pointerEvents: 'none',
-        },
+      '&[data-disabled="true"]': {
+        opacity: 0.5,
+        cursor: 'not-allowed',
+        pointerEvents: 'none',
       },
     },
   },
-  'top-nav-item',
+  { prefix: 'top-nav-item', layer: 'components' },
 );
 
 interface TopNavItemProps extends ElementProps<HTMLElement> {
@@ -598,7 +581,7 @@ function TopNavItem({
       'data-disabled': disabled ? 'true' : undefined,
       'aria-current': active ? 'page' : undefined,
       'aria-disabled': disabled || undefined,
-      className: cx(topNavItemRecipe(), className),
+      className: cx(topNavItemStyle.className, className),
       ...props,
     },
     content,

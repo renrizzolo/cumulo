@@ -987,12 +987,7 @@ const sidebarHeaderRecipe = recipe(
     layer: 'components',
     extend: [paddingStyles, borderBottomStyles],
     base: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      width: '100%',
       minHeight: vars.size.sm,
-      flexShrink: 0,
       boxSizing: 'border-box',
     },
     defaultVariants: {
@@ -1050,7 +1045,6 @@ const sidebarHeaderTitleCollapsedStyle = style(
 
 const sidebarHeaderActionsStyle = style(
   {
-    flexShrink: 0,
     marginLeft: 'auto',
   },
   { layer: 'components' },
@@ -1091,8 +1085,12 @@ function SidebarHeader({
   ...props
 }: SidebarHeaderProps): React.JSX.Element {
   return (
-    <div
+    <HStack
       ref={ref}
+      align="center"
+      justify="between"
+      width="full"
+      flex="none"
       data-part="sidebar-header"
       className={cx(sidebarHeaderRecipe({ bordered, padding }), className)}
       {...props}
@@ -1102,11 +1100,17 @@ function SidebarHeader({
         <span className={sidebarHeaderTitleCollapsedStyle.className}>{titleCollapsed}</span>
       )}
       {children && (
-        <HStack inline align="center" gap="xs" className={sidebarHeaderActionsStyle.className}>
+        <HStack
+          inline
+          align="center"
+          gap="xs"
+          flex="none"
+          className={sidebarHeaderActionsStyle.className}
+        >
           {children}
         </HStack>
       )}
-    </div>
+    </HStack>
   );
 }
 
@@ -1162,11 +1166,7 @@ const sidebarFooterRecipe = recipe(
     layer: 'components',
     extend: [paddingStyles, borderTopStyles],
     base: {
-      display: 'flex',
-      alignItems: 'center',
-      width: '100%',
       minWidth: 0,
-      flexShrink: 0,
       boxSizing: 'border-box',
       overflow: 'hidden',
       whiteSpace: 'nowrap',
@@ -1233,14 +1233,17 @@ function SidebarFooter({
   ...props
 }: SidebarFooterProps): React.JSX.Element {
   return (
-    <div
+    <HStack
       ref={ref}
+      align="center"
+      width="full"
+      flex="none"
       data-part="sidebar-footer"
       className={cx(sidebarFooterRecipe({ bordered, padding }), className)}
       {...props}
     >
       {children && <div className={sidebarFooterContentStyle.className}>{children}</div>}
-    </div>
+    </HStack>
   );
 }
 
