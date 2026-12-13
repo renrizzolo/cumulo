@@ -305,7 +305,7 @@
           "required": false,
           "type": {
             "name": "enum",
-            "raw": "\"center\" | \"end\" | \"start\" | undefined",
+            "raw": "TopNavMiddleAlign | undefined",
             "value": [
               {
                 "value": "\"center\""
