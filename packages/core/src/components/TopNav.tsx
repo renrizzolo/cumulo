@@ -1,12 +1,14 @@
 'use client';
 
 import { createThemeContract, cx, recipe, style, type RecipeVariants } from '@cumulo/css';
-import React, { useCallback, useId, useMemo } from 'react';
+import React, { useCallback, useId } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
+  SKIP_LINK_ORDER,
+  toCssLength,
   useOptionalAppFrame,
   useRegisterSkipLink,
   useSyncSlotHeight,
@@ -153,19 +155,13 @@ function TopNavRoot({
   const isSkipTarget = useRegisterSkipLink({
     id,
     label: skipLinkLabel,
-    order: 1,
-    enabled: Boolean(skipLinkLabel),
+    order: SKIP_LINK_ORDER.topNav,
   });
 
-  const heightCss = typeof height === 'number' ? `${height}px` : height;
-
-  const customStyle = useMemo((): React.CSSProperties | undefined => {
-    if (!heightCss && !styleProp) return undefined;
-    return {
-      ...(heightCss ? topNavContract.$set({ height: heightCss }) : {}),
-      ...styleProp,
-    };
-  }, [heightCss, styleProp]);
+  const heightCss = toCssLength(height);
+  const customStyle = heightCss
+    ? { ...topNavContract.$set({ height: heightCss }), ...styleProp }
+    : styleProp;
 
   const classes = cx(
     level !== undefined && `surface-${level}`,
@@ -298,13 +294,7 @@ function TopNavMiddle({
   ref,
   ...props
 }: TopNavMiddleProps): React.JSX.Element {
-  const customStyle = useMemo((): React.CSSProperties | undefined => {
-    if (!maxWidth && !styleProp) return undefined;
-    return {
-      ...(maxWidth ? { maxWidth } : {}),
-      ...styleProp,
-    };
-  }, [maxWidth, styleProp]);
+  const customStyle = maxWidth ? { maxWidth, ...styleProp } : styleProp;
 
   return (
     <div

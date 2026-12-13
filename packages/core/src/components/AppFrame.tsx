@@ -12,6 +12,8 @@ import {
   AppFrameSkipLinksContext,
   createSharedResizeObserver,
   createSkipLinksStore,
+  SKIP_LINK_ORDER,
+  toCssLength,
   useAppFrame,
   useRegisterSkipLink,
   useSyncSlotHeight,
@@ -390,18 +392,11 @@ function AppFrameBanner({
   const isSkipTarget = useRegisterSkipLink({
     id,
     label: skipLinkLabel,
-    order: 0,
-    enabled: Boolean(skipLinkLabel),
+    order: SKIP_LINK_ORDER.banner,
   });
 
-  const heightCss = typeof height === 'number' ? `${height}px` : height;
-  const customStyle = useMemo((): React.CSSProperties | undefined => {
-    if (!heightCss && !styleProp) return undefined;
-    return {
-      ...(heightCss ? { minHeight: heightCss } : {}),
-      ...styleProp,
-    };
-  }, [heightCss, styleProp]);
+  const minHeight = toCssLength(height);
+  const customStyle = minHeight ? { minHeight, ...styleProp } : styleProp;
 
   return (
     <div
@@ -486,8 +481,7 @@ function AppFrameMain({
   const isSkipTarget = useRegisterSkipLink({
     id,
     label: skipLinkLabel,
-    order: 3,
-    enabled: Boolean(skipLinkLabel),
+    order: SKIP_LINK_ORDER.main,
   });
 
   return React.createElement(

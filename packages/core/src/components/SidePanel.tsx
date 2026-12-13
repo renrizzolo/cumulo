@@ -7,6 +7,7 @@ import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
+  SKIP_LINK_ORDER,
   useBelowBreakpoint,
   useRegisterSkipLink,
   type AppFrameBreakpoint,
@@ -418,8 +419,8 @@ function SidePanelRoot({
   const isSkipTarget = useRegisterSkipLink({
     id,
     label: resolvedSkipLabel,
-    order: slot === 'aside' ? 5 : 4,
-    enabled: isOpen && Boolean(resolvedSkipLabel),
+    order: slot === 'aside' ? SKIP_LINK_ORDER.aside : SKIP_LINK_ORDER.panel,
+    enabled: isOpen,
   });
 
   const sidePanelContextValue = useMemo(

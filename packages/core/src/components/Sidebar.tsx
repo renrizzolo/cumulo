@@ -17,6 +17,8 @@ import type { ElementProps } from '../ElementProps.js';
 import {
   appFrameContract,
   AppFrameMainScopeContext,
+  SKIP_LINK_ORDER,
+  toCssLength,
   useBelowBreakpoint,
   useRegisterSkipLink,
   type AppFrameBreakpoint,
@@ -44,7 +46,9 @@ export const sidebarContract = createThemeContract(
 );
 
 const defaultFloatingMargin = vars.spacing.sm;
-const sidebarInternalContract = createThemeContract({ top: null }, 'sb');
+// `occupied` tracks the live rendered width (expanded or collapsed) and `gap` the floating
+// margin, so overlay offsets need a single rule instead of one per variant/state combination.
+const sidebarInternalContract = createThemeContract({ top: null, occupied: null, gap: null }, 'sb');
 
 const sidebarRecipe = recipe(
   {
@@ -62,7 +66,11 @@ const sidebarRecipe = recipe(
         collapsedWidth: vars.size.xl,
         floatingMargin: defaultFloatingMargin,
       }),
-      width: sidebarContract.width,
+      ...sidebarInternalContract.$set({
+        occupied: sidebarContract.width,
+        gap: '0px',
+      }),
+      width: sidebarInternalContract.occupied,
       overflowX: 'hidden',
       overflowY: 'auto',
       transition: `width ${vars.duration.normal} ${vars.ease.snap}, margin ${vars.duration.normal} ${vars.ease.snap}, box-shadow ${vars.duration.normal} ${vars.ease.snap}`,
@@ -79,7 +87,9 @@ const sidebarRecipe = recipe(
           transition: 'none',
         },
         '&[data-visually-collapsed="true"]': {
-          width: sidebarContract.collapsedWidth,
+          ...sidebarInternalContract.$set({
+            occupied: sidebarContract.collapsedWidth,
+          }),
         },
         '&[data-collapsed="true"]:not([data-visually-collapsed="true"])': {
           zIndex: 40,
@@ -134,18 +144,8 @@ const sidebarRecipe = recipe(
         },
         '[data-app-frame="true"] > &[data-type="overlay"]': {
           minWidth: 0,
-          marginInlineEnd: `calc(-1 * ${sidebarContract.width})`,
+          marginInlineEnd: `calc(-1 * (${sidebarInternalContract.occupied} + ${sidebarInternalContract.gap}))`,
         },
-        '[data-app-frame="true"] > &[data-type="overlay"][data-visually-collapsed="true"]': {
-          marginInlineEnd: `calc(-1 * ${sidebarContract.collapsedWidth})`,
-        },
-        '[data-app-frame="true"] > &[data-type="overlay"][data-variant="floating"]': {
-          marginInlineEnd: `calc(-1 * ${sidebarContract.width} - ${sidebarContract.floatingMargin})`,
-        },
-        '[data-app-frame="true"] > &[data-type="overlay"][data-variant="floating"][data-visually-collapsed="true"]':
-          {
-            marginInlineEnd: `calc(-1 * ${sidebarContract.collapsedWidth} - ${sidebarContract.floatingMargin})`,
-          },
       },
     },
     variants: {
@@ -172,6 +172,7 @@ const sidebarRecipe = recipe(
           },
         },
         floating: {
+          ...sidebarInternalContract.$set({ gap: sidebarContract.floatingMargin }),
           height: `calc(100% - (${sidebarContract.floatingMargin} * 2))`,
           margin: sidebarContract.floatingMargin,
           borderRadius: vars.radius.xl,
@@ -737,21 +738,9 @@ function SidebarRoot({
     widthContractVar: sidebarContract.width,
   });
 
-  const resolvedWidthCss = useMemo((): string | undefined => {
-    if (hasResized) {
-      return `${resizedNumericWidth}px`;
-    }
-    if (typeof width === 'number') {
-      return `${width}px`;
-    }
-    if (width !== undefined) {
-      return width;
-    }
-    if (defaultWidth !== undefined) {
-      return `${defaultWidth}px`;
-    }
-    return undefined;
-  }, [defaultWidth, hasResized, resizedNumericWidth, width]);
+  const resolvedWidthCss = hasResized
+    ? `${resizedNumericWidth}px`
+    : (toCssLength(width) ?? toCssLength(defaultWidth));
 
   const dismissOverlay = useCallback((): void => {
     setCollapsed(true);
@@ -772,14 +761,14 @@ function SidebarRoot({
     bordered,
   });
 
-  const customWidths = useMemo((): React.CSSProperties | undefined => {
-    if (!resolvedWidthCss && !collapsedWidth && !floatingMargin) return undefined;
-    return sidebarContract.$set({
-      ...(resolvedWidthCss ? { width: resolvedWidthCss } : {}),
-      ...(collapsedWidth ? { collapsedWidth } : {}),
-      ...(floatingMargin ? { floatingMargin } : {}),
-    });
-  }, [resolvedWidthCss, collapsedWidth, floatingMargin]);
+  const customWidths =
+    resolvedWidthCss || collapsedWidth || floatingMargin
+      ? sidebarContract.$set({
+          ...(resolvedWidthCss ? { width: resolvedWidthCss } : {}),
+          ...(collapsedWidth ? { collapsedWidth } : {}),
+          ...(floatingMargin ? { floatingMargin } : {}),
+        })
+      : undefined;
 
   const isZeroCollapsedWidth = collapsedWidth !== undefined && parseFloat(collapsedWidth) === 0;
   const isHiddenZeroCollapsed = isZeroCollapsedWidth && visuallyCollapsed;
@@ -788,8 +777,8 @@ function SidebarRoot({
   const isSkipTarget = useRegisterSkipLink({
     id,
     label: skipLinkLabel,
-    order: 2,
-    enabled: Boolean(skipLinkLabel) && !isHiddenZeroCollapsed,
+    order: SKIP_LINK_ORDER.sidebar,
+    enabled: !isHiddenZeroCollapsed,
   });
 
   return (
@@ -1444,13 +1433,7 @@ function SidebarHoverZone({
     position,
   });
 
-  const customStyle = useMemo((): React.CSSProperties | undefined => {
-    if (!width && !styleProp) return undefined;
-    return {
-      ...(width ? { width } : {}),
-      ...styleProp,
-    };
-  }, [width, styleProp]);
+  const customStyle = width ? { width, ...styleProp } : styleProp;
 
   const isEnabled = hoverBehaviour === 'expand';
 

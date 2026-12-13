@@ -210,6 +210,23 @@ const FALLBACK_OBSERVER = createSharedResizeObserver();
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
+/** Normalizes numeric pixel values to CSS lengths; strings pass through unchanged. */
+export function toCssLength(value: number | string | undefined): string | undefined {
+  return typeof value === 'number' ? `${value}px` : value;
+}
+
+/** Visual order of layout regions in the `AppFrame.Root` skip links bar. */
+export const SKIP_LINK_ORDER: Readonly<
+  Record<'banner' | 'topNav' | 'sidebar' | 'main' | 'panel' | 'aside', number>
+> = {
+  banner: 0,
+  topNav: 1,
+  sidebar: 2,
+  main: 3,
+  panel: 4,
+  aside: 5,
+};
+
 export function extractCssVarName(varRef: string): string {
   const match = /^var\((--[^,)]+)/.exec(varRef);
   return match?.[1] ?? varRef;
@@ -285,15 +302,8 @@ export function useSyncSlotHeight<T extends HTMLElement>(
         typeof entryHeight === 'number' && entryHeight > 0
           ? entryHeight
           : slotEl.getBoundingClientRect().height;
-      if (measured > 0) {
-        applyHeight(`${measured}px`);
-        return;
-      }
-      if (typeof explicitHeight === 'number') {
-        applyHeight(`${explicitHeight}px`);
-      } else if (typeof explicitHeight === 'string') {
-        applyHeight(explicitHeight);
-      }
+      const next = measured > 0 ? `${measured}px` : toCssLength(explicitHeight);
+      if (next) applyHeight(next);
     };
 
     sync();
