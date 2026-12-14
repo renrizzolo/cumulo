@@ -3,26 +3,15 @@
 import { cx, style } from '@cumulo/css';
 import React, { useCallback } from 'react';
 
-import { renderIcon as renderRegisteredIcon } from '../icons.js';
+import { iconSlotStyle, renderIcon as renderRegisteredIcon } from '../icons.js';
 import type { ColorMode } from '../theme/theme.js';
 import { useTheme } from '../theme/useTheme.js';
 import { Button, type ButtonProps } from './Button.js';
 
 const iconWrapperStyle = style(
   {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
     width: '1em',
     height: '1em',
-    flexShrink: 0,
-    selectors: {
-      '& > svg': {
-        width: '100%',
-        height: '100%',
-        display: 'block',
-      },
-    },
   },
   { layer: 'components' },
 );
@@ -133,20 +122,20 @@ export function ThemeToggle({
     }
     if (mode === 'cycle' && currentMode === 'system') {
       return (
-        <span aria-hidden="true" className={iconWrapperStyle.className}>
+        <span aria-hidden="true" className={cx(iconSlotStyle, iconWrapperStyle)}>
           {renderRegisteredIcon('system', DefaultSystemIcon)}
         </span>
       );
     }
     if (resolvedMode === 'dark') {
       return (
-        <span aria-hidden="true" className={iconWrapperStyle.className}>
+        <span aria-hidden="true" className={cx(iconSlotStyle, iconWrapperStyle)}>
           {renderRegisteredIcon('moon', DefaultMoonIcon)}
         </span>
       );
     }
     return (
-      <span aria-hidden="true" className={iconWrapperStyle.className}>
+      <span aria-hidden="true" className={cx(iconSlotStyle, iconWrapperStyle)}>
         {renderRegisteredIcon('sun', DefaultSunIcon)}
       </span>
     );

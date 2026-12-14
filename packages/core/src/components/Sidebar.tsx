@@ -26,7 +26,7 @@ import {
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import { renderIcon, type BuiltInIconName } from '../icons.js';
+import { iconSlotStyle, renderIcon, type BuiltInIconName } from '../icons.js';
 import {
   borderBottomStyles,
   borderTopStyles,
@@ -790,19 +790,8 @@ type SidebarProps = SidebarProviderProps & SidebarRootProps;
 
 const toggleIconStyle = style(
   {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
     width: '18px',
     height: '18px',
-    flexShrink: 0,
-    selectors: {
-      '& > svg': {
-        width: '100%',
-        height: '100%',
-        display: 'block',
-      },
-    },
   },
   { layer: 'components' },
 );
@@ -904,7 +893,7 @@ function SidebarToggle({
       className={className}
       icon={
         children || (
-          <span aria-hidden="true" className={toggleIconStyle.className}>
+          <span aria-hidden="true" className={cx(iconSlotStyle, toggleIconStyle)}>
             {registeredToggleIcon ?? (
               <svg
                 viewBox="0 0 24 24"

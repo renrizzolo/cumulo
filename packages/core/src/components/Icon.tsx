@@ -3,26 +3,14 @@ import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
-import { renderIcon, type IconComponent, type IconName } from '../icons.js';
+import { iconSlotStyle, renderIcon, type IconComponent, type IconName } from '../icons.js';
 
 const iconRecipe = recipe(
   {
     layer: 'components',
     base: {
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
       lineHeight: vars.line.height.none,
       verticalAlign: 'middle',
-      selectors: {
-        '& > svg': {
-          width: '100%',
-          height: '100%',
-          display: 'block',
-          flexShrink: 0,
-        },
-      },
     },
     variants: {
       size: {
@@ -155,7 +143,7 @@ export function Icon({
       role={isDecorative ? role : (role ?? 'img')}
       aria-label={resolvedLabel}
       aria-hidden={isDecorative ? (ariaHidden ?? true) : ariaHidden}
-      className={cx(iconRecipe({ size, color }), className)}
+      className={cx(iconSlotStyle, iconRecipe({ size, color }), className)}
       {...props}
     >
       {content}

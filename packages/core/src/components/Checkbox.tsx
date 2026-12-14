@@ -6,7 +6,7 @@ import React, { useCallback, useState, useRef, useEffect } from 'react';
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import { renderIcon } from '../icons.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing, controlIntent, controlInput } from '../intents.js';
 
 export const checkboxRecipe = recipe(
@@ -64,20 +64,9 @@ export type CheckboxVariants = RecipeVariants<typeof checkboxRecipe>;
 
 const iconStyle = style(
   {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
     width: '75%',
     height: '75%',
-    flexShrink: 0,
     pointerEvents: 'none',
-    selectors: {
-      '& > svg': {
-        width: '100%',
-        height: '100%',
-        display: 'block',
-      },
-    },
   },
   { prefix: 'checkbox-icon', layer: 'components' },
 );
@@ -227,11 +216,11 @@ export function Checkbox({
         {...props}
       />
       {isIndeterminate ? (
-        <span aria-hidden="true" className={iconStyle.className}>
+        <span aria-hidden="true" className={cx(iconSlotStyle, iconStyle)}>
           {renderIcon('indeterminate', DefaultIndeterminateIcon)}
         </span>
       ) : isChecked ? (
-        <span aria-hidden="true" className={iconStyle.className}>
+        <span aria-hidden="true" className={cx(iconSlotStyle, iconStyle)}>
           {renderIcon('check', DefaultCheckIcon)}
         </span>
       ) : null}

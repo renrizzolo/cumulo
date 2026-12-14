@@ -13,7 +13,7 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
-import { renderIcon } from '../icons.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 
 const avatarRecipe = recipe(
   {
@@ -243,18 +243,8 @@ const avatarFallbackStyle = style(
 
 const defaultAvatarIconStyle = style(
   {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
     width: '60%',
     height: '60%',
-    selectors: {
-      '& > svg': {
-        width: '100%',
-        height: '100%',
-        display: 'block',
-      },
-    },
   },
   { layer: 'components' },
 );
@@ -606,7 +596,7 @@ function AvatarFallback({
     (resolvedName ? (
       getInitials(resolvedName)
     ) : (
-      <span aria-hidden="true" className={defaultAvatarIconStyle.className}>
+      <span aria-hidden="true" className={cx(iconSlotStyle, defaultAvatarIconStyle)}>
         {renderIcon('user', DefaultAvatarIcon)}
       </span>
     ));

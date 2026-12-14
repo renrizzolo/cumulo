@@ -5,7 +5,7 @@ import React, { use, useEffect } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
-import { renderIcon } from '../icons.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing, focusRingStyles } from '../intents.js';
 import * as Collapsible from './Collapsible.js';
 import { useCollapsible } from './Collapsible.js';
@@ -465,21 +465,12 @@ const groupTriggerStyle = style(
 
 const chevronStyle = style(
   {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
     width: '14px',
     height: '14px',
-    flexShrink: 0,
     transition: `transform ${vars.duration.fast} ${vars.ease.default}`,
     selectors: {
       '[data-state="open"] &': {
         transform: 'rotate(90deg)',
-      },
-      '& > svg': {
-        width: '100%',
-        height: '100%',
-        display: 'block',
       },
     },
   },
@@ -659,7 +650,7 @@ function SideNavGroupTrigger({
       <span className={groupTriggerTrailingStyle.className}>
         {badge && <span className={groupTriggerBadgeStyle.className}>{badge}</span>}
         <span className={groupChevronContainerStyle.className}>
-          <span aria-hidden="true" className={chevronStyle.className}>
+          <span aria-hidden="true" className={cx(iconSlotStyle, chevronStyle)}>
             {renderIcon('chevronRight', DefaultChevronRightIcon)}
           </span>
         </span>

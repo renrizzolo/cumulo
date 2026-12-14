@@ -5,7 +5,7 @@ import React, { useCallback, useState, type ReactNode, type ToggleEvent } from '
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
-import { renderIcon } from '../icons.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing } from '../intents.js';
 import { flexStyles, paddingStyles, radiusStyles } from '../layout.js';
 import { HStack } from './Stack.js';
@@ -147,23 +147,14 @@ const summaryLabelStyle = style(
 
 const caretStyle = style(
   {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
     width: '1em',
     height: '1em',
-    flexShrink: 0,
     color: vars.surface.muted,
     transition: `transform ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
     selectors: {
       'details[open] > summary &': {
         transform: 'rotate(90deg)',
         color: vars.surface.fg,
-      },
-      '& > svg': {
-        width: '100%',
-        height: '100%',
-        display: 'block',
       },
     },
     '@media': {
@@ -350,7 +341,7 @@ export function Details({
             {trailing}
           </HStack>
         ) : null}
-        <span aria-hidden="true" className={caretStyle.className}>
+        <span aria-hidden="true" className={cx(iconSlotStyle, caretStyle)}>
           {renderIcon('chevronRight', DefaultChevronRightIcon)}
         </span>
       </summary>

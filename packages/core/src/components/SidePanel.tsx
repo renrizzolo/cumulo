@@ -15,7 +15,7 @@ import {
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import { renderIcon } from '../icons.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import {
   borderBottomStyles,
   borderTopStyles,
@@ -468,19 +468,8 @@ SidePanelRoot.displayName = 'SidePanel.Root';
 
 const closeIconStyle = style(
   {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
     width: '16px',
     height: '16px',
-    flexShrink: 0,
-    selectors: {
-      '& > svg': {
-        width: '100%',
-        height: '100%',
-        display: 'block',
-      },
-    },
   },
   { layer: 'components' },
 );
@@ -538,7 +527,7 @@ function SidePanelClose({
       onClick={handleClick}
       icon={
         children ?? (
-          <span aria-hidden="true" className={closeIconStyle.className}>
+          <span aria-hidden="true" className={cx(iconSlotStyle, closeIconStyle)}>
             {renderIcon('close', DefaultCloseIcon)}
           </span>
         )

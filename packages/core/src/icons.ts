@@ -1,5 +1,29 @@
+import { style } from '@cumulo/css';
 import { createElement } from 'react';
 import type React from 'react';
+
+/**
+ * Shared style for icon wrapper slots. Centers the icon and normalizes direct `<svg>`
+ * children to fill the wrapper's width and height regardless of the icon library's
+ * intrinsic `width`/`height` attributes.
+ */
+export const iconSlotStyle = style(
+  {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    selectors: {
+      '& > svg': {
+        width: '100%',
+        height: '100%',
+        display: 'block',
+        flexShrink: 0,
+      },
+    },
+  },
+  { prefix: 'icon-slot', layer: 'components' },
+);
 
 export interface IconComponentProps {
   className?: string;

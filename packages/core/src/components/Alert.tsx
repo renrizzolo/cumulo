@@ -5,7 +5,7 @@ import React, { createContext, useContext, useMemo, type ReactNode } from 'react
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
-import { renderIcon } from '../icons.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import { staticIntentStyles } from '../intents.js';
 import { Heading, type HeadingProps } from './Heading.js';
 import { HStack, VStack, type StackProps } from './Stack.js';
@@ -94,20 +94,11 @@ export const useAlert = (): AlertContextValue => {
 
 const iconWrapperStyle = style(
   {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
     width: vars.size['2xs'],
     height: vars.size['2xs'],
     selectors: {
       '[data-alert-root]:has([data-alert-content] > :nth-child(2)) &': {
         marginTop: '-1px',
-      },
-      '& > svg': {
-        width: '100%',
-        height: '100%',
-        display: 'block',
       },
     },
   },
@@ -253,7 +244,12 @@ export interface AlertIconProps extends ElementProps<HTMLSpanElement> {
 function AlertIcon({ className, children, ref, ...props }: AlertIconProps): React.JSX.Element {
   const { intent } = useAlert();
   return (
-    <span ref={ref} aria-hidden="true" className={cx(iconWrapperStyle, className)} {...props}>
+    <span
+      ref={ref}
+      aria-hidden="true"
+      className={cx(iconSlotStyle, iconWrapperStyle, className)}
+      {...props}
+    >
       {children ?? renderAlertIcon(intent)}
     </span>
   );

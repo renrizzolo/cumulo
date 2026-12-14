@@ -13,7 +13,7 @@ import {
   type ValueItemProps,
   type TypedGroup,
 } from '../hooks/useValueGroup.js';
-import { renderIcon } from '../icons.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import { fieldIntentStyles, sizes } from '../intents.js';
 import { selectPickerTransition } from '../transitions.js';
 
@@ -210,9 +210,6 @@ const chevronContainerStyle = style(
   {
     position: 'absolute',
     insetInlineEnd: vars.spacing.xs,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
     width: vars.size['3xs'],
     height: vars.size['3xs'],
     pointerEvents: 'none',
@@ -228,12 +225,6 @@ const chevronContainerStyle = style(
       },
       '[data-select-wrapper="true"][data-disabled="true"] &': {
         opacity: 0.5,
-      },
-      '& > svg': {
-        width: '100%',
-        height: '100%',
-        display: 'block',
-        flexShrink: 0,
       },
     },
     '@media': {
@@ -358,7 +349,7 @@ function SelectRoot<T extends string = string>({
         ) : null}
         {children}
       </select>
-      <span className={chevronContainerStyle.className} aria-hidden="true">
+      <span className={cx(iconSlotStyle, chevronContainerStyle)} aria-hidden="true">
         {renderIcon('chevronDown', DefaultChevronDownIcon)}
       </span>
     </div>
