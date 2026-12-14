@@ -25,9 +25,22 @@
         "expanded": {
           "kind": "mapped-union",
           "alias": "ResponsiveValue",
-          "values": ["\"baseline\"", "\"center\"", "\"end\"", "\"start\"", "\"stretch\""],
+          "values": [
+            "\"baseline\"",
+            "\"center\"",
+            "\"end\"",
+            "\"start\"",
+            "\"stretch\""
+          ],
           "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
-          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
           "formatted": "{\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
         }
       },
@@ -159,9 +172,21 @@
         "expanded": {
           "kind": "mapped-union",
           "alias": "ResponsiveValue",
-          "values": ["\"column\"", "\"column-reverse\"", "\"row\"", "\"row-reverse\""],
+          "values": [
+            "\"column\"",
+            "\"column-reverse\"",
+            "\"row\"",
+            "\"row-reverse\""
+          ],
           "valueType": "\"column\" | \"column-reverse\" | \"row\" | \"row-reverse\"",
-          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
           "formatted": "{\n  initial?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  sm?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  md?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  lg?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  xl?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n  \"2xl\"?: \"column\" | \"column-reverse\" | \"row\" | \"row-reverse\";\n}"
         }
       },
@@ -239,7 +264,14 @@
             "\"xs\""
           ],
           "valueType": "\"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
-          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
           "formatted": "{\n  initial?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"2xs\" | \"3xs\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
         }
       },
@@ -298,7 +330,14 @@
             "\"start\""
           ],
           "valueType": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\"",
-          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
           "formatted": "{\n  initial?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  sm?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  md?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  lg?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  xl?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  \"2xl\"?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n}"
         }
       },
@@ -371,9 +410,20 @@
         "expanded": {
           "kind": "mapped-union",
           "alias": "ResponsiveValue",
-          "values": ["\"nowrap\"", "\"wrap\"", "\"wrap-reverse\""],
+          "values": [
+            "\"nowrap\"",
+            "\"wrap\"",
+            "\"wrap-reverse\""
+          ],
           "valueType": "\"nowrap\" | \"wrap\" | \"wrap-reverse\"",
-          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
           "formatted": "{\n  initial?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  sm?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  md?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  lg?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  xl?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  \"2xl\"?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n}"
         }
       },

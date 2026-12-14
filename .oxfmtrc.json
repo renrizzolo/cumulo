@@ -1,5 +1,5 @@
 {
-  "ignorePatterns": ["apps/docs/routes.ts", "**/.temp/**"],
+  "ignorePatterns": ["apps/docs/routes.ts", "apps/docs/docgen/**", "**/.temp/**"],
   "tabWidth": 2,
   "useTabs": false,
   "semi": true,
