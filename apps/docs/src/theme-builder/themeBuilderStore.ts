@@ -884,6 +884,8 @@ export function selectSurfaceMode(
 
 export const THEME_BUILDER_STORAGE_KEY = 'cumulo-docs-theme-builder';
 
+// Events that should be skipped for undo functionality, 
+// such as UI interactions and non-critical changes
 const SKIP_UNDO_EVENTS: ReadonlySet<string> = new Set([
   'colorDraftChanged',
   'copiedChanged',
@@ -1334,12 +1336,15 @@ export function createThemeBuilderStore(options?: CreateThemeBuilderStoreOptions
         historyLimit: 50,
         skipEvent: (event, snapshot): boolean => {
           if (SKIP_UNDO_EVENTS.has(event.type)) return true;
+          // Skip undo for custom font selection
           if (event.type === 'fontPresetSelected' && event.label === CUSTOM_FONT_VALUE) {
             return true;
           }
+          // Skip undo for import applied if the import text is invalid
           if (event.type === 'importApplied') {
             return !parseThemeJson(snapshot.context.importText).ok;
           }
+          // Skip undo for reset if the theme is already the default
           if (event.type === 'reset') {
             return dequal(snapshot.context.theme, DEFAULT_THEME);
           }

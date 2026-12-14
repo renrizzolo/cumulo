@@ -437,9 +437,11 @@ export function createGenerativeUiStore(options?: CreateGenerativeUiStoreOptions
         historyLimit: 30,
         skipEvent: (event, snapshot): boolean => {
           if (SKIP_UNDO_EVENTS.has(event.type)) return true;
+          // Skip undo for spec drafts that have validation errors
           if (event.type === 'specDraftApplied') {
             return validateSpecDraft(snapshot.context.specDraft).error !== undefined;
           }
+          // Skip undo for stream completed if the spec is invalid
           if (event.type === 'streamCompleted') {
             const pending = snapshot.context.pendingRun;
             if (!pending) return true;
@@ -455,14 +457,17 @@ export function createGenerativeUiStore(options?: CreateGenerativeUiStoreOptions
             }
             return false;
           }
+          // Skip undo for started over if there is nothing to reset
           if (event.type === 'startedOver') {
             return (
               snapshot.context.activeGroupId === null && snapshot.context.activeVersionId === null
             );
           }
+          // Skip undo for history cleared if there is nothing to clear
           if (event.type === 'historyCleared') {
             return snapshot.context.groups.length === 0;
           }
+          // Skip undo for version selected if the version is already active
           if (event.type === 'versionSelected') {
             return (
               snapshot.context.activeGroupId === event.groupId &&
