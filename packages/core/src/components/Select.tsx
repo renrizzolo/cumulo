@@ -13,6 +13,7 @@ import {
   type ValueItemProps,
   type TypedGroup,
 } from '../hooks/useValueGroup.js';
+import { renderIcon } from '../icons.js';
 import { fieldIntentStyles, sizes } from '../intents.js';
 import { selectPickerTransition } from '../transitions.js';
 
@@ -212,6 +213,8 @@ const chevronContainerStyle = style(
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
+    width: vars.size['3xs'],
+    height: vars.size['3xs'],
     pointerEvents: 'none',
     color: vars.surface.subtle,
     transition: `color ${vars.duration.fast} ${vars.ease.default}, transform ${vars.duration.fast} ${vars.ease.default}`,
@@ -226,6 +229,12 @@ const chevronContainerStyle = style(
       '[data-select-wrapper="true"][data-disabled="true"] &': {
         opacity: 0.5,
       },
+      '& > svg': {
+        width: '100%',
+        height: '100%',
+        display: 'block',
+        flexShrink: 0,
+      },
     },
     '@media': {
       '(prefers-reduced-motion: reduce)': {
@@ -236,15 +245,21 @@ const chevronContainerStyle = style(
   { prefix: 'select-chevron', layer: 'components' },
 );
 
-const chevronSvgStyle = style(
-  {
-    width: vars.size['3xs'],
-    height: vars.size['3xs'],
-    display: 'block',
-    flexShrink: 0,
-  },
-  { layer: 'components' },
-);
+function DefaultChevronDownIcon(): React.JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  );
+}
 
 export type SelectVariants = RecipeVariants<typeof selectRecipe>;
 
@@ -344,17 +359,7 @@ function SelectRoot<T extends string = string>({
         {children}
       </select>
       <span className={chevronContainerStyle.className} aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={chevronSvgStyle.className}
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
+        {renderIcon('chevronDown', DefaultChevronDownIcon)}
       </span>
     </div>
   );

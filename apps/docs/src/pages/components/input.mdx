@@ -1,9 +1,11 @@
 import Layout from '../../components/MDXLayout.tsx';
+import { Icon } from '@cumulo/core/components/Icon';
 import { Input } from '@cumulo/core/components/Input';
 import { Kbd } from '@cumulo/core/components/Kbd';
 import { VStack } from '@cumulo/core/components/Stack';
 import { Container } from '@cumulo/core/components/Container';
 import { Text } from '@cumulo/core/components/Text';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import inputDoc from '../../../docgen/components/Input.json';
 export default Layout;
 
@@ -94,19 +96,9 @@ When adornments are provided, `Input` renders a wrapper that manages flex alignm
     <VStack gap="md">
       <Input
         leading={
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
+          <Icon size="xs">
+            <MagnifyingGlassIcon />
+          </Icon>
         }
         trailing={<Kbd size="xs">⌘K</Kbd>}
         placeholder="Search…"

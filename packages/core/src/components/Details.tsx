@@ -5,6 +5,7 @@ import React, { useCallback, useState, type ReactNode, type ToggleEvent } from '
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { renderIcon } from '../icons.js';
 import { focusRing } from '../intents.js';
 import { flexStyles, paddingStyles, radiusStyles } from '../layout.js';
 import { HStack } from './Stack.js';
@@ -146,6 +147,9 @@ const summaryLabelStyle = style(
 
 const caretStyle = style(
   {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     width: '1em',
     height: '1em',
     flexShrink: 0,
@@ -156,6 +160,11 @@ const caretStyle = style(
         transform: 'rotate(90deg)',
         color: vars.surface.fg,
       },
+      '& > svg': {
+        width: '100%',
+        height: '100%',
+        display: 'block',
+      },
     },
     '@media': {
       '(prefers-reduced-motion: reduce)': {
@@ -165,6 +174,22 @@ const caretStyle = style(
   },
   { layer: 'components' },
 );
+
+function DefaultChevronRightIcon(): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polyline points="9 18 15 12 9 6" />
+    </svg>
+  );
+}
 
 const contentRecipe = recipe(
   {
@@ -325,18 +350,9 @@ export function Details({
             {trailing}
           </HStack>
         ) : null}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={caretStyle.className}
-        >
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
+        <span aria-hidden="true" className={caretStyle.className}>
+          {renderIcon('chevronRight', DefaultChevronRightIcon)}
+        </span>
       </summary>
       <div
         className={contentRecipe({

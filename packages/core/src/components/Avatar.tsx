@@ -13,6 +13,7 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { renderIcon } from '../icons.js';
 
 const avatarRecipe = recipe(
   {
@@ -242,10 +243,18 @@ const avatarFallbackStyle = style(
 
 const defaultAvatarIconStyle = style(
   {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     width: '60%',
     height: '60%',
-    display: 'block',
-    fill: 'currentColor',
+    selectors: {
+      '& > svg': {
+        width: '100%',
+        height: '100%',
+        display: 'block',
+      },
+    },
   },
   { layer: 'components' },
 );
@@ -344,7 +353,7 @@ export function getInitials(name?: string): string {
 
 function DefaultAvatarIcon(): React.JSX.Element {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={defaultAvatarIconStyle.className}>
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
     </svg>
   );
@@ -592,7 +601,15 @@ function AvatarFallback({
   }
 
   const resolvedName = nameProp ?? contextName;
-  const content = children ?? (resolvedName ? getInitials(resolvedName) : <DefaultAvatarIcon />);
+  const content =
+    children ??
+    (resolvedName ? (
+      getInitials(resolvedName)
+    ) : (
+      <span aria-hidden="true" className={defaultAvatarIconStyle.className}>
+        {renderIcon('user', DefaultAvatarIcon)}
+      </span>
+    ));
 
   return (
     <span ref={ref} aria-hidden="true" className={cx(avatarFallbackStyle, className)} {...props}>

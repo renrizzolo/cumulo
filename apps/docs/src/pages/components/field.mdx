@@ -1,9 +1,11 @@
 import Layout from '../../components/MDXLayout.tsx';
+import { Icon } from '@cumulo/core/components/Icon';
 import { Kbd } from '@cumulo/core/components/Kbd';
 import { VStack } from '@cumulo/core/components/Stack';
 import { Container } from '@cumulo/core/components/Container';
 import { Text } from '@cumulo/core/components/Text';
 import * as Field from '@cumulo/core/components/Field';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import fieldDoc from '../../../docgen/components/Field.json';
 export default Layout;
 
@@ -108,19 +110,9 @@ import * as Field from '@cumulo/core/components/Field';
         <Field.Label>Search components</Field.Label>
         <Field.Input
           leading={
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
+            <Icon size="xs">
+              <MagnifyingGlassIcon />
+            </Icon>
           }
           trailing={<Kbd size="xs">⌘K</Kbd>}
           placeholder="Filter components…"

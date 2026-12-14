@@ -6,6 +6,7 @@ export default defineConfig({
     'src/components/*.tsx',
     '!src/**/*.test.*',
     'src/theme.css',
+    'src/icons.ts',
     'src/intents.ts',
     'src/layout.ts',
     'src/transitions.ts',

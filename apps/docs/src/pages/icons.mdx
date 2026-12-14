@@ -1,0 +1,273 @@
+import Layout from '../components/MDXLayout.tsx';
+import * as Table from '@cumulo/core/components/Table';
+export default Layout;
+
+# Icons (Bring Your Own)
+
+`@cumulo/core` ships with **zero icon library dependencies**. Every component that displays a built-in UI glyph—such as `Checkbox`, `Select`, `Details`, `Alert.Icon`, `ThemeToggle`, `SideNav`, `SidePanel.Close`, `Sidebar.Toggle`, and `Avatar.Fallback`—includes a minimal inline SVG fallback so components work out of the box with zero setup.
+
+To replace those defaults globally with your own icon library (`@heroicons/react`, `lucide-react`, `@phosphor-icons/react`, `@tabler/icons-react`, or custom SVGs), register your icon components once at startup via `registerIcons()`—no JSX provider wrapper required.
+
+## Quick start (`@heroicons/react`)
+
+Create a shared `icons.ts` module and call `registerIcons()` at module scope:
+
+```ts
+// src/icons.ts
+import { registerIcons } from '@cumulo/core/icons';
+import { CheckIcon, MinusIcon } from '@heroicons/react/20/solid';
+import {
+  CheckCircleIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ComputerDesktopIcon,
+  ExclamationCircleIcon,
+  ExclamationTriangleIcon,
+  InformationCircleIcon,
+  MoonIcon,
+  SunIcon,
+  UserIcon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline';
+
+registerIcons({
+  check: CheckIcon,
+  indeterminate: MinusIcon,
+  chevronDown: ChevronDownIcon,
+  chevronRight: ChevronRightIcon,
+  close: XMarkIcon,
+  info: InformationCircleIcon,
+  success: CheckCircleIcon,
+  warning: ExclamationTriangleIcon,
+  error: ExclamationCircleIcon,
+  sun: SunIcon,
+  moon: MoonIcon,
+  system: ComputerDesktopIcon,
+  user: UserIcon,
+});
+```
+
+### Importing in SPAs vs. React Server Components
+
+- **SPA / Vite / Client-only apps**: Import `./icons` once in your application entry file (`src/main.tsx` or `src/App.tsx`).
+- **React Server Components (Parcel RSC, Next.js App Router)**: Keep `src/icons.ts` free of `'use client'` and import it from **both** your root server layout (e.g. `Layout.tsx`) and your root `'use client'` entry (e.g. `appProvider.tsx`). That ensures server-rendered `<Icon name="..." />` elements and client-hydrated components read the exact same icon map with zero hydration mismatches.
+
+## Partial registration and fallbacks
+
+`registerIcons()` accepts a partial map and merges with any previously registered entries. Any slot you omit—for instance, `sidebar*` slots when using an icon set without split-pane icons—gracefully falls back to Cumulo's built-in SVG.
+
+Per-instance overrides (such as `<Alert.Icon>{custom}</Alert.Icon>`, `<ThemeToggle iconMap={...} />`, `<SidePanel.Close>{custom}</SidePanel.Close>`, `<Sidebar.Toggle>{custom}</Sidebar.Toggle>`, and `<Avatar.Fallback>{custom}</Avatar.Fallback>`) always take precedence over registered icons.
+
+## Built-in icon slots
+
+<Table.Root>
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Slot name</Table.Head>
+      <Table.Head>Used by</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>
+        <Code>check</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/checkbox">Checkbox</Link> (checked state)
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>indeterminate</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/checkbox">Checkbox</Link> (indeterminate state)
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>chevronDown</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/select">Select</Link>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>chevronRight</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/details">Details</Link>,{' '}
+        <Link href="/components/side-nav">SideNav</Link> collapsible groups
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>close</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/side-panel">SidePanel.Close</Link>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>info</Code>, <Code>success</Code>, <Code>warning</Code>, <Code>error</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/alert">Alert.Icon</Link>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>sun</Code>, <Code>moon</Code>, <Code>system</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/theme-toggle">ThemeToggle</Link>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>user</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/avatar">Avatar.Fallback</Link> (when no name or children are set)
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>sidebarExpandLeft</Code>, <Code>sidebarCollapseLeft</Code>,{' '}
+        <Code>sidebarExpandRight</Code>, <Code>sidebarCollapseRight</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/sidebar">Sidebar.Toggle</Link>
+      </Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+## Examples for other icon libraries
+
+### Lucide (`lucide-react`)
+
+```ts
+import { registerIcons } from '@cumulo/core/icons';
+import {
+  AlertCircle,
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Info,
+  Minus,
+  Monitor,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
+  Sun,
+  User,
+  X,
+} from 'lucide-react';
+
+registerIcons({
+  check: Check,
+  indeterminate: Minus,
+  chevronDown: ChevronDown,
+  chevronRight: ChevronRight,
+  close: X,
+  info: Info,
+  success: CheckCircle2,
+  warning: AlertTriangle,
+  error: AlertCircle,
+  sun: Sun,
+  moon: Moon,
+  system: Monitor,
+  user: User,
+  sidebarExpandLeft: PanelLeftOpen,
+  sidebarCollapseLeft: PanelLeftClose,
+  sidebarExpandRight: PanelRightOpen,
+  sidebarCollapseRight: PanelRightClose,
+});
+```
+
+### Phosphor (`@phosphor-icons/react`)
+
+```ts
+import { registerIcons } from '@cumulo/core/icons';
+import {
+  CaretDown,
+  CaretRight,
+  Check,
+  CheckCircle,
+  Desktop,
+  Info,
+  Minus,
+  Moon,
+  Sun,
+  User,
+  Warning,
+  WarningCircle,
+  X,
+} from '@phosphor-icons/react';
+
+registerIcons({
+  check: Check,
+  indeterminate: Minus,
+  chevronDown: CaretDown,
+  chevronRight: CaretRight,
+  close: X,
+  info: Info,
+  success: CheckCircle,
+  warning: Warning,
+  error: WarningCircle,
+  sun: Sun,
+  moon: Moon,
+  system: Desktop,
+  user: User,
+});
+```
+
+## Custom app-level icons (`CustomIcons`)
+
+You can augment `CustomIcons` from `@cumulo/core/icons` to register and type-check your own app-level icon names for use with [`<Icon name="..." />`](/components/icon):
+
+```ts
+// src/icons.ts
+import { registerIcons } from '@cumulo/core/icons';
+import { Bars3Icon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+
+declare module '@cumulo/core/icons' {
+  interface CustomIcons {
+    search: true;
+    menu: true;
+  }
+}
+
+registerIcons({
+  search: MagnifyingGlassIcon,
+  menu: Bars3Icon,
+});
+```
+
+Then render them anywhere—in Server or Client Components—via `<Icon>`:
+
+```tsx
+import { Icon } from '@cumulo/core/components/Icon';
+
+<Icon name="search" size="xs" />;
+```
+
+## Testing
+
+Call `resetIcons()` in `afterEach()` to clear registered icons between unit tests and restore Cumulo's built-in SVG defaults:
+
+```ts
+import { resetIcons } from '@cumulo/core/icons';
+import { afterEach } from 'vitest';
+
+afterEach(() => {
+  resetIcons();
+});
+```

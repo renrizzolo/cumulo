@@ -26,6 +26,7 @@ import {
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import { renderIcon, type BuiltInIconName } from '../icons.js';
 import {
   borderBottomStyles,
   borderTopStyles,
@@ -789,12 +790,32 @@ type SidebarProps = SidebarProviderProps & SidebarRootProps;
 
 const toggleIconStyle = style(
   {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     width: '18px',
     height: '18px',
     flexShrink: 0,
+    selectors: {
+      '& > svg': {
+        width: '100%',
+        height: '100%',
+        display: 'block',
+      },
+    },
   },
   { layer: 'components' },
 );
+
+function resolveSidebarToggleIconName(
+  position: 'left' | 'right',
+  collapsed: boolean,
+): BuiltInIconName {
+  if (position === 'right') {
+    return collapsed ? 'sidebarExpandRight' : 'sidebarCollapseRight';
+  }
+  return collapsed ? 'sidebarExpandLeft' : 'sidebarCollapseLeft';
+}
 
 interface SidebarToggleProps extends ButtonProps {
   /**
@@ -865,6 +886,7 @@ function SidebarToggle({
     position === 'right'
       ? 'M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4V3Z'
       : 'M5 3h4v18H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z';
+  const registeredToggleIcon = renderIcon(resolveSidebarToggleIconName(position, collapsed));
 
   return (
     <Button
@@ -882,23 +904,27 @@ function SidebarToggle({
       className={className}
       icon={
         children || (
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={toggleIconStyle.className}
-          >
-            <rect width="18" height="18" x="3" y="3" rx="2" />
-            <path d={position === 'right' ? 'M15 3v18' : 'M9 3v18'} />
-            {collapsed ? (
-              <path d={chevronPath} />
-            ) : (
-              <path d={filledPanePath} fill="currentColor" stroke="none" />
+          <span aria-hidden="true" className={toggleIconStyle.className}>
+            {registeredToggleIcon ?? (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d={position === 'right' ? 'M15 3v18' : 'M9 3v18'} />
+                {collapsed ? (
+                  <path d={chevronPath} />
+                ) : (
+                  <path d={filledPanePath} fill="currentColor" stroke="none" />
+                )}
+              </svg>
             )}
-          </svg>
+          </span>
         )
       }
       {...props}

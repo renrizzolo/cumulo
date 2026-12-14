@@ -1,0 +1,103 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { Icon } from '@cumulo/core/components/Icon';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+import { MagnifyingGlassIcon, SparklesIcon } from '@heroicons/react/24/outline';
+import iconDoc from '../../../docgen/components/Icon.json';
+export default Layout;
+
+# Icon
+
+Library-agnostic, Server Component-compatible icon wrapper providing design-token sizing (`2xs` through `xl` or `inherit`), semantic foreground colors, accessible labeling, and lookup for icons registered via `registerIcons()`.
+
+```tsx
+import { Icon } from '@cumulo/core/components/Icon';
+```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Icon</Code> to size and color icons from any SVG icon library (Heroicons,
+          Lucide, Phosphor, Tabler, or custom SVGs) consistently against Cumulo tokens.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pass <Code>name</Code> to render a globally registered icon from{' '}
+          <Link href="/icons">registerIcons()</Link>, or pass an icon element as{' '}
+          <Code>children</Code>.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Provide <Code>label</Code> when an icon conveys meaning without adjacent visible text;
+          omit it for decorative icons next to labels.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Icon</Code> for animated loading indicators. Use{' '}
+          <Link href="/components/spinner">Spinner</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Examples
+
+<ComponentPreview title="Sizes and semantic colors">
+  <VStack gap="lg" align="start">
+    <HStack gap="lg" align="center">
+      <Icon name="info" size="2xs" />
+      <Icon name="info" size="xs" />
+      <Icon name="info" size="sm" />
+      <Icon name="info" size="md" />
+      <Icon name="info" size="lg" />
+      <Icon name="info" size="xl" />
+    </HStack>
+
+    <HStack gap="lg" align="center">
+      <Icon name="info" size="md" color="default" />
+      <Icon name="info" size="md" color="muted" />
+      <Icon name="info" size="md" color="primary" />
+      <Icon name="success" size="md" color="success" />
+      <Icon name="warning" size="md" color="warning" />
+      <Icon name="error" size="md" color="error" />
+      <Icon name="info" size="md" color="info" />
+    </HStack>
+
+  </VStack>
+</ComponentPreview>
+
+<ComponentPreview title="Wrapping BYO icon library children">
+  <HStack gap="md" align="center">
+    <Icon size="xs" color="muted">
+      <MagnifyingGlassIcon />
+    </Icon>
+    <Icon size="sm" color="primary" label="Featured">
+      <SparklesIcon />
+    </Icon>
+    <Text size="sm">
+      Inline <Icon name="check" color="success" /> inherits 1em size automatically.
+    </Text>
+  </HStack>
+</ComponentPreview>
+
+## Component API
+
+<PropsTable data={iconDoc} />
