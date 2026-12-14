@@ -35,9 +35,10 @@ jobs:
 
       - name: Verify docgen is up to date
         run: |
+          pnpm exec oxfmt --write apps/docs/docgen
           if [ -n "$(git status --porcelain -- apps/docs/docgen)" ]; then
             git status --short -- apps/docs/docgen
-            echo "Docgen files are out of date. Run 'pnpm build' and commit the updated files."
+            echo "Docgen files are out of date. Run 'pnpm build && pnpm format' and commit the updated files."
             exit 1
           fi
 
