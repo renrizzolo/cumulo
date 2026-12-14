@@ -796,4 +796,69 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
       children: ['alert-1', 'divider-1', 'heading-1'],
     });
   });
+
+  it('registers every DOCS_ICON_NAMES entry and exposes Icon in system prompt and TSX codegen', async () => {
+    const { getIcon } = await import('@cumulo/core/icons');
+    const { DOCS_ICON_NAMES } = await import('../iconNames');
+    await import('../icons');
+
+    for (const name of DOCS_ICON_NAMES) {
+      expect(getIcon(name), `Expected docs icon "${name}" to be registered`).toBeDefined();
+    }
+
+    expect(CUMULO_SYSTEM_PROMPT).toContain('Icon');
+    expect(CUMULO_SYSTEM_PROMPT).toContain('"search"');
+    expect(CUMULO_SYSTEM_PROMPT).toContain('"rocket"');
+
+    const spec: Spec = {
+      root: 'root',
+      elements: {
+        root: {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'md' },
+          children: ['icon', 'metric', 'search', 'list', 'dl', 'btn'],
+        },
+        icon: {
+          type: 'Icon',
+          props: { name: 'sparkles', size: 'md', color: 'primary', label: 'Featured' },
+          children: [],
+        },
+        metric: {
+          type: 'Metric',
+          props: { label: 'Revenue', value: '$48.2k', icon: 'banknotes', change: '+12%' },
+          children: [],
+        },
+        search: {
+          type: 'Input',
+          props: { label: 'Search', name: 'q', icon: 'search', placeholder: 'Filter...' },
+          children: [],
+        },
+        list: {
+          type: 'List',
+          props: { items: ['Unlimited projects', 'SSO'], icon: 'check' },
+          children: [],
+        },
+        dl: {
+          type: 'DescriptionList',
+          props: { items: [{ term: 'Email', description: 'ada@example.com', icon: 'mail' }] },
+          children: [],
+        },
+        btn: {
+          type: 'Button',
+          props: { label: 'Deploy', icon: 'rocket', iconPosition: 'end' },
+          children: [],
+        },
+      },
+    };
+
+    const tsx = specToCumuloTsx(spec);
+    expect(tsx).toContain("import { Icon } from '@cumulo/core/components/Icon';");
+    expect(tsx).toContain('<Icon name="sparkles" size="md" color="primary" label="Featured" />');
+    expect(tsx).toContain('<Icon name="banknotes" size="xs" color="muted" />');
+    expect(tsx).toContain('leading={<Icon name="search" size="xs" />}');
+    expect(tsx).toContain('variant="icon" icon={<Icon name="check" size="xs" />}');
+    expect(tsx).toContain('<DescriptionList.Term icon={<Icon name="mail" size="xs" />}>');
+    expect(tsx).toContain('icon={<Icon name="rocket" />}');
+    expect(tsx).toContain('iconPosition="end"');
+  });
 });

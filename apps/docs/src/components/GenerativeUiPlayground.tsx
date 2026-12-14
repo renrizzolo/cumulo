@@ -10,6 +10,7 @@ import * as Field from '@cumulo/core/components/Field';
 import * as Grid from '@cumulo/core/components/Grid';
 import { Header } from '@cumulo/core/components/Header';
 import { Heading } from '@cumulo/core/components/Heading';
+import { Icon } from '@cumulo/core/components/Icon';
 import { Panel } from '@cumulo/core/components/Panel';
 import { Shimmer } from '@cumulo/core/components/Shimmer';
 import { Skeleton } from '@cumulo/core/components/Skeleton';
@@ -654,20 +655,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                   disabled={compose.isStreaming || !canUndo}
                   onClick={() => store.trigger.undo()}
                 >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M9 14 4 9l5-5" />
-                    <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
-                  </svg>
+                  <Icon name="undo" size="xs" />
                 </Tooltip.Trigger>
                 <Tooltip.Content>Undo</Tooltip.Content>
               </Tooltip.Root>
@@ -680,20 +668,7 @@ export function GenerativeUiPlayground(): React.JSX.Element {
                   disabled={compose.isStreaming || !canRedo}
                   onClick={() => store.trigger.redo()}
                 >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m15 14 5-5-5-5" />
-                    <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />
-                  </svg>
+                  <Icon name="redo" size="xs" />
                 </Tooltip.Trigger>
                 <Tooltip.Content>Redo</Tooltip.Content>
               </Tooltip.Root>

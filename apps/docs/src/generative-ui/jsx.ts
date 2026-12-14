@@ -15,6 +15,10 @@ export interface JsxComment {
   comment: string;
 }
 
+export interface JsxText {
+  text: string;
+}
+
 export interface JsxNode {
   tag: string;
   attrs?: Record<string, unknown>;
@@ -26,10 +30,11 @@ export interface JsxNode {
   multiline?: boolean;
 }
 
-export type JsxChild = JsxNode | JsxComment;
+export type JsxChild = JsxNode | JsxComment | JsxText;
 
 export const raw = (expr: string): JsxRaw => ({ raw: expr });
 export const jsxAttr = (node: JsxChild, block = false): JsxAttr => ({ jsx: node, block });
+export const text = (value: string): JsxText => ({ text: value });
 
 export function h(
   tag: string,
@@ -49,6 +54,10 @@ function isJsxAttr(value: unknown): value is JsxAttr {
 
 function isComment(node: JsxChild): node is JsxComment {
   return 'comment' in node;
+}
+
+function isText(node: JsxChild): node is JsxText {
+  return 'text' in node;
 }
 
 const pad = (depth: number): string => '  '.repeat(depth);
@@ -72,6 +81,7 @@ function attrLines(key: string, value: unknown, depth: number): string[] {
 function printNode(node: JsxChild, depth: number): string {
   const indent = pad(depth);
   if (isComment(node)) return `${indent}{/* ${node.comment} */}`;
+  if (isText(node)) return `${indent}${escapeText(node.text)}`;
 
   const entries = Object.entries(node.attrs ?? {});
   const { children } = node;
@@ -107,7 +117,7 @@ export function printJsx(node: JsxChild, depth = 0): string {
 
 /** Collects the root identifier of every tag in the tree (`Field.Root` → `Field`). */
 export function collectTagRoots(node: JsxChild, into: Set<string> = new Set()): Set<string> {
-  if (isComment(node)) return into;
+  if (isComment(node) || isText(node)) return into;
   into.add(node.tag.split('.')[0]);
   for (const value of Object.values(node.attrs ?? {})) {
     if (isJsxAttr(value)) collectTagRoots(value.jsx, into);

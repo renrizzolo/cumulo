@@ -3,8 +3,28 @@ import { defineCatalog } from '@json-render/core';
 import { schema } from '@json-render/react/schema';
 import { z } from 'zod';
 
+import { DOCS_ICON_NAMES, type DocsIconName } from '../iconNames';
+
 const trimLower = (value: unknown): unknown =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
+
+const ICON_NAME_LOOKUP: ReadonlyMap<string, DocsIconName> = new Map(
+  DOCS_ICON_NAMES.map((name) => [name.toLowerCase(), name]),
+);
+
+export const iconNameSchema = z.enum(DOCS_ICON_NAMES);
+export const iconSizeSchema = z.enum(['2xs', 'xs', 'sm', 'md', 'lg', 'xl', 'inherit']);
+export const iconColorSchema = z.enum([
+  'inherit',
+  'default',
+  'muted',
+  'subtle',
+  'primary',
+  'success',
+  'warning',
+  'error',
+  'info',
+]);
 
 export const intentSchema = z.enum(['primary', 'success', 'warning', 'error', 'info']);
 export const alertIntentSchema = z.enum(['info', 'success', 'warning', 'error']);
@@ -47,6 +67,8 @@ export const panelDividerSchema = z.enum([
 const triggerVariantSchema = z.enum(['primary', 'secondary', 'outline', 'ghost']);
 const buttonSizeSchema = z.enum(['xs', 'sm', 'md', 'lg']);
 
+const iconSizeCoercer = z.preprocess(trimLower, iconSizeSchema).optional().catch(undefined);
+const iconColorCoercer = z.preprocess(trimLower, iconColorSchema).optional().catch(undefined);
 const badgeColorCoercer = z.preprocess(trimLower, badgeColorSchema).optional().catch(undefined);
 const avatarColorCoercer = z.preprocess(trimLower, avatarColorSchema).optional().catch(undefined);
 const directionCoercer = z.preprocess(trimLower, flexDirectionSchema).optional().catch(undefined);
@@ -62,6 +84,12 @@ const flexCoercer = z
   .optional()
   .catch(undefined);
 
+export const parseIconName = (value: unknown): DocsIconName | undefined =>
+  typeof value === 'string' ? ICON_NAME_LOOKUP.get(value.trim().toLowerCase()) : undefined;
+export const parseIconSize = (value: unknown): z.infer<typeof iconSizeSchema> | undefined =>
+  iconSizeCoercer.parse(value);
+export const parseIconColor = (value: unknown): z.infer<typeof iconColorSchema> | undefined =>
+  iconColorCoercer.parse(value);
 export const parseBadgeColor = (value: unknown): z.infer<typeof badgeColorSchema> | undefined =>
   badgeColorCoercer.parse(value);
 export const parseAvatarColor = (value: unknown): z.infer<typeof avatarColorSchema> | undefined =>
@@ -243,6 +271,7 @@ export const catalog = defineCatalog(schema, {
     Popover: {
       props: z.object({
         triggerLabel: z.string(),
+        triggerIcon: iconNameSchema.nullable(),
         triggerVariant: triggerVariantSchema.nullable(),
         triggerSize: buttonSizeSchema.nullable(),
         placement: z
@@ -252,12 +281,13 @@ export const catalog = defineCatalog(schema, {
       }),
       slots: ['default'],
       description:
-        'Click-triggered anchored overlay popover. Trigger button displays triggerLabel; children render inside Popover.Content.',
+        'Click-triggered anchored overlay popover. Trigger button displays triggerLabel (with optional triggerIcon); children render inside Popover.Content.',
     },
 
     Dialog: {
       props: z.object({
         triggerLabel: z.string(),
+        triggerIcon: iconNameSchema.nullable(),
         triggerVariant: triggerVariantSchema.nullable(),
         triggerIntent: intentSchema.nullable(),
         triggerSize: buttonSizeSchema.nullable(),
@@ -268,12 +298,13 @@ export const catalog = defineCatalog(schema, {
       }),
       slots: ['default', 'footer'],
       description:
-        'Native modal dialog or slide-over sheet (placement: "center" | "bottom" | "left" | "right"). Renders a trigger button (triggerLabel) that opens the dialog with title, optional description, children inside Dialog.Body, and optional slots.footer buttons alongside a Close button.',
+        'Native modal dialog or slide-over sheet (placement: "center" | "bottom" | "left" | "right"). Renders a trigger button (triggerLabel, optional triggerIcon) that opens the dialog with title, optional description, children inside Dialog.Body, and optional slots.footer buttons alongside a Close button.',
     },
 
     Menu: {
       props: z.object({
         triggerLabel: z.string(),
+        triggerIcon: iconNameSchema.nullable(),
         triggerVariant: triggerVariantSchema.nullable(),
         triggerSize: buttonSizeSchema.nullable(),
         placement: z
@@ -283,6 +314,7 @@ export const catalog = defineCatalog(schema, {
           z.object({
             label: z.string(),
             value: z.string(),
+            icon: iconNameSchema.nullable().optional(),
             shortcut: z.string().nullable(),
             intent: z.enum(['default', 'error']).nullable(),
             disabled: z.boolean().nullable(),
@@ -291,7 +323,7 @@ export const catalog = defineCatalog(schema, {
       }),
       events: ['select'],
       description:
-        'Dropdown action menu with keyboard navigation. Pass items array (label, value, optional shortcut like "⌘D", optional intent "error" for destructive items).',
+        'Dropdown action menu with keyboard navigation. Pass items array (label, value, optional icon from registered icons, optional shortcut like "⌘D", optional intent "error" for destructive items).',
     },
 
     // ── Data Display & Feedback ─────────────────────────────────────────
@@ -345,15 +377,27 @@ export const catalog = defineCatalog(schema, {
       description: 'User avatar with automatic initials fallback, size, shape, and color.',
     },
 
+    Icon: {
+      props: z.object({
+        name: iconNameSchema,
+        size: iconSizeSchema.nullable(),
+        color: iconColorSchema.nullable(),
+        label: z.string().nullable(),
+      }),
+      description:
+        'Context-specific vector icon rendered from the registered icon library. Place anywhere inside Stack, Card, Surface, Header, or Tooltip with size ("2xs" | "xs" | "sm" | "md" | "lg" | "xl" | "inherit"), semantic color ("inherit" | "default" | "muted" | "subtle" | "primary" | "success" | "warning" | "error" | "info"), and optional accessible label.',
+    },
+
     Alert: {
       props: z.object({
         title: z.string(),
         description: z.string().nullable(),
         intent: alertIntentSchema.nullable(),
         variant: z.enum(['primary', 'secondary', 'outline']).nullable(),
+        icon: iconNameSchema.nullable(),
       }),
       description:
-        'Status callout banner (info, success, warning, error) with variant ("primary" | "secondary" | "outline").',
+        'Status callout banner (info, success, warning, error) with variant ("primary" | "secondary" | "outline") and optional custom icon override.',
     },
 
     Metric: {
@@ -364,8 +408,10 @@ export const catalog = defineCatalog(schema, {
         suffix: z.string().nullable(),
         change: z.string().nullable(),
         changeType: z.enum(['positive', 'negative', 'neutral']).nullable(),
+        icon: iconNameSchema.nullable(),
       }),
-      description: 'KPI metric card with label, prominent value, and optional trend badge.',
+      description:
+        'KPI metric card with label, prominent value, optional context icon beside the label, and optional trend badge.',
     },
 
     Progress: {
@@ -395,21 +441,23 @@ export const catalog = defineCatalog(schema, {
           z.object({
             term: z.string(),
             description: z.string(),
+            icon: iconNameSchema.nullable().optional(),
           }),
         ),
         orientation: orientationSchema.nullable(),
       }),
       description:
-        'Leaf key-value metadata summary list (children: [], NEVER use repeat). Pass items directly in props.items or via { "$state": "/path" }.',
+        'Leaf key-value metadata summary list (children: [], NEVER use repeat). Pass items directly in props.items (each with optional icon) or via { "$state": "/path" }.',
     },
 
     List: {
       props: z.object({
         items: z.array(z.string()),
         variant: z.enum(['bullet', 'ordered', 'plain']).nullable(),
+        icon: iconNameSchema.nullable(),
       }),
       description:
-        'Leaf bulleted, numbered, or plain list (children: [], NEVER use repeat). Pass items directly in props.items or via { "$state": "/path" }.',
+        'Leaf bulleted, numbered, plain, or icon-marked list (children: [], NEVER use repeat). Pass items directly in props.items (or { "$state": "/..." }) and optional icon (e.g. "check") to render an icon checklist.',
     },
 
     Kbd: {
@@ -460,9 +508,11 @@ export const catalog = defineCatalog(schema, {
         type: z.enum(['text', 'email', 'password', 'number']).nullable(),
         placeholder: z.string().nullable(),
         value: z.string().nullable(),
+        icon: iconNameSchema.nullable(),
       }),
       events: ['submit', 'focus', 'blur'],
-      description: 'Text input field. Use { $bindState } on value for two-way binding.',
+      description:
+        'Text input field with optional leading icon (e.g. "search", "mail", "lock"). Use { $bindState } on value for two-way binding.',
     },
 
     Textarea: {
@@ -538,6 +588,8 @@ export const catalog = defineCatalog(schema, {
     Button: {
       props: z.object({
         label: z.string(),
+        icon: iconNameSchema.nullable(),
+        iconPosition: z.enum(['start', 'end']).nullable(),
         variant: triggerVariantSchema.nullable(),
         intent: intentSchema.nullable(),
         size: buttonSizeSchema.nullable(),
@@ -547,7 +599,7 @@ export const catalog = defineCatalog(schema, {
       }),
       events: ['press'],
       description:
-        'Clickable button with variant, intent, size, shape ("default" | "round"), and width. Bind on.press for handler.',
+        'Clickable button with optional icon (and iconPosition: "start" | "end"), variant, intent, size, shape ("default" | "round"), and width. Bind on.press for handler.',
     },
 
     ButtonGroup: {
@@ -556,6 +608,7 @@ export const catalog = defineCatalog(schema, {
           z.object({
             label: z.string(),
             value: z.string(),
+            icon: iconNameSchema.nullable().optional(),
           }),
         ),
         orientation: orientationSchema.nullable(),
@@ -565,7 +618,7 @@ export const catalog = defineCatalog(schema, {
       }),
       events: ['change'],
       description:
-        'Segmented button group supporting orientation ("horizontal" | "vertical"), size, and attached borders. Use { $bindState } on value for selection.',
+        'Segmented button group supporting orientation ("horizontal" | "vertical"), size, attached borders, and optional per-button icon. Use { $bindState } on value for selection.',
     },
 
     Link: {

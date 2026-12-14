@@ -16,6 +16,7 @@ import { Flow } from '@cumulo/core/components/Flow';
 import * as Grid from '@cumulo/core/components/Grid';
 import { Header } from '@cumulo/core/components/Header';
 import { Heading } from '@cumulo/core/components/Heading';
+import { Icon } from '@cumulo/core/components/Icon';
 import { Kbd } from '@cumulo/core/components/Kbd';
 import { Link } from '@cumulo/core/components/Link';
 import * as List from '@cumulo/core/components/List';
@@ -44,6 +45,9 @@ import {
   parseBadgeColor,
   parseDirection,
   parseFlex,
+  parseIconColor,
+  parseIconName,
+  parseIconSize,
   parseJustify,
   parseOrientation,
   parsePanelDirection,
@@ -333,31 +337,40 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         );
       },
 
-      Popover: ({ props, children }) => (
-        <Popover.Root>
-          <Popover.Trigger
-            variant={props.triggerVariant ?? 'outline'}
-            size={props.triggerSize ?? 'md'}
-          >
-            {props.triggerLabel}
-          </Popover.Trigger>
-          <Popover.Content placement={props.placement ?? 'bottom-start'} size={props.size ?? 'md'}>
-            <VStack gap="sm" width="full">
-              {children}
-            </VStack>
-          </Popover.Content>
-        </Popover.Root>
-      ),
+      Popover: ({ props, children }) => {
+        const triggerIcon = parseIconName(props.triggerIcon);
+        return (
+          <Popover.Root>
+            <Popover.Trigger
+              variant={props.triggerVariant ?? 'outline'}
+              size={props.triggerSize ?? 'md'}
+            >
+              {triggerIcon ? <Icon name={triggerIcon} size="inherit" /> : null}
+              {props.triggerLabel}
+            </Popover.Trigger>
+            <Popover.Content
+              placement={props.placement ?? 'bottom-start'}
+              size={props.size ?? 'md'}
+            >
+              <VStack gap="sm" width="full">
+                {children}
+              </VStack>
+            </Popover.Content>
+          </Popover.Root>
+        );
+      },
 
       Dialog: ({ props, children, slots }) => {
         const placement = props.placement ?? 'center';
         const footerCount = React.Children.count(slots?.footer);
+        const triggerIcon = parseIconName(props.triggerIcon);
         return (
           <Dialog.Root>
             <Dialog.Trigger
               variant={props.triggerVariant ?? 'primary'}
               intent={props.triggerIntent ?? 'primary'}
               size={props.triggerSize ?? 'md'}
+              icon={triggerIcon ? <Icon name={triggerIcon} size="inherit" /> : undefined}
             >
               {props.triggerLabel}
             </Dialog.Trigger>
@@ -383,32 +396,38 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         const items = Array.isArray(props.items) ? props.items : [];
         const keyedItems = withUniqueKeys(items, (item) => item.value || item.label);
         const selectEvent = on('select');
+        const triggerIcon = parseIconName(props.triggerIcon);
         return (
           <Menu.Root>
             <Menu.Trigger
               variant={props.triggerVariant ?? 'outline'}
               size={props.triggerSize ?? 'md'}
+              icon={triggerIcon ? <Icon name={triggerIcon} size="inherit" /> : undefined}
             >
               {props.triggerLabel}
             </Menu.Trigger>
             <Menu.Content placement={props.placement ?? 'bottom-start'}>
-              {keyedItems.map(({ key, item }) => (
-                <Menu.Item
-                  key={key}
-                  intent={item.intent ?? 'default'}
-                  shortcut={item.shortcut ?? undefined}
-                  disabled={item.disabled ?? false}
-                  onSelect={() => {
-                    if (selectEvent.bound) {
-                      emit('select');
-                    } else {
-                      onActionMessage(`Selected "${item.label}".`);
-                    }
-                  }}
-                >
-                  {item.label}
-                </Menu.Item>
-              ))}
+              {keyedItems.map(({ key, item }) => {
+                const itemIcon = parseIconName(item.icon);
+                return (
+                  <Menu.Item
+                    key={key}
+                    intent={item.intent ?? 'default'}
+                    icon={itemIcon ? <Icon name={itemIcon} size="xs" /> : undefined}
+                    shortcut={item.shortcut ?? undefined}
+                    disabled={item.disabled ?? false}
+                    onSelect={() => {
+                      if (selectEvent.bound) {
+                        emit('select');
+                      } else {
+                        onActionMessage(`Selected "${item.label}".`);
+                      }
+                    }}
+                  >
+                    {item.label}
+                  </Menu.Item>
+                );
+              })}
             </Menu.Content>
           </Menu.Root>
         );
@@ -479,17 +498,36 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         />
       ),
 
-      Alert: ({ props }) => (
-        <Alert.Root intent={props.intent ?? 'info'} variant={props.variant ?? undefined}>
-          <Alert.Icon />
-          <Alert.Content>
-            <Alert.Title>{props.title}</Alert.Title>
-            {props.description ? <Alert.Description>{props.description}</Alert.Description> : null}
-          </Alert.Content>
-        </Alert.Root>
-      ),
+      Icon: ({ props }) => {
+        const name = parseIconName(props.name);
+        if (!name) return null;
+        return (
+          <Icon
+            name={name}
+            size={parseIconSize(props.size) ?? 'sm'}
+            color={parseIconColor(props.color) ?? 'inherit'}
+            label={props.label ?? undefined}
+          />
+        );
+      },
+
+      Alert: ({ props }) => {
+        const alertIcon = parseIconName(props.icon);
+        return (
+          <Alert.Root intent={props.intent ?? 'info'} variant={props.variant ?? undefined}>
+            <Alert.Icon>{alertIcon ? <Icon name={alertIcon} size="sm" /> : undefined}</Alert.Icon>
+            <Alert.Content>
+              <Alert.Title>{props.title}</Alert.Title>
+              {props.description ? (
+                <Alert.Description>{props.description}</Alert.Description>
+              ) : null}
+            </Alert.Content>
+          </Alert.Root>
+        );
+      },
 
       Metric: ({ props }) => {
+        const metricIcon = parseIconName(props.icon);
         const badgeIntent =
           props.changeType === 'positive'
             ? 'success'
@@ -500,9 +538,18 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           <Card.Root padding="md">
             <Card.Body gap="sm" width="full">
               <HStack justify="between" align="center" gap="sm" wrap="wrap">
-                <Text type="caption" color="muted">
-                  {props.label}
-                </Text>
+                {metricIcon ? (
+                  <HStack align="center" gap="xs">
+                    <Icon name={metricIcon} size="xs" color="muted" />
+                    <Text type="caption" color="muted">
+                      {props.label}
+                    </Text>
+                  </HStack>
+                ) : (
+                  <Text type="caption" color="muted">
+                    {props.label}
+                  </Text>
+                )}
                 {props.change ? (
                   <Badge intent={badgeIntent} variant="secondary">
                     {props.change}
@@ -590,20 +637,41 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         const keyedItems = withUniqueKeys(items, (item) => item.term);
         return (
           <DescriptionList.Root orientation={props.orientation ?? 'horizontal'}>
-            {keyedItems.map(({ key, item }) => (
-              <DescriptionList.Item key={key}>
-                <DescriptionList.Term>{item.term}</DescriptionList.Term>
-                <DescriptionList.Description>{item.description}</DescriptionList.Description>
-              </DescriptionList.Item>
-            ))}
+            {keyedItems.map(({ key, item }) => {
+              const itemIcon = parseIconName(item.icon);
+              return (
+                <DescriptionList.Item key={key}>
+                  {itemIcon ? (
+                    <DescriptionList.Term icon={<Icon name={itemIcon} size="xs" />}>
+                      {item.term}
+                    </DescriptionList.Term>
+                  ) : (
+                    <DescriptionList.Term>{item.term}</DescriptionList.Term>
+                  )}
+                  <DescriptionList.Description>{item.description}</DescriptionList.Description>
+                </DescriptionList.Item>
+              );
+            })}
           </DescriptionList.Root>
         );
       },
 
       List: ({ props }) => {
+        const listIcon = parseIconName(props.icon);
         const variant = props.variant ?? 'bullet';
         const items = Array.isArray(props.items) ? props.items : [];
         const keyedItems = withUniqueKeys(items, (item) => item);
+        if (listIcon) {
+          return (
+            <List.Root variant="plain">
+              {keyedItems.map(({ key, item }) => (
+                <List.Item key={key} variant="icon" icon={<Icon name={listIcon} size="xs" />}>
+                  {item}
+                </List.Item>
+              ))}
+            </List.Root>
+          );
+        }
         if (variant === 'ordered') {
           return (
             <List.Root variant="ordered">
@@ -657,6 +725,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       // ── Form Inputs ───────────────────────────────────────────────────
       Input: ({ props, bindings, emit }) => {
         const [value, setValue] = useBoundProp<string | null>(props.value, bindings?.value);
+        const leadingIcon = parseIconName(props.icon);
         return (
           <Field.Root>
             <Field.Label>{props.label}</Field.Label>
@@ -665,6 +734,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
               type={props.type ?? 'text'}
               value={value ?? ''}
               placeholder={props.placeholder ?? undefined}
+              leading={leadingIcon ? <Icon name={leadingIcon} size="xs" /> : undefined}
               onValueChange={setValue}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
@@ -822,20 +892,25 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
       },
 
       // ── Actions ───────────────────────────────────────────────────────
-      Button: ({ props, emit }) => (
-        <Button
-          type="button"
-          variant={props.variant ?? 'primary'}
-          intent={props.intent ?? 'primary'}
-          size={props.size ?? 'md'}
-          shape={props.shape ?? 'default'}
-          width={props.width ?? 'auto'}
-          disabled={props.disabled ?? false}
-          onClick={() => emit('press')}
-        >
-          {props.label}
-        </Button>
-      ),
+      Button: ({ props, emit }) => {
+        const buttonIcon = parseIconName(props.icon);
+        return (
+          <Button
+            type="button"
+            variant={props.variant ?? 'primary'}
+            intent={props.intent ?? 'primary'}
+            size={props.size ?? 'md'}
+            shape={props.shape ?? 'default'}
+            width={props.width ?? 'auto'}
+            disabled={props.disabled ?? false}
+            icon={buttonIcon ? <Icon name={buttonIcon} size="inherit" /> : undefined}
+            iconPosition={props.iconPosition ?? 'start'}
+            onClick={() => emit('press')}
+          >
+            {props.label}
+          </Button>
+        );
+      },
 
       ButtonGroup: ({ props, bindings, emit }) => {
         const buttons = Array.isArray(props.buttons) ? props.buttons : [];
@@ -852,11 +927,18 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
               emit('change');
             }}
           >
-            {keyedButtons.map(({ key, item: button }) => (
-              <ButtonGroup.Item key={key} value={button.value}>
-                {button.label}
-              </ButtonGroup.Item>
-            ))}
+            {keyedButtons.map(({ key, item: button }) => {
+              const buttonIcon = parseIconName(button.icon);
+              return (
+                <ButtonGroup.Item
+                  key={key}
+                  value={button.value}
+                  icon={buttonIcon ? <Icon name={buttonIcon} size="inherit" /> : undefined}
+                >
+                  {button.label}
+                </ButtonGroup.Item>
+              );
+            })}
           </ButtonGroup.Root>
         );
       },

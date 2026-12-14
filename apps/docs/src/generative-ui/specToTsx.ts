@@ -14,12 +14,15 @@ import {
   parseBadgeColor,
   parseDirection,
   parseFlex,
+  parseIconColor,
+  parseIconName,
+  parseIconSize,
   parseJustify,
   parseOrientation,
   parsePanelDirection,
   toPanelDivider,
 } from './catalog';
-import { collectTagRoots, h, jsxAttr, printJsx, raw, type JsxChild } from './jsx';
+import { collectTagRoots, h, jsxAttr, printJsx, raw, text, type JsxChild } from './jsx';
 
 function toText(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -37,11 +40,26 @@ function anyUnless(value: unknown, fallback: string): unknown {
   return value && value !== fallback ? value : undefined;
 }
 
-const labeledOptionSchema = z.object({ label: z.string(), value: z.string() });
-const descriptionItemSchema = z.object({ term: z.string(), description: z.string() });
+function iconAttr(name: unknown, size?: string) {
+  const parsed = parseIconName(name);
+  if (!parsed) return undefined;
+  return jsxAttr(h('Icon', { name: parsed, size: strUnless(size, 'inherit') }));
+}
+
+const labeledOptionSchema = z.object({
+  label: z.string(),
+  value: z.string(),
+  icon: z.string().nullable().optional(),
+});
+const descriptionItemSchema = z.object({
+  term: z.string(),
+  description: z.string(),
+  icon: z.string().nullable().optional(),
+});
 const menuItemSchema = z.object({
   label: z.string(),
   value: z.string(),
+  icon: z.string().nullable().optional(),
   shortcut: z.string().nullable().optional(),
   intent: z.enum(['default', 'error']).nullable().optional(),
   disabled: z.boolean().nullable().optional(),
@@ -415,7 +433,9 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
       );
     }
 
-    case 'Popover':
+    case 'Popover': {
+      const triggerIcon = parseIconName(p.triggerIcon);
+      const triggerLabel = toText(p.triggerLabel ?? 'Open');
       return h('Popover.Root', undefined, [
         h(
           'Popover.Trigger',
@@ -423,7 +443,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
             variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'outline',
             size: strUnless(p.triggerSize, 'md'),
           },
-          toText(p.triggerLabel ?? 'Open'),
+          triggerIcon ? [h('Icon', { name: triggerIcon }), text(triggerLabel)] : triggerLabel,
         ),
         h(
           'Popover.Content',
@@ -434,6 +454,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           [h('VStack', { gap: 'sm', width: 'full' }, renderChildren(rc, element))],
         ),
       ]);
+    }
 
     case 'Dialog': {
       const placement = typeof p.placement === 'string' ? p.placement : 'center';
@@ -446,6 +467,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
             variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'primary',
             intent: anyUnless(p.triggerIntent, 'primary'),
             size: strUnless(p.triggerSize, 'md'),
+            icon: iconAttr(p.triggerIcon),
           },
           toText(p.triggerLabel ?? 'Open Dialog'),
         ),
@@ -481,6 +503,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           {
             variant: typeof p.triggerVariant === 'string' ? p.triggerVariant : 'outline',
             size: strUnless(p.triggerSize, 'md'),
+            icon: iconAttr(p.triggerIcon),
           },
           toText(p.triggerLabel ?? 'Actions'),
         ),
@@ -492,6 +515,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
               'Menu.Item',
               {
                 intent: item.intent === 'error' ? 'error' : undefined,
+                icon: iconAttr(item.icon, 'xs'),
                 shortcut: item.shortcut ?? undefined,
                 disabled: item.disabled === true ? true : undefined,
               },
@@ -551,7 +575,21 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
       });
     }
 
-    case 'Alert':
+    case 'Icon': {
+      const name = parseIconName(p.name);
+      if (!name) return null;
+      const size = parseIconSize(p.size) ?? 'sm';
+      const color = parseIconColor(p.color);
+      return h('Icon', {
+        name,
+        size: strUnless(size, 'inherit'),
+        color: color && color !== 'inherit' ? color : undefined,
+        label: typeof p.label === 'string' && p.label ? p.label : undefined,
+      });
+    }
+
+    case 'Alert': {
+      const alertIcon = parseIconName(p.icon);
       return h(
         'Alert.Root',
         {
@@ -559,7 +597,9 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           variant: strUnless(p.variant, 'secondary'),
         },
         [
-          h('Alert.Icon'),
+          alertIcon
+            ? h('Alert.Icon', undefined, [h('Icon', { name: alertIcon, size: 'sm' })])
+            : h('Alert.Icon'),
           h('Alert.Content', undefined, [
             h('Alert.Title', undefined, toText(p.title)),
             ...(typeof p.description === 'string'
@@ -568,15 +608,23 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           ]),
         ],
       );
+    }
 
     case 'Metric': {
+      const metricIcon = parseIconName(p.icon);
       const intent =
         p.changeType === 'positive' ? 'success' : p.changeType === 'negative' ? 'error' : 'info';
       const displayValue = `${toText(p.prefix)}${toText(p.value)}${toText(p.suffix)}`;
+      const labelNode = metricIcon
+        ? h('HStack', { align: 'center', gap: 'xs' }, [
+            h('Icon', { name: metricIcon, size: 'xs', color: 'muted' }),
+            h('Text', { type: 'caption', color: 'muted' }, toText(p.label)),
+          ])
+        : h('Text', { type: 'caption', color: 'muted' }, toText(p.label));
       return h('Card.Root', { padding: 'md' }, [
         h('Card.Body', { gap: 'sm', width: 'full' }, [
           h('HStack', { justify: 'between', align: 'center', gap: 'sm', wrap: 'wrap' }, [
-            h('Text', { type: 'caption', color: 'muted' }, toText(p.label)),
+            labelNode,
             ...(typeof p.change === 'string'
               ? [h('Badge', { intent, variant: 'secondary' }, p.change)]
               : []),
@@ -638,7 +686,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
         { orientation: typeof p.orientation === 'string' ? p.orientation : 'horizontal' },
         items.map((item) =>
           h('DescriptionList.Item', undefined, [
-            h('DescriptionList.Term', undefined, item.term),
+            h('DescriptionList.Term', { icon: iconAttr(item.icon, 'xs') }, item.term),
             h('DescriptionList.Description', undefined, item.description),
           ]),
         ),
@@ -646,6 +694,17 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
     }
 
     case 'List': {
+      const listIcon = iconAttr(p.icon, 'xs');
+      if (listIcon) {
+        return h(
+          'List.Root',
+          { variant: 'plain' },
+          stringArraySchema
+            .catch([])
+            .parse(p.items)
+            .map((item) => h('List.Item', { variant: 'icon', icon: listIcon }, item)),
+        );
+      }
       const variant = typeof p.variant === 'string' ? p.variant : 'bullet';
       return h(
         'List.Root',
@@ -693,6 +752,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           name: p.name,
           type: anyUnless(p.type, 'text'),
           placeholder: p.placeholder,
+          leading: iconAttr(p.icon, 'xs'),
           defaultValue: typeof p.value === 'string' && p.value ? p.value : undefined,
         }),
       ]);
@@ -791,6 +851,8 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           size: anyUnless(p.size, 'md'),
           shape: p.shape === 'round' ? 'round' : undefined,
           width: anyUnless(p.width, 'auto'),
+          icon: iconAttr(p.icon),
+          iconPosition: p.iconPosition === 'end' ? 'end' : undefined,
           disabled: p.disabled === true ? true : undefined,
         },
         toText(p.label ?? 'Button'),
@@ -806,7 +868,9 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           size: strUnless(p.size, 'sm'),
           attached: p.attached === true ? true : undefined,
         },
-        buttons.map((btn) => h('ButtonGroup.Item', { value: btn.value }, btn.label)),
+        buttons.map((btn) =>
+          h('ButtonGroup.Item', { value: btn.value, icon: iconAttr(btn.icon) }, btn.label),
+        ),
       );
     }
 
