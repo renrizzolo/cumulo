@@ -121,22 +121,25 @@ export function selectCanRedo(snapshot: unknown): boolean {
   );
 }
 
-const specVersionSchema: z.ZodType<SpecVersion> = z.object({
+export const MAX_PERSISTED_GROUPS = 20;
+export const MAX_PERSISTED_VERSIONS_PER_GROUP = 15;
+
+const persistedSpecVersionSchema = z.object({
   id: z.string().min(1),
   prompt: z.string(),
   spec: specSchema,
-  code: z.string(),
+  code: z.string().optional(),
 });
 
-const generationGroupSchema: z.ZodType<GenerationGroup> = z.object({
+const persistedGenerationGroupSchema = z.object({
   id: z.string().min(1),
   initialPrompt: z.string(),
   label: z.string().optional(),
-  versions: z.array(specVersionSchema).min(1),
+  versions: z.array(persistedSpecVersionSchema).min(1),
 });
 
 const persistedGenerativeUiSchema = z.object({
-  groups: z.array(generationGroupSchema).optional().catch(undefined),
+  groups: z.array(persistedGenerationGroupSchema).optional().catch(undefined),
   activeGroupId: z.string().nullable().optional().catch(undefined),
   activeVersionId: z.string().nullable().optional().catch(undefined),
   prompt: z.string().optional().catch(undefined),
@@ -497,7 +500,20 @@ export function createGenerativeUiStore(options?: CreateGenerativeUiStoreOptions
         skipHydration,
         throttle,
         pick: (context): Partial<GenerativeUiContext> => ({
-          groups: context.groups,
+          groups: context.groups.slice(0, MAX_PERSISTED_GROUPS).map((group): GenerationGroup => {
+            const next: GenerationGroup = {
+              id: group.id,
+              initialPrompt: group.initialPrompt,
+              versions: group.versions.slice(-MAX_PERSISTED_VERSIONS_PER_GROUP).map((version) => ({
+                id: version.id,
+                prompt: version.prompt,
+                spec: version.spec,
+                code: '',
+              })),
+            };
+            if (group.label !== undefined) next.label = group.label;
+            return next;
+          }),
           activeGroupId: context.activeGroupId,
           activeVersionId: context.activeVersionId,
           prompt: context.prompt,
@@ -505,7 +521,24 @@ export function createGenerativeUiStore(options?: CreateGenerativeUiStoreOptions
         merge: (persisted, current): GenerativeUiContext => {
           const parsed = persistedGenerativeUiSchema.safeParse(persisted);
           if (!parsed.success) return current;
-          const groups = parsed.data.groups ?? current.groups;
+          const groups: GenerationGroup[] = parsed.data.groups
+            ? parsed.data.groups.slice(0, MAX_PERSISTED_GROUPS).map((group): GenerationGroup => {
+                const next: GenerationGroup = {
+                  id: group.id,
+                  initialPrompt: group.initialPrompt,
+                  versions: group.versions
+                    .slice(-MAX_PERSISTED_VERSIONS_PER_GROUP)
+                    .map((version) => ({
+                      id: version.id,
+                      prompt: version.prompt,
+                      spec: version.spec,
+                      code: specToCumuloTsx(version.spec),
+                    })),
+                };
+                if (group.label !== undefined) next.label = group.label;
+                return next;
+              })
+            : current.groups;
           const matchedGroup = groups.find((group) => group.id === parsed.data.activeGroupId);
           const matchedVersion = matchedGroup?.versions.find(
             (version) => version.id === parsed.data.activeVersionId,

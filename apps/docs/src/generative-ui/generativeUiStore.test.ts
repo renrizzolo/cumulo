@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   GENERATIVE_UI_STORAGE_KEY,
+  MAX_PERSISTED_GROUPS,
+  MAX_PERSISTED_VERSIONS_PER_GROUP,
   createGenerativeUiStore,
   selectActiveGroup,
   selectActiveVersion,
@@ -267,5 +269,61 @@ describe('generativeUiStore', () => {
     expect(recovered.getSnapshot().context.groups).toHaveLength(0);
     expect(recovered.getSnapshot().context.activeGroupId).toBeNull();
     expect(recovered.getSnapshot().context.activeVersionId).toBeNull();
+  });
+
+  it('caps persisted groups and versions and strips derived TSX code from storage', async () => {
+    const storage = createMemoryStorage();
+    const writer = createGenerativeUiStore({ storage, skipHydration: false });
+
+    const totalGroups = MAX_PERSISTED_GROUPS + 3;
+    for (let i = 0; i < totalGroups; i += 1) {
+      writer.trigger.composeStarted({ prompt: `Group ${i}` });
+      writer.trigger.streamCompleted({
+        rawSpec: {
+          root: 'root',
+          elements: {
+            root: { type: 'Text', props: { text: `Group ${i} v0` } },
+          },
+        },
+      });
+    }
+
+    const newestGroupId = writer.getSnapshot().context.activeGroupId;
+    if (!newestGroupId) {
+      throw new Error('Expected activeGroupId to be set');
+    }
+
+    const extraVersions = MAX_PERSISTED_VERSIONS_PER_GROUP + 2;
+    for (let v = 1; v <= extraVersions; v += 1) {
+      writer.trigger.composeStarted({
+        prompt: `Update ${v}`,
+        targetGroupId: newestGroupId,
+        baseSpec: selectActiveVersion(writer.getSnapshot().context)?.spec,
+      });
+      writer.trigger.streamCompleted({
+        rawSpec: {
+          root: 'root',
+          elements: {
+            root: { type: 'Text', props: { text: `Newest v${v}` } },
+          },
+        },
+      });
+    }
+
+    const rawStored = storage.map.get(GENERATIVE_UI_STORAGE_KEY);
+    if (!rawStored) {
+      throw new Error('Expected persisted snapshot in storage');
+    }
+    expect(rawStored).not.toContain('import { Text }');
+
+    const reader = createGenerativeUiStore({ storage, skipHydration: true });
+    await rehydrateStore(reader);
+
+    const hydrated = reader.getSnapshot().context;
+    expect(hydrated.groups).toHaveLength(MAX_PERSISTED_GROUPS);
+    expect(hydrated.groups[0]?.initialPrompt).toBe(`Group ${totalGroups - 1}`);
+    expect(hydrated.groups[0]?.versions).toHaveLength(MAX_PERSISTED_VERSIONS_PER_GROUP);
+    expect(hydrated.groups[0]?.versions.at(-1)?.prompt).toBe(`Update ${extraVersions}`);
+    expect(selectActiveVersion(hydrated)?.code).toContain('<Text');
   });
 });
