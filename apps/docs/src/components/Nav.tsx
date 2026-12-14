@@ -239,19 +239,10 @@ const DOC_SECTIONS = defineNavSections<GuideRoutePath>()([
         keywords: ['colors', 'palette', 'oklch', 'spacing', 'radius', 'shadows', 'vars', 'theme'],
       },
       {
-        label: 'Icons (BYO)',
+        label: 'Icons',
         path: '/icons',
         htmlPath: '/icons.html',
-        keywords: [
-          'icons',
-          'registerIcons',
-          'heroicons',
-          'lucide',
-          'phosphor',
-          'svg',
-          'byo',
-          'custom icons',
-        ],
+        keywords: ['icons', 'registerIcons', 'svg', 'custom icons'],
       },
       {
         label: 'Styling (@cumulo/css)',
