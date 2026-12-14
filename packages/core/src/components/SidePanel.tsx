@@ -15,6 +15,7 @@ import {
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import { renderIcon } from '../icons.js';
 import {
   borderBottomStyles,
   borderTopStyles,
@@ -467,12 +468,39 @@ SidePanelRoot.displayName = 'SidePanel.Root';
 
 const closeIconStyle = style(
   {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     width: '16px',
     height: '16px',
     flexShrink: 0,
+    selectors: {
+      '& > svg': {
+        width: '100%',
+        height: '100%',
+        display: 'block',
+      },
+    },
   },
   { layer: 'components' },
 );
+
+function DefaultCloseIcon(): React.JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <line x1="18" x2="6" y1="6" y2="18" />
+      <line x1="6" x2="18" y1="6" y2="18" />
+    </svg>
+  );
+}
 
 interface SidePanelCloseProps extends ButtonProps {
   children?: React.ReactNode;
@@ -510,19 +538,9 @@ function SidePanelClose({
       onClick={handleClick}
       icon={
         children ?? (
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            className={closeIconStyle.className}
-          >
-            <line x1="18" x2="6" y1="6" y2="18" />
-            <line x1="6" x2="18" y1="6" y2="18" />
-          </svg>
+          <span aria-hidden="true" className={closeIconStyle.className}>
+            {renderIcon('close', DefaultCloseIcon)}
+          </span>
         )
       }
       {...props}

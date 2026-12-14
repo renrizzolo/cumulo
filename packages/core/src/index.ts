@@ -73,13 +73,15 @@ export {
 } from './components/Alert.js';
 export * as Menu from './components/Menu.js';
 export { useMenu, type MenuContextValue, type MenuLevel } from './components/Menu.js';
+export { ThemeToggle, type ThemeToggleProps } from './components/ThemeToggle.js';
 export {
-  ThemeToggle,
-  SunIcon,
-  MoonIcon,
-  SystemIcon,
-  type ThemeToggleProps,
-} from './components/ThemeToggle.js';
+  Icon,
+  type IconProps,
+  type IconBaseProps,
+  type IconNamedProps,
+  type IconWrapperProps,
+  type IconVariants,
+} from './components/Icon.js';
 
 export {
   Stack,
@@ -237,6 +239,18 @@ export { Header, type HeaderProps } from './components/Header.js';
 export { ThemeScript, getThemeScript, type ThemeScriptOptions } from './theme/ThemeScript.js';
 export { useTheme, type UseThemeReturn } from './theme/useTheme.js';
 export { setDefaultTheme } from './theme/theme.js';
+export {
+  registerIcons,
+  getIcon,
+  renderIcon,
+  resetIcons,
+  type IconComponentProps,
+  type IconComponent,
+  type BuiltInIconName,
+  type CustomIcons,
+  type IconName,
+  type IconRegistry,
+} from './icons.js';
 
 // hooks
 export { useDismissible } from './hooks/useDismissible.js';

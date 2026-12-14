@@ -15,6 +15,7 @@
     "@ai-sdk/google": "^4.0.130",
     "@cumulo/core": "workspace:*",
     "@cumulo/css": "workspace:*",
+    "@heroicons/react": "^2.2.0",
     "@json-render/codegen": "0.23.2",
     "@json-render/core": "0.23.2",
     "@json-render/react": "0.23.2",

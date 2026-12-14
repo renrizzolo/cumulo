@@ -12,6 +12,7 @@ import { DocFooter } from './components/DocFooter';
 import { DocHeader } from './components/DocHeader';
 import { MobileNavProvider } from './components/MobileNavContext';
 import { SidebarNav } from './components/Nav';
+import './icons';
 
 import './styles.css';
 

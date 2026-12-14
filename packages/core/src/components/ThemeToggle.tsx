@@ -3,21 +3,31 @@
 import { cx, style } from '@cumulo/css';
 import React, { useCallback } from 'react';
 
+import { renderIcon as renderRegisteredIcon } from '../icons.js';
 import type { ColorMode } from '../theme/theme.js';
 import { useTheme } from '../theme/useTheme.js';
 import { Button, type ButtonProps } from './Button.js';
 
-const iconSvgStyle = style(
+const iconWrapperStyle = style(
   {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
     width: '1em',
     height: '1em',
-    display: 'inline-block',
     flexShrink: 0,
+    selectors: {
+      '& > svg': {
+        width: '100%',
+        height: '100%',
+        display: 'block',
+      },
+    },
   },
   { layer: 'components' },
 );
 
-export function SunIcon({ className }: { className?: string } = {}): React.JSX.Element {
+function DefaultSunIcon(): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -27,7 +37,6 @@ export function SunIcon({ className }: { className?: string } = {}): React.JSX.E
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={cx(iconSvgStyle, className)}
     >
       <circle cx="12" cy="12" r="4" />
       <path d="M12 2v2" />
@@ -42,7 +51,7 @@ export function SunIcon({ className }: { className?: string } = {}): React.JSX.E
   );
 }
 
-export function MoonIcon({ className }: { className?: string } = {}): React.JSX.Element {
+function DefaultMoonIcon(): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -52,14 +61,13 @@ export function MoonIcon({ className }: { className?: string } = {}): React.JSX.
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={cx(iconSvgStyle, className)}
     >
       <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
     </svg>
   );
 }
 
-export function SystemIcon({ className }: { className?: string } = {}): React.JSX.Element {
+function DefaultSystemIcon(): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -69,7 +77,6 @@ export function SystemIcon({ className }: { className?: string } = {}): React.JS
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={cx(iconSvgStyle, className)}
     >
       <rect width="20" height="14" x="2" y="3" rx="2" />
       <line x1="8" x2="16" y1="21" y2="21" />
@@ -125,12 +132,24 @@ export function ThemeToggle({
       return iconMap[currentMode];
     }
     if (mode === 'cycle' && currentMode === 'system') {
-      return <SystemIcon />;
+      return (
+        <span aria-hidden="true" className={iconWrapperStyle.className}>
+          {renderRegisteredIcon('system', DefaultSystemIcon)}
+        </span>
+      );
     }
     if (resolvedMode === 'dark') {
-      return <MoonIcon />;
+      return (
+        <span aria-hidden="true" className={iconWrapperStyle.className}>
+          {renderRegisteredIcon('moon', DefaultMoonIcon)}
+        </span>
+      );
     }
-    return <SunIcon />;
+    return (
+      <span aria-hidden="true" className={iconWrapperStyle.className}>
+        {renderRegisteredIcon('sun', DefaultSunIcon)}
+      </span>
+    );
   }, [currentMode, iconMap, mode, resolvedMode]);
 
   const renderLabel = useCallback((): React.ReactNode => {
@@ -171,6 +190,3 @@ export function ThemeToggle({
 }
 
 ThemeToggle.displayName = 'ThemeToggle';
-SunIcon.displayName = 'SunIcon';
-MoonIcon.displayName = 'MoonIcon';
-SystemIcon.displayName = 'SystemIcon';
