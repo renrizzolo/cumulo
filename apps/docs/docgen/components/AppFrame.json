@@ -362,7 +362,7 @@
   "subcomponents": {
     "Banner": {
       "name": "AppFrame.Banner",
-      "description": "Full-width sticky banner region displayed at the very top of `AppFrame.Root` above `TopNav`,\n`Sidebar`, `Main`, and `SidePanel`. Automatically updates `AppFrame` sticky offsets.",
+      "description": "Full-width sticky banner region displayed at the very top of `AppFrame.Root` above `TopNav`,\n`Sidebar`, `Main`, and `SidePanel`. Automatically measures its height and updates `AppFrame`\nsticky offsets.",
       "props": {
         "className": {
           "defaultValue": null,
@@ -383,26 +383,6 @@
             "name": "string | undefined"
           },
           "shortPropTypeName": "string | function"
-        },
-        "height": {
-          "defaultValue": null,
-          "description": "Optional explicit height in pixels or CSS length. When omitted, measured automatically.",
-          "name": "height",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
-            "name": "AppFrameBannerProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
-              "name": "AppFrameBannerProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "number | string | undefined"
-          },
-          "shortPropTypeName": null
         },
         "ref": {
           "defaultValue": null,
@@ -427,13 +407,13 @@
           "description": "Accessible label used by `AppFrame.Root`'s skip links bar.",
           "name": "skipLinkLabel",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
-            "name": "AppFrameBannerProps"
+            "fileName": "cumulo/packages/core/src/hooks/useAppFrame.ts",
+            "name": "SkipLinkTargetProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
-              "name": "AppFrameBannerProps"
+              "fileName": "cumulo/packages/core/src/hooks/useAppFrame.ts",
+              "name": "SkipLinkTargetProps"
             }
           ],
           "required": false,
@@ -528,13 +508,13 @@
           "description": "Accessible label used by `AppFrame.Root`'s skip links bar.",
           "name": "skipLinkLabel",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
-            "name": "AppFrameMainProps"
+            "fileName": "cumulo/packages/core/src/hooks/useAppFrame.ts",
+            "name": "SkipLinkTargetProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
-              "name": "AppFrameMainProps"
+              "fileName": "cumulo/packages/core/src/hooks/useAppFrame.ts",
+              "name": "SkipLinkTargetProps"
             }
           ],
           "required": false,
@@ -717,6 +697,11 @@
     "ThemeContract": {
       "name": "AppFrame.ThemeContract",
       "description": "Type-safe theme contract providing CSS variable references and assignment helpers.",
+      "props": {}
+    },
+    "SkipLinkTargetProps": {
+      "name": "AppFrame.SkipLinkTargetProps",
+      "description": "Shared skip-link label prop for `AppFrame.Root` landmark slots.",
       "props": {}
     }
   }

@@ -127,9 +127,20 @@
         "expanded": {
           "kind": "mapped-union",
           "alias": "ResponsiveValue",
-          "values": ["\"lg\"", "\"md\"", "\"xl\""],
+          "values": [
+            "\"lg\"",
+            "\"md\"",
+            "\"xl\""
+          ],
           "valueType": "\"lg\" | \"md\" | \"xl\"",
-          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
           "formatted": "{\n  initial?: \"lg\" | \"md\" | \"xl\";\n  sm?: \"lg\" | \"md\" | \"xl\";\n  md?: \"lg\" | \"md\" | \"xl\";\n  lg?: \"lg\" | \"md\" | \"xl\";\n  xl?: \"lg\" | \"md\" | \"xl\";\n  \"2xl\"?: \"lg\" | \"md\" | \"xl\";\n}"
         }
       },

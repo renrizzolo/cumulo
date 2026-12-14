@@ -109,16 +109,16 @@
       "defaultValue": {
         "value": "320"
       },
-      "description": "Initial uncontrolled panel width in pixels.",
+      "description": "Initial uncontrolled width in pixels.",
       "name": "defaultWidth",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-        "name": "SidePanelRootProps"
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelResizeBounds"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-          "name": "SidePanelRootProps"
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelResizeBounds"
         }
       ],
       "required": false,
@@ -188,7 +188,7 @@
       "required": false,
       "type": {
         "name": "enum",
-        "raw": "SidePanelLevel | undefined",
+        "raw": "SurfaceLevel | undefined",
         "value": [
           {
             "value": "0"
@@ -213,13 +213,13 @@
       "description": "Maximum width in pixels allowed when resizing.",
       "name": "maxWidth",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-        "name": "SidePanelRootProps"
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelResizeBounds"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-          "name": "SidePanelRootProps"
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelResizeBounds"
         }
       ],
       "required": false,
@@ -235,13 +235,13 @@
       "description": "Minimum width in pixels allowed when resizing.",
       "name": "minWidth",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-        "name": "SidePanelRootProps"
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelResizeBounds"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-          "name": "SidePanelRootProps"
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelResizeBounds"
         }
       ],
       "required": false,
@@ -275,13 +275,13 @@
       "description": "Called whenever width changes via `PanelSplitter` drag or keyboard resizing.",
       "name": "onWidthChange",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-        "name": "SidePanelRootProps"
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelResizeProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-          "name": "SidePanelRootProps"
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelResizeProps"
         }
       ],
       "required": false,
@@ -386,16 +386,16 @@
     },
     "skipLinkLabel": {
       "defaultValue": null,
-      "description": "Custom label for `AppFrame.Root`'s skip links bar. Defaults to `label`.",
+      "description": "Accessible label used by `AppFrame.Root`'s skip links bar.",
       "name": "skipLinkLabel",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-        "name": "SidePanelRootProps"
+        "fileName": "cumulo/packages/core/src/hooks/useAppFrame.ts",
+        "name": "SkipLinkTargetProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-          "name": "SidePanelRootProps"
+          "fileName": "cumulo/packages/core/src/hooks/useAppFrame.ts",
+          "name": "SkipLinkTargetProps"
         }
       ],
       "required": false,
@@ -477,13 +477,13 @@
       "description": "Controlled panel width in pixels.",
       "name": "width",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-        "name": "SidePanelRootProps"
+        "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+        "name": "PanelResizeProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-          "name": "SidePanelRootProps"
+          "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
+          "name": "PanelResizeProps"
         }
       ],
       "required": false,
@@ -562,8 +562,28 @@
         },
         "description": {
           "defaultValue": null,
-          "description": "Optional subtitle or metadata displayed below `title`.",
+          "description": "Secondary descriptive subtitle or custom node.",
           "name": "description",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Header.tsx",
+            "name": "HeaderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Header.tsx",
+              "name": "HeaderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "height": {
+          "defaultValue": null,
+          "description": "Minimum height preset for the panel header:\n- `'auto'`: Uses `sidePanelContract.headerHeight` (default `vars.size.lg`).\n- `'top-nav'`: Matches `TopNav.Root` height (`appFrameContract.topNavHeight`, or `vars.size.xl` standalone) so bottom borders align flush.\n- `'sm' | 'md' | 'lg' | 'xl'`: Fixed `vars.size.*` token height.\nDefaults to `'top-nav'` inside `slot=\"aside\"` and `'auto'` inside `slot=\"panel\"`.\nFor custom lengths, override `sidePanelContract.headerHeight` via CSS variables.",
+          "name": "height",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
             "name": "SidePanelHeaderProps"
@@ -576,7 +596,31 @@
           ],
           "required": false,
           "type": {
-            "name": "ReactNode"
+            "name": "enum",
+            "raw": "\"auto\" | \"lg\" | \"md\" | \"sm\" | \"top-nav\" | \"xl\" | undefined",
+            "value": [
+              {
+                "value": "\"auto\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"top-nav\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
           },
           "shortPropTypeName": null
         },
@@ -687,16 +731,16 @@
         },
         "title": {
           "defaultValue": null,
-          "description": "Primary title displayed in the panel header.",
+          "description": "Primary heading text or custom node.",
           "name": "title",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-            "name": "SidePanelHeaderProps"
+            "fileName": "cumulo/packages/core/src/components/Header.tsx",
+            "name": "HeaderProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-              "name": "SidePanelHeaderProps"
+              "fileName": "cumulo/packages/core/src/components/Header.tsx",
+              "name": "HeaderProps"
             }
           ],
           "required": false,
@@ -735,16 +779,16 @@
           "defaultValue": {
             "value": "md"
           },
-          "description": "Padding scale for the scrollable content region.",
+          "description": "Padding variant scale.",
           "name": "padding",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-            "name": "SidePanelBodyProps"
+            "fileName": "cumulo/packages/core/src/components/Panel.tsx",
+            "name": "PanelProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-              "name": "SidePanelBodyProps"
+              "fileName": "cumulo/packages/core/src/components/Panel.tsx",
+              "name": "PanelProps"
             }
           ],
           "required": false,
@@ -803,19 +847,19 @@
           "description": "Scrollbar style.",
           "name": "scrollbar",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-            "name": "SidePanelBodyProps"
+            "fileName": "cumulo/packages/core/src/components/Panel.tsx",
+            "name": "PanelBodyProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-              "name": "SidePanelBodyProps"
+              "fileName": "cumulo/packages/core/src/components/Panel.tsx",
+              "name": "PanelBodyProps"
             }
           ],
           "required": false,
           "type": {
             "name": "enum",
-            "raw": "SidePanelBodyScrollbar | undefined",
+            "raw": "PanelBodyScrollbar | undefined",
             "value": [
               {
                 "value": "\"default\""

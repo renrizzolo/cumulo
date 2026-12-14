@@ -26,16 +26,16 @@
     },
     "defaultWidth": {
       "defaultValue": null,
-      "description": "Default panel width in pixels used when resetting via double-click or `Enter` in standalone usage.",
+      "description": "Initial uncontrolled width in pixels.",
       "name": "defaultWidth",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
-        "name": "PanelSplitterProps"
+        "name": "PanelResizeBounds"
       },
       "declarations": [
         {
           "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
-          "name": "PanelSplitterProps"
+          "name": "PanelResizeBounds"
         }
       ],
       "required": false,
@@ -122,16 +122,16 @@
     },
     "maxWidth": {
       "defaultValue": null,
-      "description": "Maximum width in pixels (for standalone usage outside `Sidebar`/`SidePanel`).",
+      "description": "Maximum width in pixels allowed when resizing.",
       "name": "maxWidth",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
-        "name": "PanelSplitterProps"
+        "name": "PanelResizeBounds"
       },
       "declarations": [
         {
           "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
-          "name": "PanelSplitterProps"
+          "name": "PanelResizeBounds"
         }
       ],
       "required": false,
@@ -142,16 +142,16 @@
     },
     "minWidth": {
       "defaultValue": null,
-      "description": "Minimum width in pixels (for standalone usage outside `Sidebar`/`SidePanel`).",
+      "description": "Minimum width in pixels allowed when resizing.",
       "name": "minWidth",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
-        "name": "PanelSplitterProps"
+        "name": "PanelResizeBounds"
       },
       "declarations": [
         {
           "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",
-          "name": "PanelSplitterProps"
+          "name": "PanelResizeBounds"
         }
       ],
       "required": false,

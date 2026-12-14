@@ -95,7 +95,14 @@
           "kind": "mapped-union",
           "alias": "ResponsiveValue",
           "valueType": "\"false\" | \"true\" | boolean",
-          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
           "formatted": "{\n  initial?: \"false\" | \"true\" | boolean;\n  sm?: \"false\" | \"true\" | boolean;\n  md?: \"false\" | \"true\" | boolean;\n  lg?: \"false\" | \"true\" | boolean;\n  xl?: \"false\" | \"true\" | boolean;\n  \"2xl\"?: \"false\" | \"true\" | boolean;\n}"
         }
       },
@@ -139,9 +146,24 @@
         "expanded": {
           "kind": "mapped-union",
           "alias": "ResponsiveValue",
-          "values": ["\"2xl\"", "\"3xl\"", "\"full\"", "\"lg\"", "\"md\"", "\"sm\"", "\"xl\""],
+          "values": [
+            "\"2xl\"",
+            "\"3xl\"",
+            "\"full\"",
+            "\"lg\"",
+            "\"md\"",
+            "\"sm\"",
+            "\"xl\""
+          ],
           "valueType": "\"2xl\" | \"3xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\"",
-          "keys": ["initial", "sm", "md", "lg", "xl", "2xl"],
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
           "formatted": "{\n  initial?: \"2xl\" | \"3xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  sm?: \"2xl\" | \"3xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  md?: \"2xl\" | \"3xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  lg?: \"2xl\" | \"3xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  xl?: \"2xl\" | \"3xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n  \"2xl\"?: \"2xl\" | \"3xl\" | \"full\" | \"lg\" | \"md\" | \"sm\" | \"xl\";\n}"
         }
       },

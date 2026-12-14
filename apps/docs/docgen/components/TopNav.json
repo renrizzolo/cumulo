@@ -85,7 +85,7 @@
     },
     "height": {
       "defaultValue": null,
-      "description": "Explicit height override in pixels or CSS length (defaults to `vars.size.xl` / `56px`).",
+      "description": "Token height preset (`vars.size.*`). When omitted, uses `topNavContract.height` (default `vars.size.xl` / `56px`),\nwhich can be customized via `style(topNavContract.$set({ height: '...' }))` or CSS variables.",
       "name": "height",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
@@ -99,7 +99,25 @@
       ],
       "required": false,
       "type": {
-        "name": "number | string | undefined"
+        "name": "enum",
+        "raw": "\"lg\" | \"md\" | \"sm\" | \"xl\" | undefined",
+        "value": [
+          {
+            "value": "\"lg\""
+          },
+          {
+            "value": "\"md\""
+          },
+          {
+            "value": "\"sm\""
+          },
+          {
+            "value": "\"xl\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
       },
       "shortPropTypeName": null
     },
@@ -120,7 +138,7 @@
       "required": false,
       "type": {
         "name": "enum",
-        "raw": "TopNavLevel | undefined",
+        "raw": "SurfaceLevel | undefined",
         "value": [
           {
             "value": "0"
@@ -161,13 +179,13 @@
       "description": "Accessible label used by `AppFrame.Root`'s skip links bar.",
       "name": "skipLinkLabel",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-        "name": "TopNavRootProps"
+        "fileName": "cumulo/packages/core/src/hooks/useAppFrame.ts",
+        "name": "SkipLinkTargetProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-          "name": "TopNavRootProps"
+          "fileName": "cumulo/packages/core/src/hooks/useAppFrame.ts",
+          "name": "SkipLinkTargetProps"
         }
       ],
       "required": false,
@@ -345,7 +363,7 @@
         },
         "maxWidth": {
           "defaultValue": null,
-          "description": "Optional maximum width for the middle zone (e.g. `'560px'` for a centered search bar).",
+          "description": "Maximum width preset for the middle zone (e.g. `'sm'` for a compact search bar).\nFor custom lengths, override `topNavContract.middleMaxWidth` via CSS variables.",
           "name": "maxWidth",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
@@ -359,7 +377,28 @@
           ],
           "required": false,
           "type": {
-            "name": "string | undefined"
+            "name": "enum",
+            "raw": "\"full\" | \"lg\" | \"md\" | \"sm\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"full\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
           },
           "shortPropTypeName": null
         },
@@ -433,12 +472,12 @@
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavBrandProps"
+            "name": "TopNavLinkProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavBrandProps"
+              "name": "TopNavLinkProps"
             }
           ],
           "required": false,
@@ -473,12 +512,12 @@
           "name": "href",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavBrandProps"
+            "name": "TopNavLinkProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavBrandProps"
+              "name": "TopNavLinkProps"
             }
           ],
           "required": false,
@@ -529,12 +568,12 @@
           "name": "to",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavBrandProps"
+            "name": "TopNavLinkProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavBrandProps"
+              "name": "TopNavLinkProps"
             }
           ],
           "required": false,
@@ -641,12 +680,12 @@
           "name": "as",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavItemProps"
+            "name": "TopNavLinkProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavItemProps"
+              "name": "TopNavLinkProps"
             }
           ],
           "required": false,
@@ -723,12 +762,12 @@
           "name": "href",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavItemProps"
+            "name": "TopNavLinkProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavItemProps"
+              "name": "TopNavLinkProps"
             }
           ],
           "required": false,
@@ -799,12 +838,12 @@
           "name": "to",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavItemProps"
+            "name": "TopNavLinkProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavItemProps"
+              "name": "TopNavLinkProps"
             }
           ],
           "required": false,

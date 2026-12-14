@@ -27,14 +27,19 @@ jobs:
           runtime: node@24
           cache: true
 
-      - name: Check formatting
-        run: pnpm format:check
-
       - name: Build packages & apps
         run: pnpm build
 
-      - name: Lint & type check
-        run: pnpm lint && pnpm type-check:mdx
+      - name: Lint, format & type check
+        run: pnpm check:ci
+
+      - name: Verify no uncommitted changes
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            echo "Build produced uncommitted changes. Run 'pnpm build' and commit the updated files."
+            exit 1
+          fi
 
       - name: Run tests
         run: pnpm test
