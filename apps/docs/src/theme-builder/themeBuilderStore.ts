@@ -884,7 +884,7 @@ export function selectSurfaceMode(
 
 export const THEME_BUILDER_STORAGE_KEY = 'cumulo-docs-theme-builder';
 
-// Events that should be skipped for undo functionality, 
+// Events that should be skipped for undo functionality,
 // such as UI interactions and non-critical changes
 const SKIP_UNDO_EVENTS: ReadonlySet<string> = new Set([
   'colorDraftChanged',
