@@ -4,6 +4,7 @@ import { APICallError } from 'ai';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import composeHandler, { config as composeConfig } from '../../netlify/functions/compose.mts';
+import { parseIconName } from './catalog';
 import {
   CUMULO_SYSTEM_PROMPT,
   DEFAULT_FAST_MODEL,
@@ -860,5 +861,180 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain('<DescriptionList.Term icon={<Icon name="mail" size="xs" />}>');
     expect(tsx).toContain('icon={<Icon name="rocket" />}');
     expect(tsx).toContain('iconPosition="end"');
+  });
+
+  it('resolves Lucide, Heroicon, and generic icon aliases in parseIconName and specToCumuloTsx', () => {
+    expect(parseIconName('alertTriangle')).toBe('warning');
+    expect(parseIconName('alert-triangle')).toBe('warning');
+    expect(parseIconName('AlertTriangleIcon')).toBe('warning');
+    expect(parseIconName('zap')).toBe('bolt');
+    expect(parseIconName('activity')).toBe('trendingUp');
+    expect(parseIconName('alert')).toBe('error');
+    expect(parseIconName('shoppingCart')).toBe('cart');
+    expect(parseIconName('swatch')).toBe('palette');
+    expect(parseIconName('doesNotExist')).toBeUndefined();
+
+    const spec: Spec = {
+      root: 'root',
+      elements: {
+        root: {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'md' },
+          children: ['energy-metric', 'escalate-btn'],
+        },
+        'energy-metric': {
+          type: 'Metric',
+          props: { label: 'Grid Draw', value: '1.2 kW', icon: 'zap' },
+          children: [],
+        },
+        'escalate-btn': {
+          type: 'Button',
+          props: { label: 'Escalate', icon: 'alertTriangle', intent: 'error' },
+          children: [],
+        },
+      },
+    };
+
+    const tsx = specToCumuloTsx(spec);
+    expect(tsx).toContain('<Icon name="bolt" size="xs" color="muted" />');
+    expect(tsx).toContain('icon={<Icon name="warning" />}');
+  });
+
+  it('rescues misplaced root-level props while preserving explicit props precedence', () => {
+    const rawSpec = {
+      root: 'root',
+      elements: {
+        root: {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'md' },
+          children: ['stream-switch', 'json-switch'],
+        },
+        'stream-switch': {
+          type: 'Switch',
+          label: 'Stream responses',
+          checked: { $bindState: '/stream' },
+          props: { name: 'stream' },
+          children: [],
+        },
+        'json-switch': {
+          type: 'Switch',
+          label: 'Fallback root label',
+          props: { label: 'Explicit JSON mode', name: 'jsonMode', checked: false },
+          children: [],
+        },
+      },
+      state: { stream: true },
+    };
+
+    const validated = parseAndValidateSpec(rawSpec);
+    expect(validated.spec).toBeDefined();
+    if (!validated.spec) throw new Error(validated.error);
+
+    const streamSwitch = validated.spec.elements['stream-switch'];
+    expect(streamSwitch?.props).toEqual({
+      name: 'stream',
+      label: 'Stream responses',
+      checked: { $bindState: '/stream' },
+    });
+    expect(streamSwitch && Object.hasOwn(streamSwitch, 'label')).toBe(false);
+    expect(streamSwitch && Object.hasOwn(streamSwitch, 'checked')).toBe(false);
+
+    const jsonSwitch = validated.spec.elements['json-switch'];
+    expect(jsonSwitch?.props.label).toBe('Explicit JSON mode');
+    expect(jsonSwitch && Object.hasOwn(jsonSwitch, 'label')).toBe(false);
+  });
+
+  it('strips redundant Metric prefix and suffix already embedded in value', () => {
+    const spec: Spec = {
+      root: 'metrics',
+      elements: {
+        metrics: {
+          type: 'Grid',
+          props: { columns: 3, gap: 'md' },
+          children: ['capital', 'sla', 'latency'],
+        },
+        capital: {
+          type: 'Metric',
+          props: { label: 'Committed Capital', value: '$8.4M', prefix: '$' },
+          children: [],
+        },
+        sla: {
+          type: 'Metric',
+          props: { label: 'Fulfillment SLA', value: '98.4%', suffix: '%' },
+          children: [],
+        },
+        latency: {
+          type: 'Metric',
+          props: { label: 'Latency', value: '142', prefix: '~', suffix: 'ms' },
+          children: [],
+        },
+      },
+    };
+
+    const normalized = normalizeSpec(spec);
+    expect(normalized.elements.capital?.props.prefix).toBeUndefined();
+    expect(normalized.elements.sla?.props.suffix).toBeUndefined();
+    expect(normalized.elements.latency?.props.prefix).toBe('~');
+    expect(normalized.elements.latency?.props.suffix).toBe('ms');
+  });
+
+  it('deduplicates tab panels mounted outside Tabs and prunes emptied sibling wrapper Stacks', () => {
+    const spec: Spec = {
+      root: 'hub',
+      elements: {
+        hub: {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'lg' },
+          children: ['room-tabs', 'duplicate-display'],
+        },
+        'room-tabs': {
+          type: 'Tabs',
+          props: {
+            orientation: 'vertical',
+            tabs: [
+              { label: 'Living Room', value: 'living' },
+              { label: 'Kitchen', value: 'kitchen' },
+            ],
+            value: { $bindState: '/activeRoom' },
+          },
+          children: ['living-panel', 'kitchen-panel'],
+        },
+        'duplicate-display': {
+          type: 'Stack',
+          props: { direction: 'column', gap: 'md' },
+          children: ['living-panel', 'kitchen-panel'],
+        },
+        'living-panel': {
+          type: 'Card',
+          props: { title: 'Living Room Climate' },
+          visible: { $state: '/activeRoom', eq: 'living' },
+          children: ['living-note'],
+        },
+        'kitchen-panel': {
+          type: 'Card',
+          props: { title: 'Kitchen Appliances' },
+          visible: { $state: '/activeRoom', eq: 'kitchen' },
+          children: ['kitchen-note'],
+        },
+        'living-note': {
+          type: 'Text',
+          props: { text: 'Target 72°F' },
+          children: [],
+        },
+        'kitchen-note': {
+          type: 'Text',
+          props: { text: 'Eco ventilation active' },
+          children: [],
+        },
+      },
+      state: { activeRoom: 'living' },
+    };
+
+    const normalized = normalizeSpec(spec);
+    expect(normalized.elements['room-tabs']?.children).toEqual(['living-panel', 'kitchen-panel']);
+    expect(normalized.elements['duplicate-display']).toBeUndefined();
+    expect(normalized.elements.hub?.children).toEqual(['room-tabs']);
+    expect(normalized.elements['living-panel']).toBeDefined();
+    expect(normalized.elements['kitchen-panel']).toBeDefined();
   });
 });

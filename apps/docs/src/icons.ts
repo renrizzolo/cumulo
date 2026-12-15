@@ -82,6 +82,7 @@ import {
   Squares2X2Icon,
   StarIcon,
   SunIcon,
+  SwatchIcon,
   TagIcon,
   TrashIcon,
   TrophyIcon,
@@ -133,6 +134,7 @@ const DOCS_ICONS = {
   filter: FunnelIcon,
   sliders: AdjustmentsHorizontalIcon,
   settings: Cog6ToothIcon,
+  palette: SwatchIcon,
   share: ShareIcon,
   link: LinkIcon,
   // Layout & files

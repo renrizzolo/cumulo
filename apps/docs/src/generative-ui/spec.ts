@@ -22,6 +22,17 @@ const REPEATABLE_CONTAINER_TYPES: ReadonlySet<string> = new Set([
   'Panel',
   'Flow',
 ]);
+const ELEMENT_META_KEYS: ReadonlySet<string> = new Set([
+  'type',
+  'props',
+  'children',
+  'slots',
+  'visible',
+  'on',
+  'repeat',
+  'watch',
+]);
+const DEDUP_PRUNABLE_CONTAINERS: ReadonlySet<string> = new Set(['Stack', 'Surface', 'Flow']);
 
 const itemRefSchema = z.union([
   z.object({ $item: z.string() }),
@@ -43,16 +54,18 @@ const repeatSchema = z.object({
   key: z.string().optional(),
 });
 
-export const specElementSchema = z.object({
-  type: z.string().min(1),
-  props: z.record(z.string(), z.unknown()),
-  children: z.array(z.string()).optional(),
-  slots: z.record(z.string(), z.array(z.string())).optional(),
-  visible: VisibilityConditionSchema.optional(),
-  on: actionMapSchema.optional(),
-  repeat: repeatSchema.optional(),
-  watch: actionMapSchema.optional(),
-});
+export const specElementSchema = z
+  .object({
+    type: z.string().min(1),
+    props: z.record(z.string(), z.unknown()).optional().default({}),
+    children: z.array(z.string()).optional(),
+    slots: z.record(z.string(), z.array(z.string())).optional(),
+    visible: VisibilityConditionSchema.optional(),
+    on: actionMapSchema.optional(),
+    repeat: repeatSchema.optional(),
+    watch: actionMapSchema.optional(),
+  })
+  .passthrough();
 
 export const specSchema = z.object({
   root: z.string(),
@@ -79,21 +92,38 @@ function isEmptyCollection(value: unknown): boolean {
 
 /**
  * Applies `@json-render/core`'s `autoFixSpec` plus minimal structural guards:
+ * - Rescues misplaced root-level element props into `props` while keeping explicit `props` precedence.
  * - Rescues unknown wrapper containers that hold children/slots as `Card` or `Stack`.
  * - Clamps tight/zero gaps on `Stack`/`Surface` to `"sm"` (Cumulo typography trim invariant).
  * - Coerces string `flex: "1"` to numeric `1`.
+ * - Strips redundant `Metric` `prefix`/`suffix` already included in `value`.
  * - Moves accidental `repeat` on leaf `Table`/`List`/`DescriptionList` to `$state` props.
  * - Prunes unknown leaf types and dangling child/slot references.
+ * - Deduplicates `Tabs` panels that are also mounted in non-`Tabs` containers.
  */
 export function normalizeSpec(input: Spec): Spec {
   const fixed = autoFixSpec(structuredClone(input), { lossy: true }).spec;
   const elements: Record<string, UIElement> = {};
 
   for (const [id, rawElement] of Object.entries(fixed.elements)) {
+    const props: Record<string, unknown> = {
+      ...plainRecordSchema.safeParse(rawElement.props).data,
+    };
+    for (const [key, value] of Object.entries(rawElement)) {
+      if (!ELEMENT_META_KEYS.has(key) && value !== undefined && !Object.hasOwn(props, key)) {
+        props[key] = value;
+      }
+    }
+
     const element: UIElement = {
-      ...rawElement,
-      props: { ...rawElement.props },
+      type: rawElement.type,
+      props,
       children: rawElement.children ? [...rawElement.children] : [],
+      ...(rawElement.slots !== undefined ? { slots: rawElement.slots } : {}),
+      ...(rawElement.visible !== undefined ? { visible: rawElement.visible } : {}),
+      ...(rawElement.on !== undefined ? { on: rawElement.on } : {}),
+      ...(rawElement.repeat !== undefined ? { repeat: rawElement.repeat } : {}),
+      ...(rawElement.watch !== undefined ? { watch: rawElement.watch } : {}),
     };
 
     if (!ALLOWED_COMPONENT_TYPES.has(element.type)) {
@@ -140,6 +170,23 @@ export function normalizeSpec(input: Spec): Spec {
       else delete element.props.flex;
     }
 
+    if (element.type === 'Metric' && typeof element.props.value === 'string') {
+      if (
+        typeof element.props.prefix === 'string' &&
+        element.props.prefix.length > 0 &&
+        element.props.value.startsWith(element.props.prefix)
+      ) {
+        delete element.props.prefix;
+      }
+      if (
+        typeof element.props.suffix === 'string' &&
+        element.props.suffix.length > 0 &&
+        element.props.value.endsWith(element.props.suffix)
+      ) {
+        delete element.props.suffix;
+      }
+    }
+
     if (element.repeat) {
       const { statePath } = element.repeat;
       if (element.type === 'Table') {
@@ -174,6 +221,7 @@ export function normalizeSpec(input: Spec): Spec {
     }
   }
 
+  deduplicateTabPanels(fixed.root, elements);
   if (fixed.state) {
     recoverOrphanedRepeats(fixed.root, elements, fixed.state);
   }
@@ -184,6 +232,57 @@ export function normalizeSpec(input: Spec): Spec {
     elements,
     ...(fixed.state ? { state: fixed.state } : {}),
   };
+}
+
+/**
+ * Prevents tab panel elements owned by `Tabs` from rendering a second time when a model
+ * also lists those same panel IDs inside a sibling layout container.
+ */
+function deduplicateTabPanels(rootId: string, elements: Record<string, UIElement>): void {
+  const tabPanelIds = new Set<string>();
+  for (const element of Object.values(elements)) {
+    if (element.type !== 'Tabs') continue;
+    for (const childId of element.children ?? []) {
+      tabPanelIds.add(childId);
+    }
+  }
+  if (tabPanelIds.size === 0) return;
+
+  const emptiedIds = new Set<string>();
+  for (const [id, element] of Object.entries(elements)) {
+    if (element.type === 'Tabs' || !element.children || element.children.length === 0) continue;
+    const filtered = element.children.filter((childId) => !tabPanelIds.has(childId));
+    if (filtered.length === element.children.length) continue;
+
+    element.children = filtered;
+    const hasNonEmptySlot =
+      element.slots !== undefined && Object.values(element.slots).some((ids) => ids.length > 0);
+    if (
+      filtered.length === 0 &&
+      id !== rootId &&
+      DEDUP_PRUNABLE_CONTAINERS.has(element.type) &&
+      !element.repeat &&
+      !hasNonEmptySlot
+    ) {
+      emptiedIds.add(id);
+    }
+  }
+
+  if (emptiedIds.size === 0) return;
+
+  for (const id of emptiedIds) {
+    delete elements[id];
+  }
+  for (const element of Object.values(elements)) {
+    if (element.children) {
+      element.children = element.children.filter((childId) => !emptiedIds.has(childId));
+    }
+    if (element.slots) {
+      for (const [slotName, slotIds] of Object.entries(element.slots)) {
+        element.slots[slotName] = slotIds.filter((childId) => !emptiedIds.has(childId));
+      }
+    }
+  }
 }
 
 /**

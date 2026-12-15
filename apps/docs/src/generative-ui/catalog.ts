@@ -8,9 +8,153 @@ import { DOCS_ICON_NAMES, type DocsIconName } from '../iconNames';
 const trimLower = (value: unknown): unknown =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 
+function normalizeIconKey(raw: string): string {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[-_\s]+/g, '');
+}
+
 const ICON_NAME_LOOKUP: ReadonlyMap<string, DocsIconName> = new Map(
-  DOCS_ICON_NAMES.map((name) => [name.toLowerCase(), name]),
+  DOCS_ICON_NAMES.map((name) => [normalizeIconKey(name), name]),
 );
+
+const ICON_NAME_ALIASES: Readonly<Record<string, DocsIconName>> = {
+  // Alerts & status
+  alerttriangle: 'warning',
+  exclamationtriangle: 'warning',
+  trianglealert: 'warning',
+  alert: 'error',
+  alertcircle: 'error',
+  alertoctagon: 'error',
+  exclamationcircle: 'error',
+  circlealert: 'error',
+  xcircle: 'error',
+  infocircle: 'info',
+  informationcircle: 'info',
+  helpcircle: 'info',
+  circlehelp: 'info',
+  checkcircle: 'success',
+  checkcircle2: 'success',
+  circlecheck: 'success',
+  // Energy, analytics & finance
+  zap: 'bolt',
+  lightning: 'bolt',
+  flash: 'bolt',
+  power: 'bolt',
+  battery: 'bolt',
+  batterycharging: 'bolt',
+  activity: 'trendingUp',
+  pulse: 'trendingUp',
+  heartbeat: 'trendingUp',
+  linechart: 'trendingUp',
+  chartline: 'trendingUp',
+  barchart: 'chartBar',
+  barchart2: 'chartBar',
+  barchart3: 'chartBar',
+  piechart: 'chartPie',
+  dollar: 'banknotes',
+  dollarsign: 'banknotes',
+  currency: 'banknotes',
+  wallet: 'banknotes',
+  coins: 'banknotes',
+  thermometer: 'fire',
+  flame: 'fire',
+  // Actions & UI
+  x: 'close',
+  xmark: 'close',
+  cancel: 'close',
+  magnifyingglass: 'search',
+  pencil: 'edit',
+  pencilsquare: 'edit',
+  edit2: 'edit',
+  edit3: 'edit',
+  trash2: 'trash',
+  delete: 'trash',
+  remove: 'trash',
+  clipboard: 'copy',
+  clipboardcopy: 'copy',
+  rotateccw: 'refresh',
+  rotatecw: 'refresh',
+  refreshcw: 'refresh',
+  refreshccw: 'refresh',
+  sync: 'refresh',
+  arrowpath: 'refresh',
+  cog: 'settings',
+  gear: 'settings',
+  slidershorizontal: 'sliders',
+  slidersvertical: 'sliders',
+  adjustments: 'sliders',
+  funnel: 'filter',
+  external: 'externalLink',
+  ellipsis: 'moreHorizontal',
+  ellipsishorizontal: 'moreHorizontal',
+  ellipsisvertical: 'moreVertical',
+  add: 'plus',
+  pluscircle: 'plus',
+  // Objects & domain
+  shoppingcart: 'cart',
+  file: 'document',
+  filetext: 'document',
+  documenttext: 'document',
+  files: 'document',
+  folderopen: 'folder',
+  envelope: 'mail',
+  email: 'mail',
+  messagesquare: 'chat',
+  messagecircle: 'chat',
+  comment: 'chat',
+  mappinned: 'mapPin',
+  location: 'mapPin',
+  pin: 'mapPin',
+  calendardays: 'calendar',
+  date: 'calendar',
+  shieldalert: 'shield',
+  shieldcheck: 'shield',
+  security: 'shield',
+  lockclosed: 'lock',
+  padlock: 'lock',
+  keyround: 'key',
+  eyeslash: 'eyeOff',
+  award: 'trophy',
+  crown: 'trophy',
+  medal: 'trophy',
+  wand: 'sparkles',
+  wand2: 'sparkles',
+  magic: 'sparkles',
+  layoutdashboard: 'dashboard',
+  squares2x2: 'dashboard',
+  database: 'server',
+  harddrive: 'server',
+  serverstack: 'server',
+  package: 'cube',
+  box: 'cube',
+  image: 'photo',
+  camera: 'photo',
+  usercircle: 'user',
+  person: 'user',
+  profile: 'user',
+  team: 'users',
+  people: 'users',
+  group: 'users',
+  building2: 'building',
+  office: 'building',
+  paperairplane: 'send',
+  paperplane: 'send',
+  monitor: 'system',
+  laptop: 'system',
+  desktop: 'system',
+  wrenchscrewdriver: 'wrench',
+  tool: 'wrench',
+  command: 'terminal',
+  commandline: 'terminal',
+  cli: 'terminal',
+  shell: 'terminal',
+  code2: 'code',
+  codebracket: 'code',
+  swatch: 'palette',
+  paintbrush: 'palette',
+};
 
 export const iconNameSchema = z.enum(DOCS_ICON_NAMES);
 export const iconSizeSchema = z.enum(['2xs', 'xs', 'sm', 'md', 'lg', 'xl', 'inherit']);
@@ -84,8 +228,17 @@ const flexCoercer = z
   .optional()
   .catch(undefined);
 
-export const parseIconName = (value: unknown): DocsIconName | undefined =>
-  typeof value === 'string' ? ICON_NAME_LOOKUP.get(value.trim().toLowerCase()) : undefined;
+export const parseIconName = (value: unknown): DocsIconName | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const key = normalizeIconKey(value);
+  const direct = ICON_NAME_LOOKUP.get(key) ?? ICON_NAME_ALIASES[key];
+  if (direct) return direct;
+  if (key.endsWith('icon') && key.length > 4) {
+    const stripped = key.slice(0, -4);
+    return ICON_NAME_LOOKUP.get(stripped) ?? ICON_NAME_ALIASES[stripped];
+  }
+  return undefined;
+};
 export const parseIconSize = (value: unknown): z.infer<typeof iconSizeSchema> | undefined =>
   iconSizeCoercer.parse(value);
 export const parseIconColor = (value: unknown): z.infer<typeof iconColorSchema> | undefined =>

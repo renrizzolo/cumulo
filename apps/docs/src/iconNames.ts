@@ -31,6 +31,7 @@ export const DOCS_CUSTOM_ICON_NAMES = [
   'filter',
   'sliders',
   'settings',
+  'palette',
   'share',
   'link',
   // Layout & files
