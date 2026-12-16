@@ -88,6 +88,9 @@ const sidebarRecipe = recipe(
         },
       },
       selectors: {
+        '&[data-resizable="true"]:not([data-visually-collapsed="true"])': {
+          overflow: 'visible',
+        },
         '&[data-resizing="true"]': {
           transition: 'none',
         },
@@ -648,6 +651,7 @@ function SidebarRoot({
   const {
     width: resizedNumericWidth,
     hasResized,
+    hasSplitter,
     isResizing,
     splitterContextValue,
   } = usePanelResize({
@@ -726,6 +730,7 @@ function SidebarRoot({
           data-visually-collapsed={visuallyCollapsed ? 'true' : 'false'}
           data-zero-collapsed-width={isZeroCollapsedWidth ? 'true' : undefined}
           data-hover-behavior={hoverBehaviour}
+          data-resizable={hasSplitter ? 'true' : undefined}
           data-resizing={isResizing ? 'true' : undefined}
           style={{
             ...customWidths,

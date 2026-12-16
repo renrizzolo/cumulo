@@ -6,6 +6,7 @@ import React, {
   use,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -22,6 +23,8 @@ import {
 import { useDrag } from '../hooks/useDrag.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import * as Tooltip from './Tooltip.js';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export const panelSplitterContract = createThemeContract(
   {
@@ -49,8 +52,8 @@ const panelSplitterRecipe = recipe(
       userSelect: 'none',
       outline: 'none',
       ...panelSplitterContract.$set({
-        hitWidth: '12px',
-        lineWidth: '2px',
+        hitWidth: '8px',
+        lineWidth: '1px',
         lineColor: vars.primary.DEFAULT,
       }),
       width: panelSplitterContract.hitWidth,
@@ -59,6 +62,7 @@ const panelSplitterRecipe = recipe(
         position: 'absolute',
         top: 0,
         bottom: 0,
+        marginInline: 'auto',
         width: panelSplitterContract.lineWidth,
         backgroundColor: 'transparent',
         transition: `background-color ${vars.duration.fast} ${vars.ease.default}, width ${vars.duration.fast} ${vars.ease.default}`,
@@ -87,12 +91,24 @@ const panelSplitterRecipe = recipe(
     variants: {
       edge: {
         end: {
+          insetInlineEnd: `calc(${panelSplitterContract.hitWidth} / -2)`,
+          '::after': {
+            insetInline: 0,
+          },
+        },
+        start: {
+          insetInlineStart: `calc(${panelSplitterContract.hitWidth} / -2)`,
+          '::after': {
+            insetInline: 0,
+          },
+        },
+        endInset: {
           insetInlineEnd: 0,
           '::after': {
             insetInlineEnd: 0,
           },
         },
-        start: {
+        startInset: {
           insetInlineStart: 0,
           '::after': {
             insetInlineStart: 0,
@@ -167,6 +183,8 @@ export interface PanelSplitterContextValue
   onResizeEnd?: () => void;
   /** Resets the panel back to its default width. */
   onResetWidth?: () => void;
+  /** Registers an active `PanelSplitter` with the enclosing panel so it can expose `data-resizable`. */
+  registerSplitter?: () => () => void;
 }
 
 export const PanelSplitterContext = createContext<PanelSplitterContextValue | null>(null);
@@ -262,6 +280,7 @@ export function PanelSplitter({
   const context = use(PanelSplitterContext);
 
   const edge: PanelSplitterEdge = edgeProp ?? context?.edge ?? 'end';
+  const isEndEdge = edge === 'end' || edge === 'endInset';
   const width = widthProp ?? context?.width ?? 280;
   const minWidth = minWidthProp ?? context?.minWidth ?? 160;
   const maxWidth = maxWidthProp ?? context?.maxWidth ?? 640;
@@ -319,7 +338,7 @@ export function PanelSplitter({
       onResizeStart?.({ initialWidth: width });
     },
     onDragMove: (state) => {
-      const signedDelta = edge === 'end' ? state.deltaX : -state.deltaX;
+      const signedDelta = isEndEdge ? state.deltaX : -state.deltaX;
       const clamped = clampWidth(
         startWidthRef.current + signedDelta,
         minWidth,
@@ -422,9 +441,9 @@ export function PanelSplitter({
       let nextTarget: number | null = null;
 
       if (event.key === 'ArrowRight') {
-        nextTarget = width + (edge === 'end' ? deltaAmount : -deltaAmount);
+        nextTarget = width + (isEndEdge ? deltaAmount : -deltaAmount);
       } else if (event.key === 'ArrowLeft') {
-        nextTarget = width + (edge === 'end' ? -deltaAmount : deltaAmount);
+        nextTarget = width + (isEndEdge ? -deltaAmount : deltaAmount);
       } else if (event.key === 'Home') {
         nextTarget = minWidth;
       } else if (event.key === 'End') {
@@ -451,9 +470,9 @@ export function PanelSplitter({
       canReset,
       commitWidth,
       context,
-      edge,
       handleReset,
       isDisabled,
+      isEndEdge,
       minWidth,
       onKeyDown,
       onResizeEnd,
@@ -502,6 +521,12 @@ export function PanelSplitter({
 
   const mergedRef = useMergeRefs(ref, dragRef, splitterElRef);
 
+  const registerSplitter = context?.registerSplitter;
+  useIsomorphicLayoutEffect(() => {
+    if (!registerSplitter || isHidden) return;
+    return registerSplitter();
+  }, [registerSplitter, isHidden]);
+
   if (isHidden) {
     return null;
   }
@@ -540,7 +565,7 @@ export function PanelSplitter({
     return (
       <Tooltip.Root open={isDragging ? false : tooltipOpen} onOpenChange={handleTooltipOpenChange}>
         <Tooltip.Trigger as="div" ref={mergedRef} {...props} {...splitterProps} />
-        <Tooltip.Content placement={edge === 'end' ? 'right' : 'left'}>{tooltip}</Tooltip.Content>
+        <Tooltip.Content placement={isEndEdge ? 'right' : 'left'}>{tooltip}</Tooltip.Content>
       </Tooltip.Root>
     );
   }
@@ -581,6 +606,8 @@ export interface UsePanelResizeReturn {
   width: number;
   /** Whether the user has resized the panel (or width is controlled). */
   hasResized: boolean;
+  /** Whether an active `PanelSplitter` is currently mounted inside this panel. */
+  hasSplitter: boolean;
   /** Whether a pointer drag gesture is actively in progress. */
   isResizing: boolean;
   /** Updates the panel width (respecting controlled/uncontrolled mode). */
@@ -611,6 +638,14 @@ export function usePanelResize({
   const appFrame = useOptionalAppFrame();
   const [uncontrolledWidth, setUncontrolledWidth] = useState<number | null>(null);
   const [isResizing, setIsResizing] = useState(false);
+  const [splitterCount, setSplitterCount] = useState(0);
+
+  const registerSplitter = useCallback((): (() => void) => {
+    setSplitterCount((count) => count + 1);
+    return () => {
+      setSplitterCount((count) => Math.max(0, count - 1));
+    };
+  }, []);
 
   const isControlled = controlledWidth !== undefined;
   const rawWidth = isControlled ? controlledWidth : (uncontrolledWidth ?? defaultWidth);
@@ -687,6 +722,7 @@ export function usePanelResize({
       onResizeStart: handleResizeStart,
       onResizeEnd: handleResizeEnd,
       onResetWidth: handleResetWidth,
+      registerSplitter,
     }),
     [
       canLiveResizeDom,
@@ -702,6 +738,7 @@ export function usePanelResize({
       maxWidth,
       minWidth,
       panelId,
+      registerSplitter,
       setWidth,
     ],
   );
@@ -709,6 +746,7 @@ export function usePanelResize({
   return {
     width: clampedWidth,
     hasResized: isControlled || uncontrolledWidth !== null,
+    hasSplitter: splitterCount > 0,
     isResizing,
     setWidth,
     splitterContextValue,
