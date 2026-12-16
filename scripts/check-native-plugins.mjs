@@ -88,14 +88,55 @@ function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function waitForPublished() {
-  const targets = pluginDirs.map((dir) => {
-    const pkg = JSON.parse(fs.readFileSync(path.resolve(dir, 'package.json'), 'utf-8'));
-    return { dir, name: pkg.name, version: pkg.version };
-  });
+function loadWorkspaceVersions(rootDir) {
+  const versions = new Map();
+  for (const relPath of fs.globSync('packages/*/package.json', {
+    cwd: rootDir,
+    exclude: (p) => p.includes('node_modules') || p.includes('target'),
+  })) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(path.join(rootDir, relPath), 'utf-8'));
+      if (typeof parsed.name === 'string' && typeof parsed.version === 'string') {
+        versions.set(parsed.name, parsed.version);
+      }
+    } catch {
+      // Ignore unreadable package.json files
+    }
+  }
+  return versions;
+}
 
-  const maxAttempts = 24;
-  const intervalMs = 5000;
+function collectWorkspaceDependencies(dirs) {
+  const workspaceVersions = loadWorkspaceVersions(process.cwd());
+  const deps = new Map();
+  const sections = ['dependencies', 'peerDependencies', 'optionalDependencies'];
+
+  for (const dir of dirs) {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(dir, 'package.json'), 'utf-8'));
+    for (const section of sections) {
+      const entries = pkg[section];
+      if (!entries || typeof entries !== 'object') continue;
+      for (const [name, spec] of Object.entries(entries)) {
+        if (typeof spec !== 'string' || !spec.startsWith('workspace:')) continue;
+        const version = workspaceVersions.get(name);
+        if (!version) {
+          throw new Error(`Could not resolve workspace version for "${name}" (${spec})`);
+        }
+        deps.set(`${name}@${version}`, { name, version });
+      }
+    }
+  }
+
+  return [...deps.values()];
+}
+
+async function waitForPackages(targets, description) {
+  if (targets.length === 0) {
+    return;
+  }
+
+  const maxAttempts = 60;
+  const intervalMs = 10_000;
 
   async function poll(attempt) {
     const results = await Promise.all(
@@ -106,12 +147,11 @@ async function waitForPublished() {
     );
     const pending = results.filter((r) => !r.visible).map((r) => r.label);
     if (pending.length === 0) {
-      console.log('All native plugins are visible on npm; waiting 5s for CDN propagation...');
-      await delay(intervalMs);
+      console.log(`All ${description} are visible on npm.`);
       return;
     }
     if (attempt >= maxAttempts) {
-      console.error('Timed out waiting for native plugins to appear on npm.');
+      console.error(`Timed out waiting for ${description} on npm: ${pending.join(', ')}`);
       process.exit(1);
     }
     console.log(
@@ -125,7 +165,11 @@ async function waitForPublished() {
 }
 
 if (waitMode) {
-  await waitForPublished();
+  const targets = pluginDirs.map((dir) => {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(dir, 'package.json'), 'utf-8'));
+    return { name: pkg.name, version: pkg.version };
+  });
+  await waitForPackages(targets, 'native plugins');
   process.exit(0);
 }
 
@@ -150,6 +194,11 @@ for (const dir of pluginDirs) {
       `${dir} (${pkg.name}@${pkg.version}) and all platform artifacts are already published.`,
     );
   }
+}
+
+if (toPublish.length > 0) {
+  const workspaceDeps = collectWorkspaceDependencies(toPublish);
+  await waitForPackages(workspaceDeps, 'workspace dependencies');
 }
 
 writeOutput(toPublish.length > 0, toPublish);
