@@ -1,6 +1,7 @@
 'use client';
 
 import { Button } from '@cumulo/core/components/Button';
+import { Icon } from '@cumulo/core/components/Icon';
 import React, { useState, useCallback } from 'react';
 
 export interface CopyButtonProps {
@@ -26,6 +27,7 @@ export function CopyButton({ text, className }: CopyButtonProps): React.JSX.Elem
     <Button
       size="xs"
       variant="secondary"
+      icon={<Icon name={copied ? 'check' : 'copy'} />}
       onClick={handleCopy}
       aria-label="Copy code snippet"
       className={className}

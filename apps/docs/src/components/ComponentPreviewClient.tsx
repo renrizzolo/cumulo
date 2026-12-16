@@ -3,6 +3,7 @@
 import { AppFrameContext } from '@cumulo/core/components/AppFrame';
 import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import * as Collapsible from '@cumulo/core/components/Collapsible';
+import { Icon } from '@cumulo/core/components/Icon';
 import { Panel } from '@cumulo/core/components/Panel';
 import { Shimmer } from '@cumulo/core/components/Shimmer';
 import { SidebarContext } from '@cumulo/core/components/Sidebar';
@@ -195,7 +196,11 @@ export function ComponentPreviewClient({
               ) : null}
 
               {/* Code Actions */}
-              <Collapsible.Trigger size="xs" variant={showCode ? 'secondary' : 'ghost'}>
+              <Collapsible.Trigger
+                size="xs"
+                variant={showCode ? 'secondary' : 'ghost'}
+                icon={<Icon name="code" />}
+              >
                 {showCode ? 'Hide Code' : 'View Code'}
               </Collapsible.Trigger>
             </HStack>
