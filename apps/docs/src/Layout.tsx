@@ -274,8 +274,9 @@ export default function Layout({
                       }
                     >
                       <Container
-                        // prose pages (overview etc.) have a smaller width than component docs
+                        // prose pages (overview etc.) have a smaller width than component docs and the landing grid
                         size={
+                          currentPage?.url === '/index.html' ||
                           currentPage?.url.startsWith('/components/') ||
                           currentPage?.url === '/tokens.html'
                             ? 'lg'

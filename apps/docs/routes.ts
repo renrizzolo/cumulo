@@ -334,6 +334,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/icons.rsc";
         html: "/icons.html";
       };
+      "/overview": {
+        slug: "overview";
+        path: "/overview";
+        rsc: "/overview.rsc";
+        html: "/overview.html";
+      };
       "/oxlint-plugin": {
         slug: "oxlint-plugin";
         path: "/oxlint-plugin";
@@ -692,6 +698,12 @@ export const flatRoutes = [
     slug: "icons",
     rsc: "/icons.rsc",
     html: "/icons.html",
+  },
+  {
+    path: "/overview",
+    slug: "overview",
+    rsc: "/overview.rsc",
+    html: "/overview.html",
   },
   {
     path: "/oxlint-plugin",
@@ -1104,6 +1116,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/overview",
+      slug: "overview",
+      html: "/overview.html",
+      rsc: "/overview.rsc",
+      children: [],
+    },
+    {
       path: "/oxlint-plugin",
       slug: "oxlint-plugin",
       html: "/oxlint-plugin.html",
@@ -1465,6 +1484,12 @@ export const routesByPage = {
     slug: "icons",
     rsc: "/icons.rsc",
     html: "/icons.html",
+  },
+  "/overview.html": {
+    path: "/overview",
+    slug: "overview",
+    rsc: "/overview.rsc",
+    html: "/overview.html",
   },
   "/oxlint-plugin.html": {
     path: "/oxlint-plugin",

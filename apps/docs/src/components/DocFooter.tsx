@@ -51,7 +51,7 @@ interface ExternalFooterLink {
 }
 
 const DOC_LINKS: InternalFooterLink[] = [
-  { label: 'Overview', to: '/' },
+  { label: 'Overview', to: '/overview' },
   { label: 'Bundler Setup', to: '/bundlers' },
   { label: 'Tokens & Theming', to: '/tokens' },
   { label: 'Styling (@cumulo/css)', to: '/css' },
