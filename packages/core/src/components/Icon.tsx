@@ -10,37 +10,43 @@ const iconRecipe = recipe(
     layer: 'components',
     base: {
       lineHeight: vars.line.height.none,
-      verticalAlign: 'middle',
     },
     variants: {
       size: {
         inherit: {
           width: '1em',
           height: '1em',
+          verticalAlign: 'calc((1cap - 1em) / 2)',
         },
         '2xs': {
           width: vars.size['4xs'],
           height: vars.size['4xs'],
+          verticalAlign: `calc((1cap - ${vars.size['4xs']}) / 2)`,
         },
         xs: {
           width: vars.size['3xs'],
           height: vars.size['3xs'],
+          verticalAlign: `calc((1cap - ${vars.size['3xs']}) / 2)`,
         },
         sm: {
           width: vars.size['2xs'],
           height: vars.size['2xs'],
+          verticalAlign: `calc((1cap - ${vars.size['2xs']}) / 2)`,
         },
         md: {
           width: vars.size.xs,
           height: vars.size.xs,
+          verticalAlign: `calc((1cap - ${vars.size.xs}) / 2)`,
         },
         lg: {
           width: vars.size.sm,
           height: vars.size.sm,
+          verticalAlign: `calc((1cap - ${vars.size.sm}) / 2)`,
         },
         xl: {
           width: vars.size.md,
           height: vars.size.md,
+          verticalAlign: `calc((1cap - ${vars.size.md}) / 2)`,
         },
       },
       color: {

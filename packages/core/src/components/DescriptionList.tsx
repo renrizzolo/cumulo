@@ -5,7 +5,9 @@ import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { iconSlotStyle } from '../icons.js';
 import type { GapVariant } from '../layout.js';
+import { textBase } from '../typography.js';
 import { markerIconBase, markerIconSizes } from './List.js';
 import { Text, type TextProps, type TextVariants } from './Text.js';
 
@@ -212,7 +214,15 @@ const descriptionListContainerStyle = style(
   { prefix: 'description-list-container', layer: 'components' },
 );
 
-const descriptionListTermStyle = style(
+const descriptionListTermBaseStyle = style(
+  {
+    margin: 0,
+    padding: 0,
+  },
+  { prefix: 'description-list-term', layer: 'components' },
+);
+
+const descriptionListTermWithIconStyle = style(
   {
     display: 'inline-flex',
     alignItems: 'baseline',
@@ -220,7 +230,15 @@ const descriptionListTermStyle = style(
     margin: 0,
     padding: 0,
   },
-  { prefix: 'description-list-term', layer: 'components' },
+  { prefix: 'description-list-term-icon', layer: 'components' },
+);
+
+const descriptionListTermTextStyle = style(
+  {
+    minWidth: 0,
+    ...textBase,
+  },
+  { prefix: 'description-list-term-text', layer: 'components' },
 );
 
 const descriptionListDescriptionStyle = style(
@@ -235,7 +253,10 @@ const descriptionListDescriptionStyle = style(
 const descriptionListIconRecipe = recipe(
   {
     layer: 'components',
-    base: markerIconBase,
+    base: {
+      ...markerIconBase,
+      alignSelf: 'flex-start',
+    },
     variants: {
       size: markerIconSizes,
     },
@@ -447,12 +468,16 @@ function DescriptionListIcon({
     <span
       ref={ref}
       aria-hidden="true"
-      className={cx(descriptionListIconRecipe({ size }), className)}
+      className={cx(iconSlotStyle, descriptionListIconRecipe({ size }), className)}
       {...props}
     >
       {children}
     </span>
   );
+}
+
+function isDescriptionListIconElement(node: React.ReactNode): boolean {
+  return React.isValidElement(node) && node.type === DescriptionListIcon;
 }
 
 function DescriptionListTerm({
@@ -470,18 +495,55 @@ function DescriptionListTerm({
   const weight = weightProp ?? 'semibold';
   const iconSize = iconSizeProp ?? mapFontSizeToIconSize(size);
 
+  if (icon !== undefined) {
+    return (
+      <Text
+        as="dt"
+        ref={ref}
+        size={size}
+        weight={weight}
+        className={cx(descriptionListTermWithIconStyle, className)}
+        {...props}
+      >
+        <DescriptionListIcon size={iconSize}>{icon}</DescriptionListIcon>
+        <span className={descriptionListTermTextStyle.className}>{children}</span>
+      </Text>
+    );
+  }
+
+  const childList = React.Children.toArray(children);
+  const hasExplicitIcon = childList.some(isDescriptionListIconElement);
+
+  if (hasExplicitIcon) {
+    const iconNodes = childList.filter(isDescriptionListIconElement);
+    const textNodes = childList.filter((node) => !isDescriptionListIconElement(node));
+
+    return (
+      <Text
+        as="dt"
+        ref={ref}
+        size={size}
+        weight={weight}
+        className={cx(descriptionListTermWithIconStyle, className)}
+        {...props}
+      >
+        {iconNodes}
+        {textNodes.length > 0 ? (
+          <span className={descriptionListTermTextStyle.className}>{textNodes}</span>
+        ) : null}
+      </Text>
+    );
+  }
+
   return (
     <Text
       as="dt"
       ref={ref}
       size={size}
       weight={weight}
-      className={cx(descriptionListTermStyle, className)}
+      className={cx(descriptionListTermBaseStyle, className)}
       {...props}
     >
-      {icon !== undefined ? (
-        <DescriptionListIcon size={iconSize}>{icon}</DescriptionListIcon>
-      ) : null}
       {children}
     </Text>
   );

@@ -17,7 +17,7 @@ const alertRecipe = recipe(
     extend: [staticIntentStyles],
     base: {
       display: 'flex',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       gap: vars.spacing.sm,
       width: '100%',
       padding: vars.spacing.md,
@@ -27,11 +27,6 @@ const alertRecipe = recipe(
       boxSizing: 'border-box',
       fontFamily: vars.font.sans,
       fontSize: vars.font.size.sm,
-      selectors: {
-        '&:has([data-alert-content] > :nth-child(2))': {
-          alignItems: 'flex-start',
-        },
-      },
     },
     variants: {},
     compoundVariants: [
@@ -96,11 +91,14 @@ const iconWrapperStyle = style(
   {
     width: vars.size['2xs'],
     height: vars.size['2xs'],
-    selectors: {
-      '[data-alert-root]:has([data-alert-content] > :nth-child(2)) &': {
-        marginTop: '-1px',
-      },
-    },
+    marginBlock: `calc((1cap - ${vars.size['2xs']}) / 2)`,
+  },
+  { layer: 'components' },
+);
+
+const alertActionsStyle = style(
+  {
+    alignSelf: 'center',
   },
   { layer: 'components' },
 );
@@ -319,7 +317,13 @@ function AlertActions({
   ...props
 }: StackProps): React.JSX.Element {
   return (
-    <HStack ref={ref} gap={gap} align={align} className={className} {...props}>
+    <HStack
+      ref={ref}
+      gap={gap}
+      align={align}
+      className={cx(alertActionsStyle, className)}
+      {...props}
+    >
       {children}
     </HStack>
   );
