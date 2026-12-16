@@ -22,7 +22,7 @@
     "bench:css": "pnpm --filter @cumulo/css bench",
     "changeset": "changeset",
     "version": "changeset version",
-    "release": "pnpm build && changeset publish"
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "@changesets/cli": "^3.1.0",
