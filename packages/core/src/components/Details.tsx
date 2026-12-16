@@ -5,6 +5,7 @@ import React, { useCallback, useState, type ReactNode, type ToggleEvent } from '
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing } from '../intents.js';
 import { flexStyles, paddingStyles, radiusStyles } from '../layout.js';
 import { HStack } from './Stack.js';
@@ -148,7 +149,6 @@ const caretStyle = style(
   {
     width: '1em',
     height: '1em',
-    flexShrink: 0,
     color: vars.surface.muted,
     transition: `transform ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
     selectors: {
@@ -165,6 +165,22 @@ const caretStyle = style(
   },
   { layer: 'components' },
 );
+
+function DefaultChevronRightIcon(): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polyline points="9 18 15 12 9 6" />
+    </svg>
+  );
+}
 
 const contentRecipe = recipe(
   {
@@ -325,18 +341,9 @@ export function Details({
             {trailing}
           </HStack>
         ) : null}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className={caretStyle.className}
-        >
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
+        <span aria-hidden="true" className={cx(iconSlotStyle, caretStyle)}>
+          {renderIcon('chevronRight', DefaultChevronRightIcon)}
+        </span>
       </summary>
       <div
         className={contentRecipe({

@@ -4,6 +4,7 @@ import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
 import { Divider } from '@cumulo/core/components/Divider';
 import * as Field from '@cumulo/core/components/Field';
+import { Icon } from '@cumulo/core/components/Icon';
 import { Kbd } from '@cumulo/core/components/Kbd';
 import * as Sidebar from '@cumulo/core/components/Sidebar';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
@@ -14,6 +15,7 @@ import * as Tooltip from '@cumulo/core/components/Tooltip';
 import { vars } from '@cumulo/core/contract';
 import { discreteFade } from '@cumulo/core/transitions';
 import { style } from '@cumulo/css';
+import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { Link, type RoutePath, type RouteHtml, type PageProps } from '@renr/parcel-rsc-router';
 import React, {
   createContext,
@@ -201,75 +203,6 @@ const emptyStateStyle = style({
   textAlign: 'center',
 });
 
-const closeIconStyle = style({
-  width: vars.size['2xs'],
-  height: vars.size['2xs'],
-});
-
-const searchIconStyle = style({
-  width: vars.size['3xs'],
-  height: vars.size['3xs'],
-});
-
-const clearIconStyle = style({
-  width: vars.size['4xs'],
-  height: vars.size['4xs'],
-});
-
-function CloseIcon(): React.JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={closeIconStyle.className}
-    >
-      <line x1="18" x2="6" y1="6" y2="18" />
-      <line x1="6" x2="18" y1="6" y2="18" />
-    </svg>
-  );
-}
-
-function SearchIcon(): React.JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={searchIconStyle.className}
-    >
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
-}
-
-function ClearIcon(): React.JSX.Element {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={clearIconStyle.className}
-    >
-      <line x1="18" x2="6" y1="6" y2="18" />
-      <line x1="6" x2="18" y1="6" y2="18" />
-    </svg>
-  );
-}
-
 const DOC_SECTIONS = defineNavSections<GuideRoutePath>()([
   {
     title: 'Getting Started',
@@ -304,6 +237,12 @@ const DOC_SECTIONS = defineNavSections<GuideRoutePath>()([
         path: '/tokens',
         htmlPath: '/tokens.html',
         keywords: ['colors', 'palette', 'oklch', 'spacing', 'radius', 'shadows', 'vars', 'theme'],
+      },
+      {
+        label: 'Icons',
+        path: '/icons',
+        htmlPath: '/icons.html',
+        keywords: ['icons', 'registerIcons', 'svg', 'custom icons'],
       },
       {
         label: 'Styling (@cumulo/css)',
@@ -345,6 +284,13 @@ const DOC_SECTIONS = defineNavSections<GuideRoutePath>()([
         path: '/ai',
         htmlPath: '/ai.html',
         keywords: ['llm', 'agents', 'cursor', 'claude', 'copilot', 'prompts', 'rules'],
+      },
+      {
+        label: 'Generative UI',
+        path: '/generative-ui',
+        htmlPath: '/generative-ui.html',
+        badge: 'Playground',
+        keywords: ['generative ui', 'playground', 'compose', 'builder', 'interactive'],
       },
       {
         label: 'Theme Builder',
@@ -579,6 +525,12 @@ const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         path: '/components/card',
         htmlPath: '/components/card.html',
         keywords: ['box', 'panel', 'tile', 'container', 'surface'],
+      },
+      {
+        label: 'Icon',
+        path: '/components/icon',
+        htmlPath: '/components/icon.html',
+        keywords: ['svg', 'glyph', 'symbol', 'heroicons', 'lucide', 'registerIcons'],
       },
       {
         label: 'Progress',
@@ -1013,7 +965,11 @@ function NavPaneContent({ inputRef }: NavPaneContentProps): React.JSX.Element {
             }}
             placeholder="Filter components..."
             autoComplete="off"
-            leading={<SearchIcon />}
+            leading={
+              <Icon size="xs">
+                <MagnifyingGlassIcon />
+              </Icon>
+            }
             trailing={
               query.length > 0 ? (
                 <button
@@ -1022,7 +978,7 @@ function NavPaneContent({ inputRef }: NavPaneContentProps): React.JSX.Element {
                   aria-label="Clear filter"
                   className={clearButtonStyle.className}
                 >
-                  <ClearIcon />
+                  <Icon name="close" size="2xs" />
                 </button>
               ) : (
                 <Kbd size="xs" className={searchKbdStyle.className} aria-hidden="true">
@@ -1128,7 +1084,7 @@ function MobileSidebarNav(): React.JSX.Element {
               onClick={closeMobileNav}
               aria-label="Close navigation menu"
             >
-              <CloseIcon />
+              <Icon name="close" size="sm" />
             </Button>
           </Sidebar.Header>
           <Sidebar.Body padding="sm">

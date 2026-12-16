@@ -1,0 +1,162 @@
+import Layout from '../components/MDXLayout.tsx';
+import * as Table from '@cumulo/core/components/Table';
+export default Layout;
+
+# Icons
+
+`@cumulo/core` has no icon library dependencies. Components with built-in icons include inline SVG fallbacks, so they work without setup.
+
+To replace those defaults with your own icon library or custom SVGs, call `registerIcons()` once at startup. You don't need a provider wrapper.
+
+## Register icons
+
+Create an `icons.ts` module and call `registerIcons()` at module scope:
+
+```ts
+// src/icons.ts
+import { registerIcons } from '@cumulo/core/icons';
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  MinusIcon,
+} from 'your-icon-library';
+
+registerIcons({
+  check: CheckIcon,
+  indeterminate: MinusIcon,
+  chevronDown: ChevronDownIcon,
+  chevronRight: ChevronRightIcon,
+  close: CloseIcon,
+});
+```
+
+### Load the module at startup
+
+- **Client-only apps**: Import `./icons` once in your entry file (`src/main.tsx` or `src/App.tsx`).
+- **React Server Components**: Keep `src/icons.ts` free of `'use client'`. Import it from both your root server layout and your root client entry so server-rendered and client-hydrated icons stay in sync.
+
+## Partial registration and overrides
+
+`registerIcons()` accepts a partial map and merges with previously registered icons. Any unregistered slot falls back to Cumulo's built-in SVG.
+
+Per-instance overrides—such as `<Alert.Icon>{custom}</Alert.Icon>` or `<ThemeToggle iconMap={...} />`—take precedence over registered icons.
+
+## Built-in icon slots
+
+<Table.Root>
+  <Table.Header>
+    <Table.Row>
+      <Table.Head>Slot name</Table.Head>
+      <Table.Head>Used by</Table.Head>
+    </Table.Row>
+  </Table.Header>
+  <Table.Body>
+    <Table.Row>
+      <Table.Cell>
+        <Code>check</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/checkbox">Checkbox</Link> (checked state)
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>indeterminate</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/checkbox">Checkbox</Link> (indeterminate state)
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>chevronDown</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/select">Select</Link>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>chevronRight</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/details">Details</Link>,{' '}
+        <Link href="/components/side-nav">SideNav</Link> collapsible groups
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>close</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/side-panel">SidePanel.Close</Link>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>info</Code>, <Code>success</Code>, <Code>warning</Code>, <Code>error</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/alert">Alert.Icon</Link>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>sun</Code>, <Code>moon</Code>, <Code>system</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/theme-toggle">ThemeToggle</Link>
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>user</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/avatar">Avatar.Fallback</Link> (without <Code>name</Code> or{' '}
+        <Code>children</Code>)
+      </Table.Cell>
+    </Table.Row>
+    <Table.Row>
+      <Table.Cell>
+        <Code>sidebarExpandLeft</Code>, <Code>sidebarCollapseLeft</Code>,{' '}
+        <Code>sidebarExpandRight</Code>, <Code>sidebarCollapseRight</Code>
+      </Table.Cell>
+      <Table.Cell>
+        <Link href="/components/sidebar">Sidebar.Toggle</Link>
+      </Table.Cell>
+    </Table.Row>
+  </Table.Body>
+</Table.Root>
+
+## Custom icons
+
+Augment `CustomIcons` to add typed app-level icon names for [`<Icon>`](/components/icon):
+
+```ts
+// src/icons.ts
+import { registerIcons } from '@cumulo/core/icons';
+import { MenuIcon, SearchIcon } from 'your-icon-library';
+
+declare module '@cumulo/core/icons' {
+  interface CustomIcons {
+    search: true;
+    menu: true;
+  }
+}
+
+registerIcons({
+  search: SearchIcon,
+  menu: MenuIcon,
+});
+```
+
+Render registered icons in Server or Client Components with `<Icon>`:
+
+```tsx
+import { Icon } from '@cumulo/core/components/Icon';
+
+<Icon name="search" size="xs" />;
+```

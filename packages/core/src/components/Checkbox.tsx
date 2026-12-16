@@ -6,6 +6,7 @@ import React, { useCallback, useState, useRef, useEffect } from 'react';
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing, controlIntent, controlInput } from '../intents.js';
 
 export const checkboxRecipe = recipe(
@@ -65,14 +66,12 @@ const iconStyle = style(
   {
     width: '75%',
     height: '75%',
-    display: 'block',
-    flexShrink: 0,
     pointerEvents: 'none',
   },
   { prefix: 'checkbox-icon', layer: 'components' },
 );
 
-function CheckIcon({ className }: { className?: string } = {}): React.JSX.Element {
+function DefaultCheckIcon(): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -82,14 +81,13 @@ function CheckIcon({ className }: { className?: string } = {}): React.JSX.Elemen
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={cx(iconStyle, className)}
     >
       <polyline points="20 6 9 17 4 12" />
     </svg>
   );
 }
 
-function IndeterminateIcon({ className }: { className?: string } = {}): React.JSX.Element {
+function DefaultIndeterminateIcon(): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -99,7 +97,6 @@ function IndeterminateIcon({ className }: { className?: string } = {}): React.JS
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={cx(iconStyle, className)}
     >
       <line x1="5" y1="12" x2="19" y2="12" />
     </svg>
@@ -218,7 +215,15 @@ export function Checkbox({
         aria-invalid={intent === 'error' ? true : undefined}
         {...props}
       />
-      {isIndeterminate ? <IndeterminateIcon /> : isChecked ? <CheckIcon /> : null}
+      {isIndeterminate ? (
+        <span aria-hidden="true" className={cx(iconSlotStyle, iconStyle)}>
+          {renderIcon('indeterminate', DefaultIndeterminateIcon)}
+        </span>
+      ) : isChecked ? (
+        <span aria-hidden="true" className={cx(iconSlotStyle, iconStyle)}>
+          {renderIcon('check', DefaultCheckIcon)}
+        </span>
+      ) : null}
     </span>
   );
 }

@@ -12,13 +12,24 @@
     "type-check": "oxlint && pnpm run type-check:mdx"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.130",
     "@cumulo/core": "workspace:*",
     "@cumulo/css": "workspace:*",
+    "@heroicons/react": "^2.2.0",
+    "@json-render/codegen": "0.23.2",
+    "@json-render/core": "0.23.2",
+    "@json-render/react": "0.23.2",
     "@parcel/rsc": "^3.0.0-alpha.5",
     "@renr/parcel-rsc-router": "^1.0.0-beta.15",
+    "@xstate/store": "^4.3.0",
+    "@xstate/store-react": "^2.1.0",
+    "ai": "^7.0.187",
+    "dequal": "^2.0.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-server-dom-parcel": "^19.2.8"
+    "react-server-dom-parcel": "^19.2.8",
+    "sugar-high": "^2.7.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cumulo/parcel-plugin": "workspace:*",
@@ -29,11 +40,25 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@volar/typescript": "^2.4.32",
-    "parcel": "^3.0.0-alpha.3",
-    "shiki": "^4.4.3",
-    "typescript": "^5.8.2"
+    "parcel": "^3.0.0-alpha.5",
+    "shiki": "^4.4.3"
   },
   "browserslist": "> 0.5%, last 2 versions, not dead",
+  "@cumulo/parcel-plugin": {
+    "responsiveSafelist": {
+      "breakpoints": [
+        "sm",
+        "md",
+        "lg"
+      ],
+      "variants": [
+        "columns",
+        "direction",
+        "gap",
+        "colSpan"
+      ]
+    }
+  },
   "@renr/parcel-plugin-rsc-router": {
     "source": "src/pages/**/*.{tsx,mdx}",
     "output": "routes.ts"

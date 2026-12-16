@@ -18,3 +18,4 @@ minimumReleaseAgeExclude:
 patchedDependencies:
   '@parcel/fs': patches/@parcel__fs.patch
   'parcel@3.0.0-alpha.3': patches/parcel@3.0.0-alpha.3.patch
+  'parcel@3.0.0-alpha.5': patches/parcel@3.0.0-alpha.5.patch

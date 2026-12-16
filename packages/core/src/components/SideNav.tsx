@@ -5,6 +5,7 @@ import React, { use, useEffect } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing, focusRingStyles } from '../intents.js';
 import * as Collapsible from './Collapsible.js';
 import { useCollapsible } from './Collapsible.js';
@@ -466,7 +467,6 @@ const chevronStyle = style(
   {
     width: '14px',
     height: '14px',
-    flexShrink: 0,
     transition: `transform ${vars.duration.fast} ${vars.ease.default}`,
     selectors: {
       '[data-state="open"] &': {
@@ -476,6 +476,22 @@ const chevronStyle = style(
   },
   { layer: 'components' },
 );
+
+function DefaultChevronRightIcon(): React.JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <polyline points="9 18 15 12 9 6" />
+    </svg>
+  );
+}
 
 const groupChevronContainerStyle = style(
   {
@@ -634,17 +650,9 @@ function SideNavGroupTrigger({
       <span className={groupTriggerTrailingStyle.className}>
         {badge && <span className={groupTriggerBadgeStyle.className}>{badge}</span>}
         <span className={groupChevronContainerStyle.className}>
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className={chevronStyle.className}
-          >
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
+          <span aria-hidden="true" className={cx(iconSlotStyle, chevronStyle)}>
+            {renderIcon('chevronRight', DefaultChevronRightIcon)}
+          </span>
         </span>
       </span>
     </>

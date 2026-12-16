@@ -5,7 +5,9 @@ import React, { createContext, useContext, useMemo } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { iconSlotStyle } from '../icons.js';
 import { gapStyles, type GapVariant } from '../layout.js';
+import { textBase } from '../typography.js';
 
 /**
  * Shared base styles for inline marker icons (list bullets, description list term icons).
@@ -28,22 +30,27 @@ export const markerIconBase: {
 
 /**
  * Shared `size` variant styles for inline marker icons.
+ * Uses `marginBlock: calc((1cap - size) / 2)` so markers center optically against
+ * the first line of `text-box: trim-both cap alphabetic` text even when wrapping.
  */
 export const markerIconSizes = {
   sm: {
     width: vars.size['3xs'],
     height: vars.size['3xs'],
     fontSize: vars.font.size.sm,
+    marginBlock: `calc((1cap - ${vars.size['3xs']}) / 2)`,
   },
   md: {
     width: vars.size['2xs'],
     height: vars.size['2xs'],
     fontSize: vars.font.size.base,
+    marginBlock: `calc((1cap - ${vars.size['2xs']}) / 2)`,
   },
   lg: {
     width: vars.size.xs,
     height: vars.size.xs,
     fontSize: vars.font.size.lg,
+    marginBlock: `calc((1cap - ${vars.size.xs}) / 2)`,
   },
 };
 
@@ -140,7 +147,8 @@ const orderedCounterStyle = style(
         fontWeight: vars.font.weight.medium,
         color: vars.surface.muted,
         fontSize: vars.font.size.sm,
-        lineHeight: vars.line.height.normal,
+        lineHeight: vars.line.height.none,
+        ...textBase,
       },
     },
   },
@@ -151,6 +159,7 @@ const listContentStyle = style(
   {
     flex: 1,
     minWidth: 0,
+    ...textBase,
   },
   { layer: 'components' },
 );
@@ -297,7 +306,7 @@ function ListIcon({
     <span
       ref={ref}
       aria-hidden="true"
-      className={cx(listIconRecipe({ size }), className)}
+      className={cx(iconSlotStyle, listIconRecipe({ size }), className)}
       {...props}
     >
       {children}

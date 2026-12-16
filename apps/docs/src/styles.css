@@ -76,4 +76,14 @@ html {
   --shiki-token-inserted: var(--theme-success-600);
   --shiki-token-deleted: var(--theme-error-600);
   --shiki-token-changed: var(--theme-warning-600);
+  /* sugar-high (client-side highlighter used by the Generative UI playground) */
+  --sh-class: var(--shiki-token-function);
+  --sh-identifier: var(--shiki-foreground);
+  --sh-sign: var(--shiki-foreground);
+  --sh-property: var(--shiki-token-function);
+  --sh-entity: var(--shiki-token-constant);
+  --sh-jsxliterals: var(--shiki-foreground);
+  --sh-string: var(--shiki-token-string-expression);
+  --sh-keyword: var(--shiki-token-keyword);
+  --sh-comment: var(--shiki-token-comment);
 }

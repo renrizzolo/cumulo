@@ -1,11 +1,13 @@
 'use client';
 
 import { Button } from '@cumulo/core/components/Button';
+import { Icon } from '@cumulo/core/components/Icon';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
 import { HStack } from '@cumulo/core/components/Stack';
 import * as TopNav from '@cumulo/core/components/TopNav';
 import { vars } from '@cumulo/core/contract';
 import { keyframes, style } from '@cumulo/css';
+import { Bars3Icon } from '@heroicons/react/24/outline';
 import { Link } from '@renr/parcel-rsc-router';
 import React from 'react';
 
@@ -30,26 +32,6 @@ const desktopOnlyStyle = style({
     },
   },
 });
-
-function MenuIcon(): React.JSX.Element {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <line x1="4" x2="20" y1="6" y2="6" />
-      <line x1="4" x2="20" y1="12" y2="12" />
-      <line x1="4" x2="20" y1="18" y2="18" />
-    </svg>
-  );
-}
 
 const headerAnimation = keyframes({
   from: {
@@ -85,7 +67,9 @@ export function DocHeader(): React.JSX.Element {
             aria-label={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={isMobileOpen}
           >
-            <MenuIcon />
+            <Icon size="sm">
+              <Bars3Icon />
+            </Icon>
           </Button>
 
           <TopNav.Brand as={Link} to="/">

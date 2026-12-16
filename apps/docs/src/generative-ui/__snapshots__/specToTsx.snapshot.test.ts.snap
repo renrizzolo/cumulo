@@ -1,0 +1,901 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`specToCumuloTsx output (refactor guard) > renders Alert 1`] = `
+"import * as Alert from '@cumulo/core/components/Alert';
+
+export function GeneratedView() {
+  return (
+    <Alert.Root intent="warning" variant="outline">
+      <Alert.Icon />
+      <Alert.Content>
+        <Alert.Title>Heads up</Alert.Title>
+        <Alert.Description>Details</Alert.Description>
+      </Alert.Content>
+    </Alert.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders AlertTitleOnly 1`] = `
+"import * as Alert from '@cumulo/core/components/Alert';
+
+export function GeneratedView() {
+  return (
+    <Alert.Root intent="info">
+      <Alert.Icon />
+      <Alert.Content>
+        <Alert.Title>Only</Alert.Title>
+      </Alert.Content>
+    </Alert.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Avatar 1`] = `
+"import * as Avatar from '@cumulo/core/components/Avatar';
+
+export function GeneratedView() {
+  return (
+    <Avatar.Root name="Maya Chen" src="https://x.test/a.png" size="lg" color="green" shape="square" />
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders BadgeColor 1`] = `
+"import { Badge } from '@cumulo/core/components/Badge';
+
+export function GeneratedView() {
+  return (
+    <Badge color="yellow" size="sm">New</Badge>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders BadgeIntent 1`] = `
+"import { Badge } from '@cumulo/core/components/Badge';
+
+export function GeneratedView() {
+  return (
+    <Badge intent="success" variant="outline">Ok</Badge>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Button 1`] = `
+"import { Button } from '@cumulo/core/components/Button';
+
+export function GeneratedView() {
+  return (
+    <Button variant="outline" intent="error" size="lg" shape="round" width="full" disabled>Go</Button>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders ButtonGroup 1`] = `
+"import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
+
+export function GeneratedView() {
+  return (
+    <ButtonGroup.Root defaultValue="b" orientation="vertical" size="md" attached>
+      <ButtonGroup.Item value="a">A</ButtonGroup.Item>
+      <ButtonGroup.Item value="b">B</ButtonGroup.Item>
+    </ButtonGroup.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Card 1`] = `
+"import { Button } from '@cumulo/core/components/Button';
+import * as Card from '@cumulo/core/components/Card';
+import { Heading } from '@cumulo/core/components/Heading';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Card.Root padding="md" level={1} flex={1} gap="md">
+      <Card.Header
+        title={<Heading as="h3" size="md">Plan</Heading>}
+        description={<Text type="caption" color="muted">Pro tier</Text>}
+      />
+      <Card.Body gap="md" width="full">
+        <Text type="body">First child</Text>
+        <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+      </Card.Body>
+      <Card.Footer gap="sm" justify="between" align="center" wrap="wrap" width="full">
+        <Button variant="outline">Cancel</Button>
+        <Button variant="primary" intent="success">Save</Button>
+      </Card.Footer>
+    </Card.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders CardBare 1`] = `
+"import * as Card from '@cumulo/core/components/Card';
+
+export function GeneratedView() {
+  return (
+    <Card.Root padding="lg" gap="md" />
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Checkbox 1`] = `
+"import * as Field from '@cumulo/core/components/Field';
+import { HStack } from '@cumulo/core/components/Stack';
+
+export function GeneratedView() {
+  return (
+    <Field.Root>
+      <HStack gap="sm" align="center">
+        <Field.Checkbox name="agree" defaultChecked />
+        <Field.Label>Agree</Field.Label>
+      </HStack>
+    </Field.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Code 1`] = `
+"import { Code } from '@cumulo/core/components/Code';
+
+export function GeneratedView() {
+  return (
+    <Code variant="outline">x</Code>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Collapsible 1`] = `
+"import { Details } from '@cumulo/core/components/Details';
+import { VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Details summary="More" defaultOpen>
+      <VStack gap="sm" width="full">
+        <Text type="body">First child</Text>
+        <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+      </VStack>
+    </Details>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders DescriptionList 1`] = `
+"import * as DescriptionList from '@cumulo/core/components/DescriptionList';
+
+export function GeneratedView() {
+  return (
+    <DescriptionList.Root orientation="vertical">
+      <DescriptionList.Item>
+        <DescriptionList.Term>Plan</DescriptionList.Term>
+        <DescriptionList.Description>Pro</DescriptionList.Description>
+      </DescriptionList.Item>
+    </DescriptionList.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Dialog 1`] = `
+"import { Button } from '@cumulo/core/components/Button';
+import * as Dialog from '@cumulo/core/components/Dialog';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger variant="primary" intent="error" size="lg">Delete</Dialog.Trigger>
+      <Dialog.Content placement="bottom" size="sm">
+        <Dialog.Handle />
+        <Dialog.Header>
+          <Dialog.Title>Delete?</Dialog.Title>
+          <Dialog.Description>Cannot undo</Dialog.Description>
+        </Dialog.Header>
+        <Dialog.Body>
+          <Text type="body">First child</Text>
+          <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+        </Dialog.Body>
+        <Dialog.Footer gap="sm">
+          <Dialog.Close variant="outline">Close</Dialog.Close>
+          <Button variant="primary" intent="success">Save</Button>
+        </Dialog.Footer>
+      </Dialog.Content>
+    </Dialog.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders DialogDefault 1`] = `
+"import * as Dialog from '@cumulo/core/components/Dialog';
+
+export function GeneratedView() {
+  return (
+    <Dialog.Root>
+      <Dialog.Trigger variant="primary">Open Dialog</Dialog.Trigger>
+      <Dialog.Content>
+        <Dialog.Header>
+          <Dialog.Title>Hi</Dialog.Title>
+        </Dialog.Header>
+        <Dialog.Footer gap="sm">
+          <Dialog.Close variant="outline">Close</Dialog.Close>
+        </Dialog.Footer>
+      </Dialog.Content>
+    </Dialog.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Divider 1`] = `
+"import { Divider } from '@cumulo/core/components/Divider';
+
+export function GeneratedView() {
+  return (
+    <Divider orientation="vertical" />
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders DividerDefault 1`] = `
+"import { Divider } from '@cumulo/core/components/Divider';
+
+export function GeneratedView() {
+  return (
+    <Divider />
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Flow 1`] = `
+"import { Flow } from '@cumulo/core/components/Flow';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Flow space="sm">
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </Flow>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Grid1 1`] = `
+"import * as Grid from '@cumulo/core/components/Grid';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Grid.Root columns={1} gap="md">
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </Grid.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Grid2 1`] = `
+"import * as Grid from '@cumulo/core/components/Grid';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Grid.Root columns={{ initial: 1, md: 2 }} gap="md">
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </Grid.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Grid3 1`] = `
+"import * as Grid from '@cumulo/core/components/Grid';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Grid.Root columns={{ initial: 1, sm: 2, lg: 3 }} gap="md">
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </Grid.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Grid4 1`] = `
+"import * as Grid from '@cumulo/core/components/Grid';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Grid.Root columns={{ initial: 1, sm: 2, lg: 4 }} gap="lg" align="center" justify="end">
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </Grid.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Header 1`] = `
+"import { Button } from '@cumulo/core/components/Button';
+import { Header } from '@cumulo/core/components/Header';
+
+export function GeneratedView() {
+  return (
+    <Header
+      headingAs="h1"
+      size="2xl"
+      title="Settings"
+      description="Manage"
+      actions={
+        <Button variant="primary" intent="success">Save</Button>
+      }
+    />
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders HeaderMulti 1`] = `
+"import { Button } from '@cumulo/core/components/Button';
+import { Header } from '@cumulo/core/components/Header';
+import { HStack } from '@cumulo/core/components/Stack';
+
+export function GeneratedView() {
+  return (
+    <Header
+      headingAs="h2"
+      size="xl"
+      title="Team"
+      actions={
+        <HStack gap="sm" align="center" wrap="wrap">
+          <Button variant="outline">Cancel</Button>
+          <Button variant="primary" intent="success">Save</Button>
+        </HStack>
+      }
+    />
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Heading 1`] = `
+"import { Heading } from '@cumulo/core/components/Heading';
+
+export function GeneratedView() {
+  return (
+    <Heading as="h3" size="lg">Title</Heading>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Input 1`] = `
+"import * as Field from '@cumulo/core/components/Field';
+
+export function GeneratedView() {
+  return (
+    <Field.Root>
+      <Field.Label>Email</Field.Label>
+      <Field.Input name="email" type="email" placeholder="you@x.test" defaultValue="a@b.c" />
+    </Field.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Kbd 1`] = `
+"import { Kbd } from '@cumulo/core/components/Kbd';
+
+export function GeneratedView() {
+  return (
+    <Kbd size="lg">⌘K</Kbd>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Link 1`] = `
+"import { Link } from '@cumulo/core/components/Link';
+
+export function GeneratedView() {
+  return (
+    <Link href="/docs">Docs</Link>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders List 1`] = `
+"import * as List from '@cumulo/core/components/List';
+
+export function GeneratedView() {
+  return (
+    <List.Root variant="number">
+      <List.Item variant="number">a</List.Item>
+      <List.Item variant="number">b</List.Item>
+    </List.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Menu 1`] = `
+"import * as Menu from '@cumulo/core/components/Menu';
+
+export function GeneratedView() {
+  return (
+    <Menu.Root>
+      <Menu.Trigger variant="outline">Actions</Menu.Trigger>
+      <Menu.Content placement="bottom-end">
+        <Menu.Item shortcut="⌘E">Edit</Menu.Item>
+        <Menu.Item intent="error" disabled>Delete</Menu.Item>
+      </Menu.Content>
+    </Menu.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Metric 1`] = `
+"import { Badge } from '@cumulo/core/components/Badge';
+import * as Card from '@cumulo/core/components/Card';
+import { Heading } from '@cumulo/core/components/Heading';
+import { HStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Card.Root padding="md">
+      <Card.Body gap="sm" width="full">
+        <HStack justify="between" align="center" gap="sm" wrap="wrap">
+          <Text type="caption" color="muted">Revenue</Text>
+          <Badge intent="success" variant="secondary">+4%</Badge>
+        </HStack>
+        <Heading as="h3" size="2xl">$12k</Heading>
+      </Card.Body>
+    </Card.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Panel 1`] = `
+"import { Panel } from '@cumulo/core/components/Panel';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Panel divider={["left", "right"]} direction="row" padding="lg" scrollbar="thin" flex={1} width="full">
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </Panel>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders PanelBare 1`] = `
+"import { Panel } from '@cumulo/core/components/Panel';
+
+export function GeneratedView() {
+  return (
+    <Panel padding="md" />
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Popover 1`] = `
+"import * as Popover from '@cumulo/core/components/Popover';
+import { VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Popover.Root>
+      <Popover.Trigger variant="primary" size="sm">Open</Popover.Trigger>
+      <Popover.Content placement="top" size="lg">
+        <VStack gap="sm" width="full">
+          <Text type="body">First child</Text>
+          <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+        </VStack>
+      </Popover.Content>
+    </Popover.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Progress 1`] = `
+"import { Progress } from '@cumulo/core/components/Progress';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <VStack gap="sm" width="full">
+      <HStack justify="between" align="center" gap="sm">
+        <Text type="label">Upload</Text>
+        <Text type="caption" color="muted">40%</Text>
+      </HStack>
+      <Progress label="Upload" value={40} size="lg" intent="success" />
+    </VStack>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders ProgressBare 1`] = `
+"import { Progress } from '@cumulo/core/components/Progress';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <VStack gap="sm" width="full">
+      <HStack justify="between" align="center" gap="sm">
+        <Text type="label">Progress</Text>
+      </HStack>
+      <Progress label="Progress" intent="primary" />
+    </VStack>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders RadioGroup 1`] = `
+"import * as Field from '@cumulo/core/components/Field';
+
+export function GeneratedView() {
+  return (
+    <Field.Root>
+      <Field.Label>Speed</Field.Label>
+      <Field.RadioGroup name="speed" orientation="horizontal" defaultValue="Std">
+        <Field.Root direction="row" gap="xs" align="center">
+          <Field.Radio value="Std" />
+          <Field.Label>Std</Field.Label>
+        </Field.Root>
+        <Field.Root direction="row" gap="xs" align="center">
+          <Field.Radio value="Express" />
+          <Field.Label>Express</Field.Label>
+        </Field.Root>
+      </Field.RadioGroup>
+    </Field.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Repeat 1`] = `
+"import * as Field from '@cumulo/core/components/Field';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+
+export function GeneratedView() {
+  return (
+    <VStack gap="sm" width="full">
+      <Field.Root>
+        <HStack gap="sm" align="center">
+          <Field.Checkbox name="item" defaultChecked />
+          <Field.Label>One</Field.Label>
+        </HStack>
+      </Field.Root>
+      <Field.Root>
+        <HStack gap="sm" align="center">
+          <Field.Checkbox name="item" />
+          <Field.Label>Two</Field.Label>
+        </HStack>
+      </Field.Root>
+    </VStack>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Select 1`] = `
+"import * as Field from '@cumulo/core/components/Field';
+import * as Select from '@cumulo/core/components/Select';
+
+export function GeneratedView() {
+  return (
+    <Field.Root>
+      <Field.Label>Role</Field.Label>
+      <Field.Select name="role" defaultValue="User">
+        <Select.Option value="Admin">Admin</Select.Option>
+        <Select.Option value="User">User</Select.Option>
+      </Field.Select>
+    </Field.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Shimmer 1`] = `
+"import { Shimmer } from '@cumulo/core/components/Shimmer';
+import { VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <VStack gap="md" style={{ position: 'relative' }}>
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+      <Shimmer active={false} intensity="strong" />
+    </VStack>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Skeleton 1`] = `
+"import { Skeleton } from '@cumulo/core/components/Skeleton';
+
+export function GeneratedView() {
+  return (
+    <Skeleton variant="text" size="lg" lines={3} width="40%" height="2rem" radius="lg" />
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Slider 1`] = `
+"import * as Field from '@cumulo/core/components/Field';
+
+export function GeneratedView() {
+  return (
+    <Field.Root>
+      <Field.Label>Volume</Field.Label>
+      <Field.Slider min={10} max={50} step={5} defaultValue={20} />
+    </Field.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders SliderBare 1`] = `
+"import * as Field from '@cumulo/core/components/Field';
+
+export function GeneratedView() {
+  return (
+    <Field.Root>
+      <Field.Slider min={0} max={100} step={1} defaultValue={0} />
+    </Field.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Spinner 1`] = `
+"import { Spinner } from '@cumulo/core/components/Spinner';
+
+export function GeneratedView() {
+  return (
+    <Spinner size="lg" intent="success" label="Loading" />
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders StackColumn 1`] = `
+"import { VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <VStack gap="md" width="full">
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </VStack>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders StackReverse 1`] = `
+"import { Stack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Stack direction="row-reverse" gap="sm" wrap="wrap" flex={1}>
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </Stack>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders StackRow 1`] = `
+"import { HStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <HStack gap="sm" align="start" justify="between" wrap="nowrap" width="full">
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </HStack>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Surface 1`] = `
+"import { Surface } from '@cumulo/core/components/Surface';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Surface level={2} bordered={false} variant="primary" padding="md" radius="lg" direction="row" gap="lg" flex="none">
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </Surface>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Switch 1`] = `
+"import * as Field from '@cumulo/core/components/Field';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+
+export function GeneratedView() {
+  return (
+    <Field.Root>
+      <HStack justify="between" align="center" gap="md" width="full">
+        <VStack gap="sm">
+          <Field.Label>Notify</Field.Label>
+          <Field.Description>Email me</Field.Description>
+        </VStack>
+        <Field.Switch name="n" defaultChecked />
+      </HStack>
+    </Field.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Table 1`] = `
+"import * as Table from '@cumulo/core/components/Table';
+
+export function GeneratedView() {
+  return (
+    <Table.Root interactive>
+      <Table.Caption>Orders</Table.Caption>
+      <Table.Header>
+        <Table.Row>
+          <Table.Head>ID</Table.Head>
+          <Table.Head>Total</Table.Head>
+        </Table.Row>
+      </Table.Header>
+      <Table.Body>
+        <Table.Row>
+          <Table.Cell>1</Table.Cell>
+          <Table.Cell>$5</Table.Cell>
+        </Table.Row>
+        <Table.Row>
+          <Table.Cell>2</Table.Cell>
+          <Table.Cell>{'<'}x{'>'}</Table.Cell>
+        </Table.Row>
+      </Table.Body>
+    </Table.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Tabs 1`] = `
+"import { VStack } from '@cumulo/core/components/Stack';
+import * as Tabs from '@cumulo/core/components/Tabs';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <VStack gap="md" width="full">
+      <Tabs.Root defaultValue="two" variant="pill">
+        <Tabs.List>
+          <Tabs.Trigger value="one">One</Tabs.Trigger>
+          <Tabs.Trigger value="two">Two</Tabs.Trigger>
+        </Tabs.List>
+      </Tabs.Root>
+      <Text type="body">First child</Text>
+      <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+    </VStack>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders TabsNoChildren 1`] = `
+"import * as Tabs from '@cumulo/core/components/Tabs';
+
+export function GeneratedView() {
+  return (
+    <Tabs.Root defaultValue="one">
+      <Tabs.List>
+        <Tabs.Trigger value="one">One</Tabs.Trigger>
+      </Tabs.List>
+    </Tabs.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders TabsVertical 1`] = `
+"import { HStack, VStack } from '@cumulo/core/components/Stack';
+import * as Tabs from '@cumulo/core/components/Tabs';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <HStack gap="lg" align="start" width="full">
+      <Tabs.Root defaultValue="one" orientation="vertical">
+        <Tabs.List>
+          <Tabs.Trigger value="one">One</Tabs.Trigger>
+        </Tabs.List>
+      </Tabs.Root>
+      <VStack gap="md" flex={1}>
+        <Text type="body">First child</Text>
+        <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+      </VStack>
+    </HStack>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Text 1`] = `
+"import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <Text type="caption" color="muted" size="sm" weight="bold">Body</Text>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders TextCode 1`] = `
+"import { Code } from '@cumulo/core/components/Code';
+
+export function GeneratedView() {
+  return (
+    <Code>npm i</Code>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Textarea 1`] = `
+"import * as Field from '@cumulo/core/components/Field';
+
+export function GeneratedView() {
+  return (
+    <Field.Root>
+      <Field.Label>Bio</Field.Label>
+      <Field.Textarea name="bio" rows={4} placeholder="..." defaultValue="hello" />
+    </Field.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders TooltipLabel 1`] = `
+"import * as Tooltip from '@cumulo/core/components/Tooltip';
+
+export function GeneratedView() {
+  return (
+    <Tooltip.Root delay={300}>
+      <Tooltip.Trigger variant="outline" size="sm">Help</Tooltip.Trigger>
+      <Tooltip.Content placement="bottom">Hint</Tooltip.Content>
+    </Tooltip.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders TooltipWrap 1`] = `
+"import { Text } from '@cumulo/core/components/Text';
+import * as Tooltip from '@cumulo/core/components/Tooltip';
+
+export function GeneratedView() {
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger as="span" tabIndex={0}>
+        <Text type="body">First child</Text>
+        <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
+      </Tooltip.Trigger>
+      <Tooltip.Content placement="top">Hint</Tooltip.Content>
+    </Tooltip.Root>
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Unknown 1`] = `
+"
+export function GeneratedView() {
+  return (
+    {/* Mystery */}
+  );
+}"
+`;
+
+exports[`specToCumuloTsx output (refactor guard) > renders Visibility 1`] = `
+"import { VStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+
+export function GeneratedView() {
+  return (
+    <VStack gap="sm" width="full">
+      <Text type="body">Shown</Text>
+    </VStack>
+  );
+}"
+`;

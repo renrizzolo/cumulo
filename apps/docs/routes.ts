@@ -147,6 +147,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/heading.rsc";
         html: "/components/heading.html";
       };
+      "/components/icon": {
+        slug: "icon";
+        path: "/components/icon";
+        rsc: "/components/icon.rsc";
+        html: "/components/icon.html";
+      };
       "/components/input": {
         slug: "input";
         path: "/components/input";
@@ -316,6 +322,18 @@ declare module "@renr/parcel-rsc-router" {
         html: "/components/top-nav.html";
       };
       "/css": { slug: "css"; path: "/css"; rsc: "/css.rsc"; html: "/css.html" };
+      "/generative-ui": {
+        slug: "generative-ui";
+        path: "/generative-ui";
+        rsc: "/generative-ui.rsc";
+        html: "/generative-ui.html";
+      };
+      "/icons": {
+        slug: "icons";
+        path: "/icons";
+        rsc: "/icons.rsc";
+        html: "/icons.html";
+      };
       "/oxlint-plugin": {
         slug: "oxlint-plugin";
         path: "/oxlint-plugin";
@@ -482,6 +500,12 @@ export const flatRoutes = [
     slug: "heading",
     rsc: "/components/heading.rsc",
     html: "/components/heading.html",
+  },
+  {
+    path: "/components/icon",
+    slug: "icon",
+    rsc: "/components/icon.rsc",
+    html: "/components/icon.html",
   },
   {
     path: "/components/input",
@@ -656,6 +680,18 @@ export const flatRoutes = [
     slug: "css",
     rsc: "/css.rsc",
     html: "/css.html",
+  },
+  {
+    path: "/generative-ui",
+    slug: "generative-ui",
+    rsc: "/generative-ui.rsc",
+    html: "/generative-ui.html",
+  },
+  {
+    path: "/icons",
+    slug: "icons",
+    rsc: "/icons.rsc",
+    html: "/icons.html",
   },
   {
     path: "/oxlint-plugin",
@@ -841,6 +877,13 @@ export const routeTree = {
       slug: "heading",
       html: "/components/heading.html",
       rsc: "/components/heading.rsc",
+      children: [],
+    },
+    {
+      path: "/components/icon",
+      slug: "icon",
+      html: "/components/icon.html",
+      rsc: "/components/icon.rsc",
       children: [],
     },
     {
@@ -1047,6 +1090,20 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/generative-ui",
+      slug: "generative-ui",
+      html: "/generative-ui.html",
+      rsc: "/generative-ui.rsc",
+      children: [],
+    },
+    {
+      path: "/icons",
+      slug: "icons",
+      html: "/icons.html",
+      rsc: "/icons.rsc",
+      children: [],
+    },
+    {
       path: "/oxlint-plugin",
       slug: "oxlint-plugin",
       html: "/oxlint-plugin.html",
@@ -1216,6 +1273,12 @@ export const routesByPage = {
     slug: "heading",
     rsc: "/components/heading.rsc",
     html: "/components/heading.html",
+  },
+  "/components/icon.html": {
+    path: "/components/icon",
+    slug: "icon",
+    rsc: "/components/icon.rsc",
+    html: "/components/icon.html",
   },
   "/components/input.html": {
     path: "/components/input",
@@ -1390,6 +1453,18 @@ export const routesByPage = {
     slug: "css",
     rsc: "/css.rsc",
     html: "/css.html",
+  },
+  "/generative-ui.html": {
+    path: "/generative-ui",
+    slug: "generative-ui",
+    rsc: "/generative-ui.rsc",
+    html: "/generative-ui.html",
+  },
+  "/icons.html": {
+    path: "/icons",
+    slug: "icons",
+    rsc: "/icons.rsc",
+    html: "/icons.html",
   },
   "/oxlint-plugin.html": {
     path: "/oxlint-plugin",

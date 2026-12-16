@@ -1,4 +1,5 @@
 import Layout from '../../components/MDXLayout.tsx';
+import { Icon } from '@cumulo/core/components/Icon';
 import * as List from '@cumulo/core/components/List';
 import listDoc from '../../../docgen/components/List.json';
 export default Layout;
@@ -49,25 +50,33 @@ import * as List from '@cumulo/core/components/List';
 
 ## Examples
 
-<ComponentPreview title="Icon and emoji list">
+<ComponentPreview title="Custom icon list">
   <List.Root gap="sm">
-    <List.Item icon="🌐">
+    <List.Item icon={<Icon name="globe" color="primary" />}>
       Uses native HTML dialog, popover, and CSS Anchor Positioning for modern overlays.
     </List.Item>
-    <List.Item icon="🧩">
+    <List.Item icon={<Icon name="cube" color="info" />}>
       Coordinates accessibility state, validation, and ARIA attributes across inputs, labels, and
       error messages.
     </List.Item>
-    <List.Item icon="🛡️">
+    <List.Item icon={<Icon name="shield" color="success" />}>
       Generates scoped class names, theme contracts, and variant recipes with zero runtime overhead.
     </List.Item>
-    <List.Item icon="🏔️">
+    <List.Item icon={<Icon name="bolt" color="warning" />}>
       Components adapt visual depth and elevation based on their parent surface level.
     </List.Item>
-    <List.Item icon="🎨">
+    <List.Item icon={<Icon name="palette" color="muted" />}>
       Computes full 50–900 color scales directly in CSS using trigonometric chroma curves and
       light-dark calculations.
     </List.Item>
+  </List.Root>
+</ComponentPreview>
+
+<ComponentPreview title="Emoji markers">
+  <List.Root gap="sm">
+    <List.Item icon="🌐">Platform-first overlays using native browser primitives.</List.Item>
+    <List.Item icon="🧩">Composable compound components with strict React 19 types.</List.Item>
+    <List.Item icon="🎨">Perceptual OKLCH color scales with built-in dark mode.</List.Item>
   </List.Root>
 </ComponentPreview>
 

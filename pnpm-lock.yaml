@@ -7,6 +7,7 @@ settings:
 patchedDependencies:
   '@parcel/fs': 79c7dca41303553f2fd7d0f7c5ef481da38fefb5e6d2ad06e9f30c8301706ac5
   parcel@3.0.0-alpha.3: 8e33efefaa2290469cc436ca4a75117adec29105412405944f861066d5dcd7a9
+  parcel@3.0.0-alpha.5: 8e33efefaa2290469cc436ca4a75117adec29105412405944f861066d5dcd7a9
 
 importers:
 
@@ -51,18 +52,45 @@ importers:
 
   apps/docs:
     dependencies:
+      '@ai-sdk/google':
+        specifier: ^4.0.130
+        version: 4.0.139(zod@4.6.7)
       '@cumulo/core':
         specifier: workspace:*
         version: link:../../packages/core
       '@cumulo/css':
         specifier: workspace:*
         version: link:../../packages/css
+      '@heroicons/react':
+        specifier: ^2.2.0
+        version: 2.2.0(react@19.2.8)
+      '@json-render/codegen':
+        specifier: 0.23.2
+        version: 0.23.2(zod@4.6.7)
+      '@json-render/core':
+        specifier: 0.23.2
+        version: 0.23.2(zod@4.6.7)
+      '@json-render/react':
+        specifier: 0.23.2
+        version: 0.23.2(react@19.2.8)(zod@4.6.7)
       '@parcel/rsc':
         specifier: ^3.0.0-alpha.5
         version: 3.0.0-alpha.5(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@renr/parcel-rsc-router':
         specifier: ^1.0.0-beta.15
         version: 1.0.0-beta.15(@parcel/rsc@3.0.0-alpha.5(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react-server-dom-parcel@19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(react@19.2.8)
+      '@xstate/store':
+        specifier: ^4.3.0
+        version: 4.3.0
+      '@xstate/store-react':
+        specifier: ^2.1.0
+        version: 2.1.0(react@19.2.8)
+      ai:
+        specifier: ^7.0.187
+        version: 7.1.5(zod@4.6.7)
+      dequal:
+        specifier: ^2.0.3
+        version: 2.0.3
       react:
         specifier: ^19.2.8
         version: 19.2.8
@@ -72,6 +100,12 @@ importers:
       react-server-dom-parcel:
         specifier: ^19.2.8
         version: 19.2.8(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      sugar-high:
+        specifier: ^2.7.0
+        version: 2.8.0
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@cumulo/parcel-plugin':
         specifier: workspace:*
@@ -98,14 +132,11 @@ importers:
         specifier: ^2.4.32
         version: 2.4.32(typescript@5.9.3)
       parcel:
-        specifier: ^3.0.0-alpha.3
-        version: 3.0.0-alpha.3(patch_hash=8e33efefaa2290469cc436ca4a75117adec29105412405944f861066d5dcd7a9)
+        specifier: ^3.0.0-alpha.5
+        version: 3.0.0-alpha.5(patch_hash=8e33efefaa2290469cc436ca4a75117adec29105412405944f861066d5dcd7a9)
       shiki:
         specifier: ^4.4.3
         version: 4.4.3
-      typescript:
-        specifier: ^5.8.2
-        version: 5.9.3
 
   packages/core:
     dependencies:
@@ -360,6 +391,28 @@ packages:
 
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
+
+  '@ai-sdk/gateway@4.0.167':
+    resolution: {integrity: sha512-VonYPckLc/AtydRUcgEj0NbazkY65uHBcpp/V1KyIPpofIqL+HaP2hjf86qRq7GLPuhDQtoxQi0JUW3rtqipSg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/google@4.0.139':
+    resolution: {integrity: sha512-VXhPsCwVp/vX5RRCR00/Y3i0l77QiKBW/2ZAHGBOrQAZAAlC05VnPBQoqN1o82rmW7Yq4qF3z6sGTdpEJ5TzWg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/provider-utils@5.0.92':
+    resolution: {integrity: sha512-Eg94P7wF2/iaVn5hYcpbfCbvy+6PO9e7srTQS9+6sx/rXyzcP00iOrTz4inRjfsV5m+csThYt5jg6WR04GLY/g==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/provider@4.0.40':
+    resolution: {integrity: sha512-NtOF+ZFG6L1LIADoPAWy3yKMJgUOMlnB26eF/Qo9G5rMT6QkorqjJ03jX+i0t0Qm8fpC6ZkL7cInn92r6cmngA==}
+    engines: {node: '>=22'}
 
   '@asamuzakjp/css-color@5.1.11':
     resolution: {integrity: sha512-KVw6qIiCTUQhByfTd78h2yD1/00waTmm9uy/R7Ck/ctUyAPj+AEDLkQIdJW0T8+qGgj3j5bpNKK7Q3G+LedJWg==}
@@ -668,6 +721,11 @@ packages:
       '@noble/hashes':
         optional: true
 
+  '@heroicons/react@2.2.0':
+    resolution: {integrity: sha512-LMcepvRaS9LYHJGsF0zzmgKCUim/X3N/DQKc4jepAXJ7l8QxJ1PmxJzqplF2Z3FE4PqBAIGyJAQ/w4B5dsqbtQ==}
+    peerDependencies:
+      react: '>= 16 || ^19.0.0-rc'
+
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
     engines: {node: '>=18'}
@@ -848,6 +906,19 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@json-render/codegen@0.23.2':
+    resolution: {integrity: sha512-ak/7X9PgemQQ6FQgwbGhBcBjpggk5K12IxXBpykwf9ZPubjUsEQvUSGa/abJF5/57shHKMXAqIjB2cF1KcKBpQ==}
+
+  '@json-render/core@0.23.2':
+    resolution: {integrity: sha512-2BRXjS2uWLLmlPnlw9kvtCYJFSmnYqBhUyqf6dx7MheKhedGoz80rf4s0XTdGDVue2MLwnFqpcamcEnHi1HLeQ==}
+    peerDependencies:
+      zod: ^4.0.0
+
+  '@json-render/react@0.23.2':
+    resolution: {integrity: sha512-DzHB+UekHk5acxjFU2+qleFhCncOmYLEZXXQT6D3hlE0PsJ/kKEb2be0WfwqFJ0ypDC0DQmnKp3/pQDlW64oAQ==}
+    peerDependencies:
+      react: ^19.2.3
 
   '@lezer/common@1.5.2':
     resolution: {integrity: sha512-sxQE460fPZyU3sdc8lafxiPwJHBzZRy/udNFynGQky1SePYBdhkBl1kOagA9uT3pxR8K09bOrmTUqA9wb/PjSQ==}
@@ -1622,13 +1693,29 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
+  '@parcel/parcel3-darwin-arm64@3.0.0-alpha.5':
+    resolution: {integrity: sha512-uJ7obUu/oDHZTSdJSH7u2ntxyHSxyqbnjeLaG4TxeDrwDcOPPx9aGyoyzFGZ9ngAPw0mHuzxF0TTfZIJ5rKDlg==}
+    cpu: [arm64]
+    os: [darwin]
+
   '@parcel/parcel3-darwin-x64@3.0.0-alpha.3':
     resolution: {integrity: sha512-lGLIS8SLmNSCJSMK3j49DeW/8HYP9vIEiesiu2wlf61kyZ9XY93VzeV3a0ZRDmxZ906GH5ul3QZ73osKSRyyew==}
     cpu: [x64]
     os: [darwin]
 
+  '@parcel/parcel3-darwin-x64@3.0.0-alpha.5':
+    resolution: {integrity: sha512-OgQq2ZSPCrY7SyxUJobvSkvtFQkyR0frbfVDIfGeJpIas4Olp2+eeZr//t3XFNahdHMywvv01tcfv1U4rBNuyA==}
+    cpu: [x64]
+    os: [darwin]
+
   '@parcel/parcel3-linux-arm64-musl@3.0.0-alpha.3':
     resolution: {integrity: sha512-cwQQOQPC5Y2sXKCVMs4oazgSkVaqV7/jkGPxEEI6cqqWM0pmgKIGdV7ek3MFIlkYuGh+9lDFU/nwXaSb4uN5uQ==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@parcel/parcel3-linux-arm64-musl@3.0.0-alpha.5':
+    resolution: {integrity: sha512-y11+qbyLm6yFVib3ILR5KQp89Lq1/EWTxldLF+xd8rqiF0FstbtmiO0oqbPPj5iRGxkTvA5e/041HDdrFRuiqA==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
@@ -1639,8 +1726,20 @@ packages:
     os: [linux]
     libc: [glibc]
 
+  '@parcel/parcel3-linux-arm64@3.0.0-alpha.5':
+    resolution: {integrity: sha512-9pqJjRz66Borcs5CCuNYx/QgytehEaoJh8+TBNce5Umhev/nqyKmAoLHA/pz1c7TPpjaqNx9/68ABTz+LX/Zww==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
   '@parcel/parcel3-linux-x64-musl@3.0.0-alpha.3':
     resolution: {integrity: sha512-TjI/P26JiO5y07VGCX+HrghFUJNina1Vr/WXVpSmD2tQnEUKGnECosuYBKJMLe515C+XloSPo3+9e/AkM4Mp2w==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@parcel/parcel3-linux-x64-musl@3.0.0-alpha.5':
+    resolution: {integrity: sha512-SfKVOfhL9WmrEccJGRpDL7dEZWHO1LmicE0NFYE+RqvJrUJaLPhgagbA9l61VZKmQo9OUdChNVtSG6BM5d6WNQ==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
@@ -1651,13 +1750,29 @@ packages:
     os: [linux]
     libc: [glibc]
 
+  '@parcel/parcel3-linux-x64@3.0.0-alpha.5':
+    resolution: {integrity: sha512-Af6+oKEX8KKhtxtszXnFcrlO0vSiab2lv9q5Mi1EVekOZYPdyaPZh6d3k31jI2n0C/nOOsQTj4Hg66f22ESNCw==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
   '@parcel/parcel3-win32-arm64@3.0.0-alpha.3':
     resolution: {integrity: sha512-oT+pjQZQ10NVyc0GJ1VTgx76VRKLR0qDXh1ess41Ral7q/HvcJF4KiUkqsxLwUCPbFuLku5RtsgS5vFkqbfloA==}
     cpu: [arm64]
     os: [win32]
 
+  '@parcel/parcel3-win32-arm64@3.0.0-alpha.5':
+    resolution: {integrity: sha512-66W7HR51MKfHmTa9PKATbA651CE0SuO12PDI4LUx4BJ2Qz7gyVgSJpxB0HdDcUYpvIGuz8YF04kRQ6DBE/swrQ==}
+    cpu: [arm64]
+    os: [win32]
+
   '@parcel/parcel3-win32-x64@3.0.0-alpha.3':
     resolution: {integrity: sha512-QhkS4O/0Mo7vyMR6XI/RIp5yJyj3s7TflBWdX+U7BdJ5UuAVR+hpCIUJQq654mL5/kSBieXq//iiU/3HTE3RIg==}
+    cpu: [x64]
+    os: [win32]
+
+  '@parcel/parcel3-win32-x64@3.0.0-alpha.5':
+    resolution: {integrity: sha512-7oul5Kxf2JbB90O2znQXEi7aSKvy281bPTOcbo9imNffO4s0T9hbChlUqya7zewK67j87qq8dM3Nkpiu8fSzmg==}
     cpu: [x64]
     os: [win32]
 
@@ -2361,6 +2476,9 @@ packages:
   '@shikijs/vscode-textmate@10.0.2':
     resolution: {integrity: sha512-83yeghZ2xxin3Nj8z1NMd/NCuca+gsYXswywDy5bHvwlWL8tpTQmzGeUuHd9FC3E/SBEMvzJRwWEOz5gGes9Qg==}
 
+  '@standard-schema/spec@1.1.0':
+    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+
   '@swc/core-darwin-arm64@1.16.0':
     resolution: {integrity: sha512-SJQPl+xG/zB8bNjC/gTg3WOmOvz7EzlQD+VShfCKFYPNr2qvb+vATUY11vYEjnMWCn6wV8H8eAtjQrVflYyX5A==}
     engines: {node: '>=10'}
@@ -2629,6 +2747,10 @@ packages:
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
 
+  '@vercel/oidc@3.2.0':
+    resolution: {integrity: sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug==}
+    engines: {node: '>= 20'}
+
   '@vitejs/plugin-react@6.1.1':
     resolution: {integrity: sha512-yxLaQV9gkhS8ezJqCM6+ndU7mDY6gqAg75NQ+0IjwEI8IYOmQCgkRwHKVSfWXW076DsqMo0Dk+0FK1U+M5RgFw==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2747,6 +2869,22 @@ packages:
 
   '@webassemblyjs/wast-printer@1.14.1':
     resolution: {integrity: sha512-kPSSXE6De1XOR820C90RIo2ogvZG+c3KiHzqUoO/F34Y2shGzesfqv7o57xrxovZJH/MetF5UjroJ/R/3isoiw==}
+
+  '@workflow/serde@4.1.0':
+    resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
+
+  '@xstate/store-react@2.1.0':
+    resolution: {integrity: sha512-pKuPpgSvWF7BWJ6U2/sJC5/CpmcDQ9W8sQgZr/kgZ6zpjmTCoqvfStN/Q99wWnAcx2aDUZMf08aCMyZI7GmQHQ==}
+    peerDependencies:
+      react: ^18.0.0 || ^19.0.0
+
+  '@xstate/store@4.3.0':
+    resolution: {integrity: sha512-Zoe4h8aqsSZLV8KRmwdpfYbfkmHrfZZunKLAB09xz5LwfPQRKyZhDBnQiTaXV3nKe0defaDg+L2N0XHcsa60AQ==}
+    peerDependencies:
+      xstate: ^5.0.0
+    peerDependenciesMeta:
+      xstate:
+        optional: true
 
   '@xtuc/ieee754@1.2.0':
     resolution: {integrity: sha512-DX8nKgqcGwsc0eJSqYt5lwP4DH5FlHnmuWWBRy7X0NcaGR0ZtuyeESgMwTYVEtxmsNGY+qit4QYT/MIYTOTPeA==}
@@ -2926,6 +3064,12 @@ packages:
     resolution: {integrity: sha512-lGq+9yr1/GuAWaVYIHRjvvySG5/4VfKIvC8EWxStPdcDh/Ka7FG3twP6v4d5BkravUilhIAsG4Qj83t02LWUPQ==}
     engines: {node: '>=0.4.0'}
     hasBin: true
+
+  ai@7.1.5:
+    resolution: {integrity: sha512-6d/PNtC8xld2BgqLedvrjTfGuR3i8Blw3kWFdQzUb2cvYBgtujIqrE5qMG1uHdMZfLkUipUBHmGYdNLO4gKWyg==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
 
   ajv-formats@2.1.1:
     resolution: {integrity: sha512-Wx0Kx52hxE7C18hkMEggYlEifqWZtYaRgouJor+WMdPnQyEK13vgEWyVNup7SoeeoLMsr4kf5h6dOW11I15MUA==}
@@ -3155,6 +3299,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -3222,6 +3367,10 @@ packages:
   events@3.3.0:
     resolution: {integrity: sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q==}
     engines: {node: '>=0.8.x'}
+
+  eventsource-parser@3.1.1:
+    resolution: {integrity: sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==}
+    engines: {node: '>=18.0.0'}
 
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
@@ -3401,6 +3550,9 @@ packages:
 
   json-schema-traverse@1.0.0:
     resolution: {integrity: sha512-NM8/P9n3XjXhIZn1lLhkFaACTOURQXjWhV4BA/RnOv8xvgqtqpAX9IO4mRQxSx1Rlo4tqzeqb0sOlruaOy3dug==}
+
+  json-schema@0.4.0:
+    resolution: {integrity: sha512-es94M3nTIfsEPisRafak+HDLfHXnKBhV3vU5eqPcS3flIWqcxJWgXHXiey3YrpaNsanY5ei1VoYEbOzijuq9BA==}
 
   json5@2.2.3:
     resolution: {integrity: sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==}
@@ -3835,6 +3987,11 @@ packages:
     engines: {node: '>= 18'}
     hasBin: true
 
+  parcel@3.0.0-alpha.5:
+    resolution: {integrity: sha512-uSmM3tPUo316EhVJ4nB/fSRCqy9wT1tWDXfDKq4FvxPCbnzfYmCIIW8SWVFdhJnP1aiJRQcTmUsao6KZyCaCGg==}
+    engines: {node: '>= 18'}
+    hasBin: true
+
   parse-entities@4.0.2:
     resolution: {integrity: sha512-GG2AQYWoLgL877gQIKeRPGO1xF9+eG1ujIb5soS5gPvLQ1y2o8FL90w2QWNdf9I361Mpp7726c+lj3U0qK1uGw==}
 
@@ -4133,6 +4290,9 @@ packages:
         optional: true
       babel-plugin-macros:
         optional: true
+
+  sugar-high@2.8.0:
+    resolution: {integrity: sha512-tiuB19ISlqfAO0JiggnCuWhOC+IrB6Mh6bSTXY+BXQ42hGU8ArqSp+vNkC+lH0VrhyoW4c6dSJShbE94LOHoSg==}
 
   supports-color@7.2.0:
     resolution: {integrity: sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==}
@@ -4520,12 +4680,40 @@ packages:
     resolution: {integrity: sha512-vRD9nwt4L3aYpxNqeSC4WqLv58xrXef0Ong1Mc45CTXTIpvLafx7JO05sczmQZwdLEZvywrLOGdNC5+Rp5N1BQ==}
     deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
 
   '@adobe/css-tools@4.5.0': {}
+
+  '@ai-sdk/gateway@4.0.167(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.92(zod@4.6.7)
+      '@vercel/oidc': 3.2.0
+      zod: 4.6.7
+
+  '@ai-sdk/google@4.0.139(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.92(zod@4.6.7)
+      zod: 4.6.7
+
+  '@ai-sdk/provider-utils@5.0.92(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.40
+      '@standard-schema/spec': 1.1.0
+      '@workflow/serde': 4.1.0
+      eventsource-parser: 3.1.1
+      zod: 4.6.7
+
+  '@ai-sdk/provider@4.0.40':
+    dependencies:
+      json-schema: 0.4.0
 
   '@asamuzakjp/css-color@5.1.11':
     dependencies:
@@ -4790,6 +4978,10 @@ snapshots:
 
   '@exodus/bytes@1.15.1': {}
 
+  '@heroicons/react@2.2.0(react@19.2.8)':
+    dependencies:
+      react: 19.2.8
+
   '@img/colour@1.1.0':
     optional: true
 
@@ -4920,6 +5112,23 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
+
+  '@json-render/codegen@0.23.2(zod@4.6.7)':
+    dependencies:
+      '@json-render/core': 0.23.2(zod@4.6.7)
+    transitivePeerDependencies:
+      - zod
+
+  '@json-render/core@0.23.2(zod@4.6.7)':
+    dependencies:
+      zod: 4.6.7
+
+  '@json-render/react@0.23.2(react@19.2.8)(zod@4.6.7)':
+    dependencies:
+      '@json-render/core': 0.23.2(zod@4.6.7)
+      react: 19.2.8
+    transitivePeerDependencies:
+      - zod
 
   '@lezer/common@1.5.2': {}
 
@@ -5567,25 +5776,49 @@ snapshots:
   '@parcel/parcel3-darwin-arm64@3.0.0-alpha.3':
     optional: true
 
+  '@parcel/parcel3-darwin-arm64@3.0.0-alpha.5':
+    optional: true
+
   '@parcel/parcel3-darwin-x64@3.0.0-alpha.3':
+    optional: true
+
+  '@parcel/parcel3-darwin-x64@3.0.0-alpha.5':
     optional: true
 
   '@parcel/parcel3-linux-arm64-musl@3.0.0-alpha.3':
     optional: true
 
+  '@parcel/parcel3-linux-arm64-musl@3.0.0-alpha.5':
+    optional: true
+
   '@parcel/parcel3-linux-arm64@3.0.0-alpha.3':
+    optional: true
+
+  '@parcel/parcel3-linux-arm64@3.0.0-alpha.5':
     optional: true
 
   '@parcel/parcel3-linux-x64-musl@3.0.0-alpha.3':
     optional: true
 
+  '@parcel/parcel3-linux-x64-musl@3.0.0-alpha.5':
+    optional: true
+
   '@parcel/parcel3-linux-x64@3.0.0-alpha.3':
+    optional: true
+
+  '@parcel/parcel3-linux-x64@3.0.0-alpha.5':
     optional: true
 
   '@parcel/parcel3-win32-arm64@3.0.0-alpha.3':
     optional: true
 
+  '@parcel/parcel3-win32-arm64@3.0.0-alpha.5':
+    optional: true
+
   '@parcel/parcel3-win32-x64@3.0.0-alpha.3':
+    optional: true
+
+  '@parcel/parcel3-win32-x64@3.0.0-alpha.5':
     optional: true
 
   '@parcel/plugin@2.16.4(@parcel/core@2.16.4(@swc/helpers@0.5.23))':
@@ -6245,6 +6478,8 @@ snapshots:
 
   '@shikijs/vscode-textmate@10.0.2': {}
 
+  '@standard-schema/spec@1.1.0': {}
+
   '@swc/core-darwin-arm64@1.16.0':
     optional: true
 
@@ -6463,6 +6698,8 @@ snapshots:
 
   '@ungap/structured-clone@1.4.0': {}
 
+  '@vercel/oidc@3.2.0': {}
+
   '@vitejs/plugin-react@6.1.1(vite@8.2.2(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))':
     dependencies:
       '@rolldown/pluginutils': 1.0.1
@@ -6630,6 +6867,17 @@ snapshots:
       '@webassemblyjs/ast': 1.14.1
       '@xtuc/long': 4.2.2
 
+  '@workflow/serde@4.1.0': {}
+
+  '@xstate/store-react@2.1.0(react@19.2.8)':
+    dependencies:
+      '@xstate/store': 4.3.0
+      react: 19.2.8
+    transitivePeerDependencies:
+      - xstate
+
+  '@xstate/store@4.3.0': {}
+
   '@xtuc/ieee754@1.2.0': {}
 
   '@xtuc/long@4.2.2': {}
@@ -6717,6 +6965,13 @@ snapshots:
       acorn: 8.18.0
 
   acorn@8.18.0: {}
+
+  ai@7.1.5(zod@4.6.7):
+    dependencies:
+      '@ai-sdk/gateway': 4.0.167(zod@4.6.7)
+      '@ai-sdk/provider': 4.0.40
+      '@ai-sdk/provider-utils': 5.0.92(zod@4.6.7)
+      zod: 4.6.7
 
   ajv-formats@2.1.1(ajv@8.20.0):
     optionalDependencies:
@@ -6975,6 +7230,8 @@ snapshots:
 
   events@3.3.0: {}
 
+  eventsource-parser@3.1.1: {}
+
   expect-type@1.4.0: {}
 
   extend@3.0.2: {}
@@ -7147,6 +7404,8 @@ snapshots:
       - '@noble/hashes'
 
   json-schema-traverse@1.0.0: {}
+
+  json-schema@0.4.0: {}
 
   json5@2.2.3: {}
 
@@ -7791,6 +8050,17 @@ snapshots:
       '@parcel/parcel3-win32-arm64': 3.0.0-alpha.3
       '@parcel/parcel3-win32-x64': 3.0.0-alpha.3
 
+  parcel@3.0.0-alpha.5(patch_hash=8e33efefaa2290469cc436ca4a75117adec29105412405944f861066d5dcd7a9):
+    optionalDependencies:
+      '@parcel/parcel3-darwin-arm64': 3.0.0-alpha.5
+      '@parcel/parcel3-darwin-x64': 3.0.0-alpha.5
+      '@parcel/parcel3-linux-arm64': 3.0.0-alpha.5
+      '@parcel/parcel3-linux-arm64-musl': 3.0.0-alpha.5
+      '@parcel/parcel3-linux-x64': 3.0.0-alpha.5
+      '@parcel/parcel3-linux-x64-musl': 3.0.0-alpha.5
+      '@parcel/parcel3-win32-arm64': 3.0.0-alpha.5
+      '@parcel/parcel3-win32-x64': 3.0.0-alpha.5
+
   parse-entities@4.0.2:
     dependencies:
       '@types/unist': 2.0.11
@@ -8133,6 +8403,8 @@ snapshots:
     dependencies:
       client-only: 0.0.1
       react: 19.2.8
+
+  sugar-high@2.8.0: {}
 
   supports-color@7.2.0:
     dependencies:
@@ -8490,5 +8762,7 @@ snapshots:
       '@yuku-parser/binding-linux-x64-musl': 0.8.7
       '@yuku-parser/binding-win32-arm64': 0.8.7
       '@yuku-parser/binding-win32-x64': 0.8.7
+
+  zod@4.6.7: {}
 
   zwitch@2.0.4: {}

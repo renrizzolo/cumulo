@@ -5,6 +5,7 @@ import React, { createContext, useContext, useMemo, type ReactNode } from 'react
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import { staticIntentStyles } from '../intents.js';
 import { Heading, type HeadingProps } from './Heading.js';
 import { HStack, VStack, type StackProps } from './Stack.js';
@@ -16,7 +17,7 @@ const alertRecipe = recipe(
     extend: [staticIntentStyles],
     base: {
       display: 'flex',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       gap: vars.spacing.sm,
       width: '100%',
       padding: vars.spacing.md,
@@ -26,11 +27,6 @@ const alertRecipe = recipe(
       boxSizing: 'border-box',
       fontFamily: vars.font.sans,
       fontSize: vars.font.size.sm,
-      selectors: {
-        '&:has([data-alert-content] > :nth-child(2))': {
-          alignItems: 'flex-start',
-        },
-      },
     },
     variants: {},
     compoundVariants: [
@@ -93,84 +89,21 @@ export const useAlert = (): AlertContextValue => {
 
 const iconWrapperStyle = style(
   {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
     width: vars.size['2xs'],
     height: vars.size['2xs'],
-    selectors: {
-      '[data-alert-root]:has([data-alert-content] > :nth-child(2)) &': {
-        marginTop: '-1px',
-      },
-    },
+    marginBlock: `calc((1cap - ${vars.size['2xs']}) / 2)`,
   },
   { layer: 'components' },
 );
 
-const iconSvgStyle = style(
+const alertActionsStyle = style(
   {
-    width: '100%',
-    height: '100%',
-    display: 'block',
+    alignSelf: 'center',
   },
   { layer: 'components' },
 );
 
-function DefaultIntentIcon({ intent }: { intent: AlertIntent }): React.JSX.Element {
-  if (intent === 'success') {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className={iconSvgStyle.className}
-      >
-        <circle cx="12" cy="12" r="10" />
-        <polyline points="16 9 10.5 14.5 8 12" />
-      </svg>
-    );
-  }
-  if (intent === 'warning') {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className={iconSvgStyle.className}
-      >
-        <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-        <line x1="12" y1="9" x2="12" y2="13" />
-        <line x1="12" y1="17" x2="12.01" y2="17" />
-      </svg>
-    );
-  }
-  if (intent === 'error') {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className={iconSvgStyle.className}
-      >
-        <circle cx="12" cy="12" r="10" />
-        <line x1="15" y1="9" x2="9" y2="15" />
-        <line x1="9" y1="9" x2="15" y2="15" />
-      </svg>
-    );
-  }
+function DefaultSuccessIcon(): React.JSX.Element {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -180,13 +113,72 @@ function DefaultIntentIcon({ intent }: { intent: AlertIntent }): React.JSX.Eleme
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className={iconSvgStyle.className}
+    >
+      <circle cx="12" cy="12" r="10" />
+      <polyline points="16 9 10.5 14.5 8 12" />
+    </svg>
+  );
+}
+
+function DefaultWarningIcon(): React.JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+      <line x1="12" y1="9" x2="12" y2="13" />
+      <line x1="12" y1="17" x2="12.01" y2="17" />
+    </svg>
+  );
+}
+
+function DefaultErrorIcon(): React.JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="10" />
+      <line x1="15" y1="9" x2="9" y2="15" />
+      <line x1="9" y1="9" x2="15" y2="15" />
+    </svg>
+  );
+}
+
+function DefaultInfoIcon(): React.JSX.Element {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
     >
       <circle cx="12" cy="12" r="10" />
       <line x1="12" y1="16" x2="12" y2="12" />
       <line x1="12" y1="8" x2="12.01" y2="8" />
     </svg>
   );
+}
+
+function renderAlertIcon(intent: AlertIntent): React.ReactElement {
+  if (intent === 'success') return renderIcon('success', DefaultSuccessIcon);
+  if (intent === 'warning') return renderIcon('warning', DefaultWarningIcon);
+  if (intent === 'error') return renderIcon('error', DefaultErrorIcon);
+  return renderIcon('info', DefaultInfoIcon);
 }
 
 export interface AlertRootProps extends ElementProps<HTMLDivElement> {
@@ -250,8 +242,13 @@ export interface AlertIconProps extends ElementProps<HTMLSpanElement> {
 function AlertIcon({ className, children, ref, ...props }: AlertIconProps): React.JSX.Element {
   const { intent } = useAlert();
   return (
-    <span ref={ref} aria-hidden="true" className={cx(iconWrapperStyle, className)} {...props}>
-      {children ?? <DefaultIntentIcon intent={intent} />}
+    <span
+      ref={ref}
+      aria-hidden="true"
+      className={cx(iconSlotStyle, iconWrapperStyle, className)}
+      {...props}
+    >
+      {children ?? renderAlertIcon(intent)}
     </span>
   );
 }
@@ -320,7 +317,13 @@ function AlertActions({
   ...props
 }: StackProps): React.JSX.Element {
   return (
-    <HStack ref={ref} gap={gap} align={align} className={className} {...props}>
+    <HStack
+      ref={ref}
+      gap={gap}
+      align={align}
+      className={cx(alertActionsStyle, className)}
+      {...props}
+    >
       {children}
     </HStack>
   );

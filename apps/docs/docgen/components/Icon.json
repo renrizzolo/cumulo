@@ -1,0 +1,301 @@
+{
+  "name": "Icon",
+  "description": "Lightweight, library-agnostic icon wrapper supporting both registered semantic icon names\n(`<Icon name=\"close\" />`) and arbitrary icon children (`<Icon size=\"xs\"><MySvg /></Icon>`).",
+  "path": "../../packages/core/src/components/Icon.tsx",
+  "fileName": "Icon.tsx",
+  "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "Custom icon element (e.g. from Heroicons, Lucide, Phosphor, or inline `<svg>`).",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+        "name": "IconNamedProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+          "name": "IconNamedProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+          "name": "IconWrapperProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.2.18/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "color": {
+      "defaultValue": {
+        "value": "inherit"
+      },
+      "description": "Semantic foreground color token.",
+      "name": "color",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+        "name": "IconBaseProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+          "name": "IconBaseProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"default\" | \"error\" | \"info\" | \"inherit\" | \"muted\" | \"primary\" | \"subtle\" | \"success\" | \"warning\" | undefined",
+        "value": [
+          {
+            "value": "\"default\""
+          },
+          {
+            "value": "\"error\""
+          },
+          {
+            "value": "\"info\""
+          },
+          {
+            "value": "\"inherit\""
+          },
+          {
+            "value": "\"muted\""
+          },
+          {
+            "value": "\"primary\""
+          },
+          {
+            "value": "\"subtle\""
+          },
+          {
+            "value": "\"success\""
+          },
+          {
+            "value": "\"warning\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "fallback": {
+      "defaultValue": null,
+      "description": "Optional fallback component rendered when `name` is not registered.",
+      "name": "fallback",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+        "name": "IconNamedProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+          "name": "IconNamedProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+          "name": "IconWrapperProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "IconComponent | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "| ComponentClass<IconComponentProps, any>\n| FunctionComponent<IconComponentProps>"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "label": {
+      "defaultValue": null,
+      "description": "Accessible label for standalone meaningful icons. Sets `role=\"img\"` and `aria-label`.\nWhen omitted, the icon is treated as decorative (`aria-hidden=\"true\"`).",
+      "name": "label",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+        "name": "IconBaseProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+          "name": "IconBaseProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "name": {
+      "defaultValue": null,
+      "description": "Semantic icon name registered via `registerIcons()`.",
+      "name": "name",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+        "name": "IconNamedProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+          "name": "IconNamedProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+          "name": "IconWrapperProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "IconName | undefined",
+        "value": [
+          {
+            "value": "\"check\""
+          },
+          {
+            "value": "\"chevronDown\""
+          },
+          {
+            "value": "\"chevronRight\""
+          },
+          {
+            "value": "\"close\""
+          },
+          {
+            "value": "\"error\""
+          },
+          {
+            "value": "\"indeterminate\""
+          },
+          {
+            "value": "\"info\""
+          },
+          {
+            "value": "\"moon\""
+          },
+          {
+            "value": "\"sidebarCollapseLeft\""
+          },
+          {
+            "value": "\"sidebarCollapseRight\""
+          },
+          {
+            "value": "\"sidebarExpandLeft\""
+          },
+          {
+            "value": "\"sidebarExpandRight\""
+          },
+          {
+            "value": "\"success\""
+          },
+          {
+            "value": "\"sun\""
+          },
+          {
+            "value": "\"system\""
+          },
+          {
+            "value": "\"user\""
+          },
+          {
+            "value": "\"warning\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLSpanElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "size": {
+      "defaultValue": {
+        "value": "inherit"
+      },
+      "description": "Size scale of the icon. Use `'inherit'` to match the surrounding `1em` font size.",
+      "name": "size",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+        "name": "IconBaseProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Icon.tsx",
+          "name": "IconBaseProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"2xs\" | \"inherit\" | \"lg\" | \"md\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+        "value": [
+          {
+            "value": "\"2xs\""
+          },
+          {
+            "value": "\"inherit\""
+          },
+          {
+            "value": "\"lg\""
+          },
+          {
+            "value": "\"md\""
+          },
+          {
+            "value": "\"sm\""
+          },
+          {
+            "value": "\"xl\""
+          },
+          {
+            "value": "\"xs\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    }
+  }
+}
