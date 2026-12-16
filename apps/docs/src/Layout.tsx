@@ -259,7 +259,7 @@ export default function Layout({
                       : frameRestrictedStyle.className
                 }
               >
-                {!isHomePage ? <DocHeader /> : null}
+                <DocHeader showSidebarControls={!isHomePage} />
                 {!isHomePage ? <SidebarNav currentPage={currentPage} /> : null}
                 <AppFrame.Main
                   className={isViewportApp ? viewportAppMainStyle.className : undefined}

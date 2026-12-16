@@ -48,46 +48,59 @@ const headerBrandLinkStyle = style({
   animation: `${headerAnimation.name} ${vars.duration.slow} ${vars.ease.default}`,
 });
 
-export function DocHeader(): React.JSX.Element {
+export interface DocHeaderProps {
+  /** Whether to show mobile/desktop sidebar toggle controls. @default true */
+  showSidebarControls?: boolean;
+}
+
+export function DocHeader({ showSidebarControls = true }: DocHeaderProps): React.JSX.Element {
   const sidebar = useSidebar();
   const { isOpen: isMobileOpen, toggle: toggleMobileNav } = useMobileNav();
 
   return (
     <TopNav.Root translucent bordered>
       <TopNav.Start>
-        {/* Mobile Header Left: Hamburger & Brand */}
-        <HStack align="center" gap="sm" className={mobileOnlyStyle.className}>
-          <Button
-            size="sm"
-            variant="ghost"
-            shape="round"
-            width="square"
-            data-sidebar-toggle="true"
-            onClick={toggleMobileNav}
-            aria-label={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            aria-expanded={isMobileOpen}
-          >
-            <Icon size="sm">
-              <Bars3Icon />
-            </Icon>
-          </Button>
+        {showSidebarControls ? (
+          <>
+            {/* Mobile Header Left: Hamburger & Brand */}
+            <HStack align="center" gap="sm" className={mobileOnlyStyle.className}>
+              <Button
+                size="sm"
+                variant="ghost"
+                shape="round"
+                width="square"
+                data-sidebar-toggle="true"
+                onClick={toggleMobileNav}
+                aria-label={isMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={isMobileOpen}
+              >
+                <Icon size="sm">
+                  <Bars3Icon />
+                </Icon>
+              </Button>
 
-          <TopNav.Brand as={Link} to="/">
-            <Logo size="lg" />
-          </TopNav.Brand>
-        </HStack>
-
-        {/* Desktop Sidebar Toggle & Brand (when collapsed) */}
-        <HStack align="center" gap="sm" className={desktopOnlyStyle.className}>
-          {sidebar.visuallyCollapsed ? (
-            <>
-              <SidebarNavToggle />
-              <TopNav.Brand as={Link} to="/" className={headerBrandLinkStyle.className}>
-                <Logo />
+              <TopNav.Brand as={Link} to="/">
+                <Logo size="lg" />
               </TopNav.Brand>
-            </>
-          ) : null}
-        </HStack>
+            </HStack>
+
+            {/* Desktop Sidebar Toggle & Brand (when collapsed) */}
+            <HStack align="center" gap="sm" className={desktopOnlyStyle.className}>
+              {sidebar.visuallyCollapsed ? (
+                <>
+                  <SidebarNavToggle />
+                  <TopNav.Brand as={Link} to="/" className={headerBrandLinkStyle.className}>
+                    <Logo />
+                  </TopNav.Brand>
+                </>
+              ) : null}
+            </HStack>
+          </>
+        ) : (
+          <TopNav.Brand as={Link} to="/">
+            <Logo />
+          </TopNav.Brand>
+        )}
       </TopNav.Start>
 
       {/* Header Right Controls */}
