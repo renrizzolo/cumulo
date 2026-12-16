@@ -83,6 +83,7 @@ export function FullAppLayoutExample(): React.JSX.Element {
   const [showBanner, setShowBanner] = useState(true);
   const [selectedIssue, setSelectedIssue] = useState<IssueItem>(ISSUES[0]);
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [inspectFocusKey, setInspectFocusKey] = useState(0);
   const [assistantOpen, setAssistantOpen] = useState(false);
 
   return (
@@ -130,7 +131,7 @@ export function FullAppLayoutExample(): React.JSX.Element {
           </TopNav.End>
         </TopNav.Root>
 
-        <Sidebar.Root defaultWidth={190} minWidth={150} maxWidth={280}>
+        <Sidebar.Root variant="floating" defaultWidth={190} minWidth={150} maxWidth={280}>
           <Sidebar.Body padding="sm">
             <SideNav.Root aria-label="Workspace navigation">
               <SideNav.Group title="Planning">
@@ -152,8 +153,8 @@ export function FullAppLayoutExample(): React.JSX.Element {
           <PanelSplitter label="Resize workspace sidebar" tooltip="Drag to resize" />
         </Sidebar.Root>
 
-        <AppFrame.Main as="div">
-          <AppFrame.StickyHeader padding="sm">
+        <AppFrame.Main as="div" scrollbar="thin">
+          <AppFrame.StickyHeader bordered={false} padding="sm">
             <HStack justify="between" align="center" gap="sm" wrap="wrap">
               <HStack gap="xs" align="center">
                 <Heading as="h3" size="sm">
@@ -170,8 +171,7 @@ export function FullAppLayoutExample(): React.JSX.Element {
               )}
             </HStack>
           </AppFrame.StickyHeader>
-
-          <Panel padding="md">
+          <Panel padding="sm">
             <VStack gap="sm">
               {ISSUES.map((issue) => (
                 <Card.Root
@@ -197,6 +197,9 @@ export function FullAppLayoutExample(): React.JSX.Element {
                         onClick={() => {
                           setSelectedIssue(issue);
                           setInspectorOpen(true);
+                          // Increment the focus key to force the panel to re-focus
+                          // as it may already be open.
+                          setInspectFocusKey((n) => n + 1);
                         }}
                       >
                         Inspect
@@ -216,6 +219,8 @@ export function FullAppLayoutExample(): React.JSX.Element {
           slot="panel"
           open={inspectorOpen}
           onOpenChange={setInspectorOpen}
+          focusOnOpen
+          focusKey={inspectFocusKey}
           defaultWidth={240}
           minWidth={190}
           maxWidth={340}
@@ -235,13 +240,18 @@ export function FullAppLayoutExample(): React.JSX.Element {
               </Text>
             </VStack>
           </SidePanel.Body>
-          <PanelSplitter label="Resize issue details panel" tooltip="Drag to resize" />
+          <PanelSplitter
+            label="Resize issue details panel"
+            tooltip="Drag to resize"
+            edge="startInset"
+          />
         </SidePanel.Root>
 
         <SidePanel.Root
           slot="aside"
           open={assistantOpen}
           onOpenChange={setAssistantOpen}
+          focusOnOpen
           defaultWidth={240}
           minWidth={200}
           maxWidth={340}

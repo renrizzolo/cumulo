@@ -1,5 +1,45 @@
 # @cumulo/core
 
+## 0.2.0-alpha.6
+
+### Minor Changes
+
+- b33c43d: Improve `PanelSplitter` hit-area/inset edges and add focus management props to `SidePanel` and `useFocus`:
+
+  - **`SidePanel.Root` & `useFocus`**: Add `focusOnOpen`, `restoreFocus`, and `focusKey` props on `SidePanel.Root` (and `skipInitialFocus` / `focusKey` on `useFocus`) to move focus into panels on open or item-selection changes without stealing focus on initial mount, and restore focus reliably on close even when `inert` evicts focus.
+  - **`PanelSplitter`, `Sidebar`, & `SidePanel`**: Center `end`/`start` splitter hit areas across panel borders (`8px` hit width, `1px` indicator line), add `endInset` and `startInset` edge variants, register active splitters via `data-resizable="true"` so panels allow `overflow: visible` without clipping, and ensure `SidePanel.Header`/`Footer` use `overflow-x: clip`.
+  - **`AppFrame.Main`**: Add `scrollbar` prop (`'default' | 'thin'`) for contained scrolling layouts.
+  - **`Popover` & `Button`**: Ignore async native `toggle` feedback on `popover="manual"` popovers (such as `Tooltip`) to prevent rapid hover-in/hover-out race conditions, and replace `transition: all` on `Button` with explicit transitioned properties.
+
+## 0.2.0-alpha.5
+
+### Minor Changes
+
+- 904ac79: Add `Bleed` layout component for breaking out of `Container` bounds (with optional `contain` alignment and responsive `size`/`contain` variants), add `3xl` (`1680px`) container size token/variant, and update `Container` to provide inline-size containment and grid tracks for nested `Bleed` elements.
+- fe4f6f2: Add BYO icon registry (`@cumulo/core/icons`) and `<Icon>` primitive (`@cumulo/core/components/Icon`):
+
+  - Add imperative, RSC-safe `registerIcons()`, `getIcon()`, `renderIcon()`, and `resetIcons()` APIs with `CustomIcons` module augmentation support.
+  - Add `<Icon>` wrapper component supporting token sizing (`inherit`, `2xs`–`xl`), semantic foreground colors, accessible `label` handling, and both registered icon names and arbitrary icon children.
+  - Wire built-in icons across `Alert`, `Avatar`, `Checkbox`, `Details`, `Select`, `SideNav`, `SidePanel`, `Sidebar`, and `ThemeToggle` to resolve from the icon registry with tree-shakeable inline SVG fallbacks.
+  - Remove `SunIcon`, `MoonIcon`, and `SystemIcon` exports from `ThemeToggle` and the package root.
+
+- 66eceb1: Consolidate application layout primitives with sticky-compatible CSS Grid architecture, top navigation, side panels, and drag-to-resize support:
+
+  - **AppFrame**: Rebuild `AppFrame.Root` on a sticky-compatible CSS Grid (`banner`, `top-nav`, `sidebar`, `main`, `panel`, `aside`) with default `height="auto"` (no `overflow: hidden` trapping sticky content) plus `height="screen"` and `height="full"` (`100cqh` container-scoped sticky). Add `AppFrame.Banner`, `AppFrame.StickyHeader`, `layout="top-nav" | "sidebar"`, `sidebarShortcut` (`Ctrl+[` / `⌘+[`), `skipLinks`, `appFrameContract`, `useAppFrame`, shared `ResizeObserver` coordination, and automatic `Sidebar.Provider` scoping.
+  - **TopNav**: Add new `TopNav` compound component (`Root`, `Start`, `Middle`, `End`, `Brand`, `Nav`, `Item`, `Divider`, `topNavContract`) with `vars.size.*` `height` presets (`'sm' | 'md' | 'lg' | 'xl'`), `TopNav.Middle` `maxWidth` presets (`'xs' | 'sm' | 'md' | 'lg' | 'full'`), CSS variable overrides via `topNavContract`, and automatic height synchronization into `AppFrame`.
+  - **SidePanel**: Add new `SidePanel` compound component (`Root`, `Header`, `Body`, `Footer`, `Close`, `useSidePanel`, `sidePanelContract`) supporting both content-height (`slot="panel"`) and full-height (`slot="aside"`) trailing slots, inline `push` and `overlay` modes (`overlayBelow`), width retention across open/close cycles, and `SidePanel.Header` `height` presets (`'auto' | 'top-nav' | 'sm' | 'md' | 'lg' | 'xl'`) that automatically align flush with `TopNav.Root` in `slot="aside"` (plus `sidePanelContract.headerHeight`).
+  - **PanelSplitter**: Add accessible pointer-drag (`useDrag`) and WAI-ARIA keyboard resize handle (`role="separator"`, arrow keys, `Shift` multiplier, `Home`/`End`, double-click/`Enter` reset) plus shared `usePanelResize` hook integrating automatically with `Sidebar.Root`, `SidePanel.Root`, and standalone split panes.
+  - **Sidebar**: Integrate `Sidebar.Root` with `AppFrame` sticky grid positioning, `PanelSplitter` drag-to-resize (`defaultWidth`, `minWidth`, `maxWidth`, `onWidthChange`), `Sidebar.Body`, optional `bordered`/`padding`/`height` (`'auto' | 'top-nav' | 'sm' | 'md' | 'lg' | 'xl'`, auto-aligned to `TopNav.Root` in `layout="sidebar"` + `sidebarContract.headerHeight`) on `Sidebar.Header`, `bordered`/`padding` on `Sidebar.Footer`, responsive `collapseBelow`, and `expandOnHover` / custom labels on `Sidebar.Toggle`.
+  - **Header & SideNav**: Add `descriptionSize` prop to `Header`, and allow `SideNav.Item` / `SideNav.GroupTrigger` to render safely outside `Sidebar.Provider`.
+
+- 6a99c2d: - Add `Progress` primitive supporting determinate and indeterminate states, track height sizes (`xs`, `sm`, `md`, `lg`), semantic color intents, accessible ARIA attributes, and `prefers-reduced-motion` support
+  - Add `Skeleton` primitive supporting `rect`, `circle`, and single/multi-line `text` streaming placeholders with `prefers-reduced-motion` support
+  - Add `onValueChange` callback prop to `Input` and `Textarea` (forwarded through `Field.Input` and `Field.Textarea`)
+  - Update `useValueGroup` so uncontrolled value groups (`Tabs`, `Select`, `RadioGroup`, `ButtonGroup`) adopt a late-arriving `defaultValue` during progressive streaming without overriding user selection
+  - Add `Shimmer` overlay component for sweeping loading states over existing content with `prefers-reduced-motion` support
+  - Add `Details` native `<details>` / `<summary>` disclosure component with a left-aligned header, rotating caret, `bordered` / `subtle` / `ghost` variants, `sm` / `md` / `lg` sizes, optional `trailing` slot, smooth `::details-content` transition, and native `name` exclusive-accordion support
+  - Lighten base surface elevation levels (`--theme-bg-1`–`4`), decouple secondary control fills into dedicated `--theme-secondary-0`–`3` tokens mapped per surface level, and add higher-contrast `--theme-control-border` / `--surface-control-border` tokens for form fields, selection controls, and outline buttons (especially in dark mode)
+
 ## 0.2.0-alpha.4
 
 ### Minor Changes

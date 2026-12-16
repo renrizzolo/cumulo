@@ -38,6 +38,47 @@ function ControlledPanelHarness() {
   );
 }
 
+function FocusHarness() {
+  const [open, setOpen] = useState(true);
+  const [focusKey, setFocusKey] = useState(0);
+  const [item, setItem] = useState('A');
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => {
+          setItem('A');
+          setOpen(true);
+          setFocusKey((n) => n + 1);
+        }}
+      >
+        Inspect A
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setItem('B');
+          setOpen(true);
+          setFocusKey((n) => n + 1);
+        }}
+      >
+        Inspect B
+      </button>
+      <SidePanel.Root
+        label="Inspector"
+        open={open}
+        onOpenChange={setOpen}
+        focusOnOpen
+        focusKey={focusKey}
+      >
+        <SidePanel.Header title={`Item ${item}`} showClose />
+        <SidePanel.Body>Details for {item}</SidePanel.Body>
+      </SidePanel.Root>
+    </div>
+  );
+}
+
 describe('SidePanel component', () => {
   it('throws when useSidePanel is called outside SidePanel.Root', () => {
     expect(() => render(<SidePanelConsumerOutside />)).toThrowError(
@@ -178,5 +219,44 @@ describe('SidePanel component', () => {
     expect(screen.getByTestId('panel-header')).toHaveAttribute('data-height', 'auto');
     expect(screen.getByTestId('panel-header-aligned')).toHaveAttribute('data-height', 'top-nav');
     expect(screen.getByTestId('panel-header-xl')).toHaveAttribute('data-height', 'xl');
+  });
+
+  it('moves focus into SidePanel on open and focusKey changes without stealing focus on mount, and restores focus on close', async () => {
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb: FrameRequestCallback) => {
+        cb(performance.now());
+        return 1;
+      });
+
+    try {
+      const user = userEvent.setup();
+
+      render(<FocusHarness />);
+
+      const inspectA = screen.getByRole('button', { name: 'Inspect A' });
+      const inspectB = screen.getByRole('button', { name: 'Inspect B' });
+      const closeBtn = screen.getByRole('button', { name: 'Close panel' });
+
+      // Initial mount with open={true} must not steal focus
+      expect(closeBtn).not.toHaveFocus();
+
+      // Inspecting item B while panel is already open moves focus into the panel
+      await user.click(inspectB);
+      expect(closeBtn).toHaveFocus();
+
+      // Closing the panel restores focus back to Inspect B (not document.body)
+      await user.click(closeBtn);
+      expect(inspectB).toHaveFocus();
+
+      // Opening the closed panel from Inspect A moves focus in and restores to Inspect A on close
+      await user.click(inspectA);
+      expect(closeBtn).toHaveFocus();
+
+      await user.click(closeBtn);
+      expect(inspectA).toHaveFocus();
+    } finally {
+      rafSpy.mockRestore();
+    }
   });
 });

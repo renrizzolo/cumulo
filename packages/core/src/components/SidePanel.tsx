@@ -14,6 +14,7 @@ import {
   type SkipLinkTargetProps,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
+import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { iconSlotStyle, renderIcon } from '../icons.js';
 import {
@@ -65,7 +66,6 @@ const sidePanelRecipe = recipe(
         `margin-inline-start ${panelTiming}`,
         `margin-inline-end ${panelTiming}`,
         `box-shadow ${panelTiming}`,
-        `visibility ${panelTiming} allow-discrete`,
       ].join(', '),
       ':focus': {
         outline: 'none',
@@ -76,6 +76,9 @@ const sidePanelRecipe = recipe(
         },
       },
       selectors: {
+        '&[data-resizable="true"]:not([data-state="closed"])': {
+          overflow: 'visible',
+        },
         '&[data-resizing="true"]': {
           transition: 'none',
         },
@@ -89,6 +92,13 @@ const sidePanelRecipe = recipe(
           boxShadow: 'none',
           visibility: 'hidden',
           pointerEvents: 'none',
+          transition: [
+            `width ${panelTiming}`,
+            `margin-inline-start ${panelTiming}`,
+            `margin-inline-end ${panelTiming}`,
+            `box-shadow ${panelTiming}`,
+            `visibility ${panelTiming} allow-discrete`,
+          ].join(', '),
         },
         '[data-app-frame="true"] > &': {
           ...sidePanelInternalContract.$set({
@@ -299,6 +309,21 @@ interface SidePanelRootProps
    * @default true
    */
   dismissOnEscape?: boolean;
+  /**
+   * Moves focus into the panel when it opens (or when `focusKey` changes while open).
+   * Defaults to `true` in overlay mode and `false` in push mode.
+   */
+  focusOnOpen?: boolean;
+  /**
+   * Restores focus to the element that opened the panel when closed while focus is inside the panel.
+   * @default true
+   */
+  restoreFocus?: boolean;
+  /**
+   * Optional key that re-focuses the panel (and updates the return-focus target) whenever it changes
+   * while the panel is open (e.g. inspecting a different item in an already-open inspector panel).
+   */
+  focusKey?: unknown;
   children?: React.ReactNode;
 }
 
@@ -326,6 +351,9 @@ function SidePanelRoot({
   skipLinkLabel,
   as: Component = 'aside',
   dismissOnEscape = true,
+  focusOnOpen,
+  restoreFocus = true,
+  focusKey,
   id: providedId,
   className,
   style: styleProp,
@@ -367,6 +395,7 @@ function SidePanelRoot({
 
   const {
     width: clampedWidth,
+    hasSplitter,
     isResizing,
     setWidth,
     splitterContextValue,
@@ -391,7 +420,18 @@ function SidePanelRoot({
     dismissOnClickOutside: false,
   });
 
-  const mergedRef = useMergeRefs(ref, panelElRef, dismissRef);
+  const resolvedFocusOnOpen = focusOnOpen ?? isOverlay;
+  const focusRef = useFocus({
+    type: 'modality',
+    trap: false,
+    open: isOpen,
+    focusOnMount: resolvedFocusOnOpen,
+    restoreFocusOnUnmount: restoreFocus,
+    skipInitialFocus: true,
+    focusKey,
+  });
+
+  const mergedRef = useMergeRefs(ref, panelElRef, dismissRef, focusRef);
 
   const resolvedSkipLabel = skipLinkLabel ?? label;
 
@@ -439,7 +479,7 @@ function SidePanelRoot({
           {
             ref: mergedRef,
             id,
-            tabIndex: props.tabIndex ?? (isSkipTarget ? -1 : undefined),
+            tabIndex: props.tabIndex ?? (isOpen || isSkipTarget ? -1 : undefined),
             'aria-label': props['aria-label'] ?? label,
             'aria-hidden': !isOpen ? true : undefined,
             inert: !isOpen ? true : undefined,
@@ -448,6 +488,7 @@ function SidePanelRoot({
             'data-type': effectiveType,
             'data-position': position,
             'data-state': isOpen ? 'open' : 'closed',
+            'data-resizable': hasSplitter ? 'true' : undefined,
             'data-resizing': isResizing ? 'true' : undefined,
             style: customStyle,
             className: classes,
@@ -550,6 +591,7 @@ const sidePanelHeaderRecipe = recipe(
     base: {
       boxSizing: 'border-box',
       minHeight: sidePanelContract.headerHeight,
+      overflowX: 'clip',
     },
     compoundVariants: [
       {
@@ -714,6 +756,7 @@ const sidePanelFooterRecipe = recipe(
     extend: [paddingStyles, borderTopStyles],
     base: {
       boxSizing: 'border-box',
+      overflowX: 'clip',
     },
     defaultVariants: {
       bordered: true,

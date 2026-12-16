@@ -640,10 +640,18 @@ function PopoverContent({
     [rootId, style],
   );
 
-  // Sync native popover open/close state via native toggle event
+  // Sync native popover open/close state via native toggle event (auto popovers only;
+  // manual popovers like Tooltip are driven solely by React state, so feeding back the
+  // async native toggle event can race with fast pointerenter -> pointerleave transitions).
   const handleToggle = useCallback(
-    (e: React.ToggleEvent<HTMLDivElement>) => handlePopoverToggleEvent(e, setOpen, onToggle),
-    [onToggle, setOpen],
+    (e: React.ToggleEvent<HTMLDivElement>) => {
+      if (resolvedPopover === 'manual') {
+        onToggle?.(e);
+        return;
+      }
+      handlePopoverToggleEvent(e, setOpen, onToggle);
+    },
+    [onToggle, resolvedPopover, setOpen],
   );
 
   const handleTabOut = useCallback(() => {

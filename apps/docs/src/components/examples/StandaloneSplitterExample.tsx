@@ -36,6 +36,7 @@ export function StandaloneSplitterExample(): React.JSX.Element {
     >
       <Panel
         flex="none"
+        scrollbar="none"
         divider={['right']}
         padding="md"
         className={leftPaneStyle.className}
