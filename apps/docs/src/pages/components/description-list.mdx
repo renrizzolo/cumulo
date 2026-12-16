@@ -1,5 +1,6 @@
 import Layout from '../../components/MDXLayout.tsx';
 import * as DescriptionList from '@cumulo/core/components/DescriptionList';
+import { Icon } from '@cumulo/core/components/Icon';
 import descriptionListDoc from '../../../docgen/components/DescriptionList.json';
 export default Layout;
 
@@ -50,23 +51,33 @@ import * as DescriptionList from '@cumulo/core/components/DescriptionList';
 
 <ComponentPreview title="Description list with icons">
   <DescriptionList.Root gap="sm">
-    <DescriptionList.Term icon="🌐">Cloud region</DescriptionList.Term>
+    <DescriptionList.Term icon={<Icon name="globe" color="primary" />}>
+      Cloud region
+    </DescriptionList.Term>
     <DescriptionList.Description>
       US East (N. Virginia) across three redundant availability zones.
     </DescriptionList.Description>
-    <DescriptionList.Term icon="⚡">Compute resources</DescriptionList.Term>
+    <DescriptionList.Term icon={<Icon name="cpu" color="info" />}>
+      Compute resources
+    </DescriptionList.Term>
     <DescriptionList.Description>
       8 vCPU instances running at 3.5 GHz base frequency with auto-scaling.
     </DescriptionList.Description>
-    <DescriptionList.Term icon="💾">Storage volume</DescriptionList.Term>
+    <DescriptionList.Term icon={<Icon name="server" color="muted" />}>
+      Storage volume
+    </DescriptionList.Term>
     <DescriptionList.Description>
       500 GB NVMe solid-state persistent disk with daily snapshots.
     </DescriptionList.Description>
-    <DescriptionList.Term icon="🛡️">Data encryption</DescriptionList.Term>
+    <DescriptionList.Term icon={<Icon name="shield" color="success" />}>
+      Data encryption
+    </DescriptionList.Term>
     <DescriptionList.Description>
       End-to-end TLS 1.3 in transit and AES-256 encryption at rest.
     </DescriptionList.Description>
-    <DescriptionList.Term icon="📊">Service availability</DescriptionList.Term>
+    <DescriptionList.Term icon={<Icon name="chartBar" color="warning" />}>
+      Service availability
+    </DescriptionList.Term>
     <DescriptionList.Description>
       99.99% monthly uptime backed by multi-region failover.
     </DescriptionList.Description>
