@@ -126,6 +126,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
   const ref = useRef<T>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const wasFocusedInsideRef = useRef(false);
+  const pendingRafRef = useRef<number | null>(null);
 
   const activateFocus = useEffectEvent(() => {
     const container = ref.current;
@@ -153,8 +154,19 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
     }
 
     if (autoFocus && !container.contains(document.activeElement)) {
-      requestAnimationFrame(() => {
-        if (!container.isConnected || container.contains(document.activeElement)) return;
+      if (pendingRafRef.current !== null) {
+        cancelAnimationFrame(pendingRafRef.current);
+      }
+      pendingRafRef.current = requestAnimationFrame(() => {
+        pendingRafRef.current = null;
+        if (
+          !container.isConnected ||
+          container.inert ||
+          container.hasAttribute('inert') ||
+          container.contains(document.activeElement)
+        ) {
+          return;
+        }
         const items = getItems(
           container,
           type === 'navigation' ? itemSelector : FOCUSABLE_SELECTOR,
@@ -169,6 +181,10 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
   });
 
   const deactivateFocus = useEffectEvent(() => {
+    if (pendingRafRef.current !== null) {
+      cancelAnimationFrame(pendingRafRef.current);
+      pendingRafRef.current = null;
+    }
     const container = ref.current;
     const activeEl = document.activeElement;
     const isInside = container !== null && activeEl !== null && container.contains(activeEl);

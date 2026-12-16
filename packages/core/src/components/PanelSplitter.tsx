@@ -280,6 +280,7 @@ export function PanelSplitter({
   const context = use(PanelSplitterContext);
 
   const edge: PanelSplitterEdge = edgeProp ?? context?.edge ?? 'end';
+  const isEndEdge = edge === 'end' || edge === 'endInset';
   const width = widthProp ?? context?.width ?? 280;
   const minWidth = minWidthProp ?? context?.minWidth ?? 160;
   const maxWidth = maxWidthProp ?? context?.maxWidth ?? 640;
@@ -337,7 +338,7 @@ export function PanelSplitter({
       onResizeStart?.({ initialWidth: width });
     },
     onDragMove: (state) => {
-      const signedDelta = edge === 'end' ? state.deltaX : -state.deltaX;
+      const signedDelta = isEndEdge ? state.deltaX : -state.deltaX;
       const clamped = clampWidth(
         startWidthRef.current + signedDelta,
         minWidth,
@@ -440,9 +441,9 @@ export function PanelSplitter({
       let nextTarget: number | null = null;
 
       if (event.key === 'ArrowRight') {
-        nextTarget = width + (edge === 'end' ? deltaAmount : -deltaAmount);
+        nextTarget = width + (isEndEdge ? deltaAmount : -deltaAmount);
       } else if (event.key === 'ArrowLeft') {
-        nextTarget = width + (edge === 'end' ? -deltaAmount : deltaAmount);
+        nextTarget = width + (isEndEdge ? -deltaAmount : deltaAmount);
       } else if (event.key === 'Home') {
         nextTarget = minWidth;
       } else if (event.key === 'End') {
@@ -469,9 +470,9 @@ export function PanelSplitter({
       canReset,
       commitWidth,
       context,
-      edge,
       handleReset,
       isDisabled,
+      isEndEdge,
       minWidth,
       onKeyDown,
       onResizeEnd,
@@ -564,7 +565,7 @@ export function PanelSplitter({
     return (
       <Tooltip.Root open={isDragging ? false : tooltipOpen} onOpenChange={handleTooltipOpenChange}>
         <Tooltip.Trigger as="div" ref={mergedRef} {...props} {...splitterProps} />
-        <Tooltip.Content placement={edge === 'end' ? 'right' : 'left'}>{tooltip}</Tooltip.Content>
+        <Tooltip.Content placement={isEndEdge ? 'right' : 'left'}>{tooltip}</Tooltip.Content>
       </Tooltip.Root>
     );
   }

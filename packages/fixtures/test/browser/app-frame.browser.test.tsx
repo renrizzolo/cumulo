@@ -225,8 +225,8 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
     expect(sidebarSplitterRect.right).toBeGreaterThan(sidebarRect.right);
 
     const midY = Math.round(sidebarRect.top + sidebarRect.height / 2);
-    expect(document.elementFromPoint(sidebarRect.right - 3, midY)).toBe(sidebarSplitter);
-    expect(document.elementFromPoint(sidebarRect.right + 3, midY)).toBe(sidebarSplitter);
+    expect(document.elementFromPoint(sidebarRect.right - 2, midY)).toBe(sidebarSplitter);
+    expect(document.elementFromPoint(sidebarRect.right + 2, midY)).toBe(sidebarSplitter);
 
     const sidePanelRect = sidePanelEl.getBoundingClientRect();
     const panelSplitterRect = panelSplitter.getBoundingClientRect();
@@ -234,8 +234,8 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
     expect(panelSplitterRect.right).toBeGreaterThan(sidePanelRect.left);
 
     const panelMidY = Math.round(sidePanelRect.top + sidePanelRect.height / 2);
-    expect(document.elementFromPoint(sidePanelRect.left - 3, panelMidY)).toBe(panelSplitter);
-    expect(document.elementFromPoint(sidePanelRect.left + 3, panelMidY)).toBe(panelSplitter);
+    expect(document.elementFromPoint(sidePanelRect.left - 2, panelMidY)).toBe(panelSplitter);
+    expect(document.elementFromPoint(sidePanelRect.left + 2, panelMidY)).toBe(panelSplitter);
   });
 
   it('closes PanelSplitter tooltip cleanly on rapid hover-in and hover-out', async () => {

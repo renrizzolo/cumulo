@@ -6,7 +6,7 @@ import { type ElementProps } from '../ElementProps.js';
 import { allIntentStyles, sizes, focusRing } from '../intents.js';
 import { Spinner } from './Spinner.js';
 
-export const buttonTiming = `${vars.duration.fast} ${vars.ease.default}`;
+const buttonTiming = `${vars.duration.fast} ${vars.ease.default}`;
 
 export const buttonRecipe = recipe(
   {
