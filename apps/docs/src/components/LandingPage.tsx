@@ -43,6 +43,14 @@ const tileCardStyle = style(
           },
         },
       },
+      'a:active &': {
+        transform: vars.control.active.transform,
+        '@media': {
+          '(prefers-reduced-motion: reduce)': {
+            transform: 'none',
+          },
+        },
+      },
       'a:hover & > :not(hr)': {
         backgroundColor: 'transparent',
       },
