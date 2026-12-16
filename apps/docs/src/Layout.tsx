@@ -181,6 +181,7 @@ export default function Layout({
   const isFullWidth = isFullWidthLayout(currentPage, layout);
   const componentSlug = getComponentSlug(currentPage);
   const isViewportApp = currentPage?.url === '/generative-ui.html';
+  const isHomePage = currentPage?.url === '/index.html';
 
   return (
     <html lang="en" data-theme="docs" suppressHydrationWarning>
@@ -236,17 +237,19 @@ export default function Layout({
         <AppProvider>
           <MobileNavProvider>
             <Sidebar.Provider hoverBehaviour="expand" hoverLeaveDelay={150}>
-              <Sidebar.HoverZone
-                className={
-                  isFullWidth
-                    ? docsHoverZoneFullStyle.className
-                    : docsHoverZoneRestrictedStyle.className
-                }
-              />
+              {!isHomePage ? (
+                <Sidebar.HoverZone
+                  className={
+                    isFullWidth
+                      ? docsHoverZoneFullStyle.className
+                      : docsHoverZoneRestrictedStyle.className
+                  }
+                />
+              ) : null}
               <AppFrame.Root
                 layout="sidebar"
                 height="auto"
-                sidebarShortcut
+                sidebarShortcut={!isHomePage}
                 skipLinks
                 className={
                   isViewportApp
@@ -256,8 +259,8 @@ export default function Layout({
                       : frameRestrictedStyle.className
                 }
               >
-                <DocHeader />
-                <SidebarNav currentPage={currentPage} />
+                {!isHomePage ? <DocHeader /> : null}
+                {!isHomePage ? <SidebarNav currentPage={currentPage} /> : null}
                 <AppFrame.Main
                   className={isViewportApp ? viewportAppMainStyle.className : undefined}
                 >

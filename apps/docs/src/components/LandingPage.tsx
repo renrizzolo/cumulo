@@ -31,9 +31,25 @@ const tileLinkStyle = style(
 
 const tileCardStyle = style(
   {
+    transition: `transform ${vars.duration.fast} ${vars.ease.default}, background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}`,
     selectors: {
       'a:hover &': {
+        transform: 'scale(1.02)',
+        backgroundColor: `color-mix(in oklch, ${vars.grey['500']} 10%, transparent)`,
         borderColor: vars.primary.border,
+        '@media': {
+          '(prefers-reduced-motion: reduce)': {
+            transform: 'none',
+          },
+        },
+      },
+      'a:hover & > :not(hr)': {
+        backgroundColor: 'transparent',
+      },
+    },
+    '@media': {
+      '(prefers-reduced-motion: reduce)': {
+        transition: 'none',
       },
     },
   },
