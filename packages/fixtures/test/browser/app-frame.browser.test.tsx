@@ -1,10 +1,41 @@
-import React from 'react';
+import * as SidePanel from '@cumulo/core/components/SidePanel';
+import React, { useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
 import '../../../core/src/theme.css';
 import { AppFrameStickyFixture } from '../../src/shared/AppFrameFixture.js';
+
+function SidePanelFocusFixture() {
+  const [open, setOpen] = useState(false);
+  const [focusKey, setFocusKey] = useState(0);
+
+  return (
+    <div>
+      <button
+        type="button"
+        data-testid="inspect-btn"
+        onClick={() => {
+          setOpen(true);
+          setFocusKey((n) => n + 1);
+        }}
+      >
+        Inspect
+      </button>
+      <SidePanel.Root
+        label="Details"
+        open={open}
+        onOpenChange={setOpen}
+        focusOnOpen
+        focusKey={focusKey}
+      >
+        <SidePanel.Header title="Issue" showClose />
+        <SidePanel.Body>Body</SidePanel.Body>
+      </SidePanel.Root>
+    </div>
+  );
+}
 
 describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
   let container: HTMLDivElement | null = null;
@@ -175,5 +206,77 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
     expect(Math.round(sidebarHeaderRect.height)).toBe(64);
     expect(Math.round(asideHeaderRect.bottom)).toBe(Math.round(topNavRect.bottom));
     expect(Math.round(sidebarHeaderRect.bottom)).toBe(Math.round(topNavRect.bottom));
+  });
+
+  it('centers PanelSplitter hit area across Sidebar and SidePanel borders without clipping', async () => {
+    if (!root) throw new Error('Root not initialized');
+    root.render(<AppFrameStickyFixture height="auto" />);
+
+    await expect.element(page.getByTestId('sidebar')).toBeVisible();
+
+    const sidebarEl = page.getByTestId('sidebar').element();
+    const sidePanelEl = page.getByTestId('side-panel').element();
+    const sidebarSplitter = page.getByRole('separator', { name: 'Resize sidebar' }).element();
+    const panelSplitter = page.getByRole('separator', { name: 'Resize inspector' }).element();
+
+    const sidebarRect = sidebarEl.getBoundingClientRect();
+    const sidebarSplitterRect = sidebarSplitter.getBoundingClientRect();
+    expect(sidebarSplitterRect.left).toBeLessThan(sidebarRect.right);
+    expect(sidebarSplitterRect.right).toBeGreaterThan(sidebarRect.right);
+
+    const midY = Math.round(sidebarRect.top + sidebarRect.height / 2);
+    expect(document.elementFromPoint(sidebarRect.right - 3, midY)).toBe(sidebarSplitter);
+    expect(document.elementFromPoint(sidebarRect.right + 3, midY)).toBe(sidebarSplitter);
+
+    const sidePanelRect = sidePanelEl.getBoundingClientRect();
+    const panelSplitterRect = panelSplitter.getBoundingClientRect();
+    expect(panelSplitterRect.left).toBeLessThan(sidePanelRect.left);
+    expect(panelSplitterRect.right).toBeGreaterThan(sidePanelRect.left);
+
+    const panelMidY = Math.round(sidePanelRect.top + sidePanelRect.height / 2);
+    expect(document.elementFromPoint(sidePanelRect.left - 3, panelMidY)).toBe(panelSplitter);
+    expect(document.elementFromPoint(sidePanelRect.left + 3, panelMidY)).toBe(panelSplitter);
+  });
+
+  it('closes PanelSplitter tooltip cleanly on rapid hover-in and hover-out', async () => {
+    if (!root) throw new Error('Root not initialized');
+    root.render(<AppFrameStickyFixture height="auto" />);
+
+    await expect.element(page.getByTestId('sidebar')).toBeVisible();
+
+    const sidebarSplitter = page.getByRole('separator', { name: 'Resize sidebar' }).element();
+    const tooltip = document.querySelector('[role="tooltip"]');
+    if (!(tooltip instanceof HTMLElement)) {
+      throw new Error('Expected splitter tooltip element to be rendered');
+    }
+
+    // Hover in, let showPopover() run, then immediately leave before async toggle event settles
+    sidebarSplitter.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+    await expect.poll(() => tooltip.matches(':popover-open')).toBe(true);
+
+    sidebarSplitter.dispatchEvent(new PointerEvent('pointerout', { bubbles: true }));
+    await expect.poll(() => tooltip.matches(':popover-open')).toBe(false);
+
+    // Wait a couple of animation frames to ensure no stale async toggle event re-opens it
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(tooltip.getAttribute('data-state')).toBe('closed');
+    expect(tooltip.matches(':popover-open')).toBe(false);
+  });
+
+  it('moves focus into a closed SidePanel when opened via trigger and restores focus on close', async () => {
+    if (!root) throw new Error('Root not initialized');
+
+    root.render(<SidePanelFocusFixture />);
+
+    const inspectBtn = page.getByTestId('inspect-btn');
+    await expect.element(inspectBtn).toBeVisible();
+
+    await inspectBtn.click();
+
+    const closeBtn = page.getByRole('button', { name: 'Close panel' });
+    await expect.element(closeBtn).toHaveFocus();
+
+    await closeBtn.click();
+    await expect.element(inspectBtn).toHaveFocus();
   });
 });

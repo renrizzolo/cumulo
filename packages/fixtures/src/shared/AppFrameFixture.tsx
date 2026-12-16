@@ -64,7 +64,7 @@ export function AppFrameStickyFixture({
           <Sidebar.Header bordered padding="sm" title="Workspace" data-testid="sidebar-header" />
         )}
         <Sidebar.Body>Sidebar body</Sidebar.Body>
-        <PanelSplitter label="Resize sidebar" />
+        <PanelSplitter label="Resize sidebar" tooltip="Drag to resize" />
       </Sidebar.Root>
       <AppFrame.Main data-testid="main">
         <AppFrame.StickyHeader data-testid="sticky-header">

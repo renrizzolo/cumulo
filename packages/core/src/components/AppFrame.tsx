@@ -468,33 +468,50 @@ AppFrameBanner.displayName = 'AppFrame.Banner';
  * AppFrame.Main
  * -----------------------------------------------------------------------------------------------*/
 
-const appFrameMainStyle = style(
+const appFrameMainRecipe = recipe(
   {
-    gridArea: 'main',
-    display: 'flex',
-    flexDirection: 'column',
-    flex: 1,
-    minWidth: 0,
-    position: 'relative',
-    ':focus': {
-      outline: 'none',
+    layer: 'components',
+    base: {
+      gridArea: 'main',
+      display: 'flex',
+      flexDirection: 'column',
+      flex: 1,
+      minWidth: 0,
+      position: 'relative',
+      ':focus': {
+        outline: 'none',
+      },
+      selectors: {
+        '[data-app-frame="true"][data-contained="true"] > &': {
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          minHeight: 0,
+          ...appFrameContract.$set({
+            topOffset: '0px',
+          }),
+        },
+        '[data-app-frame="true"][data-contained="true"] > & > *': {
+          flexShrink: 0,
+        },
+      },
     },
-    selectors: {
-      '[data-app-frame="true"][data-contained="true"] > &': {
-        overflowY: 'auto',
-        overflowX: 'hidden',
-        minHeight: 0,
-        ...appFrameContract.$set({
-          topOffset: '0px',
-        }),
+    variants: {
+      scrollbar: {
+        default: {},
+        thin: {
+          scrollbarWidth: 'thin',
+          scrollbarColor: `${vars.surface.border} transparent`,
+        },
       },
-      '[data-app-frame="true"][data-contained="true"] > & > *': {
-        flexShrink: 0,
-      },
+    },
+    defaultVariants: {
+      scrollbar: 'default',
     },
   },
-  { prefix: 'app-frame-main', layer: 'components' },
+  'app-frame-main',
 );
+
+type AppFrameMainVariants = RecipeVariants<typeof appFrameMainRecipe>;
 
 interface AppFrameMainProps extends ElementProps<HTMLElement>, SkipLinkTargetProps {
   /**
@@ -503,6 +520,11 @@ interface AppFrameMainProps extends ElementProps<HTMLElement>, SkipLinkTargetPro
    * @default 'main'
    */
   as?: 'main' | 'div' | 'section';
+  /**
+   * Scrollbar style when `AppFrame.Root` uses contained scrolling (`height="full"` or `height="screen"`).
+   * @default 'default'
+   */
+  scrollbar?: AppFrameMainVariants['scrollbar'];
   children?: React.ReactNode;
 }
 
@@ -512,6 +534,7 @@ interface AppFrameMainProps extends ElementProps<HTMLElement>, SkipLinkTargetPro
  */
 function AppFrameMain({
   as: Component = 'main',
+  scrollbar = 'default',
   skipLinkLabel = 'Main content',
   id: providedId,
   className,
@@ -535,7 +558,7 @@ function AppFrameMain({
       id,
       tabIndex: props.tabIndex ?? (isSkipTarget ? -1 : undefined),
       'data-part': 'app-frame-main',
-      className: cx(appFrameMainStyle.className, className),
+      className: cx(appFrameMainRecipe({ scrollbar }), className),
       ...props,
     },
     <AppFrameMainScopeContext value={id}>
