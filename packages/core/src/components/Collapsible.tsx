@@ -15,7 +15,9 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
+import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { Button, type ButtonProps } from './Button.js';
 import { StackProps, VStack } from './Stack.js';
 
@@ -128,9 +130,23 @@ function CollapsibleRoot({
  * CollapsibleTrigger
  * -----------------------------------------------------------------------------------------------*/
 
-type CollapsibleTriggerProps = ButtonProps;
+interface CollapsibleTriggerRenderProps extends Omit<ElementProps<HTMLElement>, 'ref'> {
+  ref: React.RefCallback<HTMLElement>;
+  'data-state': 'open' | 'closed';
+  'data-disabled'?: '';
+}
+
+interface CollapsibleTriggerProps extends Omit<ButtonProps, 'onClick'> {
+  /**
+   * Custom render prop for polymorphic triggers: an intrinsic HTML tag name,
+   * a React element to clone with merged trigger props, or a function `(props) => ReactElement`.
+   */
+  render?: RenderProp<CollapsibleTriggerRenderProps>;
+  onClick?: React.MouseEventHandler<HTMLElement>;
+}
 
 function CollapsibleTrigger({
+  render,
   id: providedId,
   children,
   onClick,
@@ -142,6 +158,7 @@ function CollapsibleTrigger({
 }: CollapsibleTriggerProps): React.JSX.Element {
   const { open, onOpenToggle, disabled, contentId, triggerId, registerPart } = useCollapsible();
   const id = providedId || triggerId;
+  const mergedRef = useMergeRefs<HTMLElement>(ref);
 
   useEffect(() => {
     if (providedId) {
@@ -150,7 +167,7 @@ function CollapsibleTrigger({
   }, [providedId, registerPart]);
 
   const handleClick = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
+    (event: MouseEvent<HTMLElement>) => {
       onClick?.(event);
       if (!event.defaultPrevented) {
         onOpenToggle();
@@ -159,25 +176,27 @@ function CollapsibleTrigger({
     [onClick, onOpenToggle],
   );
 
-  return (
-    <Button
-      ref={ref}
-      id={id}
-      type="button"
-      variant={variant}
-      aria-expanded={open}
-      aria-controls={ariaControls || contentId}
-      aria-disabled={disabled || undefined}
-      data-state={open ? 'open' : 'closed'}
-      data-disabled={disabled ? '' : undefined}
-      disabled={disabled}
-      onClick={handleClick}
-      className={className}
-      {...props}
-    >
-      {children}
-    </Button>
-  );
+  const renderProps: CollapsibleTriggerRenderProps = {
+    ...props,
+    ref: mergedRef,
+    id,
+    'aria-expanded': open,
+    'aria-controls': ariaControls || contentId,
+    'aria-disabled': disabled || undefined,
+    'data-state': open ? 'open' : 'closed',
+    'data-disabled': disabled ? '' : undefined,
+    onClick: handleClick,
+    className,
+    children,
+  };
+
+  return useRender({
+    render,
+    props: renderProps,
+    defaultRender: (defaultProps) => (
+      <Button type="button" variant={variant} disabled={disabled} {...props} {...defaultProps} />
+    ),
+  });
 }
 
 /* -------------------------------------------------------------------------------------------------

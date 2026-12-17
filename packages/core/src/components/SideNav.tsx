@@ -319,32 +319,7 @@ function SideNavItem({
 
   const Component = CustomComponent || (href || to ? 'a' : 'button');
 
-  if (showTooltip && tooltipContent) {
-    return (
-      <Tooltip.Root>
-        <Tooltip.Trigger
-          as={Component}
-          ref={ref}
-          href={href || to}
-          to={to}
-          type={Component === 'button' ? 'button' : undefined}
-          data-active={active ? 'true' : 'false'}
-          data-disabled={disabled ? 'true' : undefined}
-          aria-current={active ? 'page' : undefined}
-          aria-disabled={disabled || undefined}
-          className={cx(sideNavItemRecipe(), className)}
-          {...props}
-        >
-          {content}
-        </Tooltip.Trigger>
-        <Tooltip.Content placement={position === 'right' ? 'left' : 'right'}>
-          {tooltipContent}
-        </Tooltip.Content>
-      </Tooltip.Root>
-    );
-  }
-
-  return React.createElement(
+  const itemElement = React.createElement(
     Component,
     {
       ref,
@@ -361,6 +336,19 @@ function SideNavItem({
     },
     content,
   );
+
+  if (showTooltip && tooltipContent) {
+    return (
+      <Tooltip.Root>
+        <Tooltip.Trigger render={itemElement} />
+        <Tooltip.Content placement={position === 'right' ? 'left' : 'right'}>
+          {tooltipContent}
+        </Tooltip.Content>
+      </Tooltip.Root>
+    );
+  }
+
+  return itemElement;
 }
 
 SideNavItem.displayName = 'SideNav.Item';
@@ -658,33 +646,7 @@ function SideNavGroupTrigger({
     </>
   );
 
-  if (showTooltip && typeof children === 'string') {
-    return (
-      <Tooltip.Root>
-        <Tooltip.Trigger
-          as="button"
-          ref={ref}
-          id={id}
-          type="button"
-          aria-expanded={open}
-          aria-controls={contentId}
-          aria-disabled={disabled || undefined}
-          disabled={disabled}
-          data-state={open ? 'open' : 'closed'}
-          onClick={handleClick}
-          className={cx(groupTriggerStyle.className, className)}
-          {...props}
-        >
-          {triggerContent}
-        </Tooltip.Trigger>
-        <Tooltip.Content placement={position === 'right' ? 'left' : 'right'}>
-          {children}
-        </Tooltip.Content>
-      </Tooltip.Root>
-    );
-  }
-
-  return (
+  const triggerButton = (
     <button
       ref={ref}
       id={id}
@@ -701,6 +663,19 @@ function SideNavGroupTrigger({
       {triggerContent}
     </button>
   );
+
+  if (showTooltip && typeof children === 'string') {
+    return (
+      <Tooltip.Root>
+        <Tooltip.Trigger render={triggerButton} />
+        <Tooltip.Content placement={position === 'right' ? 'left' : 'right'}>
+          {children}
+        </Tooltip.Content>
+      </Tooltip.Root>
+    );
+  }
+
+  return triggerButton;
 }
 
 SideNavGroupTrigger.displayName = 'SideNav.GroupTrigger';

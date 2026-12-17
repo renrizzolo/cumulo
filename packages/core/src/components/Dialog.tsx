@@ -28,6 +28,7 @@ import { useDismissible } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
+import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { useSwipeDismiss, type SwipeDirection } from '../hooks/useSwipeDismiss.js';
 import { discreteBackdrop, discreteFadeScale, discreteSlide } from '../transitions.js';
 import { Button, type ButtonProps } from './Button.js';
@@ -156,9 +157,21 @@ function DialogRoot({
  * DialogTrigger
  * -----------------------------------------------------------------------------------------------*/
 
-type DialogTriggerProps = ButtonProps;
+interface DialogTriggerRenderProps extends Omit<ElementProps<HTMLElement>, 'ref'> {
+  ref: React.RefCallback<HTMLElement>;
+}
+
+interface DialogTriggerProps extends Omit<ButtonProps, 'onClick'> {
+  /**
+   * Custom render prop for polymorphic triggers: an intrinsic HTML tag name,
+   * a React element to clone with merged trigger props, or a function `(props) => ReactElement`.
+   */
+  render?: RenderProp<DialogTriggerRenderProps>;
+  onClick?: React.MouseEventHandler<HTMLElement>;
+}
 
 function DialogTrigger({
+  render,
   id: providedId,
   children,
   onClick,
@@ -167,9 +180,10 @@ function DialogTrigger({
   ...props
 }: DialogTriggerProps): React.JSX.Element {
   const { onOpenToggle, contentId } = useDialog();
+  const mergedRef = useMergeRefs<HTMLElement>(ref);
 
   const handleClick = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
+    (event: MouseEvent<HTMLElement>) => {
       onClick?.(event);
       if (!event.defaultPrevented) {
         onOpenToggle();
@@ -178,19 +192,21 @@ function DialogTrigger({
     [onClick, onOpenToggle],
   );
 
-  return (
-    <Button
-      ref={ref}
-      id={providedId}
-      type="button"
-      aria-haspopup="dialog"
-      aria-controls={ariaControls || contentId}
-      onClick={handleClick}
-      {...props}
-    >
-      {children}
-    </Button>
-  );
+  const renderProps: DialogTriggerRenderProps = {
+    ...props,
+    ref: mergedRef,
+    id: providedId,
+    'aria-haspopup': 'dialog',
+    'aria-controls': ariaControls || contentId,
+    onClick: handleClick,
+    children,
+  };
+
+  return useRender({
+    render,
+    props: renderProps,
+    defaultRender: (defaultProps) => <Button type="button" {...props} {...defaultProps} />,
+  });
 }
 
 /* -------------------------------------------------------------------------------------------------
