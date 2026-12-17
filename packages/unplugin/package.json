@@ -62,14 +62,13 @@
   "dependencies": {
     "@cumulo/css": "workspace:*",
     "jiti": "^2.7.0",
-    "oxc-parser": "^0.159.0",
-    "unplugin": "^2.2.0"
+    "oxc-parser": "^0.163.0",
+    "unplugin": "^3.8.0"
   },
   "devDependencies": {
     "@parcel/plugin": "^2.16.4",
-    "@types/node": "^22.13.9",
-    "tsdown": "^0.22.14",
-    "typescript": "^5.8.2"
+    "@types/node": "^26.6.12",
+    "tsdown": "^0.23.10"
   },
   "peerDependencies": {
     "@parcel/plugin": "^2.16.4"

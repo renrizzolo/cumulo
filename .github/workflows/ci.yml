@@ -78,4 +78,5 @@ jobs:
           path: |
             packages/fixtures/test/browser/__screenshots__/**
             **/.vitest/attachments/**
+          include-hidden-files: true
           if-no-files-found: ignore

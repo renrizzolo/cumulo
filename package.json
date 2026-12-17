@@ -25,18 +25,17 @@
     "release": "node scripts/release.mjs"
   },
   "devDependencies": {
-    "@changesets/cli": "^3.1.0",
+    "@changesets/cli": "^3.2.0",
     "@parcel/rsc": "^3.0.0-alpha.3",
-    "@types/node": "^24",
+    "@types/node": "^26",
     "buffer": "^6.0.3",
     "diff": "^9.0.0",
-    "oxfmt": "^0.80.0",
-    "oxlint": "^1.97.0",
-    "react": "^19.2.8",
-    "react-server-dom-parcel": "^19.2.8",
-    "tsrs": "7.1.0-beta.tsrs6",
-    "typescript": "^5.8.2",
-    "vitest": "^5.0.0"
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "react": "^19.3.1",
+    "react-server-dom-parcel": "^19.3.1",
+    "tsrs": "7.1.0-rc.5",
+    "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@11.22.0"
+  "packageManager": "pnpm@12.29.0"
 }

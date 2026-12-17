@@ -2,18 +2,27 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import * as Menu from '../src/components/Menu.js';
 
 describe('Menu Component', () => {
-  let showPopoverMock: () => void;
+  let showPopoverMock: ReturnType<typeof vi.fn<() => void>>;
+  let popoverStyle: HTMLStyleElement;
 
   beforeEach(() => {
-    showPopoverMock = vi.fn();
+    showPopoverMock = vi.fn<() => void>();
     HTMLElement.prototype.showPopover = showPopoverMock;
-    HTMLElement.prototype.hidePopover = vi.fn();
-    HTMLElement.prototype.togglePopover = vi.fn();
+    HTMLElement.prototype.hidePopover = vi.fn<() => void>();
+    HTMLElement.prototype.togglePopover = vi.fn<() => boolean>();
+
+    popoverStyle = document.createElement('style');
+    popoverStyle.textContent = '[popover][data-state="open"] { display: block; }';
+    document.head.appendChild(popoverStyle);
+  });
+
+  afterEach(() => {
+    popoverStyle.remove();
   });
 
   it('opens and closes menu on trigger click and item selection', async () => {
