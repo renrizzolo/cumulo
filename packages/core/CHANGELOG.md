@@ -1,5 +1,13 @@
 # @cumulo/core
 
+## 0.2.0-alpha.7
+
+### Patch Changes
+
+- fe5b8dd: Update packages
+- Updated dependencies [fe5b8dd]
+  - @cumulo/css@0.2.0-alpha.5
+
 ## 0.2.0-alpha.6
 
 ### Minor Changes
