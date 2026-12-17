@@ -14,6 +14,11 @@ const surfaceRecipe = recipe(
       backgroundImage: vars.surface.bg.image,
       color: vars.surface.fg,
       transition: `background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}`,
+      selectors: {
+        '& > *': {
+          '--parent-padding': '0px',
+        },
+      },
     },
     variants: {
       level: {

@@ -1,7 +1,56 @@
-import { recipe, type RecipeVariants } from '@cumulo/css';
+import { createThemeContract, recipe, type RecipeVariants, type StyleRule } from '@cumulo/css';
 
 import { vars } from './contract.js';
 import { appFrameContract } from './hooks/useAppFrame.js';
+
+const AUTO_RADIUS_SELECTOR = '[class*="-radius-auto-"]';
+
+const concentricContract = createThemeContract(
+  {
+    radius1: null,
+    radius2: null,
+    radius3: null,
+  },
+  'concentric',
+);
+
+function withFallback(cssVarRef: string, fallback: string): string {
+  return cssVarRef.replace(/\)$/, `, ${fallback})`);
+}
+
+function paddingRule(padding: string, parentPadding: string = padding): StyleRule {
+  return {
+    padding,
+    selectors: {
+      '& > *': {
+        '--parent-padding': parentPadding,
+      },
+    },
+  };
+}
+
+function explicitRadiusRule(token: string): StyleRule {
+  return {
+    borderRadius: token,
+    selectors: {
+      '& > *': {
+        '--parent-radius': token,
+        ...concentricContract.$set({
+          radius1: 'initial',
+          radius2: 'initial',
+          radius3: 'initial',
+        }),
+      },
+    },
+  };
+}
+
+function concentricRadiusExpr(parentAutoToken?: string): string {
+  const baseFallback = `var(--parent-radius, ${vars.radius.xl})`;
+  const parentRadius = parentAutoToken ? withFallback(parentAutoToken, baseFallback) : baseFallback;
+  const parentPadding = 'var(--parent-padding, 0px)';
+  return `clamp(min(${parentRadius} * 0.5, ${vars.radius.md}), ${parentRadius} - ${parentPadding}, ${parentRadius})`;
+}
 
 /**
  * Shared flex variants for layout primitives (Surface, Stack, Card).
@@ -53,69 +102,13 @@ export const paddingStyles = recipe(
     layer: 'components',
     variants: {
       padding: {
-        none: {
-          padding: vars.spacing.none,
-          '--surface-padding': '0px',
-          selectors: {
-            '& > *': {
-              '--parent-padding': '0px',
-            },
-          },
-        },
-        xs: {
-          padding: vars.spacing.xs,
-          '--surface-padding': vars.spacing.xs,
-          selectors: {
-            '& > *': {
-              '--parent-padding': vars.spacing.xs,
-            },
-          },
-        },
-        sm: {
-          padding: vars.spacing.sm,
-          '--surface-padding': vars.spacing.sm,
-          selectors: {
-            '& > *': {
-              '--parent-padding': vars.spacing.sm,
-            },
-          },
-        },
-        md: {
-          padding: vars.spacing.md,
-          '--surface-padding': vars.spacing.md,
-          selectors: {
-            '& > *': {
-              '--parent-padding': vars.spacing.md,
-            },
-          },
-        },
-        lg: {
-          padding: vars.spacing.lg,
-          '--surface-padding': vars.spacing.lg,
-          selectors: {
-            '& > *': {
-              '--parent-padding': vars.spacing.lg,
-            },
-          },
-        },
-        xl: {
-          padding: vars.spacing.xl,
-          '--surface-padding': vars.spacing.xl,
-          selectors: {
-            '& > *': {
-              '--parent-padding': vars.spacing.xl,
-            },
-          },
-        },
-        '2xl': {
-          padding: vars.spacing['2xl'],
-          '--surface-padding': vars.spacing['2xl'],
-          selectors: {
-            '& > *': {
-              '--parent-padding': vars.spacing['2xl'],
-            },
-          },
-        },
+        none: paddingRule(vars.spacing.none, '0px'),
+        xs: paddingRule(vars.spacing.xs),
+        sm: paddingRule(vars.spacing.sm),
+        md: paddingRule(vars.spacing.md),
+        lg: paddingRule(vars.spacing.lg),
+        xl: paddingRule(vars.spacing.xl),
+        '2xl': paddingRule(vars.spacing['2xl']),
       },
     },
   },
@@ -127,72 +120,47 @@ export type PaddingVariant = PaddingVariants['padding'];
 
 /**
  * Shared border-radius scale with concentric nested curve computation.
+ *
+ * `radius="auto"` computes `clamp(min(R * 0.5, md), R - P, R)` so tight nesting
+ * follows exact concentric geometry (`R - P`), generous padding settles softly
+ * instead of collapsing to `0px`, sharp parents (`0px`) stay sharp, and nested
+ * `auto` surfaces chain cleanly across multiple depths.
  */
 export const radiusStyles = recipe(
   {
     layer: 'components',
     variants: {
       radius: {
-        none: {
-          borderRadius: vars.radius.none,
-          '--surface-radius': vars.radius.none,
-          selectors: {
-            '& > *': {
-              '--parent-radius': vars.radius.none,
-            },
-          },
-        },
-        control: {
-          borderRadius: vars.radius.control,
-        },
-        md: {
-          borderRadius: vars.radius.md,
-          '--surface-radius': vars.radius.md,
-          selectors: {
-            '& > *': {
-              '--parent-radius': vars.radius.md,
-            },
-          },
-        },
-        lg: {
-          borderRadius: vars.radius.lg,
-          '--surface-radius': vars.radius.lg,
-          selectors: {
-            '& > *': {
-              '--parent-radius': vars.radius.lg,
-            },
-          },
-        },
-        xl: {
-          borderRadius: vars.radius.xl,
-          '--surface-radius': vars.radius.xl,
-          selectors: {
-            '& > *': {
-              '--parent-radius': vars.radius.xl,
-            },
-          },
-        },
-        '2xl': {
-          borderRadius: vars.radius['2xl'],
-          '--surface-radius': vars.radius['2xl'],
-          selectors: {
-            '& > *': {
-              '--parent-radius': vars.radius['2xl'],
-            },
-          },
-        },
-        full: {
-          borderRadius: vars.radius.full,
-          '--surface-radius': vars.radius.full,
-          selectors: {
-            '& > *': {
-              '--parent-radius': vars.radius.full,
-            },
-          },
-        },
+        none: explicitRadiusRule(vars.radius.none),
+        control: explicitRadiusRule(vars.radius.control),
+        md: explicitRadiusRule(vars.radius.md),
+        lg: explicitRadiusRule(vars.radius.lg),
+        xl: explicitRadiusRule(vars.radius.xl),
+        '2xl': explicitRadiusRule(vars.radius['2xl']),
+        full: explicitRadiusRule(vars.radius.full),
         auto: {
-          borderRadius:
-            'max(0px, calc(var(--parent-radius, var(--theme-radius-xl)) - var(--parent-padding, 0px)))',
+          selectors: {
+            [`&:not(${AUTO_RADIUS_SELECTOR} &)`]: {
+              ...concentricContract.$set({ radius1: concentricRadiusExpr() }),
+              borderRadius: concentricContract.radius1,
+            },
+            [`${AUTO_RADIUS_SELECTOR} &:not(${AUTO_RADIUS_SELECTOR} ${AUTO_RADIUS_SELECTOR} &)`]: {
+              ...concentricContract.$set({
+                radius2: concentricRadiusExpr(concentricContract.radius1),
+              }),
+              borderRadius: concentricContract.radius2,
+            },
+            [`${AUTO_RADIUS_SELECTOR} ${AUTO_RADIUS_SELECTOR} &:not(${AUTO_RADIUS_SELECTOR} ${AUTO_RADIUS_SELECTOR} ${AUTO_RADIUS_SELECTOR} &)`]:
+              {
+                ...concentricContract.$set({
+                  radius3: concentricRadiusExpr(concentricContract.radius2),
+                }),
+                borderRadius: concentricContract.radius3,
+              },
+            [`${AUTO_RADIUS_SELECTOR} ${AUTO_RADIUS_SELECTOR} ${AUTO_RADIUS_SELECTOR} &`]: {
+              borderRadius: concentricRadiusExpr(concentricContract.radius3),
+            },
+          },
         },
       },
     },
