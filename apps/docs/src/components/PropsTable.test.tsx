@@ -1,6 +1,22 @@
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+function blobStream(this: Blob): ReadableStream<Uint8Array<ArrayBuffer>> {
+  return new ReadableStream({
+    start: async (controller): Promise<void> => {
+      const buffer = await this.arrayBuffer();
+      controller.enqueue(new Uint8Array(buffer));
+      controller.close();
+    },
+  });
+}
+
+vi.hoisted(() => {
+  if (typeof Blob !== 'undefined' && typeof Blob.prototype.stream !== 'function') {
+    Blob.prototype.stream = blobStream;
+  }
+});
 
 import { PropsTable, type DocgenData } from './PropsTable';
 

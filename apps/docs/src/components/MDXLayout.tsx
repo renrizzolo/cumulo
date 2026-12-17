@@ -66,6 +66,10 @@ const components = {
   BundlerAlert,
 };
 
+export function useMDXComponents(): typeof components {
+  return components;
+}
+
 declare global {
   type MDXProvidedComponents = typeof components;
 }
@@ -110,7 +114,7 @@ export default function MDXLayout({
   layout,
 }: {
   children: ReactNode;
-  currentPage: PageProps['currentPage'];
+  currentPage?: PageProps['currentPage'];
   layout?: DocsLayoutMode;
 }): React.JSX.Element {
   const title = currentPage?.tableOfContents?.[0]?.title;

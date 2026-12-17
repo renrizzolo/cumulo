@@ -243,7 +243,7 @@ describe('Dialog Component', () => {
     fireEvent.pointerDown(handle, { button: 0, clientX: 0, clientY: 0 });
     fireEvent.pointerMove(handle, { clientX: 0, clientY: 50 });
     expect(handle).toHaveAttribute('data-dragging', 'true');
-    expect(content.style.transform).toBe('translate3d(0, 50px, 0)');
+    expect(content.style.transform).toBe('translate3d(0px, 50px, 0px)');
 
     // Close dialog without pointerup (e.g. Escape or programmatic close)
     rerender(

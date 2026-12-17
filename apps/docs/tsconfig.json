@@ -6,8 +6,5 @@
     "allowJs": true,
     "allowArbitraryExtensions": true
   },
-  "include": ["src/**/*"],
-  "mdx": {
-    "checkMdx": true
-  }
+  "include": ["src/**/*"]
 }

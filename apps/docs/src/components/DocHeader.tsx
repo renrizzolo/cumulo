@@ -2,6 +2,7 @@
 
 import { Button } from '@cumulo/core/components/Button';
 import { Icon } from '@cumulo/core/components/Icon';
+import { Link as CumuloLink } from '@cumulo/core/components/Link';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
 import { HStack } from '@cumulo/core/components/Stack';
 import * as TopNav from '@cumulo/core/components/TopNav';
@@ -11,6 +12,7 @@ import { Bars3Icon } from '@heroicons/react/24/outline';
 import { Link } from '@renr/parcel-rsc-router';
 import React from 'react';
 
+import { ExternalArrowIcon, GitHubIcon, metaPillLinkStyle } from './ExternalLinks';
 import { Logo } from './Logo';
 import { useMobileNav } from './MobileNavContext';
 import { SidebarNavToggle } from './Nav';
@@ -51,9 +53,10 @@ const headerBrandLinkStyle = style({
 export interface DocHeaderProps {
   /** Whether to show mobile/desktop sidebar toggle controls. @default true */
   showSidebarControls?: boolean;
+  reviewId?: string;
 }
 
-export function DocHeader({ showSidebarControls = true }: DocHeaderProps): React.JSX.Element {
+export function DocHeader({ reviewId, showSidebarControls = tru }: DocHeaderProps): React.JSX.Element {
   const sidebar = useSidebar();
   const { isOpen: isMobileOpen, toggle: toggleMobileNav } = useMobileNav();
 
@@ -105,7 +108,22 @@ export function DocHeader({ showSidebarControls = true }: DocHeaderProps): React
 
       {/* Header Right Controls */}
       <TopNav.End>
-        <ThemeSwitcher />
+        <HStack gap="xs" align="center">
+          {reviewId ? (
+            <CumuloLink
+              href={`https://github.com/renrizzolo/cumulo/pull/${reviewId}`}
+              external
+              variant="plain"
+              className={metaPillLinkStyle.className}
+              aria-label={`Pull Request #${reviewId} deploy preview`}
+            >
+              <GitHubIcon />
+              <span>PR #{reviewId}</span>
+              <ExternalArrowIcon />
+            </CumuloLink>
+          ) : null}
+          <ThemeSwitcher />
+        </HStack>
       </TopNav.End>
     </TopNav.Root>
   );

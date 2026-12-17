@@ -182,6 +182,7 @@ export default function Layout({
   const componentSlug = getComponentSlug(currentPage);
   const isViewportApp = currentPage?.url === '/generative-ui.html';
   const isHomePage = currentPage?.url === '/index.html';
+  const reviewId = process.env.REVIEW_ID?.trim() || undefined;
 
   return (
     <html lang="en" data-theme="docs" suppressHydrationWarning>
@@ -259,7 +260,7 @@ export default function Layout({
                       : frameRestrictedStyle.className
                 }
               >
-                <DocHeader showSidebarControls={!isHomePage} />
+                <DocHeader reviewId={reviewId} showSidebarControls={!isHomePage} />
                 {!isHomePage ? <SidebarNav currentPage={currentPage} /> : null}
                 <AppFrame.Main
                   className={isViewportApp ? viewportAppMainStyle.className : undefined}

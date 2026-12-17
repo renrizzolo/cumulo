@@ -4,7 +4,46 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import * as Diff from 'diff';
-import ts from 'typescript';
+import {
+  isClassDeclaration,
+  isEnumDeclaration,
+  isExportDeclaration,
+  isFunctionDeclaration,
+  isIdentifier,
+  isImportDeclaration,
+  isImportTypeNode,
+  isInterfaceDeclaration,
+  isIntersectionTypeNode,
+  isNamedExports,
+  isNamedImports,
+  isNamespaceImport,
+  isObjectBindingPattern,
+  isPropertySignatureDeclaration,
+  isStringLiteral,
+  isTypeAliasDeclaration,
+  isTypeLiteralNode,
+  isTypeReferenceNode,
+  isVariableStatement,
+  NodeFlags,
+  SyntaxKind,
+  type ClassDeclaration,
+  type ClassElement,
+  type EnumDeclaration,
+  type FunctionDeclaration,
+  type HeritageClause,
+  type InterfaceDeclaration,
+  type Node,
+  type NodeArray,
+  type SourceFile,
+  type Statement,
+  type TypeAliasDeclaration,
+  type TypeElement,
+  type TypeLiteralNode,
+  type TypeNode,
+  type TypeParameterDeclaration,
+  type VariableDeclaration,
+} from 'tsrs/ast';
+import { API } from 'tsrs/sync';
 
 import { getCliArg, isDirectExecution, writeCliOutputFile } from './cli-utils.ts';
 
@@ -93,8 +132,8 @@ function stripComments(text: string): string {
 }
 
 function formatSortedMembers(
-  members: readonly (ts.TypeElement | ts.ClassElement)[],
-  sf: ts.SourceFile,
+  members: readonly (TypeElement | ClassElement)[],
+  sf: SourceFile,
 ): string[] {
   return members
     .map((m) => {
@@ -107,15 +146,15 @@ function formatSortedMembers(
 }
 
 function formatTypeParams(
-  typeParameters: ts.NodeArray<ts.TypeParameterDeclaration> | undefined,
-  sf: ts.SourceFile,
+  typeParameters: NodeArray<TypeParameterDeclaration> | undefined,
+  sf: SourceFile,
 ): string {
   return typeParameters ? `<${typeParameters.map((tp) => tp.getText(sf)).join(', ')}>` : '';
 }
 
 function formatHeritage(
-  heritageClauses: ts.NodeArray<ts.HeritageClause> | undefined,
-  sf: ts.SourceFile,
+  heritageClauses: NodeArray<HeritageClause> | undefined,
+  sf: SourceFile,
 ): string {
   return heritageClauses ? ` ${heritageClauses.map((h) => h.getText(sf)).join(' ')}` : '';
 }
@@ -131,7 +170,7 @@ function formatBlockType(
   return `${prefix}${name}${typeParams}${heritage} {\n${members.join('\n')}\n}`;
 }
 
-function formatInterface(node: ts.InterfaceDeclaration, sf: ts.SourceFile): string {
+function formatInterface(node: InterfaceDeclaration, sf: SourceFile): string {
   return formatBlockType(
     '',
     node.name.text,
@@ -141,11 +180,11 @@ function formatInterface(node: ts.InterfaceDeclaration, sf: ts.SourceFile): stri
   );
 }
 
-function formatTypeAlias(node: ts.TypeAliasDeclaration, sf: ts.SourceFile): string {
+function formatTypeAlias(node: TypeAliasDeclaration, sf: SourceFile): string {
   const name = node.name.text;
   const typeParams = formatTypeParams(node.typeParameters, sf);
 
-  if (ts.isTypeLiteralNode(node.type)) {
+  if (isTypeLiteralNode(node.type)) {
     return formatBlockType(
       'type',
       `${name}${typeParams} =`,
@@ -160,14 +199,14 @@ function formatTypeAlias(node: ts.TypeAliasDeclaration, sf: ts.SourceFile): stri
   return `type ${name}${typeParams} = ${typeText}`;
 }
 
-function formatFunction(node: ts.FunctionDeclaration, sf: ts.SourceFile): string {
+function formatFunction(node: FunctionDeclaration, sf: SourceFile): string {
   const name = node.name ? node.name.text : 'anonymous';
   const typeParams = formatTypeParams(node.typeParameters, sf);
   const returnType = node.type ? `: ${node.type.getText(sf)}` : '';
 
   const params = node.parameters
     .map((p) => {
-      if (ts.isObjectBindingPattern(p.name) && p.type) {
+      if (isObjectBindingPattern(p.name) && p.type) {
         return `props: ${p.type.getText(sf)}`;
       }
       return p.getText(sf);
@@ -177,32 +216,34 @@ function formatFunction(node: ts.FunctionDeclaration, sf: ts.SourceFile): string
   return `function ${name}${typeParams}(${params})${returnType}`;
 }
 
-function collectVariantLiteralMembers(arg: ts.TypeNode): ts.TypeLiteralNode[] {
-  if (ts.isTypeLiteralNode(arg)) return [arg];
-  if (ts.isIntersectionTypeNode(arg)) {
-    return arg.types.filter(ts.isTypeLiteralNode);
+function collectVariantLiteralMembers(arg: TypeNode): TypeLiteralNode[] {
+  if (isTypeLiteralNode(arg)) return [arg];
+  if (isIntersectionTypeNode(arg)) {
+    return arg.types.filter(isTypeLiteralNode);
   }
   return [];
 }
 
 function collectRecipeVariantMap(
-  typeLiterals: ts.TypeLiteralNode[],
-  sf: ts.SourceFile,
+  typeLiterals: TypeLiteralNode[],
+  sf: SourceFile,
 ): Map<string, Set<string>> {
   const variantMap = new Map<string, Set<string>>();
   for (const lit of typeLiterals) {
     for (const member of lit.members) {
-      const varName = member.name ? member.name.getText(sf) : '';
       if (
-        !varName ||
-        !ts.isPropertySignature(member) ||
+        !isPropertySignatureDeclaration(member) ||
         !member.type ||
-        !ts.isTypeLiteralNode(member.type)
+        !isTypeLiteralNode(member.type)
       ) {
         continue;
       }
+      const varName = member.name.getText(sf);
+      if (!varName) {
+        continue;
+      }
       const values = member.type.members
-        .map((m) => (m.name ? m.name.getText(sf) : ''))
+        .map((m) => (isPropertySignatureDeclaration(m) ? m.name.getText(sf) : ''))
         .filter(Boolean);
       const existing = variantMap.get(varName) || new Set<string>();
       for (const v of values) existing.add(v);
@@ -212,11 +253,11 @@ function collectRecipeVariantMap(
   return variantMap;
 }
 
-function extractRecipeVariants(typeNode: ts.TypeNode, sf: ts.SourceFile): string | null {
+function extractRecipeVariants(typeNode: TypeNode, sf: SourceFile): string | null {
   const text = typeNode.getText(sf);
   if (!text.includes('RecipeFunction')) return null;
 
-  if (!ts.isTypeReferenceNode(typeNode) && !ts.isImportTypeNode(typeNode)) return null;
+  if (!isTypeReferenceNode(typeNode) && !isImportTypeNode(typeNode)) return null;
   const typeArgs = typeNode.typeArguments;
   if (!typeArgs || typeArgs.length === 0) return null;
 
@@ -236,7 +277,7 @@ function extractRecipeVariants(typeNode: ts.TypeNode, sf: ts.SourceFile): string
   return `RecipeFunction<{\n${lines.join('\n')}\n}>`;
 }
 
-function formatVariable(decl: ts.VariableDeclaration, isConst: boolean, sf: ts.SourceFile): string {
+function formatVariable(decl: VariableDeclaration, isConst: boolean, sf: SourceFile): string {
   const name = decl.name.getText(sf);
   const keyword = isConst ? 'const' : 'let';
 
@@ -254,7 +295,7 @@ function formatVariable(decl: ts.VariableDeclaration, isConst: boolean, sf: ts.S
   return `${keyword} ${name}`;
 }
 
-function formatClass(node: ts.ClassDeclaration, sf: ts.SourceFile): string {
+function formatClass(node: ClassDeclaration, sf: SourceFile): string {
   return formatBlockType(
     'class',
     node.name ? node.name.text : 'anonymous',
@@ -264,62 +305,72 @@ function formatClass(node: ts.ClassDeclaration, sf: ts.SourceFile): string {
   );
 }
 
-function formatEnum(node: ts.EnumDeclaration, sf: ts.SourceFile): string {
+function formatEnum(node: EnumDeclaration, sf: SourceFile): string {
   const name = node.name.text;
   const members = node.members.map((m) => `  ${m.getText(sf)}`);
   return `enum ${name} {\n${members.join('\n')}\n}`;
 }
 
-function hasExportModifier(node: ts.Node): boolean {
-  if (!ts.canHaveModifiers(node)) return false;
-  const modifiers = ts.getModifiers(node);
-  return modifiers ? modifiers.some((mod) => mod.kind === ts.SyntaxKind.ExportKeyword) : false;
+function hasExportModifier(node: Node): boolean {
+  const modifiers = node.getModifiers();
+  return modifiers ? modifiers.some((mod) => mod.kind === SyntaxKind.ExportKeyword) : false;
 }
 
-function getExportedName(
-  stmt: ts.DeclarationStatement,
-  exportedSpecifiers: Map<string, string>,
-): string | null {
-  if (!stmt.name || !ts.isIdentifier(stmt.name)) return null;
+function getExportedNames(
+  stmt:
+    | InterfaceDeclaration
+    | TypeAliasDeclaration
+    | FunctionDeclaration
+    | ClassDeclaration
+    | EnumDeclaration,
+  exportedSpecifiers: Map<string, Set<string>>,
+): string[] {
+  if (!stmt.name || !isIdentifier(stmt.name)) return [];
   const localName = stmt.name.text;
-  if (exportedSpecifiers.has(localName)) {
-    return exportedSpecifiers.get(localName)!;
-  }
+  const names = new Set<string>(exportedSpecifiers.get(localName));
   if (hasExportModifier(stmt)) {
-    return localName;
+    names.add(localName);
   }
-  return null;
+  return [...names];
 }
 
-function parseImports(stmt: ts.Statement, importedSpecifiers: Map<string, string>): void {
+function parseImports(stmt: Statement, importedSpecifiers: Map<string, string>): void {
   if (
-    ts.isImportDeclaration(stmt) &&
+    isImportDeclaration(stmt) &&
     stmt.importClause?.namedBindings &&
-    ts.isNamedImports(stmt.importClause.namedBindings) &&
-    ts.isStringLiteral(stmt.moduleSpecifier)
+    isStringLiteral(stmt.moduleSpecifier)
   ) {
     const mod = stmt.moduleSpecifier.text;
-    for (const elem of stmt.importClause.namedBindings.elements) {
-      importedSpecifiers.set(elem.name.text, mod);
+    if (isNamedImports(stmt.importClause.namedBindings)) {
+      for (const elem of stmt.importClause.namedBindings.elements) {
+        importedSpecifiers.set(elem.name.text, mod);
+      }
+    } else if (isNamespaceImport(stmt.importClause.namedBindings)) {
+      importedSpecifiers.set(stmt.importClause.namedBindings.name.text, mod);
     }
   }
 }
 
-function parseExports(stmt: ts.Statement, exportedSpecifiers: Map<string, string>): void {
-  if (ts.isExportDeclaration(stmt) && stmt.exportClause && ts.isNamedExports(stmt.exportClause)) {
+function parseExports(stmt: Statement, exportedSpecifiers: Map<string, Set<string>>): void {
+  if (isExportDeclaration(stmt) && stmt.exportClause && isNamedExports(stmt.exportClause)) {
     for (const elem of stmt.exportClause.elements) {
       const expName = elem.name.text;
       const localName = elem.propertyName ? elem.propertyName.text : expName;
-      exportedSpecifiers.set(localName, expName);
+      let names = exportedSpecifiers.get(localName);
+      if (!names) {
+        names = new Set<string>();
+        exportedSpecifiers.set(localName, names);
+      }
+      names.add(expName);
     }
   }
 }
 
-function parseImportsAndExports(sf: ts.SourceFile): {
-  exportedSpecifiers: Map<string, string>;
+function parseImportsAndExports(sf: SourceFile): {
+  exportedSpecifiers: Map<string, Set<string>>;
   importedSpecifiers: Map<string, string>;
 } {
-  const exportedSpecifiers = new Map<string, string>();
+  const exportedSpecifiers = new Map<string, Set<string>>();
   const importedSpecifiers = new Map<string, string>();
 
   for (const stmt of sf.statements) {
@@ -331,70 +382,75 @@ function parseImportsAndExports(sf: ts.SourceFile): {
 }
 
 function extractDeclaredExport(
-  stmt: ts.Statement,
-  sf: ts.SourceFile,
-  exportedSpecifiers: Map<string, string>,
+  stmt: Statement,
+  sf: SourceFile,
+  exportedSpecifiers: Map<string, Set<string>>,
   exportsRecord: Record<string, ExportedItem>,
 ): void {
-  if (ts.isInterfaceDeclaration(stmt)) {
-    const expName = getExportedName(stmt, exportedSpecifiers);
-    if (expName) {
+  if (isInterfaceDeclaration(stmt)) {
+    const signature = formatInterface(stmt, sf);
+    for (const expName of getExportedNames(stmt, exportedSpecifiers)) {
       exportsRecord[expName] = {
         name: expName,
         kind: 'interface',
-        signature: formatInterface(stmt, sf),
+        signature,
       };
     }
-  } else if (ts.isTypeAliasDeclaration(stmt)) {
-    const expName = getExportedName(stmt, exportedSpecifiers);
-    if (expName) {
+  } else if (isTypeAliasDeclaration(stmt)) {
+    const signature = formatTypeAlias(stmt, sf);
+    for (const expName of getExportedNames(stmt, exportedSpecifiers)) {
       exportsRecord[expName] = {
         name: expName,
         kind: 'type',
-        signature: formatTypeAlias(stmt, sf),
+        signature,
       };
     }
-  } else if (ts.isFunctionDeclaration(stmt) && stmt.name) {
-    const expName = getExportedName(stmt, exportedSpecifiers);
-    if (expName) {
+  } else if (isFunctionDeclaration(stmt) && stmt.name) {
+    const signature = formatFunction(stmt, sf);
+    for (const expName of getExportedNames(stmt, exportedSpecifiers)) {
       exportsRecord[expName] = {
         name: expName,
         kind: 'function',
-        signature: formatFunction(stmt, sf),
+        signature,
       };
     }
-  } else if (ts.isVariableStatement(stmt)) {
-    const isConst = (stmt.declarationList.flags & ts.NodeFlags.Const) !== 0;
+  } else if (isVariableStatement(stmt)) {
+    const isConst = (stmt.declarationList.flags & NodeFlags.Const) !== 0;
     for (const decl of stmt.declarationList.declarations) {
-      if (ts.isIdentifier(decl.name)) {
+      if (isIdentifier(decl.name)) {
         const localName = decl.name.text;
-        const isExported = exportedSpecifiers.has(localName) || hasExportModifier(stmt);
-        if (isExported) {
-          const expName = exportedSpecifiers.get(localName) ?? localName;
-          exportsRecord[expName] = {
-            name: expName,
-            kind: 'variable',
-            signature: formatVariable(decl, isConst, sf),
-          };
+        const names = new Set<string>(exportedSpecifiers.get(localName));
+        if (hasExportModifier(stmt)) {
+          names.add(localName);
+        }
+        if (names.size > 0) {
+          const signature = formatVariable(decl, isConst, sf);
+          for (const expName of names) {
+            exportsRecord[expName] = {
+              name: expName,
+              kind: 'variable',
+              signature,
+            };
+          }
         }
       }
     }
-  } else if (ts.isClassDeclaration(stmt) && stmt.name) {
-    const expName = getExportedName(stmt, exportedSpecifiers);
-    if (expName) {
+  } else if (isClassDeclaration(stmt) && stmt.name) {
+    const signature = formatClass(stmt, sf);
+    for (const expName of getExportedNames(stmt, exportedSpecifiers)) {
       exportsRecord[expName] = {
         name: expName,
         kind: 'class',
-        signature: formatClass(stmt, sf),
+        signature,
       };
     }
-  } else if (ts.isEnumDeclaration(stmt)) {
-    const expName = getExportedName(stmt, exportedSpecifiers);
-    if (expName) {
+  } else if (isEnumDeclaration(stmt)) {
+    const signature = formatEnum(stmt, sf);
+    for (const expName of getExportedNames(stmt, exportedSpecifiers)) {
       exportsRecord[expName] = {
         name: expName,
         kind: 'enum',
-        signature: formatEnum(stmt, sf),
+        signature,
       };
     }
   }
@@ -404,72 +460,92 @@ export function extractFileExports(
   filePath: string,
   sourceText: string,
   knownSubpaths: Set<string> = new Set(),
+  api?: API,
 ): FileApiSnapshot {
-  const sf = ts.createSourceFile(filePath, sourceText, ts.ScriptTarget.Latest, true);
-  const exportsRecord: Record<string, ExportedItem> = {};
-  const { exportedSpecifiers, importedSpecifiers } = parseImportsAndExports(sf);
+  const activeApi = api ?? new API();
+  try {
+    const retained = activeApi.createSourceFile(filePath, sourceText);
+    try {
+      const sf = retained.sourceFile;
+      const exportsRecord: Record<string, ExportedItem> = {};
+      const { exportedSpecifiers, importedSpecifiers } = parseImportsAndExports(sf);
 
-  for (const stmt of sf.statements) {
-    extractDeclaredExport(stmt, sf, exportedSpecifiers, exportsRecord);
-  }
+      for (const stmt of sf.statements) {
+        extractDeclaredExport(stmt, sf, exportedSpecifiers, exportsRecord);
+      }
 
-  for (const [localName, expName] of exportedSpecifiers.entries()) {
-    if (!exportsRecord[expName]) {
-      const importSource = importedSpecifiers.get(localName);
-      if (importSource && importSource.startsWith('.')) {
-        const resolvedSubpath = path
-          .normalize(path.join(path.dirname(filePath), importSource))
-          .replace(/\\/g, '/')
-          .replace(/\.(mjs|js|cjs)$/, '');
+      for (const [localName, expNames] of exportedSpecifiers.entries()) {
+        for (const expName of expNames) {
+          if (!exportsRecord[expName]) {
+            const importSource = importedSpecifiers.get(localName);
+            if (importSource && importSource.startsWith('.')) {
+              const resolvedSubpath = path
+                .normalize(path.join(path.dirname(filePath), importSource))
+                .replace(/\\/g, '/')
+                .replace(/\.(mjs|js|cjs)$/, '');
 
-        if (knownSubpaths.has(resolvedSubpath)) {
-          continue;
+              if (knownSubpaths.has(resolvedSubpath)) {
+                continue;
+              }
+            }
+
+            exportsRecord[expName] = {
+              name: expName,
+              kind: 'other',
+              signature: `export { ${localName !== expName ? `${localName} as ${expName}` : expName} }`,
+            };
+          }
         }
       }
 
-      exportsRecord[expName] = {
-        name: expName,
-        kind: 'other',
-        signature: `export { ${localName !== expName ? `${localName} as ${expName}` : expName} }`,
+      return {
+        fileRelPath: filePath,
+        exports: exportsRecord,
       };
+    } finally {
+      retained.dispose();
+    }
+  } finally {
+    if (!api) {
+      activeApi.close();
     }
   }
-
-  return {
-    fileRelPath: filePath,
-    exports: exportsRecord,
-  };
 }
 
 export function captureApiSnapshot(baseDir: string = defaultRootDir): ApiSnapshot {
   const packagesRecord: Record<string, PackageApiSnapshot> = {};
+  const api = new API();
 
-  for (const pkg of PUBLIC_PACKAGES) {
-    const distDir = path.resolve(baseDir, pkg.dir);
-    const files = findDeclarationFiles(distDir);
+  try {
+    for (const pkg of PUBLIC_PACKAGES) {
+      const distDir = path.resolve(baseDir, pkg.dir);
+      const files = findDeclarationFiles(distDir);
 
-    const knownSubpaths = new Set<string>();
-    for (const file of files) {
-      const relPath = path.relative(distDir, file).replace(/\\/g, '/');
-      const noExt = relPath.replace(/\.d\.[cm]?ts$/, '');
-      knownSubpaths.add(noExt);
-    }
-
-    const fileSnapshots: Record<string, FileApiSnapshot> = {};
-
-    for (const file of files) {
-      const relPath = path.relative(distDir, file).replace(/\\/g, '/');
-      const content = fs.readFileSync(file, 'utf-8');
-      const snapshot = extractFileExports(relPath, content, knownSubpaths);
-      if (Object.keys(snapshot.exports).length > 0) {
-        fileSnapshots[relPath] = snapshot;
+      const knownSubpaths = new Set<string>();
+      for (const file of files) {
+        const relPath = path.relative(distDir, file).replace(/\\/g, '/');
+        const noExt = relPath.replace(/\.d\.[cm]?ts$/, '');
+        knownSubpaths.add(noExt);
       }
-    }
 
-    packagesRecord[pkg.name] = {
-      pkgName: pkg.name,
-      files: fileSnapshots,
-    };
+      const fileSnapshots: Record<string, FileApiSnapshot> = {};
+
+      for (const file of files) {
+        const relPath = path.relative(distDir, file).replace(/\\/g, '/');
+        const content = fs.readFileSync(file, 'utf-8');
+        const snapshot = extractFileExports(relPath, content, knownSubpaths, api);
+        if (Object.keys(snapshot.exports).length > 0) {
+          fileSnapshots[relPath] = snapshot;
+        }
+      }
+
+      packagesRecord[pkg.name] = {
+        pkgName: pkg.name,
+        files: fileSnapshots,
+      };
+    }
+  } finally {
+    api.close();
   }
 
   return {
