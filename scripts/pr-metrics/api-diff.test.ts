@@ -204,5 +204,32 @@ describe('api-diff', () => {
       expect(snapshot.packages['@cumulo/css']).toBeDefined();
       expect(snapshot.packages['@cumulo/core']).toBeDefined();
     });
+
+    it('preserves both direct exports and aliased re-exports of the same declaration', () => {
+      const code = `
+        export interface MenuItemProps { label: string; }
+        export declare function createButtonGroup(): void;
+        export declare const unplugin: () => void;
+        export { type MenuItemProps as ItemProps, createButtonGroup as create, unplugin as default };
+      `;
+      const result = extractFileExports('components/Test.d.mts', code);
+      expect(Object.keys(result.exports).toSorted()).toEqual([
+        'ItemProps',
+        'MenuItemProps',
+        'create',
+        'createButtonGroup',
+        'default',
+        'unplugin',
+      ]);
+    });
+
+    it('skips namespace import re-exports from known subpaths', () => {
+      const code = `
+        import * as Alert_d_exports from './components/Alert.mjs';
+        export { Alert_d_exports as Alert };
+      `;
+      const result = extractFileExports('index.d.mts', code, new Set(['components/Alert']));
+      expect(result.exports).toEqual({});
+    });
   });
 });

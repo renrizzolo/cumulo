@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "contentMappers": [
+    {
+      "package": "@mdx-js/content-mapper",
+      "options": {
+        "checkMdx": true,
+        "providerImportSource": "./src/components/MDXLayout.tsx"
+      }
+    }
+  ]
+}

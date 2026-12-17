@@ -32,13 +32,12 @@
     "type-check": "oxlint"
   },
   "dependencies": {
-    "@oxlint/plugins": "^1.97.0"
+    "@oxlint/plugins": "^1.98.0"
   },
   "devDependencies": {
-    "oxlint": "^1.97.0",
-    "tsdown": "^0.22.14",
-    "typescript": "^5.8.2",
-    "vitest": "^5.0.0"
+    "oxlint": "^1.98.0",
+    "tsdown": "^0.23.10",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "oxlint": ">=1.0.0"

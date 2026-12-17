@@ -1,20 +1,29 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import * as Popover from '../src/components/Popover.js';
 
 describe('Popover Component', () => {
-  let hidePopoverMock: () => void;
-  let togglePopoverMock: () => boolean;
+  let hidePopoverMock: ReturnType<typeof vi.fn<() => void>>;
+  let togglePopoverMock: ReturnType<typeof vi.fn<() => boolean>>;
+  let popoverStyle: HTMLStyleElement;
 
   beforeEach(() => {
-    hidePopoverMock = vi.fn();
-    togglePopoverMock = vi.fn();
-    HTMLElement.prototype.showPopover = vi.fn();
+    hidePopoverMock = vi.fn<() => void>();
+    togglePopoverMock = vi.fn<() => boolean>();
+    HTMLElement.prototype.showPopover = vi.fn<() => void>();
     HTMLElement.prototype.hidePopover = hidePopoverMock;
     HTMLElement.prototype.togglePopover = togglePopoverMock;
+
+    popoverStyle = document.createElement('style');
+    popoverStyle.textContent = '[popover][data-state="open"] { display: block; }';
+    document.head.appendChild(popoverStyle);
+  });
+
+  afterEach(() => {
+    popoverStyle.remove();
   });
 
   it('renders popover trigger and content', () => {
