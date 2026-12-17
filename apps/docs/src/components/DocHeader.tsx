@@ -56,7 +56,10 @@ export interface DocHeaderProps {
   reviewId?: string;
 }
 
-export function DocHeader({ reviewId, showSidebarControls = tru }: DocHeaderProps): React.JSX.Element {
+export function DocHeader({
+  reviewId,
+  showSidebarControls = true,
+}: DocHeaderProps): React.JSX.Element {
   const sidebar = useSidebar();
   const { isOpen: isMobileOpen, toggle: toggleMobileNav } = useMobileNav();
 
