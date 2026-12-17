@@ -2457,7 +2457,7 @@ export function ThemeBuilder(): React.JSX.Element {
                                   </HStack>
                                 </HStack>
 
-                                <Surface level={1} padding="md" radius="lg" gap="md">
+                                <Surface level={1} padding="md" radius="auto" gap="md">
                                   <HStack justify="between" align="center" gap="xs" wrap="wrap">
                                     <Text type="label">Level 1 (Card)</Text>
                                     <HStack gap="xs">
