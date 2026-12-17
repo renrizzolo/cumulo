@@ -44,7 +44,7 @@ const contentWrapperStyle = style(
   'layout-content-wrapper',
 );
 
-const componentContentWrapperStyle = style(
+const bleedContentWrapperStyle = style(
   {
     flex: 1,
     width: '100%',
@@ -58,7 +58,7 @@ const componentContentWrapperStyle = style(
       },
     },
   },
-  'layout-component-content-wrapper',
+  'layout-bleed-content-wrapper',
 );
 
 const builderWrapperStyle = style(
@@ -86,6 +86,13 @@ const frameRestrictedStyle = style(
     borderInline: `1px solid ${vars.border}`,
   },
   'layout-frame-restricted',
+);
+
+const footerFrameStyle = style(
+  {
+    borderInline: `1px solid ${vars.border}`,
+  },
+  'layout-footer-frame',
 );
 
 const frameFullStyle = style(
@@ -272,8 +279,9 @@ export default function Layout({
                   ) : (
                     <div
                       className={
-                        currentPage?.url.startsWith('/components/')
-                          ? componentContentWrapperStyle.className
+                        currentPage?.url.startsWith('/components/') ||
+                        currentPage?.url === '/index.html'
+                          ? bleedContentWrapperStyle.className
                           : contentWrapperStyle.className
                       }
                     >
@@ -296,7 +304,9 @@ export default function Layout({
               {/* footer doesn't really work with a full width layout */}
               {!isFullWidth ? (
                 <Container padding="none" size="3xl">
-                  <DocFooter />
+                  <div className={footerFrameStyle.className}>
+                    <DocFooter />
+                  </div>
                 </Container>
               ) : null}
             </Sidebar.Provider>

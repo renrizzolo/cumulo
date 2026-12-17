@@ -7,7 +7,7 @@ export interface NavItem<P extends RoutePath = RoutePath> {
   readonly label: string;
   readonly path: P;
   readonly htmlPath: RouteHtml;
-  readonly badge?: string;
+  readonly badge?: string | React.ReactNode;
   readonly keywords?: readonly string[];
 }
 

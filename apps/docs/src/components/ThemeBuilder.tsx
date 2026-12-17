@@ -265,6 +265,10 @@ const codeCopyButtonStyle = style(
   'theme-code-copy',
 );
 
+const highlightedCssContainerStyle = style({
+  position: 'relative',
+});
+
 const preStyle = style(
   {
     margin: 0,
@@ -529,14 +533,17 @@ function ColorPickerField({
           leading={
             <Popover.Root level={1}>
               <Popover.Trigger
-                as={Button}
-                type="button"
-                size="xs"
-                width="square"
-                shape="round"
-                className={colorSwatchBgStyle.className}
-                style={colorPickerContract.$set({ swatchColor: resolvedHex })}
-                aria-label={`${label} color picker`}
+                render={
+                  <Button
+                    type="button"
+                    size="xs"
+                    width="square"
+                    shape="round"
+                    className={colorSwatchBgStyle.className}
+                    style={colorPickerContract.$set({ swatchColor: resolvedHex })}
+                    aria-label={`${label} color picker`}
+                  />
+                }
               />
               <Popover.Content
                 placement="bottom-start"
@@ -966,12 +973,16 @@ export function ThemeBuilder(): React.JSX.Element {
                 <HStack gap="xs" align="center">
                   <Tooltip.Root>
                     <Tooltip.Trigger
-                      variant="ghost"
-                      size="sm"
-                      width="square"
-                      aria-label="Undo theme change"
-                      disabled={!canUndo}
-                      onClick={() => store.trigger.undo()}
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          width="square"
+                          aria-label="Undo theme change"
+                          disabled={!canUndo}
+                          onClick={() => store.trigger.undo()}
+                        />
+                      }
                     >
                       <UndoIcon />
                     </Tooltip.Trigger>
@@ -979,12 +990,16 @@ export function ThemeBuilder(): React.JSX.Element {
                   </Tooltip.Root>
                   <Tooltip.Root>
                     <Tooltip.Trigger
-                      variant="ghost"
-                      size="sm"
-                      width="square"
-                      aria-label="Redo theme change"
-                      disabled={!canRedo}
-                      onClick={() => store.trigger.redo()}
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          width="square"
+                          aria-label="Redo theme change"
+                          disabled={!canRedo}
+                          onClick={() => store.trigger.redo()}
+                        />
+                      }
                     >
                       <RedoIcon />
                     </Tooltip.Trigger>
@@ -993,9 +1008,13 @@ export function ThemeBuilder(): React.JSX.Element {
                   <ThemeToggle />
                   <Tooltip.Root>
                     <Tooltip.Trigger
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => store.trigger.randomized()}
+                      render={
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => store.trigger.randomized()}
+                        />
+                      }
                     >
                       Shuffle
                     </Tooltip.Trigger>
@@ -1666,7 +1685,7 @@ export function ThemeBuilder(): React.JSX.Element {
                         actions={
                           <HStack gap="xs" wrap="wrap" align="center">
                             <Popover.Root>
-                              <Popover.Trigger variant="secondary" size="sm">
+                              <Popover.Trigger render={<Button variant="secondary" size="sm" />}>
                                 Layout
                               </Popover.Trigger>
                               <Popover.Content size="md" placement="bottom-end">
@@ -1758,7 +1777,12 @@ export function ThemeBuilder(): React.JSX.Element {
                                     </Dialog.Description>
                                   </Dialog.Header>
 
-                                  <Surface level={1} padding="md" radius="md">
+                                  <Surface
+                                    level={1}
+                                    padding="md"
+                                    radius="md"
+                                    className={highlightedCssContainerStyle.className}
+                                  >
                                     <HighlightedCss
                                       code={generatedCss.exportCss}
                                       className={preStyle.className}
@@ -2345,14 +2369,14 @@ export function ThemeBuilder(): React.JSX.Element {
                             <Card.Footer justify="between" gap="xs" wrap="wrap">
                               <HStack gap="xs" wrap="wrap">
                                 <Tooltip.Root>
-                                  <Tooltip.Trigger variant="outline" size="sm">
+                                  <Tooltip.Trigger render={<Button variant="outline" size="sm" />}>
                                     Tooltip
                                   </Tooltip.Trigger>
                                   <Tooltip.Content>Top-layer CSS Anchor Tooltip</Tooltip.Content>
                                 </Tooltip.Root>
 
                                 <Popover.Root>
-                                  <Popover.Trigger variant="outline" size="sm">
+                                  <Popover.Trigger render={<Button variant="outline" size="sm" />}>
                                     Popover
                                   </Popover.Trigger>
                                   <Popover.Content size="sm">

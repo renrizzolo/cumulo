@@ -147,48 +147,16 @@ const searchKbdStyle = style({
   },
 });
 
-const clearButtonStyle = style({
-  display: 'inline-flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  width: vars.size['2xs'],
-  height: vars.size['2xs'],
-  padding: 0,
-  borderWidth: 1,
-  borderStyle: 'solid',
-  borderColor: 'transparent',
-  borderRadius: vars.radius.md,
-  backgroundColor: 'transparent',
-  color: vars.surface.subtle,
-  cursor: 'pointer',
-  transition: `color ${vars.duration.fast} ${vars.ease.default}, background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}`,
-  ':hover': {
-    color: vars.surface.fg,
-    backgroundColor: vars.surface.secondary.hover,
-  },
-  ':focus-visible': {
-    outline: 'none',
-    color: vars.surface.fg,
-    borderColor: vars.primary.focus,
-  },
-});
-
 const emptyStateStyle = style({
   paddingBlock: vars.spacing.lg,
   paddingInline: vars.spacing.xs,
   textAlign: 'center',
 });
 
-const DOC_SECTIONS = defineNavSections<GuideRoutePath>()([
+const DOC_SECTIONS = defineNavSections<Exclude<GuideRoutePath, '/'>>()([
   {
     title: 'Getting Started',
     items: [
-      {
-        label: 'Home',
-        path: '/',
-        htmlPath: '/index.html',
-        keywords: ['home', 'landing', 'components', 'gallery', 'index'],
-      },
       {
         label: 'Overview',
         path: '/overview',
@@ -271,7 +239,7 @@ const DOC_SECTIONS = defineNavSections<GuideRoutePath>()([
         label: 'Generative UI',
         path: '/generative-ui',
         htmlPath: '/generative-ui.html',
-        badge: 'Playground',
+        badge: <Icon name="sparkles" />,
         keywords: ['generative ui', 'playground', 'compose', 'builder', 'interactive'],
       },
       {
@@ -288,7 +256,7 @@ const DOC_SECTIONS = defineNavSections<GuideRoutePath>()([
 export function SidebarNavToggle(): React.JSX.Element {
   return (
     <Tooltip.Root>
-      <Tooltip.Trigger as={'span'}>
+      <Tooltip.Trigger render="span">
         <Sidebar.Toggle />
       </Tooltip.Trigger>
       <Tooltip.Content placement="right">Toggle navigation</Tooltip.Content>
@@ -627,14 +595,16 @@ function NavPaneContent({ inputRef }: NavPaneContentProps): React.JSX.Element {
             }
             trailing={
               query.length > 0 ? (
-                <button
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  width="square"
                   type="button"
                   onClick={handleClear}
                   aria-label="Clear filter"
-                  className={clearButtonStyle.className}
                 >
                   <Icon name="close" size="2xs" />
-                </button>
+                </Button>
               ) : (
                 <Kbd size="xs" className={searchKbdStyle.className} aria-hidden="true">
                   /

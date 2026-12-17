@@ -318,7 +318,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           <Tooltip.Root delay={props.delay ?? 0}>
             {hasChildren ? (
               <Tooltip.Trigger
-                as="span"
+                render="span"
                 tabIndex={0}
                 className={tooltipInlineTriggerStyle.className}
               >
@@ -326,8 +326,12 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
               </Tooltip.Trigger>
             ) : (
               <Tooltip.Trigger
-                variant={props.triggerVariant ?? 'outline'}
-                size={props.triggerSize ?? 'sm'}
+                render={
+                  <Button
+                    variant={props.triggerVariant ?? 'outline'}
+                    size={props.triggerSize ?? 'sm'}
+                  />
+                }
               >
                 {props.triggerLabel ?? 'Info'}
               </Tooltip.Trigger>
@@ -342,8 +346,12 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         return (
           <Popover.Root>
             <Popover.Trigger
-              variant={props.triggerVariant ?? 'outline'}
-              size={props.triggerSize ?? 'md'}
+              render={
+                <Button
+                  variant={props.triggerVariant ?? 'outline'}
+                  size={props.triggerSize ?? 'md'}
+                />
+              }
             >
               {triggerIcon ? <Icon name={triggerIcon} size="inherit" /> : null}
               {props.triggerLabel}
