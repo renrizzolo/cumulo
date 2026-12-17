@@ -2,6 +2,7 @@
 
 import { Button } from '@cumulo/core/components/Button';
 import { Icon } from '@cumulo/core/components/Icon';
+import { Link as CumuloLink } from '@cumulo/core/components/Link';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
 import { HStack } from '@cumulo/core/components/Stack';
 import * as TopNav from '@cumulo/core/components/TopNav';
@@ -11,6 +12,7 @@ import { Bars3Icon } from '@heroicons/react/24/outline';
 import { Link } from '@renr/parcel-rsc-router';
 import React from 'react';
 
+import { ExternalArrowIcon, GitHubIcon, metaPillLinkStyle } from './ExternalLinks';
 import { Logo } from './Logo';
 import { useMobileNav } from './MobileNavContext';
 import { SidebarNavToggle } from './Nav';
@@ -48,7 +50,11 @@ const headerBrandLinkStyle = style({
   animation: `${headerAnimation.name} ${vars.duration.slow} ${vars.ease.default}`,
 });
 
-export function DocHeader(): React.JSX.Element {
+export interface DocHeaderProps {
+  reviewId?: string;
+}
+
+export function DocHeader({ reviewId }: DocHeaderProps): React.JSX.Element {
   const sidebar = useSidebar();
   const { isOpen: isMobileOpen, toggle: toggleMobileNav } = useMobileNav();
 
@@ -92,7 +98,22 @@ export function DocHeader(): React.JSX.Element {
 
       {/* Header Right Controls */}
       <TopNav.End>
-        <ThemeSwitcher />
+        <HStack gap="xs" align="center">
+          {reviewId ? (
+            <CumuloLink
+              href={`https://github.com/renrizzolo/cumulo/pull/${reviewId}`}
+              external
+              variant="plain"
+              className={metaPillLinkStyle.className}
+              aria-label={`Pull Request #${reviewId} deploy preview`}
+            >
+              <GitHubIcon />
+              <span>PR #{reviewId}</span>
+              <ExternalArrowIcon />
+            </CumuloLink>
+          ) : null}
+          <ThemeSwitcher />
+        </HStack>
       </TopNav.End>
     </TopNav.Root>
   );
