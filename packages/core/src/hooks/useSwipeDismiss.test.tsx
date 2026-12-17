@@ -44,7 +44,7 @@ describe('useSwipeDismiss', () => {
     fireEvent.pointerMove(handle, { clientX: 0, clientY: 100 });
 
     expect(sheet).toHaveAttribute('data-dragging', 'true');
-    expect(sheet.style.transform).toBe('translate3d(0, 100px, 0)');
+    expect(sheet.style.transform).toBe('translate3d(0px, 100px, 0px)');
 
     fireEvent.pointerUp(handle, { clientX: 0, clientY: 100 });
     expect(onDismiss).toHaveBeenCalledTimes(1);
@@ -64,7 +64,7 @@ describe('useSwipeDismiss', () => {
       vi.advanceTimersByTime(200);
       // Dragging upward should clamp offset to 0
       fireEvent.pointerMove(handle, { clientX: 0, clientY: 40 });
-      expect(sheet.style.transform).toBe('translate3d(0, 0px, 0)');
+      expect(sheet.style.transform).toBe('translate3d(0px, 0px, 0px)');
 
       vi.advanceTimersByTime(300);
       // Slow downward drag below threshold should not dismiss
@@ -106,7 +106,7 @@ describe('useSwipeDismiss', () => {
 
     fireEvent.pointerDown(handle, { button: 0, clientX: 10, clientY: 0 });
     fireEvent.pointerMove(handle, { clientX: 90, clientY: 0 });
-    expect(sheet.style.transform).toBe('translate3d(80px, 0, 0)');
+    expect(sheet.style.transform).toBe('translate3d(80px, 0px, 0px)');
 
     fireEvent.pointerUp(handle, { clientX: 90, clientY: 0 });
     expect(onDismissRight).toHaveBeenCalledTimes(1);
