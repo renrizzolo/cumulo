@@ -16,6 +16,7 @@ import {
   isIntersectionTypeNode,
   isNamedExports,
   isNamedImports,
+  isNamespaceImport,
   isObjectBindingPattern,
   isPropertySignatureDeclaration,
   isStringLiteral,
@@ -315,55 +316,61 @@ function hasExportModifier(node: Node): boolean {
   return modifiers ? modifiers.some((mod) => mod.kind === SyntaxKind.ExportKeyword) : false;
 }
 
-function getExportedName(
+function getExportedNames(
   stmt:
     | InterfaceDeclaration
     | TypeAliasDeclaration
     | FunctionDeclaration
     | ClassDeclaration
     | EnumDeclaration,
-  exportedSpecifiers: Map<string, string>,
-): string | null {
-  if (!stmt.name || !isIdentifier(stmt.name)) return null;
+  exportedSpecifiers: Map<string, Set<string>>,
+): string[] {
+  if (!stmt.name || !isIdentifier(stmt.name)) return [];
   const localName = stmt.name.text;
-  if (exportedSpecifiers.has(localName)) {
-    return exportedSpecifiers.get(localName)!;
-  }
+  const names = new Set<string>(exportedSpecifiers.get(localName));
   if (hasExportModifier(stmt)) {
-    return localName;
+    names.add(localName);
   }
-  return null;
+  return [...names];
 }
 
 function parseImports(stmt: Statement, importedSpecifiers: Map<string, string>): void {
   if (
     isImportDeclaration(stmt) &&
     stmt.importClause?.namedBindings &&
-    isNamedImports(stmt.importClause.namedBindings) &&
     isStringLiteral(stmt.moduleSpecifier)
   ) {
     const mod = stmt.moduleSpecifier.text;
-    for (const elem of stmt.importClause.namedBindings.elements) {
-      importedSpecifiers.set(elem.name.text, mod);
+    if (isNamedImports(stmt.importClause.namedBindings)) {
+      for (const elem of stmt.importClause.namedBindings.elements) {
+        importedSpecifiers.set(elem.name.text, mod);
+      }
+    } else if (isNamespaceImport(stmt.importClause.namedBindings)) {
+      importedSpecifiers.set(stmt.importClause.namedBindings.name.text, mod);
     }
   }
 }
 
-function parseExports(stmt: Statement, exportedSpecifiers: Map<string, string>): void {
+function parseExports(stmt: Statement, exportedSpecifiers: Map<string, Set<string>>): void {
   if (isExportDeclaration(stmt) && stmt.exportClause && isNamedExports(stmt.exportClause)) {
     for (const elem of stmt.exportClause.elements) {
       const expName = elem.name.text;
       const localName = elem.propertyName ? elem.propertyName.text : expName;
-      exportedSpecifiers.set(localName, expName);
+      let names = exportedSpecifiers.get(localName);
+      if (!names) {
+        names = new Set<string>();
+        exportedSpecifiers.set(localName, names);
+      }
+      names.add(expName);
     }
   }
 }
 
 function parseImportsAndExports(sf: SourceFile): {
-  exportedSpecifiers: Map<string, string>;
+  exportedSpecifiers: Map<string, Set<string>>;
   importedSpecifiers: Map<string, string>;
 } {
-  const exportedSpecifiers = new Map<string, string>();
+  const exportedSpecifiers = new Map<string, Set<string>>();
   const importedSpecifiers = new Map<string, string>();
 
   for (const stmt of sf.statements) {
@@ -377,34 +384,34 @@ function parseImportsAndExports(sf: SourceFile): {
 function extractDeclaredExport(
   stmt: Statement,
   sf: SourceFile,
-  exportedSpecifiers: Map<string, string>,
+  exportedSpecifiers: Map<string, Set<string>>,
   exportsRecord: Record<string, ExportedItem>,
 ): void {
   if (isInterfaceDeclaration(stmt)) {
-    const expName = getExportedName(stmt, exportedSpecifiers);
-    if (expName) {
+    const signature = formatInterface(stmt, sf);
+    for (const expName of getExportedNames(stmt, exportedSpecifiers)) {
       exportsRecord[expName] = {
         name: expName,
         kind: 'interface',
-        signature: formatInterface(stmt, sf),
+        signature,
       };
     }
   } else if (isTypeAliasDeclaration(stmt)) {
-    const expName = getExportedName(stmt, exportedSpecifiers);
-    if (expName) {
+    const signature = formatTypeAlias(stmt, sf);
+    for (const expName of getExportedNames(stmt, exportedSpecifiers)) {
       exportsRecord[expName] = {
         name: expName,
         kind: 'type',
-        signature: formatTypeAlias(stmt, sf),
+        signature,
       };
     }
   } else if (isFunctionDeclaration(stmt) && stmt.name) {
-    const expName = getExportedName(stmt, exportedSpecifiers);
-    if (expName) {
+    const signature = formatFunction(stmt, sf);
+    for (const expName of getExportedNames(stmt, exportedSpecifiers)) {
       exportsRecord[expName] = {
         name: expName,
         kind: 'function',
-        signature: formatFunction(stmt, sf),
+        signature,
       };
     }
   } else if (isVariableStatement(stmt)) {
@@ -412,33 +419,38 @@ function extractDeclaredExport(
     for (const decl of stmt.declarationList.declarations) {
       if (isIdentifier(decl.name)) {
         const localName = decl.name.text;
-        const isExported = exportedSpecifiers.has(localName) || hasExportModifier(stmt);
-        if (isExported) {
-          const expName = exportedSpecifiers.get(localName) ?? localName;
-          exportsRecord[expName] = {
-            name: expName,
-            kind: 'variable',
-            signature: formatVariable(decl, isConst, sf),
-          };
+        const names = new Set<string>(exportedSpecifiers.get(localName));
+        if (hasExportModifier(stmt)) {
+          names.add(localName);
+        }
+        if (names.size > 0) {
+          const signature = formatVariable(decl, isConst, sf);
+          for (const expName of names) {
+            exportsRecord[expName] = {
+              name: expName,
+              kind: 'variable',
+              signature,
+            };
+          }
         }
       }
     }
   } else if (isClassDeclaration(stmt) && stmt.name) {
-    const expName = getExportedName(stmt, exportedSpecifiers);
-    if (expName) {
+    const signature = formatClass(stmt, sf);
+    for (const expName of getExportedNames(stmt, exportedSpecifiers)) {
       exportsRecord[expName] = {
         name: expName,
         kind: 'class',
-        signature: formatClass(stmt, sf),
+        signature,
       };
     }
   } else if (isEnumDeclaration(stmt)) {
-    const expName = getExportedName(stmt, exportedSpecifiers);
-    if (expName) {
+    const signature = formatEnum(stmt, sf);
+    for (const expName of getExportedNames(stmt, exportedSpecifiers)) {
       exportsRecord[expName] = {
         name: expName,
         kind: 'enum',
-        signature: formatEnum(stmt, sf),
+        signature,
       };
     }
   }
@@ -462,25 +474,27 @@ export function extractFileExports(
         extractDeclaredExport(stmt, sf, exportedSpecifiers, exportsRecord);
       }
 
-      for (const [localName, expName] of exportedSpecifiers.entries()) {
-        if (!exportsRecord[expName]) {
-          const importSource = importedSpecifiers.get(localName);
-          if (importSource && importSource.startsWith('.')) {
-            const resolvedSubpath = path
-              .normalize(path.join(path.dirname(filePath), importSource))
-              .replace(/\\/g, '/')
-              .replace(/\.(mjs|js|cjs)$/, '');
+      for (const [localName, expNames] of exportedSpecifiers.entries()) {
+        for (const expName of expNames) {
+          if (!exportsRecord[expName]) {
+            const importSource = importedSpecifiers.get(localName);
+            if (importSource && importSource.startsWith('.')) {
+              const resolvedSubpath = path
+                .normalize(path.join(path.dirname(filePath), importSource))
+                .replace(/\\/g, '/')
+                .replace(/\.(mjs|js|cjs)$/, '');
 
-            if (knownSubpaths.has(resolvedSubpath)) {
-              continue;
+              if (knownSubpaths.has(resolvedSubpath)) {
+                continue;
+              }
             }
-          }
 
-          exportsRecord[expName] = {
-            name: expName,
-            kind: 'other',
-            signature: `export { ${localName !== expName ? `${localName} as ${expName}` : expName} }`,
-          };
+            exportsRecord[expName] = {
+              name: expName,
+              kind: 'other',
+              signature: `export { ${localName !== expName ? `${localName} as ${expName}` : expName} }`,
+            };
+          }
         }
       }
 
