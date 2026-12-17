@@ -1,6 +1,6 @@
 {
   "name": "@cumulo/oxlint-plugin",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "description": "Oxlint (and ESLint-compatible) plugin enforcing Cumulo CSS design system & compile-time optimization invariants",
   "license": "MIT",
   "repository": {
