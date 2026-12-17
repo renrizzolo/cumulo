@@ -54,49 +54,49 @@ import { Surface } from '@cumulo/core/components/Surface';
 ## Examples
 
 <ComponentPreview>
-  <VStack gap="md">
-    <Surface level={0} gap="lg" padding="lg" radius="2xl">
+  <VStack gap="md" width="full">
+    <Surface level={0} gap="lg" padding="xs" radius="2xl">
       <Text type="label">
         Surface level 0 (canvas){' '}
-        <Button variant="secondary" size="sm">
+        <Button variant="secondary" size="xs">
           Select
         </Button>
       </Text>
-      <Surface level={1} gap="lg" padding="lg" radius="2xl">
+      <Surface level={1} gap="lg" padding="xs" radius="auto">
         <Text type="label">
           Surface level 1 (card){' '}
-          <Button variant="secondary" size="sm">
+          <Button variant="secondary" size="xs">
             Select
           </Button>
         </Text>
-        <Surface level={2} gap="lg" padding="lg" radius="auto">
+        <Surface level={2} gap="lg" padding="lg" radius="md">
           <Text type="label">
             Surface level 2 (elevated){' '}
-            <Button variant="secondary" size="sm">
+            <Button variant="secondary" size="xs">
               Select
             </Button>
           </Text>
         </Surface>
       </Surface>
     </Surface>
-    <Surface variant="primary" gap="lg" padding="lg">
+    <Surface variant="primary" gap="lg" padding="xs" radius="2xl">
       <Text type="label">
         Primary surface{' '}
-        <Button variant="secondary" size="sm">
+        <Button variant="secondary" size="xs">
           Select
         </Button>
       </Text>
-      <Surface variant="primary" gap="lg" padding="lg" level={1}>
+      <Surface variant="primary" gap="lg" padding="xs" level={1} radius="auto">
         <Text type="label">
           Primary surface level 1{' '}
-          <Button variant="secondary" size="sm">
+          <Button variant="secondary" size="xs">
             Select
           </Button>
         </Text>
-        <Surface variant="primary" gap="lg" padding="lg" level={2}>
+        <Surface variant="primary" level={2} gap="lg" padding="lg" radius="md">
           <Text type="label">
             Primary surface level 2{' '}
-            <Button variant="secondary" size="sm">
+            <Button variant="secondary" size="xs">
               Select
             </Button>
           </Text>
