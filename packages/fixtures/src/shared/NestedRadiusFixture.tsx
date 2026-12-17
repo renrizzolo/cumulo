@@ -11,7 +11,7 @@ export function NestedRadiusFixture() {
             Concentric Radius & Parent Padding Matrix
           </Heading>
           <Text type="lead">
-            Visual test for nested border-radius with R_child = max(0, R_parent - P_parent).
+            Visual test for nested border-radius with R_child = clamp(min(R * 0.5, md), R - P, R).
           </Text>
         </VStack>
 
@@ -32,7 +32,7 @@ export function NestedRadiusFixture() {
                 </Surface>
               </VStack>
 
-              {/* 2xl + sm padding (16px - 12px = 4px child radius) */}
+              {/* 2xl + sm padding (clamp(6px, 16px - 12px, 16px) = 6px child radius) */}
               <VStack data-testid="case-2xl-sm" gap="xs" flex={1}>
                 <Text type="label">Padding: sm</Text>
                 <Surface data-testid="parent-2xl-sm" level={2} radius="2xl" padding="sm">
@@ -42,7 +42,7 @@ export function NestedRadiusFixture() {
                 </Surface>
               </VStack>
 
-              {/* 2xl + md padding (16px - 16px = 0px child radius) */}
+              {/* 2xl + md padding (clamp(6px, 16px - 16px, 16px) = 6px child radius) */}
               <VStack data-testid="case-2xl-md" gap="xs" flex={1}>
                 <Text type="label">Padding: md</Text>
                 <Surface data-testid="parent-2xl-md" level={2} radius="2xl" padding="md">
@@ -77,7 +77,7 @@ export function NestedRadiusFixture() {
               Parent Radius: xl (0.75rem / 12px)
             </Heading>
             <VStack gap="md" wrap="wrap">
-              {/* xl + xs padding (12px - 8px = 4px child radius) */}
+              {/* xl + xs padding (clamp(6px, 12px - 8px, 12px) = 6px child radius) */}
               <VStack data-testid="case-xl-xs" gap="xs" flex={1}>
                 <Text type="label">Padding: xs</Text>
                 <Surface data-testid="parent-xl-xs" level={2} radius="xl" padding="xs">
@@ -87,7 +87,7 @@ export function NestedRadiusFixture() {
                 </Surface>
               </VStack>
 
-              {/* xl + sm padding (12px - 12px = 0px child radius) */}
+              {/* xl + sm padding (clamp(6px, 12px - 12px, 12px) = 6px child radius) */}
               <VStack data-testid="case-xl-sm" gap="xs" flex={1}>
                 <Text type="label">Padding: sm</Text>
                 <Surface data-testid="parent-xl-sm" level={2} radius="xl" padding="sm">
@@ -117,7 +117,7 @@ export function NestedRadiusFixture() {
               Parent Radius: lg (0.5rem / 8px)
             </Heading>
             <VStack gap="md" wrap="wrap">
-              {/* lg + xs padding (8px - 8px = 0px child radius) */}
+              {/* lg + xs padding (clamp(4px, 8px - 8px, 8px) = 4px child radius) */}
               <VStack data-testid="case-lg-xs" gap="xs" flex={1}>
                 <Text type="label">Padding: xs</Text>
                 <Surface data-testid="parent-lg-xs" level={2} radius="lg" padding="xs">
@@ -136,30 +136,45 @@ export function NestedRadiusFixture() {
                   </Surface>
                 </Surface>
               </VStack>
+
+              {/* none + xs padding (0px stays 0px) */}
+              <VStack data-testid="case-none-xs" gap="xs" flex={1}>
+                <Text type="label">Parent: none, Padding: xs</Text>
+                <Surface data-testid="parent-none-xs" level={2} radius="none" padding="xs">
+                  <Surface data-testid="child-none-xs" variant="primary" radius="auto" padding="sm">
+                    <Text type="label">Auto Radius (0px)</Text>
+                  </Surface>
+                </Surface>
+              </VStack>
             </VStack>
           </VStack>
         </Surface>
 
-        {/* 4. Multi-level Concentric Nesting (Level 0 -> Level 1 -> Level 2) */}
+        {/* 4. Multi-level Nested Auto Concentric Nesting (Level 0 -> auto -> auto -> auto) */}
         <Surface data-testid="section-multilevel" level={1} padding="lg" radius="2xl">
           <VStack gap="md">
             <Heading as="h2" size="md">
-              Multi-Level Concentric Nesting
+              Multi-Level Nested Auto Concentric Nesting
             </Heading>
             <Surface data-testid="multilevel-l0" level={0} radius="2xl" padding="xs">
               <VStack gap="xs">
                 <Text type="label">Level 0: radius="2xl" (16px), padding="xs" (8px)</Text>
-                <Surface data-testid="multilevel-l1" level={1} radius="2xl" padding="xs">
+                <Surface data-testid="multilevel-l1" level={1} radius="auto" padding="xs">
                   <VStack gap="xs">
-                    <Text type="label">Level 1: radius="2xl" (16px), padding="xs" (8px)</Text>
-                    <Surface
-                      data-testid="multilevel-l2"
-                      level={2}
-                      variant="primary"
-                      radius="auto"
-                      padding="sm"
-                    >
-                      <Text type="label">Level 2: radius="auto" (8px)</Text>
+                    <Text type="label">Level 1: radius="auto" (8px), padding="xs" (8px)</Text>
+                    <Surface data-testid="multilevel-l2" level={2} radius="auto" padding="xs">
+                      <VStack gap="xs">
+                        <Text type="label">Level 2: radius="auto" (4px), padding="xs" (8px)</Text>
+                        <Surface
+                          data-testid="multilevel-l3"
+                          level={2}
+                          variant="primary"
+                          radius="auto"
+                          padding="sm"
+                        >
+                          <Text type="label">Level 3: radius="auto" (2px)</Text>
+                        </Surface>
+                      </VStack>
                     </Surface>
                   </VStack>
                 </Surface>
@@ -184,11 +199,9 @@ export function NestedRadiusFixture() {
                   padding="lg"
                 >
                   <VStack gap="xs">
-                    <Text type="label">
-                      Child Card: radius="auto" (16px - 8px = 8px) with own padding="lg"
-                    </Text>
+                    <Text type="label">Child Card: radius="auto" (8px) with own padding="lg"</Text>
                     <Surface data-testid="padded-child-inner" level={2} radius="auto" padding="sm">
-                      <Text type="label">Inner Element inheriting from child</Text>
+                      <Text type="label">Inner Element inheriting from child (4px)</Text>
                     </Surface>
                   </VStack>
                 </Card.Root>
