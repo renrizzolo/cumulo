@@ -40,7 +40,7 @@ export function CodeBlock({
   return (
     <Surface
       level={0}
-      padding="md"
+      padding="sm"
       className={cx(codeBlockContainerStyle.className, className)}
       {...props}
     >
