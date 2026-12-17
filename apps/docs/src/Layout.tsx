@@ -181,6 +181,7 @@ export default function Layout({
   const isFullWidth = isFullWidthLayout(currentPage, layout);
   const componentSlug = getComponentSlug(currentPage);
   const isViewportApp = currentPage?.url === '/generative-ui.html';
+  const reviewId = process.env.REVIEW_ID?.trim() || undefined;
 
   return (
     <html lang="en" data-theme="docs" suppressHydrationWarning>
@@ -256,7 +257,7 @@ export default function Layout({
                       : frameRestrictedStyle.className
                 }
               >
-                <DocHeader />
+                <DocHeader reviewId={reviewId} />
                 <SidebarNav currentPage={currentPage} />
                 <AppFrame.Main
                   className={isViewportApp ? viewportAppMainStyle.className : undefined}
