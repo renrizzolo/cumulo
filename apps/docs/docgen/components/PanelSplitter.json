@@ -89,7 +89,13 @@
             "value": "\"end\""
           },
           {
+            "value": "\"endInset\""
+          },
+          {
             "value": "\"start\""
+          },
+          {
+            "value": "\"startInset\""
           },
           {
             "value": "undefined"

@@ -26,6 +26,17 @@ export type UseFocusOptions = {
    */
   open?: boolean;
   /**
+   * When `true`, skips initial focus activation on first mount (useful for panels
+   * that default to `open={true}` on page load and should only capture focus on subsequent opens).
+   * @default false
+   */
+  skipInitialFocus?: boolean;
+  /**
+   * Optional key that re-triggers focus activation whenever it changes while `open` is `true`
+   * (e.g. selecting a new item to inspect in an already-open `SidePanel`).
+   */
+  focusKey?: unknown;
+  /**
    * Additional element refs to ignore when detecting focus moving outside the container.
    */
   ignoreRefs?: ReadonlyArray<React.RefObject<HTMLElement | null>>;
@@ -107,11 +118,15 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
     onTabOut,
     type,
     open,
+    skipInitialFocus = false,
+    focusKey,
     ignoreRefs,
   } = options;
 
   const ref = useRef<T>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const wasFocusedInsideRef = useRef(false);
+  const pendingRafRef = useRef<number | null>(null);
 
   const activateFocus = useEffectEvent(() => {
     const container = ref.current;
@@ -139,37 +154,67 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
     }
 
     if (autoFocus && !container.contains(document.activeElement)) {
-      const items = getItems(container, type === 'navigation' ? itemSelector : FOCUSABLE_SELECTOR);
-      if (items.length > 0) {
-        requestAnimationFrame(() => {
-          if (!container.contains(document.activeElement)) {
-            items[0]?.focus();
-          }
-        });
-      } else if (container.tabIndex >= -1) {
-        requestAnimationFrame(() => {
-          if (!container.contains(document.activeElement)) {
-            container.focus();
-          }
-        });
+      if (pendingRafRef.current !== null) {
+        cancelAnimationFrame(pendingRafRef.current);
       }
+      pendingRafRef.current = requestAnimationFrame(() => {
+        pendingRafRef.current = null;
+        if (
+          !container.isConnected ||
+          container.inert ||
+          container.hasAttribute('inert') ||
+          container.contains(document.activeElement)
+        ) {
+          return;
+        }
+        const items = getItems(
+          container,
+          type === 'navigation' ? itemSelector : FOCUSABLE_SELECTOR,
+        );
+        if (items.length > 0) {
+          items[0]?.focus();
+        } else if (container.tabIndex >= -1) {
+          container.focus();
+        }
+      });
     }
   });
 
   const deactivateFocus = useEffectEvent(() => {
+    if (pendingRafRef.current !== null) {
+      cancelAnimationFrame(pendingRafRef.current);
+      pendingRafRef.current = null;
+    }
     const container = ref.current;
-    const wasFocusedInside = container?.contains(document.activeElement);
-    if (restoreFocus && previousFocusRef.current && wasFocusedInside) {
+    const activeEl = document.activeElement;
+    const isInside = container !== null && activeEl !== null && container.contains(activeEl);
+    const isEvictedByInert =
+      wasFocusedInsideRef.current &&
+      container !== null &&
+      (container.inert || container.hasAttribute('inert') || !container.isConnected) &&
+      (activeEl === document.body || activeEl === null);
+
+    if (restoreFocus && previousFocusRef.current?.isConnected && (isInside || isEvictedByInert)) {
       previousFocusRef.current.focus();
     }
     previousFocusRef.current = null;
+    wasFocusedInsideRef.current = false;
   });
 
+  const hasMountedRef = useRef(false);
   const wasOpenRef = useRef<boolean | undefined>(undefined);
+  const prevFocusKeyRef = useRef<unknown>(focusKey);
 
   useEffect(() => {
+    const isInitialMount = !hasMountedRef.current;
+    hasMountedRef.current = true;
+    const focusKeyChanged = !isInitialMount && !Object.is(prevFocusKeyRef.current, focusKey);
+    prevFocusKeyRef.current = focusKey;
+
     if (open === undefined) {
-      activateFocus();
+      if (!isInitialMount || !skipInitialFocus) {
+        activateFocus();
+      }
       return () => {
         deactivateFocus();
       };
@@ -179,11 +224,15 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
     wasOpenRef.current = open;
 
     if (open && !wasOpen) {
+      if (!isInitialMount || !skipInitialFocus) {
+        activateFocus();
+      }
+    } else if (open && focusKeyChanged) {
       activateFocus();
     } else if (!open && wasOpen) {
       deactivateFocus();
     }
-  }, [open]);
+  }, [open, focusKey, skipInitialFocus]);
 
   const handleKeyDown = useEffectEvent((e: KeyboardEvent) => {
     const container = ref.current;
@@ -298,13 +347,28 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
 
   const handleFocusIn = useEffectEvent((e: FocusEvent) => {
     const container = ref.current;
-    if (!container || !rovingTabIndex) return;
+    if (!container) return;
+
+    wasFocusedInsideRef.current = true;
+
+    if (!rovingTabIndex) return;
 
     const items = getItems(container, itemSelector);
     if (e.target instanceof HTMLElement && items.includes(e.target)) {
       items.forEach((item) => {
         item.tabIndex = item === e.target ? 0 : -1;
       });
+    }
+  });
+
+  const handleFocusOut = useEffectEvent((e: FocusEvent) => {
+    const container = ref.current;
+    if (!container) return;
+
+    // Only clear when focus moves to another element outside the container.
+    // When `inert` or unmount evicts focus, relatedTarget is null so deactivateFocus can still restore it.
+    if (e.relatedTarget instanceof Node && !container.contains(e.relatedTarget)) {
+      wasFocusedInsideRef.current = false;
     }
   });
 
@@ -341,10 +405,12 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
 
     container.addEventListener('keydown', handleKeyDown);
     container.addEventListener('focusin', handleFocusIn);
+    container.addEventListener('focusout', handleFocusOut);
 
     return () => {
       container.removeEventListener('keydown', handleKeyDown);
       container.removeEventListener('focusin', handleFocusIn);
+      container.removeEventListener('focusout', handleFocusOut);
       deactivateFocus();
     };
   }, []);

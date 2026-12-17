@@ -501,6 +501,40 @@
           },
           "shortPropTypeName": null
         },
+        "scrollbar": {
+          "defaultValue": {
+            "value": "default"
+          },
+          "description": "Scrollbar style when `AppFrame.Root` uses contained scrolling (`height=\"full\"` or `height=\"screen\"`).",
+          "name": "scrollbar",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameMainProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameMainProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"default\" | \"thin\" | undefined",
+            "value": [
+              {
+                "value": "\"default\""
+              },
+              {
+                "value": "\"thin\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
         "skipLinkLabel": {
           "defaultValue": {
             "value": "Main content"

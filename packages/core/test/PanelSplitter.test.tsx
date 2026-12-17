@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 
-import { PanelSplitter } from '../src/components/PanelSplitter.js';
+import { PanelSplitter, type PanelSplitterEdge } from '../src/components/PanelSplitter.js';
 import * as Sidebar from '../src/components/Sidebar.js';
 
 function dispatchPointer(
@@ -29,7 +29,7 @@ function StandaloneSplitterHarness({
   onResizeStart,
   onResizeEnd,
 }: {
-  edge?: 'start' | 'end';
+  edge?: PanelSplitterEdge;
   initialWidth?: number;
   minWidth?: number;
   maxWidth?: number;
@@ -120,6 +120,36 @@ describe('PanelSplitter component', () => {
     // ArrowRight narrows a right-side panel
     fireEvent.keyDown(separator, { key: 'ArrowRight' });
     expect(screen.getByTestId('width-readout')).toHaveTextContent('300');
+  });
+
+  it('preserves end/start resize directions for endInset and startInset edges', () => {
+    const { unmount } = render(<StandaloneSplitterHarness edge="endInset" initialWidth={280} />);
+
+    const endInsetSeparator = screen.getByRole('separator', { name: 'Resize pane' });
+    expect(endInsetSeparator).toHaveAttribute('data-edge', 'endInset');
+
+    fireEvent.keyDown(endInsetSeparator, { key: 'ArrowRight' });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('296');
+
+    dispatchPointer(endInsetSeparator, 'pointerdown', { clientX: 296, pointerId: 1 });
+    dispatchPointer(endInsetSeparator, 'pointermove', { clientX: 320, pointerId: 1 });
+    dispatchPointer(endInsetSeparator, 'pointerup', { clientX: 320, pointerId: 1 });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('320');
+
+    unmount();
+
+    render(<StandaloneSplitterHarness edge="startInset" initialWidth={300} />);
+
+    const startInsetSeparator = screen.getByRole('separator', { name: 'Resize pane' });
+    expect(startInsetSeparator).toHaveAttribute('data-edge', 'startInset');
+
+    fireEvent.keyDown(startInsetSeparator, { key: 'ArrowLeft' });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('316');
+
+    dispatchPointer(startInsetSeparator, 'pointerdown', { clientX: 300, pointerId: 2 });
+    dispatchPointer(startInsetSeparator, 'pointermove', { clientX: 280, pointerId: 2 });
+    dispatchPointer(startInsetSeparator, 'pointerup', { clientX: 280, pointerId: 2 });
+    expect(screen.getByTestId('width-readout')).toHaveTextContent('336');
   });
 
   it('resizes via pointer drag, clamps & deduplicates bounds, and restores initial width on cancel', () => {

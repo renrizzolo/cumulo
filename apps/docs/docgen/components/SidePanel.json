@@ -149,6 +149,46 @@
       },
       "shortPropTypeName": null
     },
+    "focusKey": {
+      "defaultValue": null,
+      "description": "Optional key that re-focuses the panel (and updates the return-focus target) whenever it changes\nwhile the panel is open (e.g. inspecting a different item in an already-open inspector panel).",
+      "name": "focusKey",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "unknown"
+      },
+      "shortPropTypeName": null
+    },
+    "focusOnOpen": {
+      "defaultValue": null,
+      "description": "Moves focus into the panel when it opens (or when `focusKey` changes while open).\nDefaults to `true` in overlay mode and `false` in push mode.",
+      "name": "focusOnOpen",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
     "label": {
       "defaultValue": {
         "value": "Side panel"
@@ -381,6 +421,28 @@
       "required": false,
       "type": {
         "name": "Ref<HTMLElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "restoreFocus": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Restores focus to the element that opened the panel when closed while focus is inside the panel.",
+      "name": "restoreFocus",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+        "name": "SidePanelRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
+          "name": "SidePanelRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
       },
       "shortPropTypeName": null
     },

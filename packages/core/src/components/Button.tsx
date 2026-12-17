@@ -6,6 +6,8 @@ import { type ElementProps } from '../ElementProps.js';
 import { allIntentStyles, sizes, focusRing } from '../intents.js';
 import { Spinner } from './Spinner.js';
 
+const buttonTiming = `${vars.duration.fast} ${vars.ease.default}`;
+
 export const buttonRecipe = recipe(
   {
     layer: 'components',
@@ -23,7 +25,14 @@ export const buttonRecipe = recipe(
       borderStyle: 'solid',
       borderColor: 'transparent',
       userSelect: 'none',
-      transition: `all ${vars.duration.fast} ${vars.ease.default}`,
+      transition: [
+        `background-color ${buttonTiming}`,
+        `color ${buttonTiming}`,
+        `border-color ${buttonTiming}`,
+        `box-shadow ${buttonTiming}`,
+        `opacity ${buttonTiming}`,
+        `transform ${buttonTiming}`,
+      ].join(', '),
       willChange: 'transform',
       ':disabled': {
         opacity: 0.5,
