@@ -44,7 +44,7 @@ const contentWrapperStyle = style(
   'layout-content-wrapper',
 );
 
-const componentContentWrapperStyle = style(
+const bleedContentWrapperStyle = style(
   {
     flex: 1,
     width: '100%',
@@ -58,7 +58,7 @@ const componentContentWrapperStyle = style(
       },
     },
   },
-  'layout-component-content-wrapper',
+  'layout-bleed-content-wrapper',
 );
 
 const builderWrapperStyle = style(
@@ -86,6 +86,13 @@ const frameRestrictedStyle = style(
     borderInline: `1px solid ${vars.border}`,
   },
   'layout-frame-restricted',
+);
+
+const footerFrameStyle = style(
+  {
+    borderInline: `1px solid ${vars.border}`,
+  },
+  'layout-footer-frame',
 );
 
 const frameFullStyle = style(
@@ -181,6 +188,7 @@ export default function Layout({
   const isFullWidth = isFullWidthLayout(currentPage, layout);
   const componentSlug = getComponentSlug(currentPage);
   const isViewportApp = currentPage?.url === '/generative-ui.html';
+  const isHomePage = currentPage?.url === '/index.html';
   const reviewId = process.env.REVIEW_ID?.trim() || undefined;
 
   return (
@@ -237,17 +245,19 @@ export default function Layout({
         <AppProvider>
           <MobileNavProvider>
             <Sidebar.Provider hoverBehaviour="expand" hoverLeaveDelay={150}>
-              <Sidebar.HoverZone
-                className={
-                  isFullWidth
-                    ? docsHoverZoneFullStyle.className
-                    : docsHoverZoneRestrictedStyle.className
-                }
-              />
+              {!isHomePage ? (
+                <Sidebar.HoverZone
+                  className={
+                    isFullWidth
+                      ? docsHoverZoneFullStyle.className
+                      : docsHoverZoneRestrictedStyle.className
+                  }
+                />
+              ) : null}
               <AppFrame.Root
                 layout="sidebar"
                 height="auto"
-                sidebarShortcut
+                sidebarShortcut={!isHomePage}
                 skipLinks
                 className={
                   isViewportApp
@@ -257,8 +267,8 @@ export default function Layout({
                       : frameRestrictedStyle.className
                 }
               >
-                <DocHeader reviewId={reviewId} />
-                <SidebarNav currentPage={currentPage} />
+                <DocHeader reviewId={reviewId} showSidebarControls={!isHomePage} />
+                {!isHomePage ? <SidebarNav currentPage={currentPage} /> : null}
                 <AppFrame.Main
                   className={isViewportApp ? viewportAppMainStyle.className : undefined}
                 >
@@ -269,14 +279,16 @@ export default function Layout({
                   ) : (
                     <div
                       className={
-                        currentPage?.url.startsWith('/components/')
-                          ? componentContentWrapperStyle.className
+                        currentPage?.url.startsWith('/components/') ||
+                        currentPage?.url === '/index.html'
+                          ? bleedContentWrapperStyle.className
                           : contentWrapperStyle.className
                       }
                     >
                       <Container
-                        // prose pages (overview etc.) have a smaller width than component docs
+                        // prose pages (overview etc.) have a smaller width than component docs and the landing grid
                         size={
+                          currentPage?.url === '/index.html' ||
                           currentPage?.url.startsWith('/components/') ||
                           currentPage?.url === '/tokens.html'
                             ? 'lg'
@@ -292,7 +304,9 @@ export default function Layout({
               {/* footer doesn't really work with a full width layout */}
               {!isFullWidth ? (
                 <Container padding="none" size="3xl">
-                  <DocFooter />
+                  <div className={footerFrameStyle.className}>
+                    <DocFooter />
+                  </div>
                 </Container>
               ) : null}
             </Sidebar.Provider>

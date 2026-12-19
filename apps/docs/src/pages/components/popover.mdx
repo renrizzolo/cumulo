@@ -89,7 +89,7 @@ import * as Popover from '@cumulo/core/components/Popover';
 
 <ComponentPreview title="Native popover">
   <Popover.Root>
-    <Popover.Trigger variant="secondary">Toggle settings</Popover.Trigger>
+    <Popover.Trigger render={<Button variant="secondary" />}>Toggle settings</Popover.Trigger>
     <Popover.Content size="md">
       <VStack gap="sm" align="start">
         <Text size="sm" weight="semibold">

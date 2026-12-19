@@ -1,6 +1,7 @@
 'use client';
 
 import { AppFrameContext } from '@cumulo/core/components/AppFrame';
+import { Button } from '@cumulo/core/components/Button';
 import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import * as Collapsible from '@cumulo/core/components/Collapsible';
 import { Icon } from '@cumulo/core/components/Icon';
@@ -35,6 +36,8 @@ const previewCanvasRecipe = recipe(
       alignSelf: 'center',
       overflow: 'auto',
       position: 'relative',
+      width: '100%',
+      maxWidth: '100%',
     },
     variants: {
       frameless: {
@@ -42,15 +45,9 @@ const previewCanvasRecipe = recipe(
           justifyContent: 'center',
           alignItems: 'center',
           padding: `${vars.spacing.xl} ${vars.spacing.lg}`,
-          width: `calc(100% + 2 * ${vars.spacing.lg})`,
-          maxWidth: `calc(100% + 2 * ${vars.spacing.lg})`,
-          marginInline: `calc(-1 * ${vars.spacing.lg})`,
           '@media': {
             '(max-width: 768px)': {
               padding: `${vars.spacing.md} ${vars.spacing.sm}`,
-              width: `calc(100% + 2 * ${vars.spacing.sm})`,
-              maxWidth: `calc(100% + 2 * ${vars.spacing.sm})`,
-              marginInline: `calc(-1 * ${vars.spacing.sm})`,
             },
           },
         },
@@ -59,9 +56,6 @@ const previewCanvasRecipe = recipe(
           alignItems: 'stretch',
           padding: 0,
           borderRadius: 0,
-          width: '100%',
-          maxWidth: '100%',
-          marginInline: 0,
         },
       },
     },
@@ -72,29 +66,76 @@ const previewCanvasRecipe = recipe(
   'canvas',
 );
 
-const toolbarFooterStyle = style({
-  paddingTop: vars.spacing.md,
-  gap: vars.spacing.sm,
-});
+const previewTitleBarStyle = style(
+  {
+    paddingBlock: vars.spacing.sm,
+    paddingInline: vars.spacing.lg,
+  },
+  'preview-title-bar',
+);
 
-const codeInnerStyleOffset = style({
-  marginTop: vars.spacing.md,
-  display: 'block',
-  width: '100%',
-  minWidth: 0,
-});
+const toolbarFooterRecipe = recipe(
+  {
+    base: {
+      gap: vars.spacing.sm,
+    },
+    variants: {
+      frameless: {
+        false: {
+          paddingBlock: vars.spacing.xs,
+          paddingInline: vars.spacing.md,
+          borderTop: `1px solid ${vars.surface.border}`,
+          backgroundColor: vars.surface.bg.x1,
+          '@media': {
+            '(max-width: 768px)': {
+              paddingInline: vars.spacing.sm,
+            },
+          },
+        },
+        true: {
+          paddingTop: vars.spacing.sm,
+        },
+      },
+    },
+    defaultVariants: {
+      frameless: false,
+    },
+  },
+  'preview-toolbar',
+);
+
+const codeInnerRecipe = recipe(
+  {
+    base: {
+      display: 'block',
+      width: '100%',
+      minWidth: 0,
+    },
+    variants: {
+      frameless: {
+        false: {
+          paddingInline: vars.spacing.xs,
+          paddingBottom: vars.spacing.xs,
+          backgroundColor: vars.surface.bg.x1,
+        },
+        true: {
+          marginTop: vars.spacing.md,
+        },
+      },
+    },
+    defaultVariants: {
+      frameless: false,
+    },
+  },
+  'preview-code-inner',
+);
 
 const previewSurfaceRecipe = recipe(
   {
     variants: {
       frameless: {
         false: {
-          padding: vars.spacing.lg,
-          '@media': {
-            '(max-width: 768px)': {
-              padding: vars.spacing.sm,
-            },
-          },
+          padding: 0,
         },
         true: {
           padding: 0,
@@ -138,19 +179,25 @@ export function ComponentPreviewClient({
         level={0}
         bordered={!frameless}
         overflow="hidden"
-        radius={frameless ? 'none' : '2xl'}
+        radius={frameless ? 'none' : 'xl'}
         flex={stretch ? 1 : undefined}
         className={previewSurfaceRecipe({ frameless, stretch })}
       >
         {/* Preview Canvas Area */}
-        <VStack gap="md" flex={stretch ? 1 : undefined}>
-          {title ? <Text type="body">{title}</Text> : null}
+        <VStack gap="none" flex={stretch ? 1 : undefined}>
+          {title ? (
+            <div className={previewTitleBarStyle.className}>
+              <Text size="xs" weight="medium" color="muted">
+                {title}
+              </Text>
+            </div>
+          ) : null}
 
           <Surface
             level={frameless ? 0 : level}
             flex={1}
             bordered={false}
-            radius={frameless ? 'none' : 'lg'}
+            radius="none"
             aria-busy={loading || undefined}
             className={previewCanvasRecipe({ frameless })}
           >
@@ -175,13 +222,13 @@ export function ComponentPreviewClient({
               justify={frameless ? 'end' : 'between'}
               align="center"
               gap="sm"
-              className={toolbarFooterStyle.className}
+              className={toolbarFooterRecipe({ frameless })}
             >
               {/* Surface Level Switcher */}
               {!frameless ? (
                 <HStack gap="xs" align="center">
                   <Text type="label" size="xs" color="muted">
-                    Surface:
+                    Surface
                   </Text>
                   <SurfaceLevelGroup.Root
                     value={LEVEL_TO_VALUE[level]}
@@ -197,9 +244,13 @@ export function ComponentPreviewClient({
 
               {/* Code Actions */}
               <Collapsible.Trigger
-                size="xs"
-                variant={showCode ? 'secondary' : 'ghost'}
-                icon={<Icon name="code" />}
+                render={
+                  <Button
+                    size="xs"
+                    variant={showCode ? 'secondary' : 'ghost'}
+                    icon={<Icon name="code" />}
+                  />
+                }
               >
                 {showCode ? 'Hide Code' : 'View Code'}
               </Collapsible.Trigger>
@@ -207,7 +258,7 @@ export function ComponentPreviewClient({
 
             {/* Animated Code Panel */}
             <Collapsible.Content>
-              <div className={codeInnerStyleOffset.className}>{code}</div>
+              <div className={codeInnerRecipe({ frameless })}>{code}</div>
             </Collapsible.Content>
           </Collapsible.Root>
         </VStack>

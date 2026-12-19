@@ -1,10 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Collapsible } from '../src/index.js';
+import { Button, Collapsible } from '../src/index.js';
 
 afterEach(() => {
   cleanup();
@@ -106,12 +106,12 @@ describe('Collapsible component', () => {
     expect(content).toHaveAttribute('data-state', 'closed');
   });
 
-  it('forwards Button variants and props on Collapsible.Trigger', async () => {
+  it('supports rendering a styled Button via render prop on Collapsible.Trigger', async () => {
     const user = userEvent.setup();
 
     render(
       <Collapsible.Root>
-        <Collapsible.Trigger variant="secondary" size="sm">
+        <Collapsible.Trigger render={<Button variant="secondary" size="sm" />}>
           Trigger Button
         </Collapsible.Trigger>
         <Collapsible.Content>Content inside</Collapsible.Content>
@@ -141,5 +141,27 @@ describe('Collapsible component', () => {
     expect(trigger).toHaveAttribute('aria-controls', 'custom-content');
     expect(content).toHaveAttribute('id', 'custom-content');
     expect(content).toHaveAttribute('aria-labelledby', 'custom-trigger');
+  });
+
+  it('adds role="button" on plain render tags and keeps root disabled authoritative', () => {
+    const onOpenChange = vi.fn();
+
+    render(
+      <Collapsible.Root disabled onOpenChange={onOpenChange}>
+        <Collapsible.Trigger render="span" data-testid="trigger">
+          Disabled Span Trigger
+        </Collapsible.Trigger>
+        <Collapsible.Content>Content inside</Collapsible.Content>
+      </Collapsible.Root>,
+    );
+
+    const trigger = screen.getByTestId('trigger');
+    expect(trigger).toHaveAttribute('role', 'button');
+    expect(trigger).not.toHaveAttribute('tabindex');
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

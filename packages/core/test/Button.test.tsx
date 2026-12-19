@@ -3,7 +3,19 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Button } from '../src/components/Button';
+import { Button, ButtonAnchor } from '../src/components/Button';
+
+function MockRouterLink({
+  to,
+  children,
+  ...props
+}: React.AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }): React.JSX.Element {
+  return (
+    <a href={to} data-router="true" {...props}>
+      {children}
+    </a>
+  );
+}
 
 afterEach(() => {
   cleanup();
@@ -58,5 +70,73 @@ describe('Button component', () => {
       </Button>,
     );
     expect(button.lastChild).toHaveAttribute('data-testid', 'icon');
+  });
+
+  it('renders ButtonAnchor as an anchor element and supports external links', () => {
+    render(
+      <ButtonAnchor href="https://example.com" external>
+        Docs
+      </ButtonAnchor>,
+    );
+
+    const link = screen.getByRole('link', { name: 'Docs' });
+    expect(link.tagName).toBe('A');
+    expect(link).toHaveAttribute('href', 'https://example.com');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).not.toHaveAttribute('type');
+  });
+
+  it('disables ButtonAnchor navigation and clicks when disabled', async () => {
+    const user = userEvent.setup();
+    const handleClick = vi.fn();
+
+    render(
+      <ButtonAnchor href="https://example.com" disabled onClick={handleClick}>
+        Disabled Link
+      </ButtonAnchor>,
+    );
+
+    const link = screen.getByText('Disabled Link');
+    expect(link.tagName).toBe('A');
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).toHaveAttribute('tabindex', '-1');
+    expect(link).not.toHaveAttribute('href');
+
+    await user.click(link);
+    expect(handleClick).not.toHaveBeenCalled();
+  });
+
+  it('supports rendering a custom router link via render prop on ButtonAnchor', () => {
+    render(
+      <ButtonAnchor variant="secondary" render={<MockRouterLink to="/overview" />}>
+        Get started
+      </ButtonAnchor>,
+    );
+
+    const link = screen.getByRole('link', { name: 'Get started' });
+    expect(link).toHaveAttribute('href', '/overview');
+    expect(link).toHaveAttribute('data-router', 'true');
+  });
+
+  it('blocks render element onClick when ButtonAnchor is disabled', async () => {
+    const user = userEvent.setup();
+    const handleElementClick = vi.fn();
+
+    render(
+      <ButtonAnchor
+        disabled
+        render={<MockRouterLink to="/overview" onClick={handleElementClick} />}
+      >
+        Disabled Router Link
+      </ButtonAnchor>,
+    );
+
+    const link = screen.getByText('Disabled Router Link');
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).toHaveAttribute('tabindex', '-1');
+
+    await user.click(link);
+    expect(handleElementClick).not.toHaveBeenCalled();
   });
 });

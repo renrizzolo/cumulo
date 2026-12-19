@@ -19,7 +19,7 @@
   /* Core body defaults */
   body {
     min-height: 100vh;
-    line-height: 1.5;
+    line-height: var(--theme-line-height-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-family: var(
@@ -187,6 +187,8 @@
     --theme-line-height-tight: 1.25;
     --theme-line-height-normal: 1.45;
     --theme-line-height-relaxed: 1.65;
+
+    --theme-line-height-body: var(--theme-line-height-relaxed);
 
     /* Base canvas and text colors */
     --theme-bg-0: light-dark(#ffffff, #030712);

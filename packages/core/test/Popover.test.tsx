@@ -177,4 +177,27 @@ describe('Popover Component', () => {
 
     expect(screen.getByTestId('content')).toHaveAttribute('data-level', 'inherit');
   });
+
+  it('adds role="button", tabIndex, and Enter/Space activation on plain non-interactive render tags', () => {
+    render(
+      <Popover.Root>
+        <Popover.Trigger render="span" data-testid="trigger">
+          Open Span
+        </Popover.Trigger>
+        <Popover.Content data-testid="content">Popover body</Popover.Content>
+      </Popover.Root>,
+    );
+
+    const trigger = screen.getByTestId('trigger');
+    expect(trigger.tagName).toBe('SPAN');
+    expect(trigger).toHaveAttribute('role', 'button');
+    expect(trigger).toHaveAttribute('tabindex', '0');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(togglePopoverMock).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(trigger, { key: ' ' });
+    expect(togglePopoverMock).toHaveBeenCalledTimes(2);
+  });
 });

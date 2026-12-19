@@ -1,4 +1,5 @@
 import { Badge } from '@cumulo/core/components/Badge';
+import { Button } from '@cumulo/core/components/Button';
 import { Code } from '@cumulo/core/components/Code';
 import * as Popover from '@cumulo/core/components/Popover';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
@@ -88,7 +89,7 @@ function TypeDetailPopover({
 }): React.JSX.Element {
   return (
     <Popover.Root level={1}>
-      <Popover.Trigger variant="outline" size="2xs" aria-label={ariaLabel}>
+      <Popover.Trigger render={<Button variant="outline" size="2xs" aria-label={ariaLabel} />}>
         <code className={typeCodeInlineStyle.className}>
           {renderHighlightedTokens(labelTokens)}
         </code>
