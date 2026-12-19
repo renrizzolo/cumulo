@@ -139,4 +139,26 @@ describe('Button component', () => {
     await user.click(link);
     expect(handleElementClick).not.toHaveBeenCalled();
   });
+
+  it('gives a disabled ButtonAnchor a link role and ignores a render element href', async () => {
+    const user = userEvent.setup();
+    const handleElementClick = vi.fn();
+
+    render(
+      <ButtonAnchor
+        disabled
+        render={<a href="/leak" aria-label="Disabled" onClick={handleElementClick} />}
+        aria-disabled={false}
+      >
+        Disabled
+      </ButtonAnchor>,
+    );
+
+    const link = screen.getByRole('link', { name: 'Disabled' });
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).not.toHaveAttribute('href');
+
+    await user.click(link);
+    expect(handleElementClick).not.toHaveBeenCalled();
+  });
 });

@@ -18,7 +18,7 @@ import type { ElementProps } from '../ElementProps.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
 import { useRender, type RenderProp } from '../hooks/useRender.js';
-import { Button } from './Button.js';
+import { Button, buttonTypeProps } from './Button.js';
 import { StackProps, VStack } from './Stack.js';
 
 export type CollapsiblePart = 'trigger' | 'content';
@@ -147,6 +147,15 @@ interface CollapsibleTriggerProps extends ElementProps<HTMLElement> {
   render?: RenderProp<CollapsibleTriggerRenderProps>;
 }
 
+const COLLAPSIBLE_TRIGGER_BASE_WINS: readonly string[] = [
+  'id',
+  'aria-expanded',
+  'aria-controls',
+  'aria-disabled',
+  'data-state',
+  'data-disabled',
+];
+
 function CollapsibleTrigger({
   render,
   id: providedId,
@@ -183,6 +192,7 @@ function CollapsibleTrigger({
 
   const renderProps: CollapsibleTriggerRenderProps = {
     ...props,
+    ...buttonTypeProps(render),
     ref: mergedRef,
     id,
     'aria-expanded': open,
@@ -199,6 +209,7 @@ function CollapsibleTrigger({
     render,
     props: renderProps,
     eventHandlerOrder: disabled ? 'base-first' : 'element-first',
+    baseWins: COLLAPSIBLE_TRIGGER_BASE_WINS,
     defaultRender: (defaultProps) => (
       <Button type="button" variant="ghost" disabled={disabled} {...defaultProps} />
     ),

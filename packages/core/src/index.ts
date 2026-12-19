@@ -364,9 +364,4 @@ export {
   type SkipLinkTargetProps,
   type UseRegisterSkipLinkOptions,
 } from './hooks/useAppFrame.js';
-export {
-  useRender,
-  mergeRenderProps,
-  type RenderProp,
-  type UseRenderOptions,
-} from './hooks/useRender.js';
+export { type RenderProp } from './hooks/useRender.js';

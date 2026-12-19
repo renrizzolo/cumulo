@@ -406,6 +406,12 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
       value: '1.65',
       preview: 'line-height',
     },
+    {
+      name: 'vars.line.height.body',
+      variable: 'var(--theme-line-height-body)',
+      value: '1.65',
+      preview: 'line-height',
+    },
   ],
   surface: [
     {

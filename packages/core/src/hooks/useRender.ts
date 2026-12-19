@@ -1,7 +1,7 @@
 import { cx } from '@cumulo/css';
 import React from 'react';
 
-import { mergeRefs, type PossibleRef } from './useMergeRefs.js';
+import { useMergeRefs, type PossibleRef } from './useMergeRefs.js';
 
 export type RenderProp<Props extends object = Record<string, unknown>> =
   | keyof React.JSX.IntrinsicElements
@@ -15,6 +15,12 @@ export interface MergeRenderPropsOptions {
    * - `'base-first'`: base handler runs first; if it calls `event.preventDefault()`, the element handler is skipped (used for disabled guards).
    */
   eventHandlerOrder?: 'element-first' | 'base-first';
+  /**
+   * Prop names for which the component-supplied value is authoritative: when a base prop with one
+   * of these keys exists (even with an `undefined` value), the render element's value is ignored.
+   * Used to protect accessibility semantics (e.g. `aria-expanded`, or `href` while disabled).
+   */
+  baseWins?: readonly string[];
 }
 
 export interface UseRenderOptions<Props extends object> extends MergeRenderPropsOptions {
@@ -60,7 +66,7 @@ function isStyleRecord(value: unknown): value is React.CSSProperties {
 }
 
 function hasRenderableChildren(value: unknown): boolean {
-  if (value === null || value === undefined || typeof value === 'boolean') {
+  if (value === null || value === undefined || typeof value === 'boolean' || value === '') {
     return false;
   }
   if (Array.isArray(value)) {
@@ -122,7 +128,8 @@ function mergeEventHandlers(
  * - `style` objects are shallow-merged (element styles take precedence, `anchorName` is combined).
  * - `aria-describedby` and `aria-labelledby` ID lists are concatenated and deduplicated.
  * - Event handlers (`on*`) are chained (element first by default; base first with `defaultPrevented` guard when `eventHandlerOrder: 'base-first'`).
- * - `ref` values are merged via `mergeRefs`.
+ * - `ref` values are replaced by the element's ref; `useRender` merges both refs with a stable callback.
+ * - Keys listed in `options.baseWins` keep the component-supplied value.
  * - `children` from the element take precedence when renderable.
  */
 export function mergeRenderProps(
@@ -131,6 +138,7 @@ export function mergeRenderProps(
   options?: MergeRenderPropsOptions,
 ): Record<string, unknown> {
   const eventHandlerOrder = options?.eventHandlerOrder ?? 'element-first';
+  const baseWins = options?.baseWins ?? [];
   const merged: Record<string, unknown> = { ...baseProps };
 
   for (const [key, elementValue] of Object.entries(elementProps)) {
@@ -139,6 +147,10 @@ export function mergeRenderProps(
     }
 
     if (key === 'children' && !hasRenderableChildren(elementValue)) {
+      continue;
+    }
+
+    if (baseWins.includes(key) && key in baseProps) {
       continue;
     }
 
@@ -169,15 +181,6 @@ export function mergeRenderProps(
       continue;
     }
 
-    if (key === 'ref') {
-      if (isPossibleRef(baseValue) && isPossibleRef(elementValue)) {
-        merged[key] = mergeRefs(baseValue, elementValue);
-      } else {
-        merged[key] = elementValue;
-      }
-      continue;
-    }
-
     if (isEventHandlerKey(key) && isCallable(baseValue) && isCallable(elementValue)) {
       merged[key] = mergeEventHandlers(elementValue, baseValue, eventHandlerOrder);
       continue;
@@ -190,26 +193,38 @@ export function mergeRenderProps(
 }
 
 /**
- * Base UI-style polymorphic render hook.
+ * Internal polymorphic render hook (Base UI style). Not part of the public API.
  *
  * Supports four modes:
  * 1. No `render` prop: calls `defaultRender(props)`.
  * 2. String `render`: creates the intrinsic element (e.g. `'span'`, `'div'`) with `props`.
  * 3. Function `render`: calls `render(props)`.
- * 4. Element `render`: clones the element with merged `props` (className, style, ARIA ID refs, refs, event handlers).
+ * 4. Element `render`: clones the element with merged `props` (className, style, ARIA ID refs,
+ *    refs, event handlers). The component's and the element's refs are combined with a stable
+ *    callback so refs are not detached/reattached on every render.
  */
 export function useRender<Props extends object>({
   render,
   defaultRender,
   props,
   eventHandlerOrder,
+  baseWins,
 }: UseRenderOptions<Props>): React.ReactElement {
+  const baseRecord: Record<string, unknown> = Object.fromEntries(Object.entries(props));
+  const elementRecord =
+    React.isValidElement<Record<string, unknown>>(render) && isRecord(render.props)
+      ? render.props
+      : {};
+  const baseRef = isPossibleRef(baseRecord.ref) ? baseRecord.ref : undefined;
+  const elementRef = isPossibleRef(elementRecord.ref) ? elementRecord.ref : undefined;
+  const mergedRef = useMergeRefs<unknown>(baseRef, elementRef);
+
   if (render === undefined) {
     return defaultRender(props);
   }
 
   if (typeof render === 'string') {
-    return React.createElement(render, Object.fromEntries(Object.entries(props)));
+    return React.createElement(render, baseRecord);
   }
 
   if (typeof render === 'function') {
@@ -217,9 +232,10 @@ export function useRender<Props extends object>({
   }
 
   if (React.isValidElement<Record<string, unknown>>(render)) {
-    const baseRecord: Record<string, unknown> = Object.fromEntries(Object.entries(props));
-    const elementRecord = isRecord(render.props) ? render.props : {};
-    const merged = mergeRenderProps(baseRecord, elementRecord, { eventHandlerOrder });
+    const merged = mergeRenderProps(baseRecord, elementRecord, { eventHandlerOrder, baseWins });
+    if (baseRef || elementRef) {
+      merged.ref = mergedRef;
+    }
     return React.cloneElement(render, merged);
   }
 

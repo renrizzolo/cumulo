@@ -195,4 +195,47 @@ describe('useRender', () => {
     expect(baseClick).toHaveBeenCalledTimes(1);
     expect(elementClick).not.toHaveBeenCalled();
   });
+
+  it('keeps a stable merged ref across re-renders (no detach/reattach)', () => {
+    const calls: Array<HTMLElement | null> = [];
+    const onRef = (node: HTMLElement | null): void => {
+      calls.push(node);
+    };
+    const elementRef = createRef<HTMLAnchorElement>();
+    const element = <a ref={elementRef} href="https://example.com" aria-label="Link" />;
+
+    const { rerender } = renderDom(
+      <DemoTrigger onRef={onRef} render={element}>
+        Link
+      </DemoTrigger>,
+    );
+    rerender(
+      <DemoTrigger onRef={onRef} render={element}>
+        Link again
+      </DemoTrigger>,
+    );
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toBe(screen.getByRole('link'));
+  });
+
+  it('lets baseWins keys keep the component value over the render element', () => {
+    const merged = mergeRenderProps(
+      { 'aria-expanded': true, href: undefined },
+      { 'aria-expanded': false, href: '/x', id: 'el' },
+      { baseWins: ['aria-expanded', 'href'] },
+    );
+
+    expect(merged['aria-expanded']).toBe(true);
+    expect(merged.href).toBeUndefined();
+    expect(merged.id).toBe('el');
+  });
+
+  it('treats an empty-string child as not renderable', () => {
+    renderDom(
+      <DemoTrigger render={<button type="button">{''}</button>}>Fallback label</DemoTrigger>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Fallback label' })).toBeInTheDocument();
+  });
 });

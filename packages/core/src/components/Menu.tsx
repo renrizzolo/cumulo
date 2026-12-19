@@ -26,7 +26,7 @@ import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { mergeAnchorNames, useRender, type RenderProp } from '../hooks/useRender.js';
 import { focusRing } from '../intents.js';
 import { popoverTransition } from '../transitions.js';
-import { Button } from './Button.js';
+import { Button, buttonTypeProps } from './Button.js';
 import { Divider, type DividerProps } from './Divider.js';
 import type { SurfaceLevel } from './Surface.js';
 
@@ -155,6 +155,14 @@ export interface MenuTriggerProps extends Omit<ElementProps<HTMLElement>, 'aria-
   render?: RenderProp<MenuTriggerRenderProps>;
 }
 
+const MENU_TRIGGER_BASE_WINS: readonly string[] = [
+  'aria-haspopup',
+  'aria-expanded',
+  'aria-controls',
+  'popoverTarget',
+  'popoverTargetAction',
+];
+
 function MenuTrigger({
   render,
   children,
@@ -201,6 +209,7 @@ function MenuTrigger({
 
   const renderProps: MenuTriggerRenderProps = {
     ...props,
+    ...buttonTypeProps(render),
     ref: mergedRef,
     popoverTarget: id,
     popoverTargetAction: 'toggle',
@@ -216,6 +225,7 @@ function MenuTrigger({
   return useRender({
     render,
     props: renderProps,
+    baseWins: MENU_TRIGGER_BASE_WINS,
     defaultRender: (defaultProps) => <Button type="button" {...defaultProps} />,
   });
 }

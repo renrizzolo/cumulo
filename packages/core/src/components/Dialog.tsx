@@ -31,7 +31,7 @@ import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
 import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { useSwipeDismiss, type SwipeDirection } from '../hooks/useSwipeDismiss.js';
 import { discreteBackdrop, discreteFadeScale, discreteSlide } from '../transitions.js';
-import { Button, type ButtonProps } from './Button.js';
+import { Button, type ButtonProps, buttonTypeProps } from './Button.js';
 import { Flow } from './Flow.js';
 import { Heading, type HeadingProps } from './Heading.js';
 import { HStack, type StackProps } from './Stack.js';
@@ -196,6 +196,7 @@ function DialogTrigger({
 
   const renderProps: DialogTriggerRenderProps = {
     ...props,
+    ...buttonTypeProps(render),
     ref: mergedRef,
     id: providedId,
     'aria-haspopup': 'dialog',
@@ -207,6 +208,7 @@ function DialogTrigger({
   return useRender({
     render,
     props: renderProps,
+    baseWins: ['aria-haspopup', 'aria-controls'],
     defaultRender: (defaultProps) => <Button type="button" {...defaultProps} />,
   });
 }

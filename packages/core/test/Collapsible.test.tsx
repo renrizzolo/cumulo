@@ -168,4 +168,33 @@ describe('Collapsible component', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(onElementClick).not.toHaveBeenCalled();
   });
+
+  it('defaults custom button renders to type="button"', () => {
+    render(
+      <Collapsible.Root>
+        <Collapsible.Trigger render={<Button />}>Styled</Collapsible.Trigger>
+        <Collapsible.Content>Content inside</Collapsible.Content>
+      </Collapsible.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Styled' })).toHaveAttribute('type', 'button');
+  });
+
+  it('does not let a render element override aria-expanded', () => {
+    render(
+      <Collapsible.Root>
+        <Collapsible.Trigger
+          render={<button type="button" aria-expanded="true" aria-label="Toggle" />}
+        >
+          Toggle
+        </Collapsible.Trigger>
+        <Collapsible.Content>Content inside</Collapsible.Content>
+      </Collapsible.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Toggle' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+  });
 });

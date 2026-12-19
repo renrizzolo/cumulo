@@ -120,7 +120,6 @@ export const buttonAnchorRecipe = recipe(
         '&[aria-disabled="true"]': {
           opacity: 0.5,
           cursor: 'not-allowed',
-          pointerEvents: 'none',
           transform: 'none',
         },
       },
@@ -236,6 +235,41 @@ export function Button({
 
 Button.displayName = 'Button';
 
+const DISABLED_ANCHOR_BASE_WINS: readonly string[] = [
+  'role',
+  'href',
+  'download',
+  'aria-disabled',
+  'tabIndex',
+  'onAuxClick',
+];
+
+/**
+ * Returns `{ type: 'button' }` when a trigger's `render` is a `<button>` element or `<Button />`,
+ * so custom button renders never default to `type="submit"` inside forms. An explicit `type` on
+ * the render element still wins because element props override base props.
+ */
+export function buttonTypeProps(render: unknown): { type?: 'button' } {
+  if (render === 'button') return { type: 'button' };
+  if (React.isValidElement(render) && (render.type === 'button' || render.type === Button)) {
+    return { type: 'button' };
+  }
+  return {};
+}
+
+function blockAuxClick(event: React.MouseEvent<HTMLAnchorElement>): void {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+// Disabled state is authoritative: it overrides user props and render-element props.
+const DISABLED_ANCHOR_OVERRIDES: ButtonAnchorRenderProps = {
+  role: 'link',
+  href: undefined,
+  download: undefined,
+  onAuxClick: blockAuxClick,
+};
+
 function defaultAnchorRender(props: ButtonAnchorRenderProps): React.JSX.Element {
   return <a {...props}>{props.children}</a>;
 }
@@ -290,6 +324,7 @@ export function ButtonAnchor({
 
   const resolvedHref = isDisabled ? undefined : href;
   const renderProps: ButtonAnchorRenderProps = {
+    ...props,
     ref,
     ...(resolvedHref !== undefined ? { href: resolvedHref } : undefined),
     ...(resolvedTarget !== undefined ? { target: resolvedTarget } : undefined),
@@ -301,7 +336,7 @@ export function ButtonAnchor({
     className: cx(classes, className),
     onClick: isDisabled || onClick ? handleClick : undefined,
     children: content,
-    ...props,
+    ...(isDisabled ? DISABLED_ANCHOR_OVERRIDES : undefined),
   };
 
   return useRender({
@@ -309,6 +344,7 @@ export function ButtonAnchor({
     props: renderProps,
     defaultRender: defaultAnchorRender,
     eventHandlerOrder: isDisabled ? 'base-first' : 'element-first',
+    baseWins: isDisabled ? DISABLED_ANCHOR_BASE_WINS : undefined,
   });
 }
 

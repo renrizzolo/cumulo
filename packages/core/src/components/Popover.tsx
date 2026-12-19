@@ -26,7 +26,7 @@ import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { mergeAnchorNames, mergeIdRefs, useRender, type RenderProp } from '../hooks/useRender.js';
 import { popoverTransition } from '../transitions.js';
-import { Button, type ButtonProps } from './Button.js';
+import { Button, type ButtonProps, buttonTypeProps } from './Button.js';
 import type { SurfaceLevel } from './Surface.js';
 
 export type PopoverLevel = SurfaceLevel | 'inherit';
@@ -191,6 +191,15 @@ interface PopoverTriggerProps extends ElementProps<HTMLElement> {
   /**
    * Custom render prop for polymorphic triggers: an intrinsic HTML tag name,
    * a React element to clone with merged trigger props, or a function `(props) => ReactElement`.
+   *
+   * When omitted, renders a default `<Button type="button">`. The trigger always sets
+   * `aria-expanded` (click mode), `aria-haspopup`, `aria-controls` and `popoverTarget`, which take
+   * precedence over the same props on a render element.
+   *
+   * When rendering a non-interactive element (e.g. `render="span"` or `render="div"`) in click
+   * mode, you are responsible for making it accessible: add `role="button"` and `tabIndex={0}`
+   * and handle keyboard activation, otherwise `aria-expanded` is announced on an element that
+   * cannot be focused or operated with the keyboard.
    */
   render?: RenderProp<PopoverTriggerRenderProps>;
   /**
@@ -201,6 +210,14 @@ interface PopoverTriggerProps extends ElementProps<HTMLElement> {
   /** ARIA popup role hint announced to assistive technologies. */
   'aria-haspopup'?: React.AriaAttributes['aria-haspopup'];
 }
+
+const POPOVER_TRIGGER_BASE_WINS: readonly string[] = [
+  'aria-haspopup',
+  'aria-expanded',
+  'aria-controls',
+  'popoverTarget',
+  'popoverTargetAction',
+];
 
 function PopoverTrigger({
   render,
@@ -323,6 +340,7 @@ function PopoverTrigger({
 
   const renderProps: PopoverTriggerRenderProps = {
     ...props,
+    ...buttonTypeProps(render),
     ref: mergedRef,
     popoverTarget: trigger === 'click' ? id : undefined,
     popoverTargetAction: trigger === 'click' ? 'toggle' : undefined,
@@ -343,6 +361,7 @@ function PopoverTrigger({
   return useRender({
     render,
     props: renderProps,
+    baseWins: POPOVER_TRIGGER_BASE_WINS,
     defaultRender: (defaultProps) => <Button type="button" {...defaultProps} />,
   });
 }
