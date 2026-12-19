@@ -23,12 +23,7 @@ import {
 } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import {
-  isPlainIntrinsicTag,
-  mergeAnchorNames,
-  useRender,
-  type RenderProp,
-} from '../hooks/useRender.js';
+import { mergeAnchorNames, useRender, type RenderProp } from '../hooks/useRender.js';
 import { focusRing } from '../intents.js';
 import { popoverTransition } from '../transitions.js';
 import { Button } from './Button.js';
@@ -166,8 +161,6 @@ function MenuTrigger({
   onClick,
   onKeyDown,
   style: styleProp,
-  role,
-  tabIndex,
   popoverTarget: _popoverTarget,
   popoverTargetAction: _popoverTargetAction,
   ref,
@@ -175,7 +168,6 @@ function MenuTrigger({
 }: MenuTriggerProps): React.JSX.Element {
   const { id, open, setOpen, toggle, menuRef, triggerRef } = useMenu();
   const mergedRef = useMergeRefs<HTMLElement>(triggerRef, ref);
-  const isPlainButtonTrigger = isPlainIntrinsicTag(render);
 
   const anchorStyle = useMemo(
     (): React.CSSProperties => ({
@@ -202,22 +194,14 @@ function MenuTrigger({
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         setOpen(true);
-        return;
-      }
-
-      if (isPlainButtonTrigger && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault();
-        togglePopoverFromTrigger(menuRef.current, event.currentTarget, toggle);
       }
     },
-    [isPlainButtonTrigger, menuRef, onKeyDown, setOpen, toggle],
+    [onKeyDown, setOpen],
   );
 
   const renderProps: MenuTriggerRenderProps = {
     ...props,
     ref: mergedRef,
-    role: role ?? (isPlainButtonTrigger ? 'button' : undefined),
-    tabIndex: tabIndex ?? (isPlainButtonTrigger ? 0 : undefined),
     popoverTarget: id,
     popoverTargetAction: 'toggle',
     'aria-haspopup': 'menu',

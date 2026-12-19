@@ -143,25 +143,29 @@ describe('Collapsible component', () => {
     expect(content).toHaveAttribute('aria-labelledby', 'custom-trigger');
   });
 
-  it('adds role="button" on plain render tags and keeps root disabled authoritative', () => {
+  it('keeps root disabled authoritative when using a custom render element', () => {
     const onOpenChange = vi.fn();
+    const onElementClick = vi.fn();
 
     render(
       <Collapsible.Root disabled onOpenChange={onOpenChange}>
-        <Collapsible.Trigger render="span" data-testid="trigger">
-          Disabled Span Trigger
-        </Collapsible.Trigger>
+        <Collapsible.Trigger
+          render={
+            <button type="button" onClick={onElementClick}>
+              Disabled Trigger
+            </button>
+          }
+          data-testid="trigger"
+        />
         <Collapsible.Content>Content inside</Collapsible.Content>
       </Collapsible.Root>,
     );
 
     const trigger = screen.getByTestId('trigger');
-    expect(trigger).toHaveAttribute('role', 'button');
-    expect(trigger).not.toHaveAttribute('tabindex');
     expect(trigger).toHaveAttribute('aria-disabled', 'true');
 
     fireEvent.click(trigger);
-    fireEvent.keyDown(trigger, { key: 'Enter' });
     expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onElementClick).not.toHaveBeenCalled();
   });
 });

@@ -33,23 +33,6 @@ export interface UseRenderOptions<Props extends object> extends MergeRenderProps
   props: Props;
 }
 
-const NATIVE_INTERACTIVE_TAGS = new Set(['button', 'a', 'input', 'select', 'textarea', 'summary']);
-
-/**
- * Returns `true` when `render` is a plain non-interactive HTML tag (such as `'span'` or `'div'`)
- * or an element wrapping one, indicating a click trigger should supply `role="button"`,
- * `tabIndex`, and keyboard activation unless the caller explicitly overrides `role`.
- */
-export function isPlainIntrinsicTag(render: unknown): boolean {
-  if (typeof render === 'string') {
-    return !NATIVE_INTERACTIVE_TAGS.has(render);
-  }
-  if (React.isValidElement(render) && typeof render.type === 'string') {
-    return !NATIVE_INTERACTIVE_TAGS.has(render.type);
-  }
-  return false;
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -87,11 +70,11 @@ function hasRenderableChildren(value: unknown): boolean {
 }
 
 /**
- * Combines two space-separated ARIA ID reference lists (`aria-describedby`, `aria-labelledby`)
+ * Combines space-separated ARIA ID reference lists (`aria-describedby`, `aria-labelledby`)
  * into a deduplicated string.
  */
-function mergeIdRefs(first: unknown, second: unknown): string | undefined {
-  const ids = [first, second]
+export function mergeIdRefs(...values: unknown[]): string | undefined {
+  const ids = values
     .flatMap((value) => (typeof value === 'string' ? value.trim().split(/\s+/) : []))
     .filter(Boolean);
   if (ids.length === 0) return undefined;

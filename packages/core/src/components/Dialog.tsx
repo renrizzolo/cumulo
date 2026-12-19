@@ -28,7 +28,7 @@ import { useDismissible } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
-import { isPlainIntrinsicTag, useRender, type RenderProp } from '../hooks/useRender.js';
+import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { useSwipeDismiss, type SwipeDirection } from '../hooks/useSwipeDismiss.js';
 import { discreteBackdrop, discreteFadeScale, discreteSlide } from '../transitions.js';
 import { Button, type ButtonProps } from './Button.js';
@@ -177,16 +177,12 @@ function DialogTrigger({
   id: providedId,
   children,
   onClick,
-  onKeyDown,
-  role,
-  tabIndex,
   ref,
   'aria-controls': ariaControls,
   ...props
 }: DialogTriggerProps): React.JSX.Element {
   const { onOpenToggle, contentId } = useDialog();
   const mergedRef = useMergeRefs<HTMLElement>(ref);
-  const isPlainButtonTrigger = isPlainIntrinsicTag(render);
 
   const handleClick = useCallback(
     (event: MouseEvent<HTMLElement>) => {
@@ -198,29 +194,13 @@ function DialogTrigger({
     [onClick, onOpenToggle],
   );
 
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLElement>) => {
-      onKeyDown?.(event);
-      if (event.defaultPrevented) return;
-
-      if (isPlainButtonTrigger && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault();
-        onOpenToggle();
-      }
-    },
-    [isPlainButtonTrigger, onKeyDown, onOpenToggle],
-  );
-
   const renderProps: DialogTriggerRenderProps = {
     ...props,
     ref: mergedRef,
     id: providedId,
-    role: role ?? (isPlainButtonTrigger ? 'button' : undefined),
-    tabIndex: tabIndex ?? (isPlainButtonTrigger ? 0 : undefined),
     'aria-haspopup': 'dialog',
     'aria-controls': ariaControls || contentId,
     onClick: handleClick,
-    onKeyDown: handleKeyDown,
     children,
   };
 

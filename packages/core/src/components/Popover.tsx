@@ -24,12 +24,7 @@ import {
 } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import {
-  isPlainIntrinsicTag,
-  mergeAnchorNames,
-  useRender,
-  type RenderProp,
-} from '../hooks/useRender.js';
+import { mergeAnchorNames, mergeIdRefs, useRender, type RenderProp } from '../hooks/useRender.js';
 import { popoverTransition } from '../transitions.js';
 import { Button, type ButtonProps } from './Button.js';
 import type { SurfaceLevel } from './Surface.js';
@@ -218,8 +213,6 @@ function PopoverTrigger({
   onBlur,
   onKeyDown,
   style,
-  role,
-  tabIndex,
   popoverTarget: _popoverTarget,
   popoverTargetAction: _popoverTargetAction,
   ref,
@@ -228,7 +221,6 @@ function PopoverTrigger({
   ...props
 }: PopoverTriggerProps): React.JSX.Element {
   const { id, open, close, toggle, show, hide, popoverRef, triggerRef } = usePopover();
-  const isPlainButtonTrigger = trigger === 'click' && isPlainIntrinsicTag(render);
 
   const anchorName = useMemo(() => `--popover-${id}`, [id]);
   const anchorStyle = useMemo(
@@ -303,15 +295,9 @@ function PopoverTrigger({
       if (open && event.key === 'Tab' && event.shiftKey) {
         close();
         safeHidePopover(popoverRef.current);
-        return;
-      }
-
-      if (isPlainButtonTrigger && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault();
-        togglePopoverFromTrigger(popoverRef.current, event.currentTarget, toggle);
       }
     },
-    [close, isPlainButtonTrigger, onKeyDown, open, popoverRef, toggle],
+    [close, onKeyDown, open, popoverRef],
   );
 
   const mergedRef = useMergeRefs(triggerRef, ref);
@@ -319,13 +305,7 @@ function PopoverTrigger({
   const ariaHasPopup =
     ariaHasPopupProp !== undefined ? ariaHasPopupProp : trigger === 'hover' ? undefined : 'dialog';
 
-  const ariaDescribedBy = ariaDescribedByProp
-    ? trigger === 'hover'
-      ? `${ariaDescribedByProp} ${id}`
-      : ariaDescribedByProp
-    : trigger === 'hover'
-      ? id
-      : undefined;
+  const ariaDescribedBy = mergeIdRefs(ariaDescribedByProp, trigger === 'hover' ? id : undefined);
 
   const ariaExpanded =
     props['aria-expanded'] !== undefined
@@ -341,14 +321,9 @@ function PopoverTrigger({
         ? undefined
         : id;
 
-  const resolvedRole = role ?? (isPlainButtonTrigger ? 'button' : undefined);
-  const resolvedTabIndex = tabIndex ?? (isPlainButtonTrigger ? 0 : undefined);
-
   const renderProps: PopoverTriggerRenderProps = {
     ...props,
     ref: mergedRef,
-    role: resolvedRole,
-    tabIndex: resolvedTabIndex,
     popoverTarget: trigger === 'click' ? id : undefined,
     popoverTargetAction: trigger === 'click' ? 'toggle' : undefined,
     'aria-haspopup': ariaHasPopup,

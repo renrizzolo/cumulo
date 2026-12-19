@@ -17,7 +17,7 @@ import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
-import { isPlainIntrinsicTag, useRender, type RenderProp } from '../hooks/useRender.js';
+import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { Button } from './Button.js';
 import { StackProps, VStack } from './Stack.js';
 
@@ -152,9 +152,6 @@ function CollapsibleTrigger({
   id: providedId,
   children,
   onClick,
-  onKeyDown,
-  role,
-  tabIndex,
   className,
   ref,
   'aria-controls': ariaControls,
@@ -163,7 +160,6 @@ function CollapsibleTrigger({
   const { open, onOpenToggle, disabled, contentId, triggerId, registerPart } = useCollapsible();
   const id = providedId || triggerId;
   const mergedRef = useMergeRefs<HTMLElement>(ref);
-  const isPlainButtonTrigger = isPlainIntrinsicTag(render);
 
   useEffect(() => {
     if (providedId) {
@@ -185,33 +181,16 @@ function CollapsibleTrigger({
     [disabled, onClick, onOpenToggle],
   );
 
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLElement>) => {
-      if (disabled) return;
-      onKeyDown?.(event);
-      if (event.defaultPrevented) return;
-
-      if (isPlainButtonTrigger && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault();
-        onOpenToggle();
-      }
-    },
-    [disabled, isPlainButtonTrigger, onKeyDown, onOpenToggle],
-  );
-
   const renderProps: CollapsibleTriggerRenderProps = {
     ...props,
     ref: mergedRef,
     id,
-    role: role ?? (isPlainButtonTrigger ? 'button' : undefined),
-    tabIndex: tabIndex ?? (isPlainButtonTrigger && !disabled ? 0 : undefined),
     'aria-expanded': open,
     'aria-controls': ariaControls || contentId,
     'aria-disabled': disabled || undefined,
     'data-state': open ? 'open' : 'closed',
     'data-disabled': disabled ? '' : undefined,
     onClick: handleClick,
-    onKeyDown: handleKeyDown,
     className,
     children,
   };
