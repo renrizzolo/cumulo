@@ -1,6 +1,7 @@
 'use client';
 
 import { AppFrameContext } from '@cumulo/core/components/AppFrame';
+import { Button } from '@cumulo/core/components/Button';
 import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import * as Collapsible from '@cumulo/core/components/Collapsible';
 import { Icon } from '@cumulo/core/components/Icon';
@@ -243,9 +244,13 @@ export function ComponentPreviewClient({
 
               {/* Code Actions */}
               <Collapsible.Trigger
-                size="xs"
-                variant={showCode ? 'secondary' : 'ghost'}
-                icon={<Icon name="code" />}
+                render={
+                  <Button
+                    size="xs"
+                    variant={showCode ? 'secondary' : 'ghost'}
+                    icon={<Icon name="code" />}
+                  />
+                }
               >
                 {showCode ? 'Hide Code' : 'View Code'}
               </Collapsible.Trigger>

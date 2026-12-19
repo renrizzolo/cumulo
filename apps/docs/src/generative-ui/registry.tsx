@@ -375,10 +375,14 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         return (
           <Dialog.Root>
             <Dialog.Trigger
-              variant={props.triggerVariant ?? 'primary'}
-              intent={props.triggerIntent ?? 'primary'}
-              size={props.triggerSize ?? 'md'}
-              icon={triggerIcon ? <Icon name={triggerIcon} size="inherit" /> : undefined}
+              render={
+                <Button
+                  variant={props.triggerVariant ?? 'primary'}
+                  intent={props.triggerIntent ?? 'primary'}
+                  size={props.triggerSize ?? 'md'}
+                  icon={triggerIcon ? <Icon name={triggerIcon} size="inherit" /> : undefined}
+                />
+              }
             >
               {props.triggerLabel}
             </Dialog.Trigger>
@@ -408,9 +412,13 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         return (
           <Menu.Root>
             <Menu.Trigger
-              variant={props.triggerVariant ?? 'outline'}
-              size={props.triggerSize ?? 'md'}
-              icon={triggerIcon ? <Icon name={triggerIcon} size="inherit" /> : undefined}
+              render={
+                <Button
+                  variant={props.triggerVariant ?? 'outline'}
+                  size={props.triggerSize ?? 'md'}
+                  icon={triggerIcon ? <Icon name={triggerIcon} size="inherit" /> : undefined}
+                />
+              }
             >
               {props.triggerLabel}
             </Menu.Trigger>

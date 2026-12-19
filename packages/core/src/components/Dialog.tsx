@@ -28,7 +28,7 @@ import { useDismissible } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
-import { useRender, type RenderProp } from '../hooks/useRender.js';
+import { isPlainIntrinsicTag, useRender, type RenderProp } from '../hooks/useRender.js';
 import { useSwipeDismiss, type SwipeDirection } from '../hooks/useSwipeDismiss.js';
 import { discreteBackdrop, discreteFadeScale, discreteSlide } from '../transitions.js';
 import { Button, type ButtonProps } from './Button.js';
@@ -161,13 +161,15 @@ interface DialogTriggerRenderProps extends Omit<ElementProps<HTMLElement>, 'ref'
   ref: React.RefCallback<HTMLElement>;
 }
 
-interface DialogTriggerProps extends Omit<ButtonProps, 'onClick'> {
+interface DialogTriggerProps extends ElementProps<HTMLElement> {
   /**
    * Custom render prop for polymorphic triggers: an intrinsic HTML tag name,
    * a React element to clone with merged trigger props, or a function `(props) => ReactElement`.
+   *
+   * When omitted, renders a default `<Button type="button">`. To customize button appearance,
+   * pass `render={<Button variant="secondary" size="sm" />}`.
    */
   render?: RenderProp<DialogTriggerRenderProps>;
-  onClick?: React.MouseEventHandler<HTMLElement>;
 }
 
 function DialogTrigger({
@@ -175,12 +177,16 @@ function DialogTrigger({
   id: providedId,
   children,
   onClick,
+  onKeyDown,
+  role,
+  tabIndex,
   ref,
   'aria-controls': ariaControls,
   ...props
 }: DialogTriggerProps): React.JSX.Element {
   const { onOpenToggle, contentId } = useDialog();
   const mergedRef = useMergeRefs<HTMLElement>(ref);
+  const isPlainButtonTrigger = isPlainIntrinsicTag(render);
 
   const handleClick = useCallback(
     (event: MouseEvent<HTMLElement>) => {
@@ -192,20 +198,36 @@ function DialogTrigger({
     [onClick, onOpenToggle],
   );
 
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLElement>) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
+
+      if (isPlainButtonTrigger && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        onOpenToggle();
+      }
+    },
+    [isPlainButtonTrigger, onKeyDown, onOpenToggle],
+  );
+
   const renderProps: DialogTriggerRenderProps = {
     ...props,
     ref: mergedRef,
     id: providedId,
+    role: role ?? (isPlainButtonTrigger ? 'button' : undefined),
+    tabIndex: tabIndex ?? (isPlainButtonTrigger ? 0 : undefined),
     'aria-haspopup': 'dialog',
     'aria-controls': ariaControls || contentId,
     onClick: handleClick,
+    onKeyDown: handleKeyDown,
     children,
   };
 
   return useRender({
     render,
     props: renderProps,
-    defaultRender: (defaultProps) => <Button type="button" {...props} {...defaultProps} />,
+    defaultRender: (defaultProps) => <Button type="button" {...defaultProps} />,
   });
 }
 

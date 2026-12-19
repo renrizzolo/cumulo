@@ -118,4 +118,25 @@ describe('Button component', () => {
     expect(link).toHaveAttribute('href', '/overview');
     expect(link).toHaveAttribute('data-router', 'true');
   });
+
+  it('blocks render element onClick when ButtonAnchor is disabled', async () => {
+    const user = userEvent.setup();
+    const handleElementClick = vi.fn();
+
+    render(
+      <ButtonAnchor
+        disabled
+        render={<MockRouterLink to="/overview" onClick={handleElementClick} />}
+      >
+        Disabled Router Link
+      </ButtonAnchor>,
+    );
+
+    const link = screen.getByText('Disabled Router Link');
+    expect(link).toHaveAttribute('aria-disabled', 'true');
+    expect(link).toHaveAttribute('tabindex', '-1');
+
+    await user.click(link);
+    expect(handleElementClick).not.toHaveBeenCalled();
+  });
 });

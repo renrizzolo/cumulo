@@ -1168,7 +1168,9 @@ export function ThemeBuilder(): React.JSX.Element {
                     ) : null}
 
                     <Collapsible.Root>
-                      <Collapsible.Trigger variant="ghost" size="xs" width="full">
+                      <Collapsible.Trigger
+                        render={<Button variant="ghost" size="xs" width="full" />}
+                      >
                         Fine-tune border widths ▾
                       </Collapsible.Trigger>
                       <Collapsible.Content>
@@ -1438,7 +1440,9 @@ export function ThemeBuilder(): React.JSX.Element {
                     />
 
                     <Collapsible.Root>
-                      <Collapsible.Trigger variant="ghost" size="xs" width="full">
+                      <Collapsible.Trigger
+                        render={<Button variant="ghost" size="xs" width="full" />}
+                      >
                         Fine-tune each radius ▾
                       </Collapsible.Trigger>
                       <Collapsible.Content>
@@ -1494,7 +1498,9 @@ export function ThemeBuilder(): React.JSX.Element {
                     />
 
                     <Collapsible.Root>
-                      <Collapsible.Trigger variant="ghost" size="xs" width="full">
+                      <Collapsible.Trigger
+                        render={<Button variant="ghost" size="xs" width="full" />}
+                      >
                         Fine-tune each step ▾
                       </Collapsible.Trigger>
                       <Collapsible.Content>
@@ -1545,7 +1551,9 @@ export function ThemeBuilder(): React.JSX.Element {
                       open={customFontsOpen}
                       onOpenChange={(open) => store.trigger.customFontsToggled({ open })}
                     >
-                      <Collapsible.Trigger variant="ghost" size="xs" width="full">
+                      <Collapsible.Trigger
+                        render={<Button variant="ghost" size="xs" width="full" />}
+                      >
                         Custom font stacks ▾
                       </Collapsible.Trigger>
                       <Collapsible.Content>
@@ -1615,7 +1623,9 @@ export function ThemeBuilder(): React.JSX.Element {
                     </Field.Root>
 
                     <Collapsible.Root>
-                      <Collapsible.Trigger variant="ghost" size="xs" width="full">
+                      <Collapsible.Trigger
+                        render={<Button variant="ghost" size="xs" width="full" />}
+                      >
                         Fine-tune each step ▾
                       </Collapsible.Trigger>
                       <Collapsible.Content>
@@ -1763,7 +1773,7 @@ export function ThemeBuilder(): React.JSX.Element {
                             </Popover.Root>
 
                             <Dialog.Root>
-                              <Dialog.Trigger variant="secondary" size="sm">
+                              <Dialog.Trigger render={<Button variant="secondary" size="sm" />}>
                                 View CSS
                               </Dialog.Trigger>
                               <Dialog.Content size="xl">
@@ -1806,7 +1816,7 @@ export function ThemeBuilder(): React.JSX.Element {
                             </Dialog.Root>
 
                             <Menu.Root>
-                              <Menu.Trigger variant="primary" size="sm">
+                              <Menu.Trigger render={<Button variant="primary" size="sm" />}>
                                 {copied ? '✓ Copied!' : 'Export ▾'}
                               </Menu.Trigger>
                               <Menu.Content placement="bottom-end">
@@ -2077,7 +2087,9 @@ export function ThemeBuilder(): React.JSX.Element {
                                 </Field.Root>
 
                                 <Collapsible.Root align="start" gap="sm">
-                                  <Collapsible.Trigger variant="secondary" size="xs">
+                                  <Collapsible.Trigger
+                                    render={<Button variant="secondary" size="xs" />}
+                                  >
                                     Developer Webhook Secret ▾
                                   </Collapsible.Trigger>
                                   <Collapsible.Content width="full">
@@ -2393,7 +2405,7 @@ export function ThemeBuilder(): React.JSX.Element {
                                 </Popover.Root>
 
                                 <Menu.Root>
-                                  <Menu.Trigger variant="outline" size="sm">
+                                  <Menu.Trigger render={<Button variant="outline" size="sm" />}>
                                     Menu ▾
                                   </Menu.Trigger>
                                   <Menu.Content>
@@ -2412,7 +2424,7 @@ export function ThemeBuilder(): React.JSX.Element {
                               </HStack>
 
                               <Dialog.Root>
-                                <Dialog.Trigger variant="secondary" size="sm">
+                                <Dialog.Trigger render={<Button variant="secondary" size="sm" />}>
                                   Modal Dialog
                                 </Dialog.Trigger>
                                 <Dialog.Content>

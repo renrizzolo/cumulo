@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render as renderDom, screen } from '@testing-librar
 import React, { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useRender, type RenderProp } from './useRender.js';
+import { mergeRenderProps, useRender, type RenderProp } from './useRender.js';
 
 afterEach(() => {
   cleanup();
@@ -157,5 +157,42 @@ describe('useRender', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Fallback label' })).toBeInTheDocument();
+  });
+
+  it('concatenates and deduplicates aria-describedby and aria-labelledby IDs', () => {
+    const merged = mergeRenderProps(
+      { 'aria-describedby': 'tooltip-1 shared', 'aria-labelledby': 'label-1' },
+      { 'aria-describedby': 'shared hint-2', 'aria-labelledby': 'label-2' },
+    );
+
+    expect(merged['aria-describedby']).toBe('tooltip-1 shared hint-2');
+    expect(merged['aria-labelledby']).toBe('label-1 label-2');
+  });
+
+  it('blocks element handler in base-first order when base handler calls preventDefault', () => {
+    const elementClick = vi.fn();
+    const baseClick = vi.fn((event: { preventDefault: () => void }) => {
+      event.preventDefault();
+    });
+
+    const merged = mergeRenderProps(
+      { onClick: baseClick },
+      { onClick: elementClick },
+      { eventHandlerOrder: 'base-first' },
+    );
+
+    const onClick = merged.onClick;
+    if (typeof onClick !== 'function') {
+      throw new Error('Expected merged onClick to be a function');
+    }
+
+    onClick({
+      defaultPrevented: false,
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+    });
+    expect(baseClick).toHaveBeenCalledTimes(1);
+    expect(elementClick).not.toHaveBeenCalled();
   });
 });

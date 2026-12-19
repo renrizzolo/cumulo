@@ -81,7 +81,7 @@ import * as Dialog from '@cumulo/core/components/Dialog';
 
 <ComponentPreview title="Native modal dialog">
   <Dialog.Root>
-    <Dialog.Trigger variant="primary">Open dialog</Dialog.Trigger>
+    <Dialog.Trigger render={<Button variant="primary" />}>Open dialog</Dialog.Trigger>
     <Dialog.Content size="md">
       <Dialog.Header>
         <Dialog.Title>Confirm action</Dialog.Title>
@@ -122,7 +122,7 @@ import * as Dialog from '@cumulo/core/components/Dialog';
 <ComponentPreview title="Sheet placements">
   <HStack gap="sm" wrap="wrap">
     <Dialog.Root>
-      <Dialog.Trigger variant="secondary">Bottom sheet</Dialog.Trigger>
+      <Dialog.Trigger render={<Button variant="secondary" />}>Bottom sheet</Dialog.Trigger>
       <Dialog.Content placement="bottom" size="sm">
         <Dialog.Handle />
         <Dialog.Header>
@@ -147,7 +147,7 @@ import * as Dialog from '@cumulo/core/components/Dialog';
     </Dialog.Root>
 
     <Dialog.Root>
-      <Dialog.Trigger variant="secondary">Right sheet</Dialog.Trigger>
+      <Dialog.Trigger render={<Button variant="secondary" />}>Right sheet</Dialog.Trigger>
       <Dialog.Content placement="right" size="md">
         <Dialog.Header>
           <Dialog.Title>Inspector</Dialog.Title>
@@ -172,7 +172,7 @@ import * as Dialog from '@cumulo/core/components/Dialog';
     </Dialog.Root>
 
     <Dialog.Root>
-      <Dialog.Trigger variant="secondary">Left sheet</Dialog.Trigger>
+      <Dialog.Trigger render={<Button variant="secondary" />}>Left sheet</Dialog.Trigger>
       <Dialog.Content placement="left" size="sm">
         <Dialog.Header>
           <Dialog.Title>Navigation</Dialog.Title>

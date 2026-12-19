@@ -23,10 +23,15 @@ import {
 } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import { mergeAnchorNames, useRender, type RenderProp } from '../hooks/useRender.js';
+import {
+  isPlainIntrinsicTag,
+  mergeAnchorNames,
+  useRender,
+  type RenderProp,
+} from '../hooks/useRender.js';
 import { focusRing } from '../intents.js';
 import { popoverTransition } from '../transitions.js';
-import { Button, type ButtonProps } from './Button.js';
+import { Button } from './Button.js';
 import { Divider, type DividerProps } from './Divider.js';
 import type { SurfaceLevel } from './Surface.js';
 
@@ -144,17 +149,15 @@ export interface MenuTriggerRenderProps extends Omit<ElementProps<HTMLElement>, 
   ref: React.RefCallback<HTMLElement>;
 }
 
-export interface MenuTriggerProps extends Omit<
-  ButtonProps,
-  'aria-haspopup' | 'onClick' | 'onKeyDown'
-> {
+export interface MenuTriggerProps extends Omit<ElementProps<HTMLElement>, 'aria-haspopup'> {
   /**
    * Custom render prop for polymorphic triggers: an intrinsic HTML tag name,
    * a React element to clone with merged trigger props, or a function `(props) => ReactElement`.
+   *
+   * When omitted, renders a default `<Button type="button">`. To customize button appearance,
+   * pass `render={<Button variant="secondary" size="sm" />}`.
    */
   render?: RenderProp<MenuTriggerRenderProps>;
-  onClick?: React.MouseEventHandler<HTMLElement>;
-  onKeyDown?: React.KeyboardEventHandler<HTMLElement>;
 }
 
 function MenuTrigger({
@@ -163,11 +166,16 @@ function MenuTrigger({
   onClick,
   onKeyDown,
   style: styleProp,
+  role,
+  tabIndex,
+  popoverTarget: _popoverTarget,
+  popoverTargetAction: _popoverTargetAction,
   ref,
   ...props
 }: MenuTriggerProps): React.JSX.Element {
   const { id, open, setOpen, toggle, menuRef, triggerRef } = useMenu();
   const mergedRef = useMergeRefs<HTMLElement>(triggerRef, ref);
+  const isPlainButtonTrigger = isPlainIntrinsicTag(render);
 
   const anchorStyle = useMemo(
     (): React.CSSProperties => ({
@@ -194,14 +202,22 @@ function MenuTrigger({
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         setOpen(true);
+        return;
+      }
+
+      if (isPlainButtonTrigger && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        togglePopoverFromTrigger(menuRef.current, event.currentTarget, toggle);
       }
     },
-    [onKeyDown, setOpen],
+    [isPlainButtonTrigger, menuRef, onKeyDown, setOpen, toggle],
   );
 
   const renderProps: MenuTriggerRenderProps = {
     ...props,
     ref: mergedRef,
+    role: role ?? (isPlainButtonTrigger ? 'button' : undefined),
+    tabIndex: tabIndex ?? (isPlainButtonTrigger ? 0 : undefined),
     popoverTarget: id,
     popoverTargetAction: 'toggle',
     'aria-haspopup': 'menu',
@@ -216,7 +232,7 @@ function MenuTrigger({
   return useRender({
     render,
     props: renderProps,
-    defaultRender: (defaultProps) => <Button type="button" {...props} {...defaultProps} />,
+    defaultRender: (defaultProps) => <Button type="button" {...defaultProps} />,
   });
 }
 

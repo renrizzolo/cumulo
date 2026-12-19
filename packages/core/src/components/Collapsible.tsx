@@ -17,8 +17,8 @@ import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
-import { useRender, type RenderProp } from '../hooks/useRender.js';
-import { Button, type ButtonProps } from './Button.js';
+import { isPlainIntrinsicTag, useRender, type RenderProp } from '../hooks/useRender.js';
+import { Button } from './Button.js';
 import { StackProps, VStack } from './Stack.js';
 
 export type CollapsiblePart = 'trigger' | 'content';
@@ -136,13 +136,15 @@ interface CollapsibleTriggerRenderProps extends Omit<ElementProps<HTMLElement>, 
   'data-disabled'?: '';
 }
 
-interface CollapsibleTriggerProps extends Omit<ButtonProps, 'onClick'> {
+interface CollapsibleTriggerProps extends ElementProps<HTMLElement> {
   /**
    * Custom render prop for polymorphic triggers: an intrinsic HTML tag name,
    * a React element to clone with merged trigger props, or a function `(props) => ReactElement`.
+   *
+   * When omitted, renders a default `<Button type="button" variant="ghost">`. To customize button
+   * appearance, pass `render={<Button variant="secondary" size="sm" />}`.
    */
   render?: RenderProp<CollapsibleTriggerRenderProps>;
-  onClick?: React.MouseEventHandler<HTMLElement>;
 }
 
 function CollapsibleTrigger({
@@ -150,15 +152,18 @@ function CollapsibleTrigger({
   id: providedId,
   children,
   onClick,
+  onKeyDown,
+  role,
+  tabIndex,
   className,
   ref,
-  variant = 'ghost',
   'aria-controls': ariaControls,
   ...props
 }: CollapsibleTriggerProps): React.JSX.Element {
   const { open, onOpenToggle, disabled, contentId, triggerId, registerPart } = useCollapsible();
   const id = providedId || triggerId;
   const mergedRef = useMergeRefs<HTMLElement>(ref);
+  const isPlainButtonTrigger = isPlainIntrinsicTag(render);
 
   useEffect(() => {
     if (providedId) {
@@ -168,24 +173,45 @@ function CollapsibleTrigger({
 
   const handleClick = useCallback(
     (event: MouseEvent<HTMLElement>) => {
+      if (disabled) {
+        event.preventDefault();
+        return;
+      }
       onClick?.(event);
       if (!event.defaultPrevented) {
         onOpenToggle();
       }
     },
-    [onClick, onOpenToggle],
+    [disabled, onClick, onOpenToggle],
+  );
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLElement>) => {
+      if (disabled) return;
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
+
+      if (isPlainButtonTrigger && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        onOpenToggle();
+      }
+    },
+    [disabled, isPlainButtonTrigger, onKeyDown, onOpenToggle],
   );
 
   const renderProps: CollapsibleTriggerRenderProps = {
     ...props,
     ref: mergedRef,
     id,
+    role: role ?? (isPlainButtonTrigger ? 'button' : undefined),
+    tabIndex: tabIndex ?? (isPlainButtonTrigger && !disabled ? 0 : undefined),
     'aria-expanded': open,
     'aria-controls': ariaControls || contentId,
     'aria-disabled': disabled || undefined,
     'data-state': open ? 'open' : 'closed',
     'data-disabled': disabled ? '' : undefined,
     onClick: handleClick,
+    onKeyDown: handleKeyDown,
     className,
     children,
   };
@@ -193,8 +219,9 @@ function CollapsibleTrigger({
   return useRender({
     render,
     props: renderProps,
+    eventHandlerOrder: disabled ? 'base-first' : 'element-first',
     defaultRender: (defaultProps) => (
-      <Button type="button" variant={variant} disabled={disabled} {...props} {...defaultProps} />
+      <Button type="button" variant="ghost" disabled={disabled} {...defaultProps} />
     ),
   });
 }

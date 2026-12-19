@@ -24,7 +24,12 @@ import {
 } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import { mergeAnchorNames, useRender, type RenderProp } from '../hooks/useRender.js';
+import {
+  isPlainIntrinsicTag,
+  mergeAnchorNames,
+  useRender,
+  type RenderProp,
+} from '../hooks/useRender.js';
 import { popoverTransition } from '../transitions.js';
 import { Button, type ButtonProps } from './Button.js';
 import type { SurfaceLevel } from './Surface.js';
@@ -213,12 +218,17 @@ function PopoverTrigger({
   onBlur,
   onKeyDown,
   style,
+  role,
+  tabIndex,
+  popoverTarget: _popoverTarget,
+  popoverTargetAction: _popoverTargetAction,
   ref,
   'aria-haspopup': ariaHasPopupProp,
   'aria-describedby': ariaDescribedByProp,
   ...props
 }: PopoverTriggerProps): React.JSX.Element {
   const { id, open, close, toggle, show, hide, popoverRef, triggerRef } = usePopover();
+  const isPlainButtonTrigger = trigger === 'click' && isPlainIntrinsicTag(render);
 
   const anchorName = useMemo(() => `--popover-${id}`, [id]);
   const anchorStyle = useMemo(
@@ -293,9 +303,15 @@ function PopoverTrigger({
       if (open && event.key === 'Tab' && event.shiftKey) {
         close();
         safeHidePopover(popoverRef.current);
+        return;
+      }
+
+      if (isPlainButtonTrigger && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        togglePopoverFromTrigger(popoverRef.current, event.currentTarget, toggle);
       }
     },
-    [close, onKeyDown, open, popoverRef],
+    [close, isPlainButtonTrigger, onKeyDown, open, popoverRef, toggle],
   );
 
   const mergedRef = useMergeRefs(triggerRef, ref);
@@ -325,8 +341,14 @@ function PopoverTrigger({
         ? undefined
         : id;
 
+  const resolvedRole = role ?? (isPlainButtonTrigger ? 'button' : undefined);
+  const resolvedTabIndex = tabIndex ?? (isPlainButtonTrigger ? 0 : undefined);
+
   const renderProps: PopoverTriggerRenderProps = {
+    ...props,
     ref: mergedRef,
+    role: resolvedRole,
+    tabIndex: resolvedTabIndex,
     popoverTarget: trigger === 'click' ? id : undefined,
     popoverTargetAction: trigger === 'click' ? 'toggle' : undefined,
     'aria-haspopup': ariaHasPopup,
@@ -340,7 +362,6 @@ function PopoverTrigger({
     onBlur: handleBlur,
     onKeyDown: handleKeyDown,
     style: anchorStyle,
-    ...props,
     children,
   };
 

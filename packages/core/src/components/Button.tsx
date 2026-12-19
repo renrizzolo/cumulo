@@ -308,6 +308,7 @@ export function ButtonAnchor({
     render,
     props: renderProps,
     defaultRender: defaultAnchorRender,
+    eventHandlerOrder: isDisabled ? 'base-first' : 'element-first',
   });
 }
 

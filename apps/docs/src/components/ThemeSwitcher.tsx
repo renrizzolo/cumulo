@@ -1,5 +1,6 @@
 'use client';
 
+import { Button } from '@cumulo/core/components/Button';
 import { Icon } from '@cumulo/core/components/Icon';
 import * as Menu from '@cumulo/core/components/Menu';
 import { HStack } from '@cumulo/core/components/Stack';
@@ -72,16 +73,20 @@ export function ThemeSwitcher(): React.JSX.Element {
           <Tooltip.Trigger
             render={(props) => (
               <Menu.Trigger
-                size="sm"
-                shape="round"
-                variant={applyToSite ? 'secondary' : 'ghost'}
-                width={applyToSite ? undefined : 'square'}
                 aria-label={
                   applyToSite
                     ? `Custom site theme active (${activeThemeLabel})`
                     : 'Configure site theme'
                 }
                 {...props}
+                render={
+                  <Button
+                    size="sm"
+                    shape="round"
+                    variant={applyToSite ? 'secondary' : 'ghost'}
+                    width={applyToSite ? undefined : 'square'}
+                  />
+                }
               >
                 {applyToSite ? (
                   <HStack gap="xs" align="center">

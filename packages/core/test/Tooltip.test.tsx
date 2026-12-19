@@ -54,9 +54,31 @@ describe('Tooltip Component', () => {
     );
 
     const trigger = screen.getByTestId('span-trigger');
+    expect(trigger).not.toHaveAttribute('role');
     expect(trigger).not.toHaveAttribute('aria-expanded');
     expect(trigger).not.toHaveAttribute('aria-controls');
     expect(trigger).toHaveAttribute('aria-describedby', 'span-test');
+  });
+
+  it('concatenates aria-describedby when render element defines its own', () => {
+    render(
+      <Tooltip.Root id="tooltip-desc">
+        <Tooltip.Trigger
+          render={
+            <button type="button" aria-describedby="field-hint">
+              Action
+            </button>
+          }
+          data-testid="trigger"
+        />
+        <Tooltip.Content>Hint</Tooltip.Content>
+      </Tooltip.Root>,
+    );
+
+    expect(screen.getByTestId('trigger')).toHaveAttribute(
+      'aria-describedby',
+      'tooltip-desc field-hint',
+    );
   });
 
   it('links trigger and content via anchor-name and position-anchor', () => {

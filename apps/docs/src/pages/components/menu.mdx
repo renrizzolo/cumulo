@@ -1,4 +1,5 @@
 import Layout from '../../components/MDXLayout.tsx';
+import { Button } from '@cumulo/core/components/Button';
 import { Kbd } from '@cumulo/core/components/Kbd';
 import { HStack } from '@cumulo/core/components/Stack';
 import * as Menu from '@cumulo/core/components/Menu';
@@ -78,7 +79,7 @@ import * as Menu from '@cumulo/core/components/Menu';
 <ComponentPreview title="Dropdown action menu">
   <HStack gap="md">
     <Menu.Root>
-      <Menu.Trigger variant="secondary">Workspace actions</Menu.Trigger>
+      <Menu.Trigger render={<Button variant="secondary" />}>Workspace actions</Menu.Trigger>
       <Menu.Content placement="bottom-start">
         <Menu.Group>
           <Menu.Label>Project</Menu.Label>
