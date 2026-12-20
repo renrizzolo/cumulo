@@ -75,8 +75,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: fixture-screenshot-diffs
-          path: |
-            packages/fixtures/test/browser/__screenshots__/**
-            **/.vitest/attachments/**
+          path: packages/fixtures/.vitest/attachments/test/**
           include-hidden-files: true
           if-no-files-found: ignore

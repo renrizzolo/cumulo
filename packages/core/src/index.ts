@@ -22,7 +22,15 @@ export {
   type SurfaceLevel,
   type SurfaceTag,
 } from './components/Surface.js';
-export { Button, type ButtonProps, type ButtonVariants } from './components/Button.js';
+export {
+  Button,
+  ButtonAnchor,
+  type ButtonBaseProps,
+  type ButtonProps,
+  type ButtonAnchorProps,
+  type ButtonAnchorRenderProps,
+  type ButtonVariants,
+} from './components/Button.js';
 export {
   Progress,
   type ProgressProps,
@@ -356,3 +364,4 @@ export {
   type SkipLinkTargetProps,
   type UseRegisterSkipLinkOptions,
 } from './hooks/useAppFrame.js';
+export { type RenderProp } from './hooks/useRender.js';

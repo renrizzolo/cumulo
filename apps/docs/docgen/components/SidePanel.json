@@ -1055,26 +1055,6 @@
       "name": "SidePanel.Close",
       "description": "Icon button that closes the enclosing `SidePanel.Root`.",
       "props": {
-        "children": {
-          "defaultValue": null,
-          "description": "Button label or contents.",
-          "name": "children",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-            "name": "SidePanelCloseProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",
-              "name": "SidePanelCloseProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "ReactNode"
-          },
-          "shortPropTypeName": null
-        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -1095,40 +1075,18 @@
           },
           "shortPropTypeName": "string | function"
         },
-        "disabled": {
-          "defaultValue": {
-            "value": "false"
-          },
-          "description": "Disables user interaction and applies disabled styling.",
-          "name": "disabled",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
-            "name": "ButtonProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
-              "name": "ButtonProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "boolean | undefined"
-          },
-          "shortPropTypeName": null
-        },
         "icon": {
           "defaultValue": null,
           "description": "Optional icon element rendered alongside the button label.",
           "name": "icon",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
-            "name": "ButtonProps"
+            "name": "ButtonBaseProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/Button.tsx",
-              "name": "ButtonProps"
+              "name": "ButtonBaseProps"
             }
           ],
           "required": false,
@@ -1145,12 +1103,12 @@
           "name": "iconPosition",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
-            "name": "ButtonProps"
+            "name": "ButtonBaseProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/Button.tsx",
-              "name": "ButtonProps"
+              "name": "ButtonBaseProps"
             }
           ],
           "required": false,
@@ -1179,12 +1137,12 @@
           "name": "intent",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
-            "name": "ButtonProps"
+            "name": "ButtonBaseProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/Button.tsx",
-              "name": "ButtonProps"
+              "name": "ButtonBaseProps"
             }
           ],
           "required": false,
@@ -1222,12 +1180,12 @@
           "name": "loading",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
-            "name": "ButtonProps"
+            "name": "ButtonBaseProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/Button.tsx",
-              "name": "ButtonProps"
+              "name": "ButtonBaseProps"
             }
           ],
           "required": false,
@@ -1260,12 +1218,12 @@
           "name": "shape",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
-            "name": "ButtonProps"
+            "name": "ButtonBaseProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/Button.tsx",
-              "name": "ButtonProps"
+              "name": "ButtonBaseProps"
             }
           ],
           "required": false,
@@ -1294,12 +1252,12 @@
           "name": "size",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
-            "name": "ButtonProps"
+            "name": "ButtonBaseProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/Button.tsx",
-              "name": "ButtonProps"
+              "name": "ButtonBaseProps"
             }
           ],
           "required": false,
@@ -1340,12 +1298,12 @@
           "name": "variant",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
-            "name": "ButtonProps"
+            "name": "ButtonBaseProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/Button.tsx",
-              "name": "ButtonProps"
+              "name": "ButtonBaseProps"
             }
           ],
           "required": false,
@@ -1383,12 +1341,12 @@
           "name": "width",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Button.tsx",
-            "name": "ButtonProps"
+            "name": "ButtonBaseProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/Button.tsx",
-              "name": "ButtonProps"
+              "name": "ButtonBaseProps"
             }
           ],
           "required": false,

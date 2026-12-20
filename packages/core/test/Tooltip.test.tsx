@@ -3,6 +3,8 @@ import { render, screen, fireEvent, act } from '@testing-library/react';
 import React from 'react';
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 
+import { ButtonAnchor } from '../src/components/Button.js';
+import * as Menu from '../src/components/Menu.js';
 import * as Tooltip from '../src/components/Tooltip.js';
 
 describe('Tooltip Component', () => {
@@ -44,7 +46,7 @@ describe('Tooltip Component', () => {
   it('does not set aria-expanded on span trigger for accessible nesting', () => {
     render(
       <Tooltip.Root id="span-test">
-        <Tooltip.Trigger as="span" data-testid="span-trigger">
+        <Tooltip.Trigger render="span" data-testid="span-trigger">
           <button type="button">Nested Button</button>
         </Tooltip.Trigger>
         <Tooltip.Content data-testid="tooltip">Hint</Tooltip.Content>
@@ -52,9 +54,31 @@ describe('Tooltip Component', () => {
     );
 
     const trigger = screen.getByTestId('span-trigger');
+    expect(trigger).not.toHaveAttribute('role');
     expect(trigger).not.toHaveAttribute('aria-expanded');
     expect(trigger).not.toHaveAttribute('aria-controls');
     expect(trigger).toHaveAttribute('aria-describedby', 'span-test');
+  });
+
+  it('concatenates aria-describedby when render element defines its own', () => {
+    render(
+      <Tooltip.Root id="tooltip-desc">
+        <Tooltip.Trigger
+          render={
+            <button type="button" aria-describedby="field-hint">
+              Action
+            </button>
+          }
+          data-testid="trigger"
+        />
+        <Tooltip.Content>Hint</Tooltip.Content>
+      </Tooltip.Root>,
+    );
+
+    expect(screen.getByTestId('trigger')).toHaveAttribute(
+      'aria-describedby',
+      'tooltip-desc field-hint',
+    );
   });
 
   it('links trigger and content via anchor-name and position-anchor', () => {
@@ -149,5 +173,57 @@ describe('Tooltip Component', () => {
       fireEvent.keyDown(trigger, { key: 'Escape' });
     });
     expect(hidePopoverMock).toHaveBeenCalled();
+  });
+
+  it('renders an anchor trigger via render prop on Tooltip.Trigger', () => {
+    render(
+      <Tooltip.Root id="anchor-link-test">
+        <Tooltip.Trigger
+          data-testid="trigger"
+          render={(props) => <ButtonAnchor {...props} href="https://example.com" external />}
+        >
+          External
+        </Tooltip.Trigger>
+        <Tooltip.Content data-testid="content">Open docs</Tooltip.Content>
+      </Tooltip.Root>,
+    );
+
+    const trigger = screen.getByTestId('trigger');
+    expect(trigger.tagName).toBe('A');
+    expect(trigger).toHaveAttribute('href', 'https://example.com');
+    expect(trigger).toHaveAttribute('target', '_blank');
+    expect(trigger).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(trigger).not.toHaveAttribute('type');
+    expect(trigger).toHaveAttribute('aria-describedby', 'anchor-link-test');
+
+    act(() => {
+      fireEvent.pointerEnter(trigger);
+    });
+    expect(showPopoverMock).toHaveBeenCalled();
+  });
+
+  it('preserves both anchor names when composing Tooltip.Trigger with Menu.Trigger', () => {
+    render(
+      <Menu.Root id="menu-anchor">
+        <Tooltip.Root id="tooltip-anchor">
+          <Tooltip.Trigger
+            render={(props) => (
+              <Menu.Trigger data-testid="composed-trigger" {...props}>
+                Options
+              </Menu.Trigger>
+            )}
+          />
+          <Tooltip.Content data-testid="tooltip-content">Menu hint</Tooltip.Content>
+        </Tooltip.Root>
+        <Menu.Content data-testid="menu-content">
+          <Menu.Item>Action</Menu.Item>
+        </Menu.Content>
+      </Menu.Root>,
+    );
+
+    const trigger = screen.getByTestId('composed-trigger');
+    const styleAttr = trigger.getAttribute('style') ?? '';
+    expect(styleAttr).toContain('--menu-menu-anchor');
+    expect(styleAttr).toContain('--popover-tooltip-anchor');
   });
 });

@@ -6,35 +6,6 @@ import React from 'react';
 
 const EASE_OUT_STRONG = 'cubic-bezier(0.23, 1, 0.32, 1)';
 
-export const metaPillLinkStyle = style(
-  {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: vars.spacing['2xs'],
-    paddingBlock: vars.spacing['3xs'],
-    paddingInline: vars.spacing.xs,
-    borderRadius: vars.radius.full,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: vars.surface.border,
-    backgroundColor: vars.surface.bg.x1,
-    color: vars.surface.fg,
-    fontSize: vars.font.size.xs,
-    fontWeight: vars.font.weight.medium,
-    textDecoration: 'none',
-    ':hover': {
-      borderColor: vars.primary.border,
-      backgroundColor: vars.surface.secondary.hover,
-      color: vars.primary['600'],
-      textDecoration: 'none',
-    },
-    ':active': {
-      transform: 'scale(0.97)',
-    },
-  },
-  'doc-meta-pill-link',
-);
-
 export const subtleLinkStyle = style(
   {
     fontSize: vars.font.size.sm,
@@ -59,20 +30,23 @@ const externalArrowStyle = style(
     height: '11px',
     opacity: 0.55,
     flexShrink: 0,
-    transition: `transform 180ms ${EASE_OUT_STRONG}, opacity 180ms ${vars.ease.default}`,
+    transition: `transform 180ms ${EASE_OUT_STRONG}, opacity 180ms ease`,
     selectors: {
       'a:hover &': {
-        transform: 'translate3d(1.5px, -1.5px, 0)',
-        opacity: 1,
+        '@media': {
+          '(hover: hover) and (pointer: fine)': {
+            transform: 'translate3d(1.5px, -1.5px, 0)',
+            opacity: 1,
+          },
+          '(prefers-reduced-motion: reduce)': {
+            transform: 'none',
+          },
+        },
       },
     },
     '@media': {
-      '(hover: none)': {
-        transform: 'none',
-      },
       '(prefers-reduced-motion: reduce)': {
         transition: 'none',
-        transform: 'none',
       },
     },
   },

@@ -1,10 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Collapsible } from '../src/index.js';
+import { Button, Collapsible } from '../src/index.js';
 
 afterEach(() => {
   cleanup();
@@ -106,12 +106,12 @@ describe('Collapsible component', () => {
     expect(content).toHaveAttribute('data-state', 'closed');
   });
 
-  it('forwards Button variants and props on Collapsible.Trigger', async () => {
+  it('supports rendering a styled Button via render prop on Collapsible.Trigger', async () => {
     const user = userEvent.setup();
 
     render(
       <Collapsible.Root>
-        <Collapsible.Trigger variant="secondary" size="sm">
+        <Collapsible.Trigger render={<Button variant="secondary" size="sm" />}>
           Trigger Button
         </Collapsible.Trigger>
         <Collapsible.Content>Content inside</Collapsible.Content>
@@ -141,5 +141,60 @@ describe('Collapsible component', () => {
     expect(trigger).toHaveAttribute('aria-controls', 'custom-content');
     expect(content).toHaveAttribute('id', 'custom-content');
     expect(content).toHaveAttribute('aria-labelledby', 'custom-trigger');
+  });
+
+  it('keeps root disabled authoritative when using a custom render element', () => {
+    const onOpenChange = vi.fn();
+    const onElementClick = vi.fn();
+
+    render(
+      <Collapsible.Root disabled onOpenChange={onOpenChange}>
+        <Collapsible.Trigger
+          render={
+            <button type="button" onClick={onElementClick}>
+              Disabled Trigger
+            </button>
+          }
+          data-testid="trigger"
+        />
+        <Collapsible.Content>Content inside</Collapsible.Content>
+      </Collapsible.Root>,
+    );
+
+    const trigger = screen.getByTestId('trigger');
+    expect(trigger).toHaveAttribute('aria-disabled', 'true');
+
+    fireEvent.click(trigger);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(onElementClick).not.toHaveBeenCalled();
+  });
+
+  it('defaults custom button renders to type="button"', () => {
+    render(
+      <Collapsible.Root>
+        <Collapsible.Trigger render={<Button />}>Styled</Collapsible.Trigger>
+        <Collapsible.Content>Content inside</Collapsible.Content>
+      </Collapsible.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Styled' })).toHaveAttribute('type', 'button');
+  });
+
+  it('does not let a render element override aria-expanded', () => {
+    render(
+      <Collapsible.Root>
+        <Collapsible.Trigger
+          render={<button type="button" aria-expanded="true" aria-label="Toggle" />}
+        >
+          Toggle
+        </Collapsible.Trigger>
+        <Collapsible.Content>Content inside</Collapsible.Content>
+      </Collapsible.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Toggle' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
   });
 });

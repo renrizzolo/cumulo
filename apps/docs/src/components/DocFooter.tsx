@@ -1,7 +1,7 @@
 'use client';
 
 import { Badge } from '@cumulo/core/components/Badge';
-import { Button } from '@cumulo/core/components/Button';
+import { Button, ButtonAnchor } from '@cumulo/core/components/Button';
 import * as Card from '@cumulo/core/components/Card';
 import { Container } from '@cumulo/core/components/Container';
 import * as Field from '@cumulo/core/components/Field';
@@ -15,13 +15,7 @@ import { style } from '@cumulo/css';
 import { Link as RouterLink, type RoutePath } from '@renr/parcel-rsc-router';
 import React, { useCallback, useState } from 'react';
 
-import {
-  ExternalArrowIcon,
-  GitHubIcon,
-  metaPillLinkStyle,
-  PackageIcon,
-  subtleLinkStyle,
-} from './ExternalLinks';
+import { ExternalArrowIcon, GitHubIcon, PackageIcon, subtleLinkStyle } from './ExternalLinks';
 import { LakesideParkIllustration, LandscapeConfig } from './FujiKawaguchiko';
 import { Logo } from './Logo';
 import { Version } from './Version';
@@ -51,7 +45,7 @@ interface ExternalFooterLink {
 }
 
 const DOC_LINKS: InternalFooterLink[] = [
-  { label: 'Overview', to: '/' },
+  { label: 'Overview', to: '/overview' },
   { label: 'Bundler Setup', to: '/bundlers' },
   { label: 'Tokens & Theming', to: '/tokens' },
   { label: 'Styling (@cumulo/css)', to: '/css' },
@@ -134,8 +128,15 @@ const brandLinkStyle = style(
     display: 'inline-flex',
     alignItems: 'center',
     transition: `${vars.duration.fast} ${vars.ease.default}`,
-    ':active': {
-      transform: 'scale(0.98)',
+    selectors: {
+      '&:active': {
+        transform: 'scale(0.96)',
+        '@media': {
+          '(prefers-reduced-motion: reduce)': {
+            transform: 'none',
+          },
+        },
+      },
     },
     '@media': {
       '(prefers-reduced-motion: reduce)': {
@@ -214,7 +215,7 @@ export function DocFooter(): React.JSX.Element {
 
   return (
     <footer className={footerSurfaceStyle.className}>
-      <Container size="2xl">
+      <Container size="3xl">
         <VStack gap="xl" className={footerContainerStyle.className}>
           {/* Temporary Interactive Landscape Style Tuner */}
           <Card.Root level={2} padding="md" className={tunerCardStyle.className}>
@@ -436,26 +437,28 @@ export function DocFooter(): React.JSX.Element {
               </Text>
 
               <HStack gap="xs" align="center" wrap="wrap">
-                <CumuloLink
+                <ButtonAnchor
                   href="https://github.com/renrizzolo/cumulo"
                   external
-                  variant="plain"
-                  className={metaPillLinkStyle.className}
+                  size="xs"
+                  shape="round"
+                  variant="outline"
                 >
                   <GitHubIcon />
                   <span>GitHub</span>
-                </CumuloLink>
-                <CumuloLink
+                </ButtonAnchor>
+                <ButtonAnchor
                   href="https://www.npmjs.com/package/@cumulo/core"
                   external
-                  variant="plain"
-                  className={metaPillLinkStyle.className}
+                  size="xs"
+                  shape="round"
+                  variant="outline"
                 >
                   <PackageIcon />
                   <span>
                     @cumulo/core <Version />
                   </span>
-                </CumuloLink>
+                </ButtonAnchor>
               </HStack>
 
               <Text size="2xs" color="subtle">

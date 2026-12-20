@@ -3,6 +3,7 @@ import React from 'react';
 
 import { vars } from '../contract.js';
 import { type ElementProps } from '../ElementProps.js';
+import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { allIntentStyles, sizes, focusRing } from '../intents.js';
 import { Spinner } from './Spinner.js';
 
@@ -109,9 +110,27 @@ export const buttonRecipe = recipe(
   'btn',
 );
 
+export const buttonAnchorRecipe = recipe(
+  {
+    layer: 'components',
+    extend: [buttonRecipe],
+    base: {
+      textDecoration: 'none',
+      selectors: {
+        '&[aria-disabled="true"]': {
+          opacity: 0.5,
+          cursor: 'not-allowed',
+          transform: 'none',
+        },
+      },
+    },
+  },
+  'btn-anchor',
+);
+
 export type ButtonVariants = RecipeVariants<typeof buttonRecipe>;
 
-export interface ButtonProps extends ElementProps<HTMLButtonElement> {
+export interface ButtonBaseProps {
   /**
    * Visual style variant.
    * @default 'primary'
@@ -158,12 +177,34 @@ export interface ButtonProps extends ElementProps<HTMLButtonElement> {
   children?: React.ReactNode;
 }
 
+export interface ButtonProps extends ElementProps<HTMLButtonElement>, ButtonBaseProps {}
+
+export interface ButtonAnchorRenderProps extends ElementProps<HTMLAnchorElement> {
+  /** Anchor `rel` attribute (e.g. `'noopener noreferrer'`). */
+  rel?: string;
+}
+
+export interface ButtonAnchorProps extends ElementProps<HTMLAnchorElement>, ButtonBaseProps {
+  /**
+   * Custom render prop for polymorphic anchor buttons (e.g. router links):
+   * an intrinsic HTML tag name, a React element to clone with merged props,
+   * or a function `(props) => ReactElement`.
+   */
+  render?: RenderProp<ButtonAnchorRenderProps>;
+  /**
+   * Opens the link in a new tab with `target="_blank"` and `rel="noopener noreferrer"`.
+   * @default false
+   */
+  external?: boolean;
+  rel?: ButtonAnchorRenderProps['rel'];
+}
+
 export function Button({
-  variant = 'primary',
-  intent = 'primary',
-  size = 'md',
-  width = 'auto',
-  shape = 'default',
+  variant,
+  intent,
+  size,
+  width,
+  shape,
   disabled,
   loading = false,
   icon,
@@ -193,3 +234,118 @@ export function Button({
 }
 
 Button.displayName = 'Button';
+
+const DISABLED_ANCHOR_BASE_WINS: readonly string[] = [
+  'role',
+  'href',
+  'download',
+  'aria-disabled',
+  'tabIndex',
+  'onAuxClick',
+];
+
+/**
+ * Returns `{ type: 'button' }` when a trigger's `render` is a `<button>` element or `<Button />`,
+ * so custom button renders never default to `type="submit"` inside forms. An explicit `type` on
+ * the render element still wins because element props override base props.
+ */
+export function buttonTypeProps(render: unknown): { type?: 'button' } {
+  if (render === 'button') return { type: 'button' };
+  if (React.isValidElement(render) && (render.type === 'button' || render.type === Button)) {
+    return { type: 'button' };
+  }
+  return {};
+}
+
+function blockAuxClick(event: React.MouseEvent<HTMLAnchorElement>): void {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+// Disabled state is authoritative: it overrides user props and render-element props.
+const DISABLED_ANCHOR_OVERRIDES: ButtonAnchorRenderProps = {
+  role: 'link',
+  href: undefined,
+  download: undefined,
+  onAuxClick: blockAuxClick,
+};
+
+function defaultAnchorRender(props: ButtonAnchorRenderProps): React.JSX.Element {
+  return <a {...props}>{props.children}</a>;
+}
+
+export function ButtonAnchor({
+  render,
+  variant,
+  intent,
+  size,
+  width,
+  shape,
+  disabled,
+  loading = false,
+  icon,
+  iconPosition = 'start',
+  external = false,
+  href,
+  target,
+  rel,
+  download,
+  className,
+  children,
+  ref,
+  onClick,
+  tabIndex,
+  ...props
+}: ButtonAnchorProps): React.JSX.Element {
+  const classes = buttonAnchorRecipe({ variant, intent, size, width, shape });
+  const isDisabled = disabled || loading;
+  const resolvedIcon = loading ? <Spinner size="inherit" aria-hidden="true" /> : icon;
+  const resolvedTarget = target ?? (external ? '_blank' : undefined);
+  const resolvedRel = rel ?? (external ? 'noopener noreferrer' : undefined);
+
+  const handleClick = (event: React.MouseEvent<HTMLAnchorElement>): void => {
+    if (isDisabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    onClick?.(event);
+  };
+
+  const content = resolvedIcon ? (
+    <>
+      {iconPosition === 'start' ? resolvedIcon : null}
+      {children}
+      {iconPosition === 'end' ? resolvedIcon : null}
+    </>
+  ) : (
+    children
+  );
+
+  const resolvedHref = isDisabled ? undefined : href;
+  const renderProps: ButtonAnchorRenderProps = {
+    ...props,
+    ref,
+    ...(resolvedHref !== undefined ? { href: resolvedHref } : undefined),
+    ...(resolvedTarget !== undefined ? { target: resolvedTarget } : undefined),
+    ...(resolvedRel !== undefined ? { rel: resolvedRel } : undefined),
+    ...(!isDisabled && download !== undefined ? { download } : undefined),
+    'aria-disabled': isDisabled || undefined,
+    'aria-busy': loading ? true : undefined,
+    tabIndex: isDisabled ? -1 : tabIndex,
+    className: cx(classes, className),
+    onClick: isDisabled || onClick ? handleClick : undefined,
+    children: content,
+    ...(isDisabled ? DISABLED_ANCHOR_OVERRIDES : undefined),
+  };
+
+  return useRender({
+    render,
+    props: renderProps,
+    defaultRender: defaultAnchorRender,
+    eventHandlerOrder: isDisabled ? 'base-first' : 'element-first',
+    baseWins: isDisabled ? DISABLED_ANCHOR_BASE_WINS : undefined,
+  });
+}
+
+ButtonAnchor.displayName = 'ButtonAnchor';

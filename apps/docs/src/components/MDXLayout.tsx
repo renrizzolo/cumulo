@@ -22,6 +22,7 @@ import { ComponentPreview } from './ComponentPreview';
 import { ExternalArrowIcon, GitHubIcon, subtleLinkStyle } from './ExternalLinks';
 import { GuidanceTable } from './GuidanceTable';
 import { KeyboardTable } from './KeyboardTable';
+import { LandingPage } from './LandingPage';
 import { Link } from './Link';
 import { Logo } from './Logo';
 import { PropsTable, type DocgenData } from './PropsTable';
@@ -55,6 +56,7 @@ const components = {
   hr: () => <Divider />,
   CodeBlock,
   ColorTokens,
+  LandingPage,
   Logo,
   TokenTable,
   PropsTable,
@@ -125,7 +127,7 @@ export default function MDXLayout({
       {isFullWidth ? (
         children
       ) : (
-        <Flow className={styles.className}>
+        <Flow className={styles.className} space="xl">
           {body}
           {docFilePath ? (
             <HStack align="center">

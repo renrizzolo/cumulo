@@ -157,6 +157,8 @@ export const vars = {
       normal: 'var(--theme-line-height-normal)',
       /** 1.65 */
       relaxed: 'var(--theme-line-height-relaxed)',
+      /** var(--theme-line-height-relaxed) */
+      body: 'var(--theme-line-height-body)',
     },
   },
   bg: {

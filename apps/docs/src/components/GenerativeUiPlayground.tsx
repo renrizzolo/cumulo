@@ -648,12 +648,16 @@ export function GenerativeUiPlayground(): React.JSX.Element {
             <HStack gap="xs" align="center">
               <Tooltip.Root>
                 <Tooltip.Trigger
-                  variant="ghost"
-                  size="sm"
-                  width="square"
-                  aria-label="Undo change"
-                  disabled={compose.isStreaming || !canUndo}
-                  onClick={() => store.trigger.undo()}
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      width="square"
+                      aria-label="Undo change"
+                      disabled={compose.isStreaming || !canUndo}
+                      onClick={() => store.trigger.undo()}
+                    />
+                  }
                 >
                   <Icon name="undo" size="xs" />
                 </Tooltip.Trigger>
@@ -661,12 +665,16 @@ export function GenerativeUiPlayground(): React.JSX.Element {
               </Tooltip.Root>
               <Tooltip.Root>
                 <Tooltip.Trigger
-                  variant="ghost"
-                  size="sm"
-                  width="square"
-                  aria-label="Redo change"
-                  disabled={compose.isStreaming || !canRedo}
-                  onClick={() => store.trigger.redo()}
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      width="square"
+                      aria-label="Redo change"
+                      disabled={compose.isStreaming || !canRedo}
+                      onClick={() => store.trigger.redo()}
+                    />
+                  }
                 >
                   <Icon name="redo" size="xs" />
                 </Tooltip.Trigger>

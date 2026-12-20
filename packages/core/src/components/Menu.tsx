@@ -23,9 +23,10 @@ import {
 } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import { mergeAnchorNames, useRender, type RenderProp } from '../hooks/useRender.js';
 import { focusRing } from '../intents.js';
 import { popoverTransition } from '../transitions.js';
-import { Button, type ButtonProps } from './Button.js';
+import { Button, buttonTypeProps } from './Button.js';
 import { Divider, type DividerProps } from './Divider.js';
 import type { SurfaceLevel } from './Surface.js';
 
@@ -39,7 +40,7 @@ export interface MenuContextValue {
   toggle: () => void;
   close: () => void;
   menuRef: React.RefObject<HTMLDivElement | null>;
-  triggerRef: React.RefObject<HTMLButtonElement | null>;
+  triggerRef: React.RefObject<HTMLElement | null>;
 }
 
 const MenuContext = createContext<MenuContextValue | null>(null);
@@ -93,7 +94,7 @@ function MenuRoot({
   const generatedId = useId();
   const id = providedId || generatedId;
   const menuRef = useRef<HTMLDivElement | null>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
 
   const setOpen = useCallback(
     (nextOpen: boolean) => {
@@ -139,29 +140,53 @@ function MenuRoot({
  * MenuTrigger
  * -----------------------------------------------------------------------------------------------*/
 
-export type MenuTriggerProps = Omit<ButtonProps, 'aria-haspopup'>;
+export interface MenuTriggerRenderProps extends Omit<ElementProps<HTMLElement>, 'ref'> {
+  ref: React.RefCallback<HTMLElement>;
+}
+
+export interface MenuTriggerProps extends Omit<ElementProps<HTMLElement>, 'aria-haspopup'> {
+  /**
+   * Custom render prop for polymorphic triggers: an intrinsic HTML tag name,
+   * a React element to clone with merged trigger props, or a function `(props) => ReactElement`.
+   *
+   * When omitted, renders a default `<Button type="button">`. To customize button appearance,
+   * pass `render={<Button variant="secondary" size="sm" />}`.
+   */
+  render?: RenderProp<MenuTriggerRenderProps>;
+}
+
+const MENU_TRIGGER_BASE_WINS: readonly string[] = [
+  'aria-haspopup',
+  'aria-expanded',
+  'aria-controls',
+  'popoverTarget',
+  'popoverTargetAction',
+];
 
 function MenuTrigger({
+  render,
   children,
   onClick,
   onKeyDown,
   style: styleProp,
+  popoverTarget: _popoverTarget,
+  popoverTargetAction: _popoverTargetAction,
   ref,
   ...props
 }: MenuTriggerProps): React.JSX.Element {
   const { id, open, setOpen, toggle, menuRef, triggerRef } = useMenu();
-  const mergedRef = useMergeRefs(triggerRef, ref);
+  const mergedRef = useMergeRefs<HTMLElement>(triggerRef, ref);
 
   const anchorStyle = useMemo(
     (): React.CSSProperties => ({
-      anchorName: `--menu-${id}`,
       ...styleProp,
+      anchorName: mergeAnchorNames(`--menu-${id}`, styleProp?.anchorName),
     }),
     [id, styleProp],
   );
 
   const handleClick = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
+    (event: MouseEvent<HTMLElement>) => {
       onClick?.(event);
       if (event.defaultPrevented) return;
       togglePopoverFromTrigger(menuRef.current, event.currentTarget, toggle);
@@ -170,7 +195,7 @@ function MenuTrigger({
   );
 
   const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    (event: React.KeyboardEvent<HTMLElement>) => {
       onKeyDown?.(event);
       if (event.defaultPrevented) return;
 
@@ -182,23 +207,27 @@ function MenuTrigger({
     [onKeyDown, setOpen],
   );
 
-  return (
-    <Button
-      ref={mergedRef}
-      type="button"
-      popoverTarget={id}
-      popoverTargetAction="toggle"
-      aria-haspopup="menu"
-      aria-expanded={open}
-      aria-controls={id}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
-      style={anchorStyle}
-      {...props}
-    >
-      {children}
-    </Button>
-  );
+  const renderProps: MenuTriggerRenderProps = {
+    ...props,
+    ...buttonTypeProps(render),
+    ref: mergedRef,
+    popoverTarget: id,
+    popoverTargetAction: 'toggle',
+    'aria-haspopup': 'menu',
+    'aria-expanded': open,
+    'aria-controls': id,
+    onClick: handleClick,
+    onKeyDown: handleKeyDown,
+    style: anchorStyle,
+    children,
+  };
+
+  return useRender({
+    render,
+    props: renderProps,
+    baseWins: MENU_TRIGGER_BASE_WINS,
+    defaultRender: (defaultProps) => <Button type="button" {...defaultProps} />,
+  });
 }
 
 /* -------------------------------------------------------------------------------------------------

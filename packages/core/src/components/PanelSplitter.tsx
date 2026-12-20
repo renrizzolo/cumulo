@@ -561,16 +561,18 @@ export function PanelSplitter({
     onPointerCancel: handlePointerCancel,
   };
 
+  const splitterElement = <div ref={mergedRef} {...props} {...splitterProps} />;
+
   if (tooltip && !isDisabled) {
     return (
       <Tooltip.Root open={isDragging ? false : tooltipOpen} onOpenChange={handleTooltipOpenChange}>
-        <Tooltip.Trigger as="div" ref={mergedRef} {...props} {...splitterProps} />
+        <Tooltip.Trigger render={splitterElement} />
         <Tooltip.Content placement={isEndEdge ? 'right' : 'left'}>{tooltip}</Tooltip.Content>
       </Tooltip.Root>
     );
   }
 
-  return <div ref={mergedRef} {...props} {...splitterProps} />;
+  return splitterElement;
 }
 
 PanelSplitter.displayName = 'PanelSplitter';

@@ -1,0 +1,170 @@
+import Layout from '../components/MDXLayout.tsx';
+import { Badge } from '@cumulo/core/components/Badge';
+import { HStack } from '@cumulo/core/components/Stack';
+import { Text } from '@cumulo/core/components/Text';
+import * as Card from '@cumulo/core/components/Card';
+import * as Alert from '@cumulo/core/components/Alert';
+import * as List from '@cumulo/core/components/List';
+export default Layout;
+
+# Overview
+
+<Logo size="xl" />
+
+_Cumulo_ (cù·mu·lo), Italian (n.): a heap, pile, or accumulation of things.
+
+Cumulo is a React 19 component library and type-safe CSS framework with zero third-party runtime dependencies.
+
+<Card.Root variant="primary">
+  <HStack gap="xs" align="center">
+    <Badge variant="secondary" intent="primary">
+      Note
+    </Badge>
+    <Text size="sm">Cumulo is in active development. APIs may change between alpha releases.</Text>
+  </HStack>
+</Card.Root>
+
+## Core features
+
+<List.Root>
+  <List.Item icon="🌐">
+    Uses native HTML `<dialog>`, `popover="auto"`, and CSS Anchor Positioning for overlays.
+  </List.Item>
+  <List.Item icon="🧩">
+    Components like `<Field>` coordinate accessibility state, validation, and ARIA attributes
+    across inputs, labels, and error messages.
+  </List.Item>
+  <List.Item icon="🛡️">
+    `@cumulo/css` generates scoped class names, theme contracts, and variant recipes.
+  </List.Item>
+  <List.Item icon="🏔️">
+    `<Button>` and `<Field>` components increase visual depth based on their parent surface.
+  </List.Item>
+  <List.Item icon="🎨">
+    Cumulo computes full 50–900 color scales directly in CSS using trigonometric chroma curves and
+    `light-dark()`.
+  </List.Item>
+</List.Root>
+
+<Alert.Root intent="warning">
+  <Alert.Icon />
+  <Alert.Content>
+    <Alert.Title>Browser compatibility and web platform features</Alert.Title>
+    <Alert.Description>
+      Cumulo relies on very modern native browser standards rather than runtime polyfills or third-party
+      positioning engines. Verify that your target browsers support these features.
+    </Alert.Description>
+    <details>
+    <summary><strong>Modern web features and browser support</strong></summary>
+      
+      - **CSS Anchor Positioning**: Powers overlay tethering for `Popover`, `Tooltip`, and `Menu` (`anchor-name`, `position-anchor`, `@position-try`). Supported in Chrome/Edge 125+ (standard syntax 134+) and Safari 18.2+. Firefox lands baseline support in v147+ (Cumulo provides an automatic centered fallback for older engines via `@supports not (position-anchor: --a)`).
+      - **Popover API & Top Layer**: Native `popover="auto"` and `<dialog>` with `::backdrop` and light-dismiss behaviors. Baseline Widely Available across Chrome 114+, Safari 17+, and Firefox 125+.
+      - **CSS `light-dark()`**: Handles color scheme calculations (`color-scheme: light dark`). Baseline Widely Available across Chrome 123+, Firefox 120+, and Safari 17.5+.
+      - **CSS `contrast-color()`**: Computes accessible foreground text against dynamic theme surfaces (`@supports (color: contrast-color(white))`). Supported in Safari 26, Firefox 146+, and Chrome 147+, with automatic fallback to precomputed WCAG-compliant token pairs.
+      - **CSS `text-box` (Leading Trim)**: Trims half-leading font whitespace for optical vertical rhythm (`text-box: trim-both cap alphabetic`). Supported in Chrome 133+ and Safari 18.2+; ignored in older browsers.
+
+    </details>
+
+  </Alert.Content>
+</Alert.Root>
+
+## Installation
+
+Install the core component library and CSS framework:
+
+```bash
+pnpm add @cumulo/core @cumulo/css
+```
+
+<BundlerAlert />
+
+Install the universal bundler plugin (or <code>@cumulo/parcel-plugin</code> for Parcel v3 / <code>@cumulo/parcel-transformer</code> for Parcel v2):
+
+```bash
+pnpm add -D @cumulo/unplugin
+```
+
+Configure the plugin in your bundler (e.g. Vite):
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { cumulo } from '@cumulo/unplugin/vite';
+
+export default defineConfig({
+  plugins: [react(), cumulo()],
+});
+```
+
+See the [bundler setup guide](/bundlers) for Next.js, Webpack, Rollup, esbuild, and Parcel configurations.
+
+## Load theme styles
+
+`@cumulo/core` ships with a prebuilt stylesheet at `@cumulo/core/theme.css`. It provides three cascade layers:
+
+- **Reset styles** (`@layer reset`): Box-sizing, margin resets, baseline body styling, and form element font inheritance.
+- **Theme tokens** (`@layer base`): CSS variables for colors, spacing, sizes, container widths, border radii, typography, shadows, transitions, controls, and fields.
+- **Surface and component styles** (`@layer components`): Contextual surface levels and component defaults so unlayered `className` overrides win.
+
+You have two options to load theme styles:
+
+### Option 1: Import the prebuilt stylesheet
+
+Import `@cumulo/core/theme.css` in your application root file (such as `main.tsx` or `App.tsx`):
+
+```ts
+// src/main.tsx
+import '@cumulo/core/theme.css';
+```
+
+Or import it in your global stylesheet:
+
+```css
+/* src/styles.css */
+@import '@cumulo/core/theme.css';
+```
+
+### Option 2: Provide a custom stylesheet
+
+If you manage your own design tokens and CSS reset, create a stylesheet defining the required CSS variables on `:root` or `[data-theme='brand']` selectors and skip importing `@cumulo/core/theme.css`.
+
+Most apps import `@cumulo/core/theme.css` and override only the CSS variables they need to customize.
+
+See the [tokens and theming reference](/tokens) for the complete list of CSS variables.
+
+#### Sync `vars` with your stylesheet (optional)
+
+The typed `vars` contract and its hover tooltips are generated from `@cumulo/core/theme.css`. When you override tokens in a custom stylesheet, generate a standalone contract file in your project so editor tooltips match your values. The bundler plugins inline `vars.*` accesses from it with zero client bundle overhead:
+
+```bash
+npx @cumulo/core generate-theme --css ./src/styles.css --out ./src/vars.ts
+
+# Opt in to also include your own custom CSS variables (e.g. --brand-accent -> vars.brand.accent)
+npx @cumulo/core generate-theme --css ./src/styles.css --out ./src/vars.ts --include-custom
+```
+
+Or pass `theme: { css: './src/styles.css', out: './src/vars.ts' }` to `@cumulo/unplugin` or `@cumulo/parcel-plugin` to keep it synced on build and watch updates. See [tokens and theming](/tokens) for details.
+
+## Importing components
+
+Import each component from its own path. This keeps bundles small because you only ship CSS for the components you use, and it makes React Server Components (RSC) boundaries explicit.
+
+```tsx
+import { Button } from '@cumulo/core/components/Button';
+
+export function Save() {
+  return <Button intent="primary">Save changes</Button>;
+}
+```
+
+Import compound components as a namespace, such as `import * as Field from '@cumulo/core/components/Field';`. The root `@cumulo/core` entry is deprecated.
+
+## Next steps
+
+- Set up your build tool with the [bundler setup guide](/bundlers).
+- Browse components in the sidebar for previews and prop tables.
+- Read the [design tokens reference](/tokens).
+- Learn how to author styles with [@cumulo/css](/css).
+- Create a custom theme with the [theme builder](/theme-builder).
+- Configure coding assistants using the [AI guide](/ai).

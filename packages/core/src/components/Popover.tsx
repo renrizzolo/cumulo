@@ -24,8 +24,9 @@ import {
 } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import { mergeAnchorNames, mergeIdRefs, useRender, type RenderProp } from '../hooks/useRender.js';
 import { popoverTransition } from '../transitions.js';
-import { Button, type ButtonProps } from './Button.js';
+import { Button, type ButtonProps, buttonTypeProps } from './Button.js';
 import type { SurfaceLevel } from './Surface.js';
 
 export type PopoverLevel = SurfaceLevel | 'inherit';
@@ -182,41 +183,44 @@ function PopoverRoot({
  * PopoverTrigger
  * -----------------------------------------------------------------------------------------------*/
 
+export interface PopoverTriggerRenderProps extends Omit<ElementProps<HTMLElement>, 'ref'> {
+  ref: React.RefCallback<HTMLElement>;
+}
+
 interface PopoverTriggerProps extends ElementProps<HTMLElement> {
   /**
-   * Element or component rendered as the trigger.
-   * @default Button
+   * Custom render prop for polymorphic triggers: an intrinsic HTML tag name,
+   * a React element to clone with merged trigger props, or a function `(props) => ReactElement`.
+   *
+   * When omitted, renders a default `<Button type="button">`. The trigger always sets
+   * `aria-expanded` (click mode), `aria-haspopup`, `aria-controls` and `popoverTarget`, which take
+   * precedence over the same props on a render element.
+   *
+   * When rendering a non-interactive element (e.g. `render="span"` or `render="div"`) in click
+   * mode, you are responsible for making it accessible: add `role="button"` and `tabIndex={0}`
+   * and handle keyboard activation, otherwise `aria-expanded` is announced on an element that
+   * cannot be focused or operated with the keyboard.
    */
-  as?: React.ElementType;
+  render?: RenderProp<PopoverTriggerRenderProps>;
   /**
    * Interaction mode that opens the popover.
    * @default 'click'
    */
   trigger?: 'click' | 'hover';
-  /** Button visual variant when rendered with the default `Button` trigger. */
-  variant?: ButtonProps['variant'];
-  /** Button semantic intent when rendered with the default `Button` trigger. */
-  intent?: ButtonProps['intent'];
-  /** Button size scale when rendered with the default `Button` trigger. */
-  size?: ButtonProps['size'];
-  /** Button corner shape when rendered with the default `Button` trigger. */
-  shape?: ButtonProps['shape'];
-  /** Button width behavior when rendered with the default `Button` trigger. */
-  width?: ButtonProps['width'];
   /** ARIA popup role hint announced to assistive technologies. */
   'aria-haspopup'?: React.AriaAttributes['aria-haspopup'];
-  /** Destination URL when `as` is a link component. */
-  href?: string;
-  /** Router destination path when `as` is a router link component. */
-  to?: string;
-  /** Native button type attribute. */
-  type?: 'button' | 'submit' | 'reset';
-  /** Disables the trigger and prevents opening the popover. */
-  disabled?: boolean;
 }
 
+const POPOVER_TRIGGER_BASE_WINS: readonly string[] = [
+  'aria-haspopup',
+  'aria-expanded',
+  'aria-controls',
+  'popoverTarget',
+  'popoverTargetAction',
+];
+
 function PopoverTrigger({
-  as: Component = Button,
+  render,
   trigger = 'click',
   children,
   onClick,
@@ -226,6 +230,8 @@ function PopoverTrigger({
   onBlur,
   onKeyDown,
   style,
+  popoverTarget: _popoverTarget,
+  popoverTargetAction: _popoverTargetAction,
   ref,
   'aria-haspopup': ariaHasPopupProp,
   'aria-describedby': ariaDescribedByProp,
@@ -237,8 +243,8 @@ function PopoverTrigger({
   const anchorStyle = useMemo(
     (): React.CSSProperties => ({
       // Link the trigger element to the CSS Anchor Positioning engine
-      anchorName,
       ...style,
+      anchorName: mergeAnchorNames(anchorName, style?.anchorName),
     }),
     [anchorName, style],
   );
@@ -316,23 +322,14 @@ function PopoverTrigger({
   const ariaHasPopup =
     ariaHasPopupProp !== undefined ? ariaHasPopupProp : trigger === 'hover' ? undefined : 'dialog';
 
-  const ariaDescribedBy = ariaDescribedByProp
-    ? trigger === 'hover'
-      ? `${ariaDescribedByProp} ${id}`
-      : ariaDescribedByProp
-    : trigger === 'hover'
-      ? id
-      : undefined;
+  const ariaDescribedBy = mergeIdRefs(ariaDescribedByProp, trigger === 'hover' ? id : undefined);
 
-  const isButtonLike = Component === Button || Component === 'button' || props.role !== undefined;
   const ariaExpanded =
     props['aria-expanded'] !== undefined
       ? props['aria-expanded']
       : trigger === 'hover'
         ? undefined
-        : isButtonLike
-          ? open
-          : undefined;
+        : open;
 
   const ariaControls =
     props['aria-controls'] !== undefined
@@ -341,52 +338,32 @@ function PopoverTrigger({
         ? undefined
         : id;
 
-  if (Component === Button) {
-    return (
-      <Button
-        ref={mergedRef}
-        type="button"
-        popoverTarget={trigger === 'click' ? id : undefined}
-        popoverTargetAction={trigger === 'click' ? 'toggle' : undefined}
-        aria-haspopup={ariaHasPopup}
-        aria-expanded={ariaExpanded}
-        aria-controls={ariaControls}
-        aria-describedby={ariaDescribedBy}
-        onClick={handleClick}
-        onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        onKeyDown={handleKeyDown}
-        style={anchorStyle}
-        {...props}
-      >
-        {children}
-      </Button>
-    );
-  }
-
-  return React.createElement(
-    Component,
-    {
-      ref: mergedRef,
-      popoverTarget: trigger === 'click' ? id : undefined,
-      popoverTargetAction: trigger === 'click' ? 'toggle' : undefined,
-      'aria-haspopup': ariaHasPopup,
-      'aria-expanded': ariaExpanded,
-      'aria-controls': ariaControls,
-      'aria-describedby': ariaDescribedBy,
-      onClick: handleClick,
-      onPointerEnter: handlePointerEnter,
-      onPointerLeave: handlePointerLeave,
-      onFocus: handleFocus,
-      onBlur: handleBlur,
-      onKeyDown: handleKeyDown,
-      style: anchorStyle,
-      ...props,
-    },
+  const renderProps: PopoverTriggerRenderProps = {
+    ...props,
+    ...buttonTypeProps(render),
+    ref: mergedRef,
+    popoverTarget: trigger === 'click' ? id : undefined,
+    popoverTargetAction: trigger === 'click' ? 'toggle' : undefined,
+    'aria-haspopup': ariaHasPopup,
+    'aria-expanded': ariaExpanded,
+    'aria-controls': ariaControls,
+    'aria-describedby': ariaDescribedBy,
+    onClick: handleClick,
+    onPointerEnter: handlePointerEnter,
+    onPointerLeave: handlePointerLeave,
+    onFocus: handleFocus,
+    onBlur: handleBlur,
+    onKeyDown: handleKeyDown,
+    style: anchorStyle,
     children,
-  );
+  };
+
+  return useRender({
+    render,
+    props: renderProps,
+    baseWins: POPOVER_TRIGGER_BASE_WINS,
+    defaultRender: (defaultProps) => <Button type="button" {...defaultProps} />,
+  });
 }
 
 /* -------------------------------------------------------------------------------------------------
