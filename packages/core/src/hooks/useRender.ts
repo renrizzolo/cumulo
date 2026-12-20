@@ -3,6 +3,20 @@ import React from 'react';
 
 import { useMergeRefs, type PossibleRef } from './useMergeRefs.js';
 
+/**
+ * Props shape shared by base props and render-element props. Known keys are typed so they can be
+ * merged without runtime guards; everything else is passed through untouched.
+ */
+interface MergeableProps {
+  className?: string;
+  style?: React.CSSProperties;
+  children?: React.ReactNode;
+  ref?: PossibleRef<HTMLElement>;
+  'aria-describedby'?: string;
+  'aria-labelledby'?: string;
+  [key: string]: unknown;
+}
+
 export type RenderProp<Props extends object = Record<string, unknown>> =
   | keyof React.JSX.IntrinsicElements
   | React.ReactElement<Record<string, unknown>>
@@ -23,7 +37,9 @@ export interface MergeRenderPropsOptions {
   baseWins?: readonly string[];
 }
 
-export interface UseRenderOptions<Props extends object> extends MergeRenderPropsOptions {
+export interface UseRenderOptions<
+  Props extends { ref?: PossibleRef<HTMLElement> },
+> extends MergeRenderPropsOptions {
   /**
    * Custom render prop: an intrinsic HTML tag name (e.g. `'span'`), a React element
    * whose props are merged with the trigger/primitive props, or a render function `(props) => ReactElement`.
@@ -39,50 +55,14 @@ export interface UseRenderOptions<Props extends object> extends MergeRenderProps
   props: Props;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isEventHandlerKey(key: string): boolean {
-  return key.length > 2 && key.startsWith('on') && key[2] === key[2].toUpperCase();
-}
-
-function isCallable(value: unknown): value is (...args: unknown[]) => unknown {
-  return typeof value === 'function';
-}
-
-function isPreventableEvent(value: unknown): value is { defaultPrevented: boolean } {
-  return isRecord(value) && typeof value.defaultPrevented === 'boolean';
-}
-
-function isPossibleRef(value: unknown): value is PossibleRef<unknown> {
-  if (value == null) return false;
-  if (typeof value === 'function') return true;
-  return typeof value === 'object' && 'current' in value;
-}
-
-function isStyleRecord(value: unknown): value is React.CSSProperties {
-  return isRecord(value);
-}
-
-function hasRenderableChildren(value: unknown): boolean {
-  if (value === null || value === undefined || typeof value === 'boolean' || value === '') {
-    return false;
-  }
-  if (Array.isArray(value)) {
-    return value.some(hasRenderableChildren);
-  }
-  return true;
-}
+const EVENT_HANDLER_KEY = /^on[A-Z]/;
 
 /**
  * Combines space-separated ARIA ID reference lists (`aria-describedby`, `aria-labelledby`)
  * into a deduplicated string.
  */
-export function mergeIdRefs(...values: unknown[]): string | undefined {
-  const ids = values
-    .flatMap((value) => (typeof value === 'string' ? value.trim().split(/\s+/) : []))
-    .filter(Boolean);
+export function mergeIdRefs(...values: Array<string | undefined>): string | undefined {
+  const ids = values.flatMap((value) => value?.trim().split(/\s+/) ?? []).filter(Boolean);
   if (ids.length === 0) return undefined;
   return Array.from(new Set(ids)).join(' ');
 }
@@ -100,26 +80,6 @@ export function mergeAnchorNames(first?: string, second?: string): string | unde
   return Array.from(new Set(names)).join(', ');
 }
 
-function mergeEventHandlers(
-  elementHandler: (...args: unknown[]) => unknown,
-  baseHandler: (...args: unknown[]) => unknown,
-  order: 'element-first' | 'base-first',
-): (...args: unknown[]) => void {
-  if (order === 'base-first') {
-    return (...args: unknown[]): void => {
-      baseHandler(...args);
-      if (isPreventableEvent(args[0]) && args[0].defaultPrevented) {
-        return;
-      }
-      elementHandler(...args);
-    };
-  }
-  return (...args: unknown[]): void => {
-    elementHandler(...args);
-    baseHandler(...args);
-  };
-}
-
 /**
  * Merges component-supplied `baseProps` with explicit `elementProps` from a React element
  * passed to `render={<CustomElement />}`.
@@ -132,57 +92,72 @@ function mergeEventHandlers(
  * - Keys listed in `options.baseWins` keep the component-supplied value.
  * - `children` from the element take precedence when renderable.
  */
-export function mergeRenderProps(
-  baseProps: Record<string, unknown>,
-  elementProps: Record<string, unknown>,
+function mergeRenderProps(
+  baseProps: MergeableProps,
+  elementProps: MergeableProps,
   options?: MergeRenderPropsOptions,
-): Record<string, unknown> {
+): MergeableProps {
   const eventHandlerOrder = options?.eventHandlerOrder ?? 'element-first';
   const baseWins = options?.baseWins ?? [];
-  const merged: Record<string, unknown> = { ...baseProps };
+  const merged: MergeableProps = { ...baseProps };
 
   for (const [key, elementValue] of Object.entries(elementProps)) {
-    if (elementValue === undefined) {
-      continue;
-    }
+    if (elementValue === undefined) continue;
+    if (baseWins.includes(key) && key in baseProps) continue;
 
-    if (key === 'children' && !hasRenderableChildren(elementValue)) {
-      continue;
-    }
+    const baseValue = baseProps[key];
 
-    if (baseWins.includes(key) && key in baseProps) {
-      continue;
-    }
-
-    const baseValue = merged[key];
-
-    if (key === 'className') {
-      const baseClass = typeof baseValue === 'string' ? baseValue : undefined;
-      const elementClass = typeof elementValue === 'string' ? elementValue : undefined;
-      merged[key] = cx(baseClass, elementClass);
-      continue;
-    }
-
-    if (key === 'aria-describedby' || key === 'aria-labelledby') {
-      merged[key] = mergeIdRefs(baseValue, elementValue);
-      continue;
-    }
-
-    if (key === 'style') {
-      if (isStyleRecord(baseValue) && isStyleRecord(elementValue)) {
-        const mergedAnchorName = mergeAnchorNames(baseValue.anchorName, elementValue.anchorName);
-        merged[key] =
-          mergedAnchorName !== undefined
-            ? { ...baseValue, ...elementValue, anchorName: mergedAnchorName }
-            : { ...baseValue, ...elementValue };
-      } else {
-        merged[key] = elementValue;
+    switch (key) {
+      case 'children': {
+        const hasContent = React.Children.toArray(elementProps.children).some(
+          (child) => child !== '',
+        );
+        if (hasContent) merged.children = elementProps.children;
+        continue;
       }
-      continue;
+      case 'className':
+        merged.className = cx(baseProps.className, elementProps.className);
+        continue;
+      case 'aria-describedby':
+      case 'aria-labelledby':
+        merged[key] = mergeIdRefs(baseProps[key], elementProps[key]);
+        continue;
+      case 'style': {
+        const anchorName = mergeAnchorNames(
+          baseProps.style?.anchorName,
+          elementProps.style?.anchorName,
+        );
+        merged.style = {
+          ...baseProps.style,
+          ...elementProps.style,
+          ...(anchorName !== undefined ? { anchorName } : undefined),
+        };
+        continue;
+      }
+      default:
+        break;
     }
 
-    if (isEventHandlerKey(key) && isCallable(baseValue) && isCallable(elementValue)) {
-      merged[key] = mergeEventHandlers(elementValue, baseValue, eventHandlerOrder);
+    if (
+      EVENT_HANDLER_KEY.test(key) &&
+      typeof baseValue === 'function' &&
+      typeof elementValue === 'function'
+    ) {
+      merged[key] = (...args: unknown[]): void => {
+        const event: unknown = args[0];
+        if (eventHandlerOrder === 'base-first') {
+          baseValue(...args);
+          const prevented =
+            typeof event === 'object' &&
+            event !== null &&
+            'defaultPrevented' in event &&
+            event.defaultPrevented === true;
+          if (!prevented) elementValue(...args);
+          return;
+        }
+        elementValue(...args);
+        baseValue(...args);
+      };
       continue;
     }
 
@@ -203,41 +178,34 @@ export function mergeRenderProps(
  *    refs, event handlers). The component's and the element's refs are combined with a stable
  *    callback so refs are not detached/reattached on every render.
  */
-export function useRender<Props extends object>({
+export function useRender<Props extends { ref?: PossibleRef<HTMLElement> }>({
   render,
   defaultRender,
   props,
   eventHandlerOrder,
   baseWins,
 }: UseRenderOptions<Props>): React.ReactElement {
-  const baseRecord: Record<string, unknown> = Object.fromEntries(Object.entries(props));
-  const elementRecord =
-    React.isValidElement<Record<string, unknown>>(render) && isRecord(render.props)
-      ? render.props
-      : {};
-  const baseRef = isPossibleRef(baseRecord.ref) ? baseRecord.ref : undefined;
-  const elementRef = isPossibleRef(elementRecord.ref) ? elementRecord.ref : undefined;
-  const mergedRef = useMergeRefs<unknown>(baseRef, elementRef);
+  const baseProps: MergeableProps = Object.fromEntries(Object.entries(props));
+  const elementProps: MergeableProps = React.isValidElement<MergeableProps>(render)
+    ? render.props
+    : {};
+  const mergedRef = useMergeRefs<HTMLElement>(baseProps.ref, elementProps.ref);
 
   if (render === undefined) {
     return defaultRender(props);
   }
 
   if (typeof render === 'string') {
-    return React.createElement(render, baseRecord);
+    return React.createElement(render, baseProps);
   }
 
   if (typeof render === 'function') {
     return render(props);
   }
 
-  if (React.isValidElement<Record<string, unknown>>(render)) {
-    const merged = mergeRenderProps(baseRecord, elementRecord, { eventHandlerOrder, baseWins });
-    if (baseRef || elementRef) {
-      merged.ref = mergedRef;
-    }
-    return React.cloneElement(render, merged);
+  const merged = mergeRenderProps(baseProps, elementProps, { eventHandlerOrder, baseWins });
+  if (baseProps.ref || elementProps.ref) {
+    merged.ref = mergedRef;
   }
-
-  return defaultRender(props);
+  return React.cloneElement(render, merged);
 }

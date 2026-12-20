@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render as renderDom, screen } from '@testing-librar
 import React, { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { mergeRenderProps, useRender, type RenderProp } from './useRender.js';
+import { useRender, type RenderProp, type UseRenderOptions } from './useRender.js';
 
 afterEach(() => {
   cleanup();
@@ -16,6 +16,8 @@ interface DemoTriggerProps {
   ref?: React.RefCallback<HTMLElement>;
   onClick?: React.MouseEventHandler<HTMLElement>;
   'data-active'?: string;
+  'aria-describedby'?: string;
+  'aria-expanded'?: boolean;
   children?: React.ReactNode;
 }
 
@@ -24,12 +26,18 @@ function DemoTrigger({
   render,
   onBaseClick,
   onRef,
+  describedBy,
+  expanded,
+  merge,
   children,
 }: {
   open?: boolean;
   render?: RenderProp<DemoTriggerProps>;
   onBaseClick?: React.MouseEventHandler<HTMLElement>;
   onRef?: (node: HTMLElement | null) => void;
+  describedBy?: string;
+  expanded?: boolean;
+  merge?: Pick<UseRenderOptions<DemoTriggerProps>, 'eventHandlerOrder' | 'baseWins'>;
   children?: React.ReactNode;
 }): React.JSX.Element {
   const element = useRender({
@@ -41,8 +49,11 @@ function DemoTrigger({
       ref: onRef,
       onClick: onBaseClick,
       'data-active': open ? 'true' : 'false',
+      'aria-describedby': describedBy,
+      'aria-expanded': expanded,
       children,
     },
+    ...merge,
     defaultRender: (props) => <button type="button" {...props} />,
   });
 
@@ -159,39 +170,41 @@ describe('useRender', () => {
     expect(screen.getByRole('button', { name: 'Fallback label' })).toBeInTheDocument();
   });
 
-  it('concatenates and deduplicates aria-describedby and aria-labelledby IDs', () => {
-    const merged = mergeRenderProps(
-      { 'aria-describedby': 'tooltip-1 shared', 'aria-labelledby': 'label-1' },
-      { 'aria-describedby': 'shared hint-2', 'aria-labelledby': 'label-2' },
+  it('concatenates and deduplicates aria-describedby IDs', () => {
+    renderDom(
+      <DemoTrigger
+        describedBy="tooltip-1 shared"
+        render={<button type="button" aria-describedby="shared hint-2" aria-label="Described" />}
+      >
+        Described
+      </DemoTrigger>,
     );
 
-    expect(merged['aria-describedby']).toBe('tooltip-1 shared hint-2');
-    expect(merged['aria-labelledby']).toBe('label-1 label-2');
+    expect(screen.getByRole('button', { name: 'Described' })).toHaveAttribute(
+      'aria-describedby',
+      'tooltip-1 shared hint-2',
+    );
   });
 
-  it('blocks element handler in base-first order when base handler calls preventDefault', () => {
+  it('skips the element handler in base-first order when the base handler prevents default', () => {
     const elementClick = vi.fn();
-    const baseClick = vi.fn((event: { preventDefault: () => void }) => {
+    const baseClick = vi.fn((event: React.MouseEvent<HTMLElement>) => {
       event.preventDefault();
     });
 
-    const merged = mergeRenderProps(
-      { onClick: baseClick },
-      { onClick: elementClick },
-      { eventHandlerOrder: 'base-first' },
+    renderDom(
+      <DemoTrigger
+        onBaseClick={baseClick}
+        merge={{ eventHandlerOrder: 'base-first' }}
+        render={
+          <button type="button" onClick={elementClick}>
+            Guarded
+          </button>
+        }
+      />,
     );
 
-    const onClick = merged.onClick;
-    if (typeof onClick !== 'function') {
-      throw new Error('Expected merged onClick to be a function');
-    }
-
-    onClick({
-      defaultPrevented: false,
-      preventDefault() {
-        this.defaultPrevented = true;
-      },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guarded' }));
     expect(baseClick).toHaveBeenCalledTimes(1);
     expect(elementClick).not.toHaveBeenCalled();
   });
@@ -220,15 +233,19 @@ describe('useRender', () => {
   });
 
   it('lets baseWins keys keep the component value over the render element', () => {
-    const merged = mergeRenderProps(
-      { 'aria-expanded': true, href: undefined },
-      { 'aria-expanded': false, href: '/x', id: 'el' },
-      { baseWins: ['aria-expanded', 'href'] },
+    renderDom(
+      <DemoTrigger
+        expanded
+        merge={{ baseWins: ['aria-expanded'] }}
+        render={<button type="button" aria-expanded={false} id="el-id" aria-label="Wins" />}
+      >
+        Wins
+      </DemoTrigger>,
     );
 
-    expect(merged['aria-expanded']).toBe(true);
-    expect(merged.href).toBeUndefined();
-    expect(merged.id).toBe('el');
+    const button = screen.getByRole('button', { name: 'Wins' });
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(button).toHaveAttribute('id', 'el-id');
   });
 
   it('treats an empty-string child as not renderable', () => {
