@@ -230,7 +230,7 @@
         },
         "render": {
           "defaultValue": null,
-          "description": "Custom render prop for polymorphic triggers: an intrinsic HTML tag name,\na React element to clone with merged trigger props, or a function `(props) => ReactElement`.",
+          "description": "Custom render prop for polymorphic triggers: an intrinsic HTML tag name,\na React element to clone with merged trigger props, or a function `(props) => ReactElement`.\n\nWhen omitted, renders a default `<Button type=\"button\">`. The trigger always sets\n`aria-expanded` (click mode), `aria-haspopup`, `aria-controls` and `popoverTarget`, which take\nprecedence over the same props on a render element.\n\nWhen rendering a non-interactive element (e.g. `render=\"span\"` or `render=\"div\"`) in click\nmode, you are responsible for making it accessible: add `role=\"button\"` and `tabIndex={0}`\nand handle keyboard activation, otherwise `aria-expanded` is announced on an element that\ncannot be focused or operated with the keyboard.",
           "name": "render",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
