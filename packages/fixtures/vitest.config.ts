@@ -89,6 +89,16 @@ export default defineConfig({
                 if (bundler === 'webpack') return await buildWithWebpack(outDir);
                 throw new Error(`Unknown bundler: ${bundler}`);
               },
+              emulateMedia: async (
+                ctx,
+                media: {
+                  colorScheme?: 'light' | 'dark' | 'no-preference' | null;
+                  reducedMotion?: 'reduce' | 'no-preference' | null;
+                  forcedColors?: 'active' | 'none' | null;
+                },
+              ) => {
+                await ctx.page.emulateMedia(media);
+              },
             },
           },
         },

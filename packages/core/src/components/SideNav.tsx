@@ -121,7 +121,7 @@ const sideNavItemRecipe = recipe(
       selectors: {
         '&[data-active="true"]': {
           backgroundColor: vars.surface.secondary.DEFAULT,
-          color: vars.primary['600'],
+          color: vars.primary['700'],
           fontWeight: vars.font.weight.semibold,
         },
         '&[data-disabled="true"]': {
