@@ -5,12 +5,12 @@ import { useEffect, useRef, useEffectEvent } from 'react';
 export type UseFocusOptions = {
   /**
    * Whether to restore focus to the previously focused element on unmount or when closed
-   * @default true
+   * @default false
    */
   restoreFocusOnUnmount?: boolean;
   /**
    * Whether to automatically focus the first focusable element on mount or when opened
-   * @default true
+   * @default false
    */
   focusOnMount?: boolean;
   /** Callback when the Escape key is pressed */
@@ -37,6 +37,11 @@ export type UseFocusOptions = {
    */
   focusKey?: unknown;
   /**
+   * Which item to focus when `focusOnMount` triggers (`'first'` or `'last'`).
+   * @default 'first'
+   */
+  initialFocus?: 'first' | 'last';
+  /**
    * Additional element refs to ignore when detecting focus moving outside the container.
    */
   ignoreRefs?: ReadonlyArray<React.RefObject<HTMLElement | null>>;
@@ -56,6 +61,8 @@ export interface UseFocusModalityOptions {
   navigation?: never;
   itemSelector?: never;
   rovingTabIndex?: never;
+  typeahead?: never;
+  onNavigate?: never;
 }
 
 export interface UseFocusNavigationOptions {
@@ -69,6 +76,15 @@ export interface UseFocusNavigationOptions {
   itemSelector?: string;
   /** Optionally manage roving tab index for the navigation items */
   rovingTabIndex?: boolean;
+  /**
+   * Enable type-ahead character navigation matching item text content.
+   * @default false
+   */
+  typeahead?: boolean;
+  /**
+   * Callback invoked when keyboard navigation moves focus to a new item.
+   */
+  onNavigate?: (item: HTMLElement) => void;
   trap?: never;
   /**
    * Callback when focus leaves the container (via Tab or outside focus).
@@ -77,7 +93,7 @@ export interface UseFocusNavigationOptions {
 }
 
 const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), details, [tabindex]:not([tabindex="-1"])';
+  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), summary, iframe, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), details, [tabindex]:not([tabindex="-1"])';
 
 function getItems(container: HTMLElement, selector: string): HTMLElement[] {
   const elements = Array.from(container.querySelectorAll<HTMLElement>(selector));
@@ -85,6 +101,8 @@ function getItems(container: HTMLElement, selector: string): HTMLElement[] {
     const style = window.getComputedStyle(el);
     return (
       !el.hasAttribute('disabled') &&
+      el.closest('[inert]') === null &&
+      el.closest('fieldset[disabled]') === null &&
       el.getAttribute('aria-hidden') !== 'true' &&
       style.display !== 'none' &&
       style.visibility !== 'hidden'
@@ -93,11 +111,19 @@ function getItems(container: HTMLElement, selector: string): HTMLElement[] {
 }
 
 /**
- * if in a textarea or input, don't prevent navigation if the cursor is not at the beginning or end
- **/
-function shouldPreventInputNavigation(target: EventTarget | null): boolean {
+ * Prevent roving focus from hijacking horizontal arrow keys while editing text inside an input/textarea.
+ */
+function shouldPreventInputNavigation(target: EventTarget | null, key: string): boolean {
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') {
+    return false;
+  }
   if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) {
-    return target.selectionStart === 0 || target.selectionEnd === target.value.length;
+    const start = target.selectionStart;
+    const end = target.selectionEnd;
+    if (start === null || end === null) return false;
+    if (key === 'Home' || key === 'End') return true;
+    if (key === 'ArrowLeft') return start > 0;
+    if (key === 'ArrowRight') return end < target.value.length;
   }
 
   return false;
@@ -114,12 +140,15 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
     itemSelector = '[role="menuitem"]',
     navigation,
     rovingTabIndex,
+    typeahead = false,
+    onNavigate,
     trap,
     onTabOut,
     type,
     open,
     skipInitialFocus = false,
     focusKey,
+    initialFocus = 'first',
     ignoreRefs,
   } = options;
 
@@ -127,6 +156,8 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const wasFocusedInsideRef = useRef(false);
   const pendingRafRef = useRef<number | null>(null);
+  const typeaheadBufferRef = useRef('');
+  const typeaheadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activateFocus = useEffectEvent(() => {
     const container = ref.current;
@@ -144,12 +175,17 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
       const items = getItems(container, itemSelector);
       const activeIndex =
         document.activeElement instanceof HTMLElement ? items.indexOf(document.activeElement) : -1;
+      const existingIndex = items.findIndex((item) => item.getAttribute('tabindex') === '0');
+      const targetIndex =
+        activeIndex !== -1
+          ? activeIndex
+          : initialFocus === 'last' && autoFocus && items.length > 0
+            ? items.length - 1
+            : existingIndex !== -1
+              ? existingIndex
+              : 0;
       items.forEach((item, index) => {
-        if (activeIndex !== -1) {
-          item.tabIndex = index === activeIndex ? 0 : -1;
-        } else {
-          item.tabIndex = index === 0 ? 0 : -1;
-        }
+        item.tabIndex = index === targetIndex ? 0 : -1;
       });
     }
 
@@ -172,7 +208,13 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
           type === 'navigation' ? itemSelector : FOCUSABLE_SELECTOR,
         );
         if (items.length > 0) {
-          items[0]?.focus();
+          const target = initialFocus === 'last' ? items.at(-1) : items[0];
+          if (type === 'navigation' && rovingTabIndex && target) {
+            items.forEach((item) => {
+              item.tabIndex = item === target ? 0 : -1;
+            });
+          }
+          target?.focus();
         } else if (container.tabIndex >= -1) {
           container.focus();
         }
@@ -297,16 +339,21 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
     }
 
     if (navigation) {
-      if (shouldPreventInputNavigation(e.target)) {
+      if (shouldPreventInputNavigation(e.target, e.key)) {
         return;
       }
 
       const isVertical = navigation === 'vertical' || navigation === 'both';
       const isHorizontal = navigation === 'horizontal' || navigation === 'both';
+      const isRtl = window.getComputedStyle(container).direction === 'rtl';
+
+      const nextHorizontalKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+      const prevHorizontalKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
 
       const isNext =
-        (isVertical && e.key === 'ArrowDown') || (isHorizontal && e.key === 'ArrowRight');
-      const isPrev = (isVertical && e.key === 'ArrowUp') || (isHorizontal && e.key === 'ArrowLeft');
+        (isVertical && e.key === 'ArrowDown') || (isHorizontal && e.key === nextHorizontalKey);
+      const isPrev =
+        (isVertical && e.key === 'ArrowUp') || (isHorizontal && e.key === prevHorizontalKey);
       const isFirst = e.key === 'Home';
       const isLast = e.key === 'End';
 
@@ -339,7 +386,52 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
         if (nextIndex !== currentIndex) {
           e.preventDefault();
           e.stopPropagation();
-          items[nextIndex]?.focus();
+          const nextItem = items[nextIndex];
+          if (nextItem) {
+            nextItem.focus();
+            onNavigate?.(nextItem);
+          }
+        }
+        return;
+      }
+
+      if (
+        typeahead &&
+        e.key.length === 1 &&
+        !(e.key === ' ' && typeaheadBufferRef.current === '') &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !(e.target instanceof HTMLInputElement) &&
+        !(e.target instanceof HTMLTextAreaElement) &&
+        !(e.target instanceof HTMLElement && e.target.isContentEditable)
+      ) {
+        const items = getItems(container, itemSelector);
+        if (items.length === 0) return;
+        const query = `${typeaheadBufferRef.current}${e.key.toLowerCase()}`;
+        typeaheadBufferRef.current = query;
+        if (typeaheadTimerRef.current !== null) {
+          clearTimeout(typeaheadTimerRef.current);
+        }
+        typeaheadTimerRef.current = setTimeout(() => {
+          typeaheadBufferRef.current = '';
+          typeaheadTimerRef.current = null;
+        }, 500);
+
+        const currentIndex =
+          document.activeElement instanceof HTMLElement
+            ? items.indexOf(document.activeElement)
+            : -1;
+        const ordered =
+          currentIndex >= 0
+            ? [...items.slice(currentIndex + 1), ...items.slice(0, currentIndex + 1)]
+            : items;
+        const match = ordered.find((item) =>
+          (item.textContent ?? '').trim().toLowerCase().startsWith(query),
+        );
+        if (match) {
+          e.preventDefault();
+          match.focus();
         }
       }
     }
@@ -411,6 +503,10 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
       container.removeEventListener('keydown', handleKeyDown);
       container.removeEventListener('focusin', handleFocusIn);
       container.removeEventListener('focusout', handleFocusOut);
+      if (typeaheadTimerRef.current !== null) {
+        clearTimeout(typeaheadTimerRef.current);
+        typeaheadTimerRef.current = null;
+      }
       deactivateFocus();
     };
   }, []);

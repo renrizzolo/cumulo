@@ -188,6 +188,7 @@ export function Radio<T extends string = string>({
   return (
     <span className={cx(classes, radioTheme.className, className)}>
       <input
+        {...props}
         ref={mergedRef}
         type="radio"
         name={name}
@@ -198,7 +199,6 @@ export function Radio<T extends string = string>({
         onChange={handleChange}
         className={controlInput.className}
         data-invalid={resolvedIntent === 'error' ? 'true' : undefined}
-        {...props}
       />
       {isChecked ? <span className={dotStyle.className} /> : null}
     </span>

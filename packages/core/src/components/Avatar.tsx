@@ -241,6 +241,18 @@ const avatarFallbackStyle = style(
   { layer: 'components' },
 );
 
+const avatarMediaStyle = style(
+  {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+    height: '100%',
+    borderRadius: 'inherit',
+  },
+  { layer: 'components' },
+);
+
 const defaultAvatarIconStyle = style(
   {
     width: '60%',
@@ -385,6 +397,16 @@ export interface AvatarRootProps extends ElementProps<HTMLDivElement> {
 
 export type AvatarProps = AvatarRootProps;
 
+function isAvatarPart(child: React.ReactNode, target: unknown, partDisplayName: string): boolean {
+  if (!React.isValidElement(child)) return false;
+  return (
+    child.type === target ||
+    (typeof child.type === 'function' &&
+      'displayName' in child.type &&
+      child.type.displayName === partDisplayName)
+  );
+}
+
 function AvatarRoot({
   size: sizeProp,
   shape: shapeProp,
@@ -393,6 +415,7 @@ function AvatarRoot({
   src,
   alt,
   fallback,
+  'aria-label': ariaLabel,
   className,
   children,
   ref,
@@ -422,28 +445,26 @@ function AvatarRoot({
     [size, shape, status, name, src],
   );
 
+  const ariaLabelledby = props['aria-labelledby'];
+  const { 'aria-labelledby': _ariaLabelledby, ...rootProps } = props;
   const classes = avatarRecipe({ size, shape, color });
-  const accessibleLabel = alt ?? name ?? 'Avatar';
+  const accessibleLabel = ariaLabel ?? alt ?? name ?? (ariaLabelledby ? undefined : 'Avatar');
 
-  const hasChildFallback = React.Children.toArray(children).some((child): boolean => {
-    if (!React.isValidElement(child)) return false;
-    return (
-      child.type === AvatarFallback ||
-      (typeof child.type === 'function' &&
-        'displayName' in child.type &&
-        child.type.displayName === 'Avatar.Fallback')
-    );
-  });
+  const childNodes = React.Children.toArray(children);
 
-  const hasChildImage = React.Children.toArray(children).some((child): boolean => {
-    if (!React.isValidElement(child)) return false;
-    return (
-      child.type === AvatarImage ||
-      (typeof child.type === 'function' &&
-        'displayName' in child.type &&
-        child.type.displayName === 'Avatar.Image')
-    );
-  });
+  const hasChildFallback = childNodes.some((child): boolean =>
+    isAvatarPart(child, AvatarFallback, 'Avatar.Fallback'),
+  );
+  const hasChildImage = childNodes.some((child): boolean =>
+    isAvatarPart(child, AvatarImage, 'Avatar.Image'),
+  );
+
+  const badgeChildren = childNodes.filter((child): boolean =>
+    isAvatarPart(child, AvatarBadge, 'Avatar.Badge'),
+  );
+  const mediaChildren = childNodes.filter(
+    (child): boolean => !isAvatarPart(child, AvatarBadge, 'Avatar.Badge'),
+  );
 
   const shouldRenderDirectImage = Boolean(src && !hasChildImage);
   const shouldRenderDirectFallback = Boolean(
@@ -454,19 +475,25 @@ function AvatarRoot({
     <AvatarContext.Provider value={contextValue}>
       <div
         ref={ref}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-        role="img"
-        aria-label={accessibleLabel}
         className={cx(classes, group ? avatarGroupItemStyle : undefined, className)}
-        {...props}
+        {...rootProps}
       >
-        {shouldRenderDirectImage && <AvatarImage src={src} alt={accessibleLabel} />}
-        {shouldRenderDirectFallback && (
-          <AvatarFallback name={name}>
-            {fallback ?? (name ? getInitials(name) : undefined)}
-          </AvatarFallback>
-        )}
-        {children}
+        <span
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+          role="img"
+          aria-label={accessibleLabel}
+          aria-labelledby={ariaLabelledby}
+          className={avatarMediaStyle.className}
+        >
+          {shouldRenderDirectImage && <AvatarImage src={src} alt={accessibleLabel ?? ''} />}
+          {shouldRenderDirectFallback && (
+            <AvatarFallback name={name}>
+              {fallback ?? (name ? getInitials(name) : undefined)}
+            </AvatarFallback>
+          )}
+          {mediaChildren}
+        </span>
+        {badgeChildren}
       </div>
     </AvatarContext.Provider>
   );

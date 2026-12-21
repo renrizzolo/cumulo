@@ -1,10 +1,11 @@
 'use client';
 
 import { recipe, style, cx, type RecipeVariants } from '@cumulo/css';
-import React, { createContext, useContext, useMemo, type ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useId, useMemo, type ReactNode } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
 import { iconSlotStyle, renderIcon } from '../icons.js';
 import { staticIntentStyles } from '../intents.js';
 import { Heading, type HeadingProps } from './Heading.js';
@@ -75,9 +76,13 @@ export type AlertVariants = RecipeVariants<typeof alertRecipe>;
 export type AlertIntent = NonNullable<AlertVariants['intent']>;
 export type AlertVariant = Exclude<NonNullable<AlertVariants['variant']>, 'ghost'>;
 
+export type AlertPart = 'title';
+
 export interface AlertContextValue {
   intent: AlertIntent;
   variant: AlertVariant;
+  titleId?: string;
+  registerPart?: (part: AlertPart, id: string) => () => void;
 }
 
 const AlertContext = createContext<AlertContextValue | null>(null);
@@ -196,6 +201,11 @@ export interface AlertRootProps extends ElementProps<HTMLDivElement> {
    * Accessible live region role. Defaults to `'alert'` for `error`/`warning` and `'status'` otherwise.
    */
   role?: 'alert' | 'status' | 'region';
+  /**
+   * Controls live region announcement urgency (`'off'`, `'polite'`, `'assertive'`).
+   * Overrides the implicit live behavior derived from `role`.
+   */
+  live?: 'off' | 'polite' | 'assertive';
   children?: ReactNode;
 }
 
@@ -203,20 +213,31 @@ function AlertRoot({
   intent = 'info',
   variant = 'secondary',
   role,
+  live,
   className,
   children,
   ref,
   ...props
 }: AlertRootProps): React.JSX.Element {
-  const resolvedRole = role ?? (intent === 'error' || intent === 'warning' ? 'alert' : 'status');
+  const { registerPart, getPartId } = usePartsRegistry<AlertPart>();
+  const generatedId = useId();
+  const titleId = getPartId('title') ?? `${generatedId}-title`;
+  const registeredTitleId = getPartId('title');
+
+  const resolvedRole =
+    role ??
+    (live === 'off' ? 'region' : intent === 'error' || intent === 'warning' ? 'alert' : 'status');
+  const isLive = resolvedRole === 'alert' || resolvedRole === 'status';
   const classes = alertRecipe({ intent, variant });
 
   const contextValue = useMemo(
     (): AlertContextValue => ({
       intent,
       variant,
+      titleId,
+      registerPart,
     }),
-    [intent, variant],
+    [intent, variant, titleId, registerPart],
   );
 
   return (
@@ -224,6 +245,11 @@ function AlertRoot({
       <div
         ref={ref}
         role={resolvedRole}
+        aria-live={live}
+        aria-atomic={isLive || live !== undefined ? true : undefined}
+        aria-labelledby={
+          props['aria-labelledby'] ?? (resolvedRole === 'region' ? registeredTitleId : undefined)
+        }
         data-alert-root=""
         data-intent={intent}
         className={cx(classes, className)}
@@ -273,14 +299,24 @@ function AlertTitle({
   size = 'sm',
   weight = 'semibold',
   color = 'inherit',
+  id: providedId,
   className,
   children,
   ref,
   ...props
 }: HeadingProps): React.JSX.Element {
+  const { titleId, registerPart } = useAlert();
+  const id = providedId ?? titleId;
+
+  useEffect(() => {
+    if (!registerPart || !id) return;
+    return registerPart('title', id);
+  }, [registerPart, id]);
+
   return (
     <Heading
       ref={ref}
+      id={id}
       as={as}
       size={size}
       weight={weight}

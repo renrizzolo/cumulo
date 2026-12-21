@@ -190,10 +190,8 @@
       "shortPropTypeName": null
     },
     "label": {
-      "defaultValue": {
-        "value": "Side panel"
-      },
-      "description": "Accessible label for the `<aside>` landmark (`aria-label`) and default skip link label.",
+      "defaultValue": null,
+      "description": "Accessible label for the `<aside>` landmark (`aria-label`) and default skip link label.\nDefaults to `'Complementary panel'` for `slot=\"aside\"` and `'Side panel'` for `slot=\"panel\"`.",
       "name": "label",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/SidePanel.tsx",

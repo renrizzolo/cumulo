@@ -25,6 +25,7 @@ import {
   type SkipLinkTargetProps,
 } from '../hooks/useAppFrame.js';
 import { useDismissible } from '../hooks/useDismissible.js';
+import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { iconSlotStyle, renderIcon, type BuiltInIconName } from '../icons.js';
 import {
@@ -346,12 +347,16 @@ export interface SidebarContextValue
   toggleCollapsed: () => void;
   /** Event handlers to attach to any element that should participate in triggering sidebar hover expansion. */
   hoverTargetProps: SidebarHoverTargetProps;
+  /** ID of the rendered sidebar element for `aria-controls` on `Sidebar.Toggle`. */
+  sidebarId?: string;
 }
 
 interface SidebarInternalContextValue {
   setHoverSuppressed: (suppressed: boolean) => void;
   setHovered: (hovered: boolean) => void;
   setFocused: (focused: boolean) => void;
+  registerSidebarId: (id: string) => () => void;
+  toggleRef: React.RefObject<HTMLButtonElement | null>;
   isResponsiveOverlay: boolean;
   mainScopeId: string | null;
 }
@@ -499,6 +504,14 @@ function SidebarProvider({
 
   const effectiveType: SidebarType = isResponsiveOverlay ? 'overlay' : type;
 
+  const [sidebarId, setSidebarId] = useState<string | undefined>(undefined);
+  const registerSidebarId = useCallback((id: string): (() => void) => {
+    setSidebarId(id);
+    return () => {
+      setSidebarId((prev) => (prev === id ? undefined : prev));
+    };
+  }, []);
+
   const contextValue = useMemo(
     (): SidebarContextValue => ({
       type: effectiveType,
@@ -512,6 +525,7 @@ function SidebarProvider({
       variant,
       hoverLeaveDelay,
       hoverTargetProps,
+      sidebarId,
     }),
     [
       effectiveType,
@@ -525,20 +539,24 @@ function SidebarProvider({
       variant,
       hoverLeaveDelay,
       hoverTargetProps,
+      sidebarId,
     ],
   );
 
   const mainScopeId = use(AppFrameMainScopeContext);
+  const toggleRef = useRef<HTMLButtonElement | null>(null);
 
   const internalContextValue = useMemo(
     (): SidebarInternalContextValue => ({
       setHoverSuppressed,
       setHovered,
       setFocused,
+      registerSidebarId,
+      toggleRef,
       isResponsiveOverlay,
       mainScopeId,
     }),
-    [isResponsiveOverlay, mainScopeId, setHovered, setFocused],
+    [isResponsiveOverlay, mainScopeId, registerSidebarId, setHovered, setFocused],
   );
 
   return (
@@ -641,7 +659,13 @@ function SidebarRoot({
   const setFocused = internalContext?.setFocused;
   const setHoverSuppressed = internalContext?.setHoverSuppressed;
   const setHovered = internalContext?.setHovered;
+  const registerSidebarId = internalContext?.registerSidebarId;
   const isResponsiveOverlay = internalContext?.isResponsiveOverlay ?? false;
+
+  useEffect(() => {
+    if (!registerSidebarId) return;
+    return registerSidebarId(id);
+  }, [registerSidebarId, id]);
 
   const type = isResponsiveOverlay ? 'overlay' : (typeProp ?? typeContext ?? 'push');
   const variant = variantProp ?? variantContext ?? 'docked';
@@ -686,13 +710,30 @@ function SidebarRoot({
     setCollapsed(true);
   }, [setCollapsed]);
 
+  const isOverlayOpen = isResponsiveOverlay && !visuallyCollapsed;
+  const overlayIgnoreRefs = useMemo(
+    (): ReadonlyArray<React.RefObject<HTMLElement | null>> =>
+      internalContext ? [internalContext.toggleRef] : [],
+    [internalContext],
+  );
+
   const dismissRef = useDismissible({
-    open: isResponsiveOverlay && !collapsed,
+    open: isOverlayOpen,
     onDismiss: dismissOverlay,
-    dismissOnClickOutside: false,
+    dismissOnClickOutside: true,
+    ignoreRefs: overlayIgnoreRefs,
   });
 
-  const mergedRef = useMergeRefs(ref, rootRef, dismissRef);
+  const overlayFocusRef = useFocus<HTMLDivElement>({
+    type: 'modality',
+    trap: true,
+    focusOnMount: true,
+    restoreFocusOnUnmount: true,
+    open: isOverlayOpen,
+    ignoreRefs: overlayIgnoreRefs,
+  });
+
+  const mergedRef = useMergeRefs(ref, rootRef, dismissRef, overlayFocusRef);
 
   const classes = sidebarRecipe({
     type,
@@ -850,7 +891,10 @@ function SidebarToggle({
   ref,
   ...props
 }: SidebarToggleProps): React.JSX.Element {
-  const { collapsed, toggleCollapsed, position, hoverBehaviour, hoverTargetProps } = useSidebar();
+  const { collapsed, toggleCollapsed, position, hoverBehaviour, hoverTargetProps, sidebarId } =
+    useSidebar();
+  const internalContext = use(SidebarInternalContext);
+  const mergedToggleRef = useMergeRefs(ref, internalContext?.toggleRef);
 
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -891,11 +935,12 @@ function SidebarToggle({
 
   return (
     <Button
-      ref={ref}
+      ref={mergedToggleRef}
       data-sidebar-toggle="true"
       type="button"
       variant="ghost"
       aria-expanded={!collapsed}
+      aria-controls={props['aria-controls'] ?? sidebarId}
       aria-label={collapsed ? expandLabel : collapseLabel}
       onClick={handleClick}
       onPointerEnter={handlePointerEnter}
@@ -1057,6 +1102,7 @@ function SidebarHeader({
   ...props
 }: SidebarHeaderProps): React.JSX.Element {
   const appFrame = useOptionalAppFrame();
+  const visuallyCollapsed = use(SidebarContext)?.visuallyCollapsed ?? false;
   const resolvedHeight = height ?? (appFrame?.layout === 'sidebar' ? 'top-nav' : 'auto');
 
   return (
@@ -1071,7 +1117,11 @@ function SidebarHeader({
       className={cx(sidebarHeaderRecipe({ bordered, padding, height: resolvedHeight }), className)}
       {...props}
     >
-      {title && <span className={sidebarHeaderTitleStyle.className}>{title}</span>}
+      {title && (
+        <span className={sidebarHeaderTitleStyle.className} inert={visuallyCollapsed || undefined}>
+          {title}
+        </span>
+      )}
       {titleCollapsed && (
         <span className={sidebarHeaderTitleCollapsedStyle.className}>{titleCollapsed}</span>
       )}
@@ -1194,6 +1244,8 @@ function SidebarFooter({
   ref,
   ...props
 }: SidebarFooterProps): React.JSX.Element {
+  const visuallyCollapsed = use(SidebarContext)?.visuallyCollapsed ?? false;
+
   return (
     <HStack
       ref={ref}
@@ -1201,6 +1253,7 @@ function SidebarFooter({
       width="full"
       flex="none"
       data-part="sidebar-footer"
+      inert={visuallyCollapsed || undefined}
       className={cx(sidebarFooterRecipe({ bordered, padding }), className)}
       {...props}
     >
@@ -1300,9 +1353,12 @@ function SidebarContent({
   ref,
   ...props
 }: SidebarContentProps): React.JSX.Element {
+  const visuallyCollapsed = use(SidebarContext)?.visuallyCollapsed ?? false;
+  const isInert =
+    visuallyCollapsed && (collapseBehavior === 'fade' || collapseBehavior === 'collapse');
   const classes = sidebarContentRecipe({ flex, collapseBehavior });
   return (
-    <div ref={ref} className={cx(classes, className)} {...props}>
+    <div ref={ref} inert={isInert || undefined} className={cx(classes, className)} {...props}>
       {children}
     </div>
   );

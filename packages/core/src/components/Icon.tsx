@@ -141,7 +141,8 @@ export function Icon({
   }
 
   const resolvedLabel = label ?? ariaLabel;
-  const isDecorative = resolvedLabel === undefined;
+  const hasLabel = resolvedLabel !== undefined || props['aria-labelledby'] !== undefined;
+  const isDecorative = !hasLabel;
 
   return (
     <span

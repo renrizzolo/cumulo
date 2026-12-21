@@ -209,6 +209,7 @@ export function Checkbox({
   return (
     <span className={cx(classes, className)}>
       <input
+        {...props}
         ref={mergedRef}
         type="checkbox"
         id={id}
@@ -217,8 +218,7 @@ export function Checkbox({
         onChange={handleChange}
         className={controlInput.className}
         aria-checked={isIndeterminate ? 'mixed' : isChecked}
-        aria-invalid={intent === 'error' ? true : undefined}
-        {...props}
+        aria-invalid={props['aria-invalid'] ?? (intent === 'error' ? true : undefined)}
       />
       {isIndeterminate ? (
         <span aria-hidden="true" className={cx(iconSlotStyle, iconStyle)}>

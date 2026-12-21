@@ -23,6 +23,7 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import { useControllableState } from '../hooks/useControllableState.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
@@ -242,6 +243,11 @@ const dialogRecipe: RecipeFunction<{
         overflow: 'hidden',
         flexDirection: 'column',
         selectors: {
+          '&:focus-visible': {
+            outline: `2px solid ${vars.primary.focus}`,
+            outlineOffset: '2px',
+            ...forcedColors(forcedColorsPresets.focusOutlineColor),
+          },
           '&[open]': {
             display: 'flex',
           },
@@ -444,6 +450,7 @@ function DialogContent({
   }, [setOpen]);
 
   const dismissibleRef = useDismissible<HTMLDialogElement>({
+    open,
     onDismiss: handleClose,
     dismissOnClickOutside: true,
   });

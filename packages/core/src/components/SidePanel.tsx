@@ -87,8 +87,8 @@ const sidePanelRecipe = recipe(
           minWidth: 0,
           marginInlineStart: '0px',
           marginInlineEnd: '0px',
-          borderLeftWidth: 0,
-          borderRightWidth: 0,
+          borderInlineStartWidth: 0,
+          borderInlineEndWidth: 0,
           boxShadow: 'none',
           visibility: 'hidden',
           pointerEvents: 'none',
@@ -182,17 +182,17 @@ const sidePanelRecipe = recipe(
       {
         variants: { position: 'right', bordered: true },
         style: {
-          borderLeftWidth: 1,
-          borderLeftStyle: 'solid',
-          borderLeftColor: vars.surface.border,
+          borderInlineStartWidth: 1,
+          borderInlineStartStyle: 'solid',
+          borderInlineStartColor: vars.surface.border,
         },
       },
       {
         variants: { position: 'left', bordered: true },
         style: {
-          borderRightWidth: 1,
-          borderRightStyle: 'solid',
-          borderRightColor: vars.surface.border,
+          borderInlineEndWidth: 1,
+          borderInlineEndStyle: 'solid',
+          borderInlineEndColor: vars.surface.border,
         },
       },
     ],
@@ -296,7 +296,7 @@ interface SidePanelRootProps
   level?: SidePanelLevel;
   /**
    * Accessible label for the `<aside>` landmark (`aria-label`) and default skip link label.
-   * @default 'Side panel'
+   * Defaults to `'Complementary panel'` for `slot="aside"` and `'Side panel'` for `slot="panel"`.
    */
   label?: string;
   /**
@@ -347,7 +347,7 @@ function SidePanelRoot({
   maxWidth = 640,
   bordered = true,
   level,
-  label = 'Side panel',
+  label,
   skipLinkLabel,
   as: Component = 'aside',
   dismissOnEscape = true,
@@ -433,7 +433,8 @@ function SidePanelRoot({
 
   const mergedRef = useMergeRefs(ref, panelElRef, dismissRef, focusRef);
 
-  const resolvedSkipLabel = skipLinkLabel ?? label;
+  const resolvedLabel = label ?? (slot === 'aside' ? 'Complementary panel' : 'Side panel');
+  const resolvedSkipLabel = skipLinkLabel ?? resolvedLabel;
 
   const isSkipTarget = useRegisterSkipLink({
     id,
@@ -477,10 +478,11 @@ function SidePanelRoot({
         {React.createElement(
           Component,
           {
+            ...props,
             ref: mergedRef,
             id,
             tabIndex: props.tabIndex ?? (isOpen || isSkipTarget ? -1 : undefined),
-            'aria-label': props['aria-label'] ?? label,
+            'aria-label': props['aria-label'] ?? resolvedLabel,
             'aria-hidden': !isOpen ? true : undefined,
             inert: !isOpen ? true : undefined,
             'data-part': 'side-panel',
@@ -492,7 +494,6 @@ function SidePanelRoot({
             'data-resizing': isResizing ? 'true' : undefined,
             style: customStyle,
             className: classes,
-            ...props,
           },
           children,
         )}
@@ -563,18 +564,20 @@ function SidePanelClose({
       type="button"
       variant="ghost"
       size="sm"
-      width="square"
-      aria-label={props['aria-label'] ?? 'Close panel'}
+      width={children ? undefined : 'square'}
+      aria-label={props['aria-label'] ?? (children ? undefined : 'Close panel')}
       onClick={handleClick}
       icon={
-        children ?? (
+        children ? undefined : (
           <span aria-hidden="true" className={cx(iconSlotStyle, closeIconStyle)}>
             {renderIcon('close', DefaultCloseIcon)}
           </span>
         )
       }
       {...props}
-    />
+    >
+      {children}
+    </Button>
   );
 }
 

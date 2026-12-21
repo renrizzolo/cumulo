@@ -590,7 +590,7 @@
       "props": {
         "aria-label": {
           "defaultValue": {
-            "value": "Primary navigation"
+            "value": "Primary"
           },
           "description": "Accessible label for the navigation landmark.",
           "name": "aria-label",

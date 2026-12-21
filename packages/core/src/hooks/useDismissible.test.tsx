@@ -31,14 +31,14 @@ const DismissibleBox = ({
 };
 
 describe('useDismissible', () => {
-  test('does not dismiss on Escape key if it does not have focus', async () => {
+  test('dismisses on Escape key when top layer even if it does not have focus', async () => {
     const user = userEvent.setup();
     const onDismiss = vi.fn();
     render(<DismissibleBox id="box1" onDismiss={onDismiss} />);
 
     // Not focusing the box
     await user.keyboard('{Escape}');
-    expect(onDismiss).not.toHaveBeenCalled();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
   test('dismisses on Escape key if it is top layer and has focus', async () => {
@@ -53,7 +53,7 @@ describe('useDismissible', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  test('does not dismiss on click outside if it did not have focus', async () => {
+  test('dismisses on click outside when top layer even if it did not have focus', async () => {
     const user = userEvent.setup();
     const onDismiss = vi.fn();
     render(
@@ -64,7 +64,7 @@ describe('useDismissible', () => {
     );
 
     await user.click(screen.getByTestId('outside'));
-    expect(onDismiss).not.toHaveBeenCalled();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
   test('dismisses on click outside if it is top layer and had focus', async () => {
@@ -96,7 +96,7 @@ describe('useDismissible', () => {
     expect(onDismiss).not.toHaveBeenCalled();
   });
 
-  test('multiple layers: Escape does NOT dismiss if the focused layer is not the top layer', async () => {
+  test('multiple layers: Escape dismisses only the top layer even when focus is in a lower layer', async () => {
     const user = userEvent.setup();
     const onDismiss1 = vi.fn();
     const onDismiss2 = vi.fn();
@@ -117,8 +117,8 @@ describe('useDismissible', () => {
     // Box1 should NOT dismiss because it's not the top layer
     expect(onDismiss1).not.toHaveBeenCalled();
 
-    // Box2 should NOT dismiss because it doesn't have focus
-    expect(onDismiss2).not.toHaveBeenCalled();
+    // Box2 IS the top layer, so Escape dismisses it
+    expect(onDismiss2).toHaveBeenCalledTimes(1);
   });
 
   test('nested layers: Escape from inside child dismisses child and not parent', async () => {
@@ -154,5 +154,28 @@ describe('useDismissible', () => {
 
     // Parent should NOT dismiss
     expect(onDismissParent).not.toHaveBeenCalled();
+  });
+
+  test('respects dismissOnEscape={false}', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+
+    function NonEscapeBox() {
+      const ref = useDismissible({
+        onDismiss,
+        dismissOnClickOutside: false,
+        dismissOnEscape: false,
+      });
+      return (
+        <div ref={ref} tabIndex={-1}>
+          <button>Inside</button>
+        </div>
+      );
+    }
+
+    render(<NonEscapeBox />);
+    screen.getByRole('button', { name: 'Inside' }).focus();
+    await user.keyboard('{Escape}');
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 });
