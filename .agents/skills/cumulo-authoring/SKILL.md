@@ -2,9 +2,10 @@
 name: cumulo-authoring
 description: >-
   Guides authoring, refactoring, and reviewing code in the Cumulo monorepo
-  (`@cumulo/core`, `@cumulo/css`, `@cumulo/oxlint-plugin`, `apps/docs`).
-  Use when adding or modifying components, recipes, theme tokens, triggers,
-  layouts, docs/MDX pages, tests, or preparing a PR in this repository.
+  (`@cumulo/core`, `@cumulo/css`, `@cumulo/oxlint-plugin`, `@cumulo/unplugin`,
+  `@cumulo/parcel-plugin`, `apps/docs`). Use when adding or modifying components,
+  hooks, recipes, theme tokens, triggers, layouts, bundlers, docs/MDX pages,
+  tests, or preparing a PR in this repository.
 ---
 
 # Cumulo Authoring & PR Review Skill
@@ -23,6 +24,7 @@ This skill covers the **semantic, architectural, and workflow rules** the linter
    - Shared styling/hooks: `packages/core/src/layout.ts`, `intents.ts`, `typography.ts`, `transitions.ts`, `hooks/useRender.ts` (`mergeIdRefs`, `mergeAnchorNames`), `hooks/useAppFrame.ts` (`useRegisterSkipLink`), `components/PanelSplitter.tsx` (`usePanelResize`), `components/Sidebar.tsx` (`useHasScopedSidebarProvider`).
    - Icons: `<Icon name="..." />` / `renderIcon()` from `@cumulo/core/icons` (do not inline raw SVGs when a registered icon exists).
 2. Read the detailed reference matching the area you are touching:
+   - Repo layout, component/hook inventory, overlays, theming, or bundlers → [architecture.md](./references/architecture.md)
    - Components, triggers, recipes, tokens, layouts, or MDX docs → [components-and-css.md](./references/components-and-css.md)
    - Hooks, stores, tests, changesets, or PR prep → [state-testing-and-prs.md](./references/state-testing-and-prs.md)
 
