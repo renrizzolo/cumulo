@@ -4,7 +4,7 @@
     "typeCheck": true
   },
   "plugins": ["import", "typescript", "unicorn", "oxc", "react", "jsx-a11y"],
-  "jsPlugins": ["./packages/oxlint-plugin/dist/index.mjs"],
+  "jsPlugins": ["./packages/oxlint-plugin/dist/index.mjs", "./scripts/oxlint-internal/index.mjs"],
   "categories": {
     "correctness": "error",
     "suspicious": "warn",
@@ -25,7 +25,33 @@
     "cumulo/no-raw-css-var": "error",
     "cumulo/no-dynamic-vars": "error",
     "cumulo/no-non-top-level-styles": "error",
-    "cumulo/no-runtime-css-import": "error"
+    "cumulo/no-runtime-css-import": "error",
+    "cumulo-internal/no-raw-css-color": "error",
+    "cumulo-internal/no-zero-variant-recipe": "error",
+    "cumulo-internal/no-hook-type-arg": "error",
+    "cumulo-internal/no-tight-text-stack-gap": "error",
+    "cumulo-internal/no-is-type-guard": "error",
+    "cumulo-internal/max-style-rules": ["error", { "max": 8 }],
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "react",
+            "importNames": ["forwardRef"],
+            "message": "React 19 components accept `ref` directly as a prop. Merge refs with `useMergeRefs` instead of `forwardRef`."
+          }
+        ]
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      {
+        "object": "React",
+        "property": "forwardRef",
+        "message": "React 19 components accept `ref` directly as a prop. Merge refs with `useMergeRefs` instead of `React.forwardRef`."
+      }
+    ]
   },
   "overrides": [
     {
@@ -35,6 +61,93 @@
       "files": ["packages/core/src/index.ts"],
       "rules": {
         "oxc/no-barrel-file": "off"
+      }
+    },
+    {
+      // Parcel v3 minifies react-server bundles in production; explicit displayName
+      // prevents mangled single-character tags in ComponentPreview and DevTools.
+      "files": ["packages/core/src/components/**/*.tsx", "packages/core/src/theme/**/*.tsx"],
+      "rules": {
+        "cumulo-internal/require-display-name": "error"
+      }
+    },
+    {
+      // Component unit tests assert behavior and ARIA contracts, not class names or styles.
+      "files": ["packages/core/test/**/*.test.{ts,tsx}"],
+      "rules": {
+        "cumulo-internal/no-class-name-assertion": "error"
+      }
+    },
+    {
+      // Prevent deprecated root `@cumulo/core` barrel imports in docs and app code.
+      "files": ["apps/docs/src/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react",
+                "importNames": ["forwardRef"],
+                "message": "React 19 components accept `ref` directly as a prop. Merge refs with `useMergeRefs` instead of `forwardRef`."
+              },
+              {
+                "name": "@cumulo/core",
+                "message": "The root `@cumulo/core` barrel is deprecated. Import from subpaths such as `@cumulo/core/components/Button` or `@cumulo/core/contract`."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // Bundler and visual test fixtures intentionally define standalone raw colors and themes.
+      "files": ["packages/fixtures/**"],
+      "rules": {
+        "cumulo-internal/no-raw-css-color": "off"
+      }
+    },
+    {
+      // Pre-existing type-guard helpers taking `unknown` pending cleanup to stricter types.
+      "files": [
+        "apps/docs/src/components/MDXLayout.tsx",
+        "apps/docs/src/generative-ui/jsx.ts",
+        "packages/core/src/icons.ts",
+        "packages/core/src/theme/theme.ts",
+        "packages/core/test/core.test.ts",
+        "packages/css/src/breakpoints.ts",
+        "packages/css/src/recipe.ts",
+        "packages/css/src/sheet.ts",
+        "packages/css/test/responsive.test.ts",
+        "packages/parcel-plugin/src/worker.ts",
+        "packages/unplugin/src/core/extractor.ts",
+        "packages/unplugin/src/core/pruneForEval.ts",
+        "packages/unplugin/src/core/responsivePruner.ts",
+        "packages/unplugin/src/core/rewriter.ts",
+        "packages/unplugin/src/core/themeSync.ts",
+        "packages/unplugin/src/index.ts"
+      ],
+      "rules": {
+        "cumulo-internal/no-is-type-guard": "off"
+      }
+    },
+    {
+      // Pre-existing files with >8 style()/recipe() definitions pending refactoring to core primitives.
+      "files": [
+        "apps/docs/src/Layout.tsx",
+        "apps/docs/src/components/DocFooter.tsx",
+        "apps/docs/src/components/FujiKawaguchiko.tsx",
+        "apps/docs/src/components/GenerativeUiPlayground.tsx",
+        "apps/docs/src/components/ThemeBuilder.tsx",
+        "packages/core/src/components/SideNav.tsx",
+        "packages/core/src/components/Sidebar.tsx",
+        "packages/core/src/components/TopNav.tsx",
+        "packages/core/src/intents.ts",
+        "packages/core/src/layout.ts",
+        "packages/core/src/typography.ts"
+      ],
+      "rules": {
+        "cumulo-internal/max-style-rules": "off"
       }
     },
     {

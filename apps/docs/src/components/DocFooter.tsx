@@ -68,6 +68,7 @@ const footerSurfaceStyle = style(
     borderTopWidth: 1,
     borderTopStyle: 'solid',
     borderTopColor: vars.surface.border,
+    // oxlint-disable-next-line cumulo-internal/no-raw-css-color -- decorative footer glow gradient
     background: 'linear-gradient(0deg, #e1d53621, #0000 80%)',
   },
   'doc-footer-surface',
