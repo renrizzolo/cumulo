@@ -174,7 +174,7 @@ Strict type safety is non-negotiable across the monorepo.
 
 ### Zero `any` & No Type Casting (`as Type`)
 
-- **NEVER use `any`**. Use `unknown` with narrowing, type guards (`is`), or discriminated unions.
+- **NEVER use `any`**. Use `unknown` with inline narrowing, discriminated unions, or typed-domain predicates — avoid `is*` type-guard helpers taking `unknown` (e.g. `isRecord(value: unknown): value is ...`), which are a code smell (`cumulo-internal/no-is-type-guard`).
 - **Do NOT use `as` casting** to bypass compiler checks or silence errors.
 - **Invariant Narrowing in Tests**: Throw invariant errors instead of casting DOM elements:
   ```ts

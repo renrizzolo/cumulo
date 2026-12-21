@@ -6,6 +6,7 @@ export function NestedRadiusFixture() {
   return (
     <div data-testid="nested-radius-fixture" className={styles.className}>
       <VStack gap="xl">
+        {/* oxlint-disable-next-line cumulo-internal/no-tight-text-stack-gap -- pre-existing visual fixture */}
         <VStack gap="xs">
           <Heading as="h1" size="2xl">
             Concentric Radius & Parent Padding Matrix

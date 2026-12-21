@@ -196,6 +196,7 @@ const colorSvOverlayWhiteStyle = style(
   {
     position: 'absolute',
     inset: 0,
+    // oxlint-disable-next-line cumulo-internal/no-raw-css-color -- HSV saturation gradient endpoint
     background: 'linear-gradient(to right, #fff, transparent)',
     pointerEvents: 'none',
   },
@@ -206,6 +207,7 @@ const colorSvOverlayBlackStyle = style(
   {
     position: 'absolute',
     inset: 0,
+    // oxlint-disable-next-line cumulo-internal/no-raw-css-color -- HSV value gradient endpoint
     background: 'linear-gradient(to bottom, transparent, #000)',
     pointerEvents: 'none',
   },
@@ -220,8 +222,10 @@ const colorPickerThumbStyle = style(
     width: '14px',
     height: '14px',
     borderRadius: '9999px',
+    // oxlint-disable-next-line cumulo-internal/no-raw-css-color -- fixed contrast ring over arbitrary swatch color
     border: '2px solid #fff',
     backgroundColor: colorPickerContract.swatchColor,
+    // oxlint-disable-next-line cumulo-internal/no-raw-css-color -- fixed contrast shadow over arbitrary swatch color
     boxShadow: '0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 4px rgba(0, 0, 0, 0.3)',
     transform: 'translate(-50%, -50%)',
     pointerEvents: 'none',
@@ -239,6 +243,7 @@ const colorHueRangeStyle = style(
       },
       '& [data-slider-track]': {
         background:
+          // oxlint-disable-next-line cumulo-internal/no-raw-css-color -- fixed HSV hue spectrum stops
           'linear-gradient(to right, #ff0000 0%, #ffff00 17%, #00ff00 33%, #00ffff 50%, #0000ff 67%, #ff00ff 83%, #ff0000 100%)',
       },
       '& [data-slider-range]': {
