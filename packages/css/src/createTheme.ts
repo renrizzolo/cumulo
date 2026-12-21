@@ -1,4 +1,5 @@
 import { assignVars, createThemeContract, flattenValues, resolvePrefix } from './contract.js';
+import { serializeProperties } from './create.js';
 import { hash } from './hash.js';
 import { attachMeta } from './meta.js';
 import { runtimeTheme } from './runtime.js';
@@ -9,6 +10,8 @@ import type {
   MapTokensToValues,
   ThemeContract,
   CreatedTheme,
+  StyleProperties,
+  CssLayer,
 } from './types.js';
 
 export { createThemeContract, assignVars };
@@ -27,7 +30,7 @@ export { createThemeContract, assignVars };
 export function createTheme<T extends NullableTokens>(
   _contract: ThemeContract<T> | MapTokensToVars<T> | T,
   values: MapTokensToValues<T>,
-  prefixOrOptions?: string | { prefix?: string; layer?: string },
+  prefixOrOptions?: string | { prefix?: string; layer?: CssLayer },
 ): CreatedTheme {
   const prefix = typeof prefixOrOptions === 'string' ? prefixOrOptions : prefixOrOptions?.prefix;
   const layer = typeof prefixOrOptions === 'string' ? undefined : prefixOrOptions?.layer;
@@ -52,20 +55,26 @@ export function createTheme<T extends NullableTokens>(
 }
 
 /**
- * Injects raw CSS variables or styles at a global selector (e.g. ':root' or '[data-theme="dark"]').
+ * Injects global CSS properties or custom variables at a selector (e.g. ':root' or '[data-theme="dark"]').
  */
 export function createGlobalStyles(
   selector: string,
-  styles: Record<string, string>,
-): { css: string; vars: Record<string, string> } {
-  const cssBody = Object.entries(styles)
-    .map(([varName, val]) => `${varName}:${val};`)
-    .join('');
-
-  const css = `${selector}{${cssBody}}`;
+  styles: StyleProperties,
+  options?: { layer?: CssLayer },
+): { css?: string; vars: Record<string, string> } {
+  const cssBody = serializeProperties(styles);
+  const rawCss = `${selector}{${cssBody}}`;
+  const css = options?.layer ? `@layer ${options.layer}{${rawCss}}` : rawCss;
   sheet.insertRule(css);
 
-  return attachMeta({ css, vars: styles }, { kind: 'global', vars: styles });
+  const vars: Record<string, string> = {};
+  for (const [key, val] of Object.entries(styles)) {
+    if (key.startsWith('--') && val !== undefined && val !== null && typeof val !== 'object') {
+      vars[key] = String(val);
+    }
+  }
+
+  return attachMeta({ css, vars }, { kind: 'global', vars });
 }
 
 /**
@@ -75,9 +84,11 @@ export function createGlobalTheme<T extends NullableTokens>(
   selector: string,
   _contract: ThemeContract<T> | MapTokensToVars<T> | T,
   values: MapTokensToValues<T>,
-  prefix?: string,
-): { css: string; vars: Record<string, string> } {
+  prefixOrOptions?: string | { prefix?: string; layer?: CssLayer },
+): { css?: string; vars: Record<string, string> } {
+  const prefix = typeof prefixOrOptions === 'string' ? prefixOrOptions : prefixOrOptions?.prefix;
+  const layer = typeof prefixOrOptions === 'string' ? undefined : prefixOrOptions?.layer;
   const actualPrefix = resolvePrefix(_contract, prefix);
   const flattened = flattenValues(values, [], actualPrefix);
-  return createGlobalStyles(selector, flattened);
+  return createGlobalStyles(selector, flattened, layer ? { layer } : undefined);
 }

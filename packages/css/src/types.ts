@@ -25,10 +25,12 @@ type BaseStyleProperties = Omit<CSSProperties, 'appearance'> & {
  * i.e `style()` and `recipe()` can use this, but they return
  * CSSProperties to remain compatible.
  **/
+export type StylePropertyValue<T> = T | CSSVarRef | readonly (T | CSSVarRef)[];
+
 export type StyleProperties = {
-  [K in keyof BaseStyleProperties]?: BaseStyleProperties[K] | CSSVarRef;
+  [K in keyof BaseStyleProperties]?: StylePropertyValue<BaseStyleProperties[K]>;
 } & {
-  [key: `--${string}`]: string | number | undefined;
+  [key: `--${string}`]: string | number | readonly (string | number)[] | undefined;
 };
 
 type CornerShape =
@@ -57,27 +59,19 @@ export type PseudoClass =
 
 export type PseudoElement = '::before' | '::after' | '::placeholder' | '::selection' | '::backdrop';
 
-export interface SelectorStyleRule extends StyleProperties {
-  '@starting-style'?: StyleProperties;
-  '@media'?: Record<string, StyleProperties>;
-}
-
-export interface ComplexStyleRule extends StyleProperties {
+export type ComplexStyleRule = StyleProperties & {
+  [K in PseudoClass]?: ComplexStyleRule;
+} & {
+  [K in PseudoElement]?: StyleProperties;
+} & {
   selectors?: Record<string, SelectorStyleRule>;
   '@starting-style'?: StyleProperties;
-  '@media'?: Record<string, StyleProperties>;
-  '@container'?: Record<string, StyleProperties>;
-  '@supports'?: Record<string, StyleProperties>;
-  ':hover'?: StyleProperties;
-  ':focus'?: StyleProperties;
-  ':focus-visible'?: StyleProperties;
-  ':focus-within'?: StyleProperties;
-  ':active'?: StyleProperties;
-  ':disabled'?: StyleProperties;
-  '::before'?: StyleProperties;
-  '::after'?: StyleProperties;
-  '::placeholder'?: StyleProperties;
-}
+  '@media'?: Record<string, ComplexStyleRule>;
+  '@container'?: Record<string, ComplexStyleRule>;
+  '@supports'?: Record<string, ComplexStyleRule>;
+};
+
+export type SelectorStyleRule = ComplexStyleRule;
 
 export type StyleRule = ComplexStyleRule;
 
@@ -98,7 +92,8 @@ export interface StyleOptions {
 
 export interface CompiledStyle {
   className: string;
-  css: string;
+  /** Present during build-time / unrewritten evaluation; omitted in `@cumulo/css/runtime` lookups. */
+  css?: string;
   toString(): string;
 }
 
@@ -117,7 +112,7 @@ export type NullableTokens = {
  * Maps token structure to CSS variable references (`var(--prefix-...)`).
  */
 export type MapTokensToVars<T> = {
-  [K in keyof T]: T[K] extends Record<string, unknown> ? MapTokensToVars<T[K]> : string;
+  [K in keyof T]: T[K] extends Record<string, unknown> ? MapTokensToVars<T[K]> : CSSVarRef;
 };
 
 /**
@@ -190,8 +185,8 @@ export interface CreatedTheme {
   className: string;
   /** Flattened dictionary of CSS custom properties and their values. */
   vars: Record<string, string>;
-  /** Compiled CSS stylesheet rule for this theme. */
-  css: string;
+  /** Compiled CSS stylesheet rule; omitted in `@cumulo/css/runtime` lookups. */
+  css?: string;
   toString(): string;
 }
 
