@@ -4,7 +4,7 @@ import React from 'react';
 import { vars } from '../contract.js';
 import { type ElementProps } from '../ElementProps.js';
 import { useRender, type RenderProp } from '../hooks/useRender.js';
-import { allIntentStyles, sizes, focusRing } from '../intents.js';
+import { interactiveIntentStyles, sizes, focusRing } from '../intents.js';
 import { Spinner } from './Spinner.js';
 
 const buttonTiming = `${vars.duration.fast} ${vars.ease.default}`;
@@ -12,7 +12,7 @@ const buttonTiming = `${vars.duration.fast} ${vars.ease.default}`;
 export const buttonRecipe = recipe(
   {
     layer: 'components',
-    extend: [allIntentStyles, sizes, focusRing],
+    extend: [interactiveIntentStyles, sizes, focusRing],
     base: {
       display: 'inline-flex',
       alignItems: 'center',
@@ -35,13 +35,27 @@ export const buttonRecipe = recipe(
         `transform ${buttonTiming}`,
       ].join(', '),
       willChange: 'transform',
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          transition: 'none',
+        },
+      },
       ':disabled': {
-        opacity: 0.5,
+        opacity: vars.disabled.opacity,
         cursor: 'not-allowed',
         transform: 'none',
       },
       ':active': {
         transform: vars.control.active.transform,
+      },
+      selectors: {
+        '&:active': {
+          '@media': {
+            '(prefers-reduced-motion: reduce)': {
+              transform: 'none',
+            },
+          },
+        },
       },
     },
     variants: {
@@ -118,7 +132,7 @@ export const buttonAnchorRecipe = recipe(
       textDecoration: 'none',
       selectors: {
         '&[aria-disabled="true"]': {
-          opacity: 0.5,
+          opacity: vars.disabled.opacity,
           cursor: 'not-allowed',
           transform: 'none',
         },

@@ -8,18 +8,20 @@ const dividerRecipe = recipe(
   {
     layer: 'components',
     base: {
-      border: 'none',
-      backgroundColor: vars.surface.border,
+      border: 0,
+      borderColor: vars.surface.border,
+      borderStyle: 'solid',
       boxSizing: 'border-box',
     },
     variants: {
       orientation: {
         horizontal: {
-          height: '1px',
+          borderBlockStartWidth: '1px',
           width: '100%',
         },
         vertical: {
-          width: '1px',
+          borderInlineStartWidth: '1px',
+          width: 0,
           height: '100%',
           alignSelf: 'stretch',
         },

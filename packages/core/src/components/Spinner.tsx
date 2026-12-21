@@ -22,6 +22,11 @@ const spinnerRecipe = recipe(
       animation: `${spinKeyframes.name} 0.75s linear infinite`,
       color: 'currentColor',
       verticalAlign: 'middle',
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          animationDuration: '3s',
+        },
+      },
     },
     variants: {
       size: {

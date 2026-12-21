@@ -260,7 +260,22 @@ export {
   type IconRegistry,
 } from './icons.js';
 
+// Accessibility & Status Primitives
+export { VisuallyHidden, type VisuallyHiddenProps } from './components/VisuallyHidden.js';
+export {
+  LiveAnnouncerProvider,
+  useAnnounce,
+  useOptionalAnnounce,
+  type LiveAnnouncerProviderProps,
+  type LiveAnnouncerContextValue,
+  type AnnouncePoliteness,
+} from './components/LiveAnnouncer.js';
+
 // hooks
+export {
+  useControllableState,
+  type UseControllableStateOptions,
+} from './hooks/useControllableState.js';
 export { useDismissible } from './hooks/useDismissible.js';
 export {
   useDrag,

@@ -3,6 +3,7 @@ import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { FORCED_COLORS_MEDIA, forcedColors, forcedColorsPresets } from '../forcedColors.js';
 
 const indeterminateKeyframes = keyframes({
   '0%': {
@@ -22,6 +23,7 @@ const progressTrackRecipe = recipe(
       overflow: 'hidden',
       borderRadius: vars.radius.full,
       backgroundColor: vars.surface.secondary.DEFAULT,
+      ...forcedColors(forcedColorsPresets.trackBorder),
     },
     variants: {
       size: {
@@ -58,6 +60,7 @@ const progressIndicatorRecipe = recipe(
         '(prefers-reduced-motion: reduce)': {
           transition: 'none',
         },
+        [FORCED_COLORS_MEDIA]: forcedColorsPresets.highlightFill,
       },
     },
     variants: {

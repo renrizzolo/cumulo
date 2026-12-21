@@ -1,0 +1,60 @@
+{
+  "name": "LiveAnnouncer",
+  "description": "Provides centralized polite and assertive `aria-live` regions outside inert containers.",
+  "path": "../../packages/core/src/components/LiveAnnouncer.tsx",
+  "fileName": "LiveAnnouncer.tsx",
+  "props": {
+    "debounceMs": {
+      "defaultValue": {
+        "value": "50"
+      },
+      "description": "Debounce delay (in milliseconds) before flushing queued announcements to the live region.",
+      "name": "debounceMs",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/LiveAnnouncer.tsx",
+        "name": "LiveAnnouncerProviderProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/LiveAnnouncer.tsx",
+          "name": "LiveAnnouncerProviderProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    }
+  },
+  "subcomponents": {
+    "Provider": {
+      "name": "LiveAnnouncer.Provider",
+      "description": "Provides centralized polite and assertive `aria-live` regions outside inert containers.",
+      "props": {
+        "debounceMs": {
+          "defaultValue": {
+            "value": "50"
+          },
+          "description": "Debounce delay (in milliseconds) before flushing queued announcements to the live region.",
+          "name": "debounceMs",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/LiveAnnouncer.tsx",
+            "name": "LiveAnnouncerProviderProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/LiveAnnouncer.tsx",
+              "name": "LiveAnnouncerProviderProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    }
+  }
+}
