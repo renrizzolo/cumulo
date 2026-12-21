@@ -141,6 +141,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/grid.rsc";
         html: "/components/grid.html";
       };
+      "/components/header": {
+        slug: "header";
+        path: "/components/header";
+        rsc: "/components/header.rsc";
+        html: "/components/header.html";
+      };
       "/components/heading": {
         slug: "heading";
         path: "/components/heading";
@@ -164,6 +170,12 @@ declare module "@renr/parcel-rsc-router" {
         path: "/components/kbd";
         rsc: "/components/kbd.rsc";
         html: "/components/kbd.html";
+      };
+      "/components/label": {
+        slug: "label";
+        path: "/components/label";
+        rsc: "/components/label.rsc";
+        html: "/components/label.html";
       };
       "/components/link": {
         slug: "link";
@@ -212,6 +224,12 @@ declare module "@renr/parcel-rsc-router" {
         path: "/components/radio";
         rsc: "/components/radio.rsc";
         html: "/components/radio.html";
+      };
+      "/components/radio-group": {
+        slug: "radio-group";
+        path: "/components/radio-group";
+        rsc: "/components/radio-group.rsc";
+        html: "/components/radio-group.html";
       };
       "/components/select": {
         slug: "select";
@@ -502,6 +520,12 @@ export const flatRoutes = [
     html: "/components/grid.html",
   },
   {
+    path: "/components/header",
+    slug: "header",
+    rsc: "/components/header.rsc",
+    html: "/components/header.html",
+  },
+  {
     path: "/components/heading",
     slug: "heading",
     rsc: "/components/heading.rsc",
@@ -524,6 +548,12 @@ export const flatRoutes = [
     slug: "kbd",
     rsc: "/components/kbd.rsc",
     html: "/components/kbd.html",
+  },
+  {
+    path: "/components/label",
+    slug: "label",
+    rsc: "/components/label.rsc",
+    html: "/components/label.html",
   },
   {
     path: "/components/link",
@@ -572,6 +602,12 @@ export const flatRoutes = [
     slug: "radio",
     rsc: "/components/radio.rsc",
     html: "/components/radio.html",
+  },
+  {
+    path: "/components/radio-group",
+    slug: "radio-group",
+    rsc: "/components/radio-group.rsc",
+    html: "/components/radio-group.html",
   },
   {
     path: "/components/select",
@@ -885,6 +921,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/components/header",
+      slug: "header",
+      html: "/components/header.html",
+      rsc: "/components/header.rsc",
+      children: [],
+    },
+    {
       path: "/components/heading",
       slug: "heading",
       html: "/components/heading.html",
@@ -910,6 +953,13 @@ export const routeTree = {
       slug: "kbd",
       html: "/components/kbd.html",
       rsc: "/components/kbd.rsc",
+      children: [],
+    },
+    {
+      path: "/components/label",
+      slug: "label",
+      html: "/components/label.html",
+      rsc: "/components/label.rsc",
       children: [],
     },
     {
@@ -966,6 +1016,13 @@ export const routeTree = {
       slug: "radio",
       html: "/components/radio.html",
       rsc: "/components/radio.rsc",
+      children: [],
+    },
+    {
+      path: "/components/radio-group",
+      slug: "radio-group",
+      html: "/components/radio-group.html",
+      rsc: "/components/radio-group.rsc",
       children: [],
     },
     {
@@ -1287,6 +1344,12 @@ export const routesByPage = {
     rsc: "/components/grid.rsc",
     html: "/components/grid.html",
   },
+  "/components/header.html": {
+    path: "/components/header",
+    slug: "header",
+    rsc: "/components/header.rsc",
+    html: "/components/header.html",
+  },
   "/components/heading.html": {
     path: "/components/heading",
     slug: "heading",
@@ -1310,6 +1373,12 @@ export const routesByPage = {
     slug: "kbd",
     rsc: "/components/kbd.rsc",
     html: "/components/kbd.html",
+  },
+  "/components/label.html": {
+    path: "/components/label",
+    slug: "label",
+    rsc: "/components/label.rsc",
+    html: "/components/label.html",
   },
   "/components/link.html": {
     path: "/components/link",
@@ -1358,6 +1427,12 @@ export const routesByPage = {
     slug: "radio",
     rsc: "/components/radio.rsc",
     html: "/components/radio.html",
+  },
+  "/components/radio-group.html": {
+    path: "/components/radio-group",
+    slug: "radio-group",
+    rsc: "/components/radio-group.rsc",
+    html: "/components/radio-group.html",
   },
   "/components/select.html": {
     path: "/components/select",

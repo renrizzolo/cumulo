@@ -256,7 +256,7 @@ export { Label, type LabelProps } from './components/Label.js';
 export { Header, type HeaderProps } from './components/Header.js';
 
 export { ThemeScript, getThemeScript, type ThemeScriptOptions } from './theme/ThemeScript.js';
-export { useTheme, type UseThemeReturn } from './theme/useTheme.js';
+export { useTheme, type UseThemeOptions, type UseThemeReturn } from './theme/useTheme.js';
 export { setDefaultTheme } from './theme/theme.js';
 export {
   registerIcons,
@@ -287,6 +287,7 @@ export {
   useControllableState,
   type UseControllableStateOptions,
 } from './hooks/useControllableState.js';
+export { useMergeRefs, mergeRefs, assignRef, type PossibleRef } from './hooks/useMergeRefs.js';
 export { useDismissible } from './hooks/useDismissible.js';
 export {
   useDrag,

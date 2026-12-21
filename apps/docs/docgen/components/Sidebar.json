@@ -87,12 +87,12 @@
       "description": "Breakpoint token or pixel width below which\nthe sidebar automatically collapses and switches to `'overlay'` mode.",
       "name": "collapseBelow",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
         "name": "SidebarProviderProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
           "name": "SidebarProviderProps"
         }
       ],
@@ -111,12 +111,12 @@
       "description": "Controlled collapsed state.",
       "name": "collapsed",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
         "name": "SidebarProviderProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
           "name": "SidebarProviderProps"
         }
       ],
@@ -155,12 +155,12 @@
       "description": "Uncontrolled initial collapsed state.",
       "name": "defaultCollapsed",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
         "name": "SidebarProviderProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
           "name": "SidebarProviderProps"
         }
       ],
@@ -219,12 +219,12 @@
       "description": "Strategy for showing items on hover when collapsed:\n- `'expand'`: Expand the sidebar to full width on hover.\n- `'tooltip'`: Keeps sidebar collapsed and displays floating tooltips adjacent to items.\n- `'none'`: No hover tooltips.",
       "name": "hoverBehavior",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
         "name": "SidebarHoverOptions"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
           "name": "SidebarHoverOptions"
         }
       ],
@@ -256,12 +256,12 @@
       "description": "Delay in milliseconds before visually collapsing the sidebar after pointer leaves\nthe sidebar and any registered hover targets. Useful for multi-element hover targets\nand bridging borders/gutters.",
       "name": "hoverLeaveDelay",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
         "name": "SidebarHoverOptions"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
           "name": "SidebarHoverOptions"
         }
       ],
@@ -276,12 +276,12 @@
       "description": "Surface elevation level of the sidebar.\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.\nDefaults to `0` when `variant=\"inset\"`.",
       "name": "level",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
         "name": "SidebarAppearanceProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
           "name": "SidebarAppearanceProps"
         }
       ],
@@ -351,12 +351,12 @@
       "description": "Callback fired when collapsed state changes.",
       "name": "onCollapsedChange",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
         "name": "SidebarProviderProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
           "name": "SidebarProviderProps"
         }
       ],
@@ -393,12 +393,12 @@
       "description": "Sidebar dock position.",
       "name": "position",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
         "name": "SidebarAppearanceProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
           "name": "SidebarAppearanceProps"
         }
       ],
@@ -467,12 +467,12 @@
       "description": "Expansion type of the sidebar:\n- `'push'`: Expands within document flow, pushing adjacent content.\n- `'overlay'`: Expands over adjacent content without shifting layout.",
       "name": "type",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
         "name": "SidebarAppearanceProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
           "name": "SidebarAppearanceProps"
         }
       ],
@@ -501,12 +501,12 @@
       "description": "Visual layout variant of the sidebar:\n- `'docked'`: Standard pinned sidebar with outer border.\n- `'inset'`: Inset sidebar flush with adjacent canvas, zero inline padding on header/menu/footer.\n- `'floating'`: Floating sidebar elevated with rounded corners and margin.",
       "name": "variant",
       "parent": {
-        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
         "name": "SidebarAppearanceProps"
       },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
           "name": "SidebarAppearanceProps"
         }
       ],
@@ -561,12 +561,12 @@
           "description": "Breakpoint token or pixel width below which\nthe sidebar automatically collapses and switches to `'overlay'` mode.",
           "name": "collapseBelow",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarProviderProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarProviderProps"
             }
           ],
@@ -585,12 +585,12 @@
           "description": "Controlled collapsed state.",
           "name": "collapsed",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarProviderProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarProviderProps"
             }
           ],
@@ -607,12 +607,12 @@
           "description": "Uncontrolled initial collapsed state.",
           "name": "defaultCollapsed",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarProviderProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarProviderProps"
             }
           ],
@@ -629,12 +629,12 @@
           "description": "Strategy for showing items on hover when collapsed:\n- `'expand'`: Expand the sidebar to full width on hover.\n- `'tooltip'`: Keeps sidebar collapsed and displays floating tooltips adjacent to items.\n- `'none'`: No hover tooltips.",
           "name": "hoverBehavior",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarHoverOptions"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarHoverOptions"
             }
           ],
@@ -666,12 +666,12 @@
           "description": "Delay in milliseconds before visually collapsing the sidebar after pointer leaves\nthe sidebar and any registered hover targets. Useful for multi-element hover targets\nand bridging borders/gutters.",
           "name": "hoverLeaveDelay",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarHoverOptions"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarHoverOptions"
             }
           ],
@@ -686,12 +686,12 @@
           "description": "Surface elevation level of the sidebar.\nWhen set, scopes `--surface-bg` and `--surface-bg-x1` so the sidebar and\nchild nav items use the corresponding surface background and hover/active colors.\nDefaults to `0` when `variant=\"inset\"`.",
           "name": "level",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarAppearanceProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarAppearanceProps"
             }
           ],
@@ -721,12 +721,12 @@
           "description": "Callback fired when collapsed state changes.",
           "name": "onCollapsedChange",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarProviderProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarProviderProps"
             }
           ],
@@ -743,12 +743,12 @@
           "description": "Sidebar dock position.",
           "name": "position",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarAppearanceProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarAppearanceProps"
             }
           ],
@@ -777,12 +777,12 @@
           "description": "Expansion type of the sidebar:\n- `'push'`: Expands within document flow, pushing adjacent content.\n- `'overlay'`: Expands over adjacent content without shifting layout.",
           "name": "type",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarAppearanceProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarAppearanceProps"
             }
           ],
@@ -811,12 +811,12 @@
           "description": "Visual layout variant of the sidebar:\n- `'docked'`: Standard pinned sidebar with outer border.\n- `'inset'`: Inset sidebar flush with adjacent canvas, zero inline padding on header/menu/footer.\n- `'floating'`: Floating sidebar elevated with rounded corners and margin.",
           "name": "variant",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarAppearanceProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarAppearanceProps"
             }
           ],
@@ -937,12 +937,12 @@
           "description": "Optional icon element rendered alongside the button label.",
           "name": "icon",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -959,12 +959,12 @@
           "description": "Placement of the `icon` relative to `children`.",
           "name": "iconPosition",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -993,12 +993,12 @@
           "description": "Semantic color intent.",
           "name": "intent",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -1036,12 +1036,12 @@
           "description": "Displays an inline loading spinner and disables user interaction while setting `aria-busy=\"true\"`.",
           "name": "loading",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -1074,12 +1074,12 @@
           "description": "Corner shape.",
           "name": "shape",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -1108,12 +1108,12 @@
           "description": "Control size scale.",
           "name": "size",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -1154,12 +1154,12 @@
           "description": "Visual style variant.",
           "name": "variant",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -1197,12 +1197,12 @@
           "description": "Button width behavior.",
           "name": "width",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -1824,12 +1824,12 @@
           "description": "Sidebar dock position.",
           "name": "position",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+            "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
             "name": "SidebarAppearanceProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+              "fileName": "cumulo/packages/core/src/components/sidebar/SidebarContext.tsx",
               "name": "SidebarAppearanceProps"
             }
           ],
@@ -1926,8 +1926,9 @@
         }
       }
     },
-    "Context": {
-      "name": "Sidebar.Context",
+    "ThemeContract": {
+      "name": "Sidebar.ThemeContract",
+      "description": "Type-safe theme contract providing CSS variable references and assignment helpers.",
       "props": {}
     }
   }

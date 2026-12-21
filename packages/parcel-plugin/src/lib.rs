@@ -1,504 +1,33 @@
+mod config;
+mod filter;
+mod protocol;
+mod worker;
+
 use std::collections::HashMap;
 use std::collections::hash_map::DefaultHasher;
-use std::fs;
 use std::hash::{Hash, Hasher};
-use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
-use std::sync::{Condvar, LazyLock, Mutex};
-use std::time::SystemTime;
+use std::sync::{LazyLock, Mutex};
 
 use parcel_plugin::{
   Asset, AssetFlags, BuildMode, Bundle, BundleGraph, Config, ContentBuffer, DependencyFlags,
   DependencyOptions, Diagnostic, ImportType, LogLevel, OptimizeResult, Options, Plugin,
   SpecifierType, register_plugin,
 };
-use serde::de::{self, MapAccess, Visitor};
-use serde::{Deserialize, Deserializer, Serialize};
+
+use config::{PackageJson, PluginConfig, resolve_config_path};
+use filter::{
+  collect_dep_stamps, dep_stamps_match, file_stamp, has_module_dependencies, hash_str,
+  is_candidate_path, is_js_ts_source_path, is_scannable_user_js_path, should_process_file,
+  to_compiled_js_virtual_path,
+};
+use protocol::{CachedExtraction, ExtractResponse, JsSourcePayload, ThemeStamp};
+use worker::{WorkerPool, default_worker_pool_size, find_worker_script};
 
 const PACKAGE_NAME: &str = "@cumulo/parcel-plugin";
 const CSS_PIPELINE: &str = "cumulo-css";
 const IPC_PREFIX: &str = "__CUMULO_PARCEL_IPC__";
 const WORKER_ENV_VAR: &str = "CUMULO_PARCEL_WORKER";
-
-const ALLOWED_EXTENSIONS: &[&str] = &[".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"];
-const SKIPPED_CUMULO_PACKAGES: &[&str] = &[
-  "node_modules/@cumulo/css/",
-  "node_modules/@cumulo/parcel-plugin/",
-  "node_modules/@cumulo/parcel-transformer/",
-  "node_modules/@cumulo/unplugin/",
-];
-const CUMULO_CSS_SPECIFIERS: &[&str] = &["'@cumulo/css'", "\"@cumulo/css\""];
-const CUMULO_CONTRACT_SPECIFIERS: &[&str] = &[
-  "'@cumulo/core/contract'",
-  "\"@cumulo/core/contract\"",
-];
-const CUMULO_CORE_SPECIFIERS: &[&str] = &["'@cumulo/core'", "\"@cumulo/core\""];
-
-fn deserialize_ordered_breakpoints<'de, D>(
-  deserializer: D,
-) -> Result<Option<Vec<(String, String)>>, D::Error>
-where
-  D: Deserializer<'de>,
-{
-  struct OrderedMapVisitor;
-
-  impl<'de> Visitor<'de> for OrderedMapVisitor {
-    type Value = Vec<(String, String)>;
-
-    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-      formatter.write_str("a JSON object mapping breakpoint names to query strings")
-    }
-
-    fn visit_map<M>(self, mut access: M) -> Result<Self::Value, M::Error>
-    where
-      M: MapAccess<'de>,
-    {
-      let mut entries = Vec::with_capacity(access.size_hint().unwrap_or(0));
-      while let Some((key, value)) = access.next_entry::<String, String>()? {
-        entries.push((key, value));
-      }
-      Ok(entries)
-    }
-  }
-
-  struct OptionVisitor;
-
-  impl<'de> Visitor<'de> for OptionVisitor {
-    type Value = Option<Vec<(String, String)>>;
-
-    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-      formatter.write_str("an optional breakpoint map")
-    }
-
-    fn visit_none<E>(self) -> Result<Self::Value, E>
-    where
-      E: de::Error,
-    {
-      Ok(None)
-    }
-
-    fn visit_unit<E>(self) -> Result<Self::Value, E>
-    where
-      E: de::Error,
-    {
-      Ok(None)
-    }
-
-    fn visit_some<D2>(self, deserializer: D2) -> Result<Self::Value, D2::Error>
-    where
-      D2: Deserializer<'de>,
-    {
-      deserializer.deserialize_map(OrderedMapVisitor).map(Some)
-    }
-
-    fn visit_map<M>(self, access: M) -> Result<Self::Value, M::Error>
-    where
-      M: MapAccess<'de>,
-    {
-      OrderedMapVisitor.visit_map(access).map(Some)
-    }
-  }
-
-  deserializer.deserialize_option(OptionVisitor)
-}
-
-#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-struct ThemeConfig {
-  css: String,
-  out: String,
-  #[serde(default)]
-  include_custom_vars: bool,
-  #[serde(default)]
-  base_css: Option<String>,
-}
-
-#[derive(Debug, Default, Clone, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-struct ResponsiveSafelistConfig {
-  #[serde(default, skip_serializing_if = "Vec::is_empty")]
-  breakpoints: Vec<String>,
-  #[serde(default, skip_serializing_if = "Vec::is_empty")]
-  variants: Vec<String>,
-}
-
-#[derive(Debug, Default, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct PluginConfig {
-  #[serde(default)]
-  include: Vec<String>,
-  #[serde(default)]
-  exclude: Vec<String>,
-  #[serde(default)]
-  theme: Option<ThemeConfig>,
-  #[serde(default, deserialize_with = "deserialize_ordered_breakpoints")]
-  breakpoints: Option<Vec<(String, String)>>,
-  #[serde(default)]
-  prune_responsive: Option<bool>,
-  #[serde(default)]
-  responsive_safelist: Option<ResponsiveSafelistConfig>,
-}
-
-#[derive(Debug, Default, Clone, Deserialize)]
-struct PackageJson {
-  #[serde(rename = "@cumulo/parcel-plugin")]
-  plugin_config: Option<PluginConfig>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ExtractRequest<'a> {
-  file_path: &'a str,
-  code: &'a str,
-  project_root: &'a str,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  breakpoints: Option<&'a [(String, String)]>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct SyncThemeRequest<'a> {
-  #[serde(rename = "type")]
-  request_type: &'static str,
-  css: &'a str,
-  out: &'a str,
-  include_custom_vars: bool,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  base_css: Option<&'a str>,
-  project_root: &'a str,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct JsSourcePayload {
-  file_path: String,
-  code: String,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ComputeDeadResponsiveRequest<'a> {
-  #[serde(rename = "type")]
-  request_type: &'static str,
-  recipe_sources: &'a [JsSourcePayload],
-  user_sources: &'a [JsSourcePayload],
-  #[serde(skip_serializing_if = "Option::is_none")]
-  breakpoint_keys: Option<Vec<&'a str>>,
-  #[serde(skip_serializing_if = "Option::is_none")]
-  safelist: Option<&'a ResponsiveSafelistConfig>,
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct PruneCssRequest<'a> {
-  #[serde(rename = "type")]
-  request_type: &'static str,
-  css: &'a str,
-  dead_classes: &'a [String],
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct ExtractResponse {
-  css: String,
-  code: Option<String>,
-  #[serde(default)]
-  dependencies: Vec<String>,
-  #[serde(default)]
-  dead_classes: Vec<String>,
-  warning: Option<String>,
-}
-
-#[derive(Debug, Clone)]
-struct CachedExtraction {
-  response: ExtractResponse,
-  dep_stamps: Vec<(PathBuf, Option<(SystemTime, u64)>)>,
-}
-
-type ThemeStamp = (Option<(SystemTime, u64)>, Option<(SystemTime, u64)>);
-
-struct ExtractorWorker {
-  child: Child,
-  stdin: ChildStdin,
-  stdout: BufReader<ChildStdout>,
-}
-
-impl ExtractorWorker {
-  fn spawn(worker_path: &Path, project_root: &Path) -> Result<Self, String> {
-    let mut child = Command::new("node")
-      .arg(worker_path)
-      .arg("--project-root")
-      .arg(project_root)
-      .current_dir(project_root)
-      .stdin(Stdio::piped())
-      .stdout(Stdio::piped())
-      .stderr(Stdio::inherit())
-      .spawn()
-      .map_err(|err| {
-        format!(
-          "Failed to spawn {PACKAGE_NAME} Node worker at {}: {err}",
-          worker_path.display()
-        )
-      })?;
-
-    let stdin = child
-      .stdin
-      .take()
-      .ok_or_else(|| format!("Failed to open stdin for {PACKAGE_NAME} worker"))?;
-    let stdout = child
-      .stdout
-      .take()
-      .ok_or_else(|| format!("Failed to open stdout for {PACKAGE_NAME} worker"))?;
-
-    Ok(Self {
-      child,
-      stdin,
-      stdout: BufReader::new(stdout),
-    })
-  }
-
-  fn send_and_read(&mut self, payload: &str) -> Result<ExtractResponse, String> {
-    self
-      .stdin
-      .write_all(payload.as_bytes())
-      .and_then(|_| self.stdin.write_all(b"\n"))
-      .and_then(|_| self.stdin.flush())
-      .map_err(|err| format!("Failed to write request to {PACKAGE_NAME} worker: {err}"))?;
-
-    let mut line = String::new();
-    loop {
-      line.clear();
-      let bytes = self
-        .stdout
-        .read_line(&mut line)
-        .map_err(|err| format!("Failed to read response from {PACKAGE_NAME} worker: {err}"))?;
-
-      if bytes == 0 {
-        return Err(format!("{PACKAGE_NAME} worker closed unexpectedly"));
-      }
-
-      let trimmed = line.trim_end_matches(&['\r', '\n'][..]);
-      if let Some(json_str) = trimmed.strip_prefix(IPC_PREFIX) {
-        return serde_json::from_str::<ExtractResponse>(json_str)
-          .map_err(|err| format!("Invalid response from {PACKAGE_NAME} worker: {err}"));
-      }
-    }
-  }
-
-  fn extract(
-    &mut self,
-    file_path: &Path,
-    code: &str,
-    project_root: &Path,
-    breakpoints: Option<&[(String, String)]>,
-  ) -> Result<ExtractResponse, String> {
-    let file_path_str = file_path.to_string_lossy();
-    let project_root_str = project_root.to_string_lossy();
-
-    let request = ExtractRequest {
-      file_path: &file_path_str,
-      code,
-      project_root: &project_root_str,
-      breakpoints,
-    };
-
-    let payload = serde_json::to_string(&request)
-      .map_err(|err| format!("Failed to serialize extraction request: {err}"))?;
-    self.send_and_read(&payload)
-  }
-
-  fn sync_theme(
-    &mut self,
-    css: &Path,
-    out: &Path,
-    include_custom_vars: bool,
-    base_css: Option<&Path>,
-    project_root: &Path,
-  ) -> Result<ExtractResponse, String> {
-    let css_str = css.to_string_lossy();
-    let out_str = out.to_string_lossy();
-    let base_css_str = base_css.map(|p| p.to_string_lossy());
-    let project_root_str = project_root.to_string_lossy();
-
-    let request = SyncThemeRequest {
-      request_type: "syncTheme",
-      css: &css_str,
-      out: &out_str,
-      include_custom_vars,
-      base_css: base_css_str.as_deref(),
-      project_root: &project_root_str,
-    };
-
-    let payload = serde_json::to_string(&request)
-      .map_err(|err| format!("Failed to serialize theme sync request: {err}"))?;
-    self.send_and_read(&payload)
-  }
-
-  fn compute_dead_responsive(
-    &mut self,
-    recipe_sources: &[JsSourcePayload],
-    user_sources: &[JsSourcePayload],
-    breakpoint_keys: Option<Vec<&str>>,
-    safelist: Option<&ResponsiveSafelistConfig>,
-  ) -> Result<ExtractResponse, String> {
-    let request = ComputeDeadResponsiveRequest {
-      request_type: "computeDeadResponsive",
-      recipe_sources,
-      user_sources,
-      breakpoint_keys,
-      safelist,
-    };
-
-    let payload = serde_json::to_string(&request)
-      .map_err(|err| format!("Failed to serialize computeDeadResponsive request: {err}"))?;
-    self.send_and_read(&payload)
-  }
-
-  fn prune_css(&mut self, css: &str, dead_classes: &[String]) -> Result<ExtractResponse, String> {
-    let request = PruneCssRequest {
-      request_type: "pruneCss",
-      css,
-      dead_classes,
-    };
-
-    let payload = serde_json::to_string(&request)
-      .map_err(|err| format!("Failed to serialize pruneCss request: {err}"))?;
-    self.send_and_read(&payload)
-  }
-}
-
-impl Drop for ExtractorWorker {
-  fn drop(&mut self) {
-    let _ = self.child.kill();
-    let _ = self.child.wait();
-  }
-}
-
-type WorkerKey = (PathBuf, PathBuf);
-
-struct WorkerPoolState {
-  idle: Vec<(WorkerKey, ExtractorWorker)>,
-  active: usize,
-  max_workers: usize,
-}
-
-struct WorkerPool {
-  state: Mutex<WorkerPoolState>,
-  available: Condvar,
-}
-
-impl WorkerPool {
-  fn new(max_workers: usize) -> Self {
-    Self {
-      state: Mutex::new(WorkerPoolState {
-        idle: Vec::new(),
-        active: 0,
-        max_workers: max_workers.max(1),
-      }),
-      available: Condvar::new(),
-    }
-  }
-
-  fn acquire(&self, worker_path: &Path, project_root: &Path) -> Result<WorkerLease<'_>, String> {
-    let key: WorkerKey = (worker_path.to_path_buf(), project_root.to_path_buf());
-
-    let existing = {
-      let mut state = self
-        .state
-        .lock()
-        .map_err(|_| format!("Failed to acquire {PACKAGE_NAME} worker pool lock"))?;
-
-      loop {
-        if let Some(idx) = state.idle.iter().position(|(k, _)| k == &key) {
-          let (_, worker) = state.idle.swap_remove(idx);
-          break Some(worker);
-        }
-
-        if state.active < state.max_workers {
-          state.active += 1;
-          break None;
-        }
-
-        // If all slots are occupied by idle workers for a different key, evict one before blocking.
-        if let Some((_, evicted)) = state.idle.pop() {
-          drop(evicted);
-          break None;
-        }
-
-        state = self
-          .available
-          .wait(state)
-          .map_err(|_| format!("Failed to wait on {PACKAGE_NAME} worker pool"))?;
-      }
-    };
-
-    let worker = match existing {
-      Some(worker) => worker,
-      None => match ExtractorWorker::spawn(worker_path, project_root) {
-        Ok(spawned) => spawned,
-        Err(err) => {
-          self.release_slot();
-          return Err(err);
-        }
-      },
-    };
-
-    Ok(WorkerLease {
-      pool: self,
-      key,
-      worker: Some(worker),
-    })
-  }
-
-  fn release_slot(&self) {
-    if let Ok(mut state) = self.state.lock() {
-      state.active = state.active.saturating_sub(1);
-      self.available.notify_one();
-    }
-  }
-
-  fn return_worker(&self, key: WorkerKey, worker: ExtractorWorker) {
-    if let Ok(mut state) = self.state.lock() {
-      state.idle.push((key, worker));
-      self.available.notify_one();
-    }
-  }
-}
-
-struct WorkerLease<'a> {
-  pool: &'a WorkerPool,
-  key: WorkerKey,
-  worker: Option<ExtractorWorker>,
-}
-
-impl WorkerLease<'_> {
-  fn worker_mut(&mut self) -> Option<&mut ExtractorWorker> {
-    self.worker.as_mut()
-  }
-
-  fn discard(&mut self) {
-    if let Some(worker) = self.worker.take() {
-      drop(worker);
-      self.pool.release_slot();
-    }
-  }
-}
-
-impl Drop for WorkerLease<'_> {
-  fn drop(&mut self) {
-    if let Some(worker) = self.worker.take() {
-      self.pool.return_worker(std::mem::take(&mut self.key), worker);
-    }
-  }
-}
-
-fn default_worker_pool_size() -> usize {
-  std::thread::available_parallelism()
-    .map(|n| n.get())
-    .unwrap_or(2)
-    .clamp(1, 4)
-}
 
 /// Process-wide extraction cache shared across all `.parcelrc` pipeline instances
 /// (Pass 1a pre-JS, Pass 1b post-JS, and Pass 2 `cumulo-css:*`).
@@ -566,6 +95,7 @@ impl CumuloPlugin {
       breakpoints: inline.breakpoints.or(pkg_config.breakpoints),
       prune_responsive: inline.prune_responsive.or(pkg_config.prune_responsive),
       responsive_safelist: inline.responsive_safelist.or(pkg_config.responsive_safelist),
+      on_extraction_error: inline.on_extraction_error.or(pkg_config.on_extraction_error),
     };
 
     Ok(Self {
@@ -790,7 +320,7 @@ impl Plugin for CumuloPlugin {
       let result = self.extract_cached(&file_path, &code, options)?;
 
       track_dependencies(&result.dependencies, options);
-      maybe_log_warning(result.warning.as_deref(), options);
+      handle_extraction_warning(&self.config, result.warning.as_deref(), options)?;
 
       asset.set_type("css");
       asset.set_pipeline(None);
@@ -833,7 +363,7 @@ impl Plugin for CumuloPlugin {
 
     let result = self.extract_cached(&file_path, &source, options)?;
     track_dependencies(&result.dependencies, options);
-    maybe_log_warning(result.warning.as_deref(), options);
+    handle_extraction_warning(&self.config, result.warning.as_deref(), options)?;
 
     let has_css = !result.css.trim().is_empty();
     let Some(file_name) = file_path.file_name().and_then(|name| name.to_str()) else {
@@ -982,6 +512,21 @@ impl CumuloPlugin {
       return Ok(Vec::new());
     }
 
+    if let Some(breakpoints) = &self.config.breakpoints {
+      for (k, v) in breakpoints {
+        k.hash(&mut hasher);
+        v.hash(&mut hasher);
+      }
+    }
+    if let Some(safelist) = &self.config.responsive_safelist {
+      for bp in &safelist.breakpoints {
+        bp.hash(&mut hasher);
+      }
+      for variant in &safelist.variants {
+        variant.hash(&mut hasher);
+      }
+    }
+
     let graph_fingerprint = hasher.finish();
     if let Ok(guard) = SHARED_DEAD_RESPONSIVE_CACHE.lock()
       && let Some(cached_dead) = guard.get(&graph_fingerprint)
@@ -1091,36 +636,6 @@ impl CumuloPlugin {
   }
 }
 
-fn is_scannable_user_js_path(normalized_path: &str) -> bool {
-  if normalized_path.contains("/node_modules/")
-    || normalized_path.contains("/packages/core/src/")
-    || normalized_path.contains("/packages/core/dist/")
-    || normalized_path.contains("/packages/css/src/")
-    || normalized_path.contains("/packages/css/dist/")
-  {
-    return false;
-  }
-  true
-}
-
-fn is_js_ts_source_path(path: &Path) -> bool {
-  matches!(
-    path.extension().and_then(|e| e.to_str()),
-    Some("js" | "jsx" | "mjs" | "cjs" | "ts" | "tsx" | "mts" | "cts")
-  )
-}
-
-fn to_compiled_js_virtual_path(normalized_path: &str) -> String {
-  if normalized_path.ends_with(".js")
-    || normalized_path.ends_with(".mjs")
-    || normalized_path.ends_with(".cjs")
-  {
-    normalized_path.to_owned()
-  } else {
-    format!("{normalized_path}.js")
-  }
-}
-
 fn add_css_dependency(asset: &mut Asset, file_name: &str) -> Result<(), Diagnostic> {
   asset.add_dependency(
     DependencyOptions::new(format!("{CSS_PIPELINE}:./{file_name}"))
@@ -1157,297 +672,38 @@ fn maybe_log_warning(warning: Option<&str>, options: &Options) {
   }
 }
 
-fn normalize_path_str(path: &Path) -> String {
-  path.to_string_lossy().replace('\\', "/")
-}
-
-fn matches_any_pattern(id: &str, patterns: &[String]) -> bool {
-  patterns.iter().any(|pattern| !pattern.is_empty() && id.contains(pattern.as_str()))
-}
-
-fn has_allowed_extension(id: &str) -> bool {
-  let lower = id.to_ascii_lowercase();
-  ALLOWED_EXTENSIONS.iter().any(|ext| lower.ends_with(ext))
-}
-
-fn is_candidate_path(file_path: &Path, config: &PluginConfig) -> bool {
-  let id = normalize_path_str(file_path);
-  if id.is_empty() {
-    return false;
-  }
-  if matches_any_pattern(&id, &config.exclude) {
-    return false;
-  }
-  if matches_any_pattern(&id, &config.include) {
-    return true;
-  }
-  if id.starts_with('\0') || id.contains('\0') {
-    return false;
-  }
-  if id.contains("node_modules") {
-    if !id.contains("@cumulo") {
-      return false;
-    }
-    if SKIPPED_CUMULO_PACKAGES.iter().any(|pkg| id.contains(pkg)) {
-      return false;
-    }
-  }
-  if id.ends_with(".cumulo.css") || id.contains("virtual:cumulo") {
-    return false;
-  }
-  has_allowed_extension(&id)
-}
-
-fn is_ident_byte(b: u8) -> bool {
-  b.is_ascii_alphanumeric() || b == b'_' || b == b'$'
-}
-
-fn contains_ident_word(slice: &str, word: &str) -> bool {
-  let bytes = slice.as_bytes();
-  let mut search_from = 0;
-  while let Some(rel) = slice[search_from..].find(word) {
-    let start = search_from + rel;
-    let end = start + word.len();
-    let before_ok = start == 0 || !is_ident_byte(bytes[start - 1]);
-    let after_ok = end == bytes.len() || !is_ident_byte(bytes[end]);
-    if before_ok && after_ok {
-      return true;
-    }
-    search_from = start + 1;
-  }
-  false
-}
-
-/// Matches named value imports referencing `vars` (e.g. `import { vars } from './vars'`
-/// or `import { vars as tokens } from '@cumulo/core'`), excluding `import type { ... }`.
-fn has_named_vars_import(code: &str) -> bool {
-  let bytes = code.as_bytes();
-  let mut search_from = 0;
-
-  while let Some(rel) = code[search_from..].find("import") {
-    let start = search_from + rel;
-    let end = start + "import".len();
-    search_from = end;
-
-    if start > 0 && is_ident_byte(bytes[start - 1]) {
-      continue;
-    }
-    if end < bytes.len() && is_ident_byte(bytes[end]) {
-      continue;
-    }
-
-    let rest = code[end..].trim_start();
-    let Some(after_brace) = rest.strip_prefix('{') else {
-      continue;
-    };
-    let Some(close_idx) = after_brace.find('}') else {
-      continue;
-    };
-    let specifiers = &after_brace[..close_idx];
-    if !contains_ident_word(specifiers, "vars") {
-      continue;
-    }
-    let after_close = after_brace[close_idx + 1..].trim_start();
-    if let Some(after_from) = after_close.strip_prefix("from") {
-      let after_from_bytes = after_from.as_bytes();
-      if after_from_bytes.first().is_some_and(|b| is_ident_byte(*b)) {
-        continue;
-      }
-      let spec = after_from.trim_start();
-      if spec.starts_with('\'') || spec.starts_with('"') {
-        return true;
-      }
-    }
-  }
-
-  false
-}
-
-/// Checks whether JS/TS source still contains ESM import or re-export statements
-/// (`import ...` or `export ... from '...'`) that Parcel's JS transformer will turn
-/// into module dependencies.
-fn has_module_dependencies(code: &str) -> bool {
-  if code.contains("import ")
-    || code.contains("import{")
-    || code.contains("import*")
-    || code.contains("import'")
-    || code.contains("import\"")
-  {
-    return true;
-  }
-
-  let bytes = code.as_bytes();
-  let mut search_from = 0;
-  while let Some(rel) = code[search_from..].find("export") {
-    let start = search_from + rel;
-    let end = start + "export".len();
-    search_from = end;
-
-    if start > 0 && is_ident_byte(bytes[start - 1]) {
-      continue;
-    }
-    if end < bytes.len() && is_ident_byte(bytes[end]) {
-      continue;
-    }
-
-    let rest = code[end..].trim_start();
-    let after_clause = if let Some(after_brace) = rest.strip_prefix('{') {
-      let Some(close_idx) = after_brace.find('}') else {
-        continue;
-      };
-      after_brace[close_idx + 1..].trim_start()
-    } else if let Some(after_star) = rest.strip_prefix('*') {
-      let after_star = after_star.trim_start();
-      if let Some(after_as) = after_star.strip_prefix("as") {
-        let trimmed = after_as.trim_start();
-        let ident_end = trimmed
-          .bytes()
-          .position(|b| !is_ident_byte(b))
-          .unwrap_or(trimmed.len());
-        trimmed[ident_end..].trim_start()
-      } else {
-        after_star
-      }
-    } else {
-      continue;
-    };
-
-    if let Some(after_from) = after_clause.strip_prefix("from") {
-      if after_from.as_bytes().first().is_some_and(|b| is_ident_byte(*b)) {
-        continue;
-      }
-      let spec = after_from.trim_start();
-      if spec.starts_with('\'') || spec.starts_with('"') {
-        return true;
-      }
-    }
-  }
-
-  false
-}
-
-fn should_process_file(code: &str, file_path: &Path, config: &PluginConfig) -> bool {
-  if code.is_empty() {
-    return false;
-  }
-  let id = normalize_path_str(file_path);
-  if id.is_empty() {
-    return false;
-  }
-  if matches_any_pattern(&id, &config.exclude) {
-    return false;
-  }
-  if matches_any_pattern(&id, &config.include) {
-    return true;
-  }
-  if !is_candidate_path(file_path, config) {
-    return false;
-  }
-  if CUMULO_CSS_SPECIFIERS.iter().any(|spec| code.contains(spec))
-    || CUMULO_CONTRACT_SPECIFIERS
-      .iter()
-      .any(|spec| code.contains(spec))
-  {
-    return true;
-  }
-
-  if CUMULO_CORE_SPECIFIERS
-    .iter()
-    .any(|spec| code.contains(spec))
-    && (code.contains("vars.") || code.contains("vars["))
-  {
-    return true;
-  }
-
-  has_named_vars_import(code)
-}
-
-fn hash_str(value: &str) -> u64 {
-  let mut hasher = DefaultHasher::new();
-  value.hash(&mut hasher);
-  hasher.finish()
-}
-
-fn file_stamp(path: &Path) -> Option<(SystemTime, u64)> {
-  let meta = fs::metadata(path).ok()?;
-  let modified = meta.modified().ok()?;
-  Some((modified, meta.len()))
-}
-
-fn collect_dep_stamps(dependencies: &[String]) -> Vec<(PathBuf, Option<(SystemTime, u64)>)> {
-  dependencies
-    .iter()
-    .map(|dep| {
-      let path = PathBuf::from(dep);
-      let stamp = file_stamp(&path);
-      (path, stamp)
-    })
-    .collect()
-}
-
-fn dep_stamps_match(stamps: &[(PathBuf, Option<(SystemTime, u64)>)]) -> bool {
-  stamps
-    .iter()
-    .all(|(path, expected)| file_stamp(path) == *expected)
-}
-
-fn find_worker_script(
-  asset_path: &Path,
-  config_dir: Option<&Path>,
-  project_root: &Path,
+fn handle_extraction_warning(
+  config: &PluginConfig,
+  warning: Option<&str>,
   options: &Options,
-) -> Option<PathBuf> {
-  if let Some(env_path) = options
-    .env(WORKER_ENV_VAR)
-    .or_else(|| std::env::var(WORKER_ENV_VAR).ok())
-  {
-    let candidate = PathBuf::from(env_path);
-    if candidate.is_file() {
-      return Some(candidate);
-    }
+) -> Result<(), Diagnostic> {
+  let Some(message) = warning else {
+    return Ok(());
+  };
+  let explicit_warn = config.on_extraction_error.as_deref() == Some("warn");
+  let is_error_mode = match config.on_extraction_error.as_deref() {
+    Some("error") => true,
+    Some("warn") => false,
+    _ => options.mode() == BuildMode::Production,
+  };
+  if is_error_mode {
+    return Err(Diagnostic::new(format!("[{PACKAGE_NAME}] {message}")));
   }
-
-  let rel_node_modules = Path::new("node_modules/@cumulo/parcel-plugin/dist/worker.mjs");
-  let rel_workspace = Path::new("packages/parcel-plugin/dist/worker.mjs");
-
-  let cwd = std::env::current_dir().ok();
-  let mut roots: Vec<&Path> = Vec::new();
-  if let Some(parent) = asset_path.parent() {
-    roots.push(parent);
+  if explicit_warn {
+    options.log(LogLevel::Warn, format!("[{PACKAGE_NAME}] {message}"));
+  } else {
+    maybe_log_warning(Some(message), options);
   }
-  if let Some(dir) = config_dir {
-    roots.push(dir);
-  }
-  roots.push(project_root);
-  if let Some(ref dir) = cwd {
-    roots.push(dir.as_path());
-  }
-
-  for root in &roots {
-    for ancestor in root.ancestors() {
-      let candidate = ancestor.join(rel_node_modules);
-      if candidate.is_file() {
-        return Some(candidate);
-      }
-    }
-  }
-
-  for root in &roots {
-    for ancestor in root.ancestors() {
-      let candidate = ancestor.join(rel_workspace);
-      if candidate.is_file() {
-        return Some(candidate);
-      }
-    }
-  }
-
-  None
+  Ok(())
 }
+
 
 #[cfg(test)]
 mod tests {
   use super::*;
-  use std::time::UNIX_EPOCH;
+  use crate::config::ThemeConfig;
+  use std::fs;
+  use std::time::{SystemTime, UNIX_EPOCH};
 
   #[test]
   fn test_should_process_file_filters_correctly() {
@@ -1561,6 +817,7 @@ mod tests {
       breakpoints: None,
       prune_responsive: None,
       responsive_safelist: None,
+      on_extraction_error: None,
     };
 
     assert!(!should_process_file(
@@ -1732,14 +989,5 @@ mod tests {
     assert_eq!(guard.get(&202), Some(&vec!["rv-md-b".to_owned()]));
     guard.remove(&101);
     guard.remove(&202);
-  }
-}
-
-fn resolve_config_path(base_dir: &Path, raw: &str) -> PathBuf {
-  let candidate = Path::new(raw);
-  if candidate.is_absolute() {
-    candidate.to_path_buf()
-  } else {
-    base_dir.join(candidate)
   }
 }

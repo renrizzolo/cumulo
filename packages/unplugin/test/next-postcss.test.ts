@@ -9,6 +9,33 @@ import cumuloPostcss from '../src/postcss.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+function createMockRoot(atRules: Array<{ name: string; params?: string }> = [{ name: 'cumulo' }]) {
+  const removed: Array<{ name: string; params?: string }> = [];
+  let appendedCss = '';
+  const nodes = atRules.map((entry) => ({
+    type: 'atrule',
+    name: entry.name,
+    params: entry.params ?? '',
+    remove(): void {
+      removed.push(entry);
+    },
+  }));
+  return {
+    root: {
+      append(css: string): void {
+        appendedCss += css;
+      },
+      walk(callback: (node: (typeof nodes)[number]) => void): void {
+        for (const node of nodes) {
+          callback(node);
+        }
+      },
+    },
+    getAppendedCss: (): string => appendedCss,
+    getRemoved: (): Array<{ name: string; params?: string }> => removed,
+  };
+}
+
 describe('Next.js withCumulo helper', () => {
   it('wraps webpack config and adds plugin without mutating transpilePackages', () => {
     const originalConfig = {
@@ -61,8 +88,42 @@ describe('Next.js withCumulo helper', () => {
 });
 
 describe('PostCSS Cumulo plugin', () => {
-  it('has postcss marker flag set to true', () => {
+  it('has postcss marker flag set to true and attaches cumulo alias', () => {
     expect(cumuloPostcss.postcss).toBe(true);
+    expect(cumuloPostcss.cumulo).toBe(cumuloPostcss);
+  });
+
+  it('returns immediately when root does not contain an @cumulo at-rule', async () => {
+    const plugin = cumuloPostcss({
+      include: ['packages/fixtures/src/shared/basic.ts'],
+    });
+
+    const mock = createMockRoot([{ name: 'import', params: "'@cumulo/core/theme.css'" }]);
+    const mockMessages: unknown[] = [];
+    await plugin.Once(mock.root, {
+      result: { opts: { from: 'unrelated.css' }, messages: mockMessages },
+    });
+
+    expect(mock.getAppendedCss()).toBe('');
+    expect(mock.getRemoved()).toEqual([]);
+    expect(mockMessages).toEqual([]);
+  });
+
+  it('preserves @import "@cumulo/core/theme.css" and removes only @cumulo', async () => {
+    const plugin = cumuloPostcss({
+      include: ['packages/fixtures/src/shared/basic.ts', 'packages/fixtures/src/shared/theme.ts'],
+    });
+
+    const mock = createMockRoot([
+      { name: 'import', params: "'@cumulo/core/theme.css'" },
+      { name: 'cumulo' },
+    ]);
+    await plugin.Once(mock.root, {
+      result: { opts: { from: 'globals.css' }, messages: [] },
+    });
+
+    expect(mock.getAppendedCss()).toContain('.basic-box-');
+    expect(mock.getRemoved()).toEqual([{ name: 'cumulo' }]);
   });
 
   it('scans files and appends extracted CSS rules to root', async () => {
@@ -70,27 +131,42 @@ describe('PostCSS Cumulo plugin', () => {
       include: ['packages/fixtures/src/shared/basic.ts', 'packages/fixtures/src/shared/theme.ts'],
     });
 
-    let appendedCss = '';
-    const mockRoot = {
-      append(css: string): void {
-        appendedCss += css;
-      },
-      walk(): void {},
-    };
-
+    const mock = createMockRoot();
     const mockMessages: unknown[] = [];
-    const mockHelpers = {
-      result: {
-        opts: { from: 'globals.css' },
-        messages: mockMessages,
-      },
-    };
+    await plugin.Once(mock.root, {
+      result: { opts: { from: 'globals.css' }, messages: mockMessages },
+    });
 
-    await plugin.Once(mockRoot, mockHelpers);
-
-    expect(appendedCss).toContain('.basic-box-');
-    expect(appendedCss).toContain('display:flex');
+    expect(mock.getAppendedCss()).toContain('.basic-box-');
+    expect(mock.getAppendedCss()).toContain('display:flex');
     expect(mockMessages.length).toBeGreaterThan(0);
+  });
+
+  it('does not exclude files whose name merely contains an excluded segment (distribution.tsx vs dist)', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cumulo-postcss-exclude-'));
+    const srcDir = path.join(tempDir, 'src');
+    fs.mkdirSync(srcDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(srcDir, 'distribution.tsx'),
+      `import { Button } from '@cumulo/core/components/Button';\nexport default function Dist() { return <Button>Go</Button>; }\n`,
+      'utf-8',
+    );
+
+    const originalCwd = process.cwd();
+    try {
+      process.chdir(tempDir);
+      const plugin = cumuloPostcss();
+      const mock = createMockRoot();
+      await plugin.Once(mock.root, {
+        result: { opts: { from: 'globals.css' }, messages: [] },
+      });
+      expect(mock.getAppendedCss()).toContain('.btn-base-');
+    } finally {
+      process.chdir(originalCwd);
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 
   it('extracts CSS for app files that only import @cumulo/core components without @cumulo/css', async () => {
@@ -109,21 +185,14 @@ describe('PostCSS Cumulo plugin', () => {
     try {
       process.chdir(tempDir);
       const plugin = cumuloPostcss();
-
-      let appendedCss = '';
-      const mockRoot = {
-        append(css: string): void {
-          appendedCss += css;
-        },
-        walk(): void {},
-      };
+      const mock = createMockRoot();
       const mockMessages: unknown[] = [];
 
-      await plugin.Once(mockRoot, {
+      await plugin.Once(mock.root, {
         result: { opts: { from: 'globals.css' }, messages: mockMessages },
       });
 
-      expect(appendedCss).toContain('.btn-base-');
+      expect(mock.getAppendedCss()).toContain('.btn-base-');
       expect(mockMessages.length).toBe(1);
     } finally {
       process.chdir(originalCwd);
@@ -156,11 +225,11 @@ describe('PostCSS Cumulo plugin', () => {
         },
       });
 
+      const mock = createMockRoot();
       const mockMessages: unknown[] = [];
-      await plugin.Once(
-        { append(): void {}, walk(): void {} },
-        { result: { opts: { from: 'globals.css' }, messages: mockMessages } },
-      );
+      await plugin.Once(mock.root, {
+        result: { opts: { from: 'globals.css' }, messages: mockMessages },
+      });
 
       expect(fs.existsSync(outPath)).toBe(true);
       const generated = fs.readFileSync(outPath, 'utf-8');
@@ -211,17 +280,12 @@ export default function Page() {
         },
       });
 
-      let appendedCss = '';
-      await plugin.Once(
-        {
-          append(css: string): void {
-            appendedCss += css;
-          },
-          walk(): void {},
-        },
-        { result: { opts: { from: 'globals.css' }, messages: [] } },
-      );
+      const mock = createMockRoot();
+      await plugin.Once(mock.root, {
+        result: { opts: { from: 'globals.css' }, messages: [] },
+      });
 
+      const appendedCss = mock.getAppendedCss();
       // Uses custom overridden md breakpoint (800px) and default lg breakpoint (1024px)
       expect(appendedCss).toContain('@media (min-width: 800px)');
       expect(appendedCss).toContain('@media (min-width: 1024px)');

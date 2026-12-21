@@ -78,6 +78,12 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         keywords: ['css grid', 'columns', 'rows', 'colspan', 'auto-fit', 'layout'],
       },
       {
+        label: 'Header',
+        path: '/components/header',
+        htmlPath: '/components/header.html',
+        keywords: ['title', 'heading', 'description', 'section header', 'actions'],
+      },
+      {
         label: 'List',
         path: '/components/list',
         htmlPath: '/components/list.html',
@@ -196,10 +202,22 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         keywords: ['text', 'textfield', 'search', 'email', 'password', 'form'],
       },
       {
+        label: 'Label',
+        path: '/components/label',
+        htmlPath: '/components/label.html',
+        keywords: ['label', 'htmlFor', 'required', 'caption', 'form'],
+      },
+      {
         label: 'Radio',
         path: '/components/radio',
         htmlPath: '/components/radio.html',
         keywords: ['radiogroup', 'option', 'single-select', 'choice', 'form'],
+      },
+      {
+        label: 'RadioGroup',
+        path: '/components/radio-group',
+        htmlPath: '/components/radio-group.html',
+        keywords: ['radio', 'group', 'single-select', 'choice', 'form'],
       },
       {
         label: 'Select',

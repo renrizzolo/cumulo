@@ -13,7 +13,14 @@ const entry = fs.existsSync(distCliSubdir)
     ? '../dist/cli.mjs'
     : '../src/cli/index.ts';
 
-import(entry).catch((err) => {
-  console.error('[cumulo] Failed to launch CLI:', err);
-  process.exit(1);
-});
+import(entry)
+  .then((mod) => {
+    if (typeof mod.runCli !== 'function') {
+      throw new Error(`CLI entry "${entry}" does not export runCli()`);
+    }
+    return mod.runCli();
+  })
+  .catch((err) => {
+    console.error('[cumulo] Failed to launch CLI:', err);
+    process.exit(1);
+  });

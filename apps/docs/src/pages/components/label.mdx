@@ -1,0 +1,59 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { Label } from '@cumulo/core/components/Label';
+import { Input } from '@cumulo/core/components/Input';
+import { VStack } from '@cumulo/core/components/Stack';
+import * as Field from '@cumulo/core/components/Field';
+import labelDoc from '../../../docgen/components/Label.json';
+export default Layout;
+
+# Label
+
+Renders an accessible `<label>` element that automatically connects to its control and displays a required indicator when mounted inside `Field.Root`.
+
+```tsx
+import { Label } from '@cumulo/core/components/Label';
+```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Label</Code> standalone with <Code>htmlFor</Code>, or inside{' '}
+          <Link href="/components/field">Field</Link> (<Code>Field.Root</Code>) where it wires IDs
+          and required indicators automatically.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>placeholder</Code> text as a substitute for a visible <Code>Label</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Examples
+
+<ComponentPreview title="Standalone and Field-connected labels">
+  <VStack gap="md">
+    <VStack gap="sm">
+      <Label htmlFor="docs-label-standalone">Standalone label</Label>
+      <Input id="docs-label-standalone" placeholder="Jane Doe" />
+    </VStack>
+    <Field.Root required>
+      <Label>Required email</Label>
+      <Input type="email" placeholder="jane@example.com" />
+    </Field.Root>
+  </VStack>
+</ComponentPreview>
+
+## Component API
+
+<PropsTable data={labelDoc} />

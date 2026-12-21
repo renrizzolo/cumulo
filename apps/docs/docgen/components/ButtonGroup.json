@@ -831,12 +831,12 @@
           "description": "Optional icon element rendered alongside the button label.",
           "name": "icon",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -853,12 +853,12 @@
           "description": "Placement of the `icon` relative to `children`.",
           "name": "iconPosition",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -928,12 +928,12 @@
           "description": "Semantic color intent.",
           "name": "intent",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -971,12 +971,12 @@
           "description": "Displays an inline loading spinner and disables user interaction while setting `aria-busy=\"true\"`.",
           "name": "loading",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -1009,12 +1009,12 @@
           "description": "Corner shape.",
           "name": "shape",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -1043,12 +1043,12 @@
           "description": "Control size scale.",
           "name": "size",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],
@@ -1109,12 +1109,12 @@
           "description": "Button width behavior.",
           "name": "width",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Button.tsx",
+            "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
             "name": "ButtonBaseProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Button.tsx",
+              "fileName": "cumulo/packages/core/src/components/button/buttonRecipe.ts",
               "name": "ButtonBaseProps"
             }
           ],

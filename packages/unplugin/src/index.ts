@@ -27,7 +27,6 @@ export {
 };
 
 const VIRTUAL_CSS_SUFFIX = '.cumulo.css';
-const cssMap = new Map<string, string>();
 const JS_SOURCE_EXT_RE = /\.(tsx?|jsx?|mjs|cjs)$/;
 
 const normalizeId = (id: string): string =>
@@ -75,6 +74,7 @@ export const unplugin = createUnplugin<CumuloPluginOptions | undefined, false>(
     const themeOptions = options?.theme;
     const pruneResponsive = options?.pruneResponsive !== false;
     const safelist = options?.responsiveSafelist;
+    const cssMap = new Map<string, string>();
 
     let activeBreakpoints: BreakpointMap | undefined = options?.breakpoints;
     let isDevServer = false;
@@ -141,6 +141,7 @@ export const unplugin = createUnplugin<CumuloPluginOptions | undefined, false>(
       enforce: 'pre',
 
       async buildStart() {
+        cssMap.clear();
         emittedResponsiveRules.clear();
         if (themeOptions) {
           const result = await syncThemeContract(themeOptions);
@@ -192,15 +193,20 @@ export const unplugin = createUnplugin<CumuloPluginOptions | undefined, false>(
       },
 
       async transform(code: string, id: string) {
+        const cleanId = normalizeId(id);
         if (pruneResponsive && !isDevServer && isScannableUserSource(id)) {
-          usageTracker.scanSource(code, normalizeId(id));
+          usageTracker.scanSource(code, cleanId);
         }
 
-        if (!shouldProcessFile(code, id, options)) {
+        if (!shouldProcessFile(code, cleanId, options)) {
           return null;
         }
 
-        const result = await extractAndRewrite(code, id, activeBreakpoints);
+        const errorMode =
+          options?.onExtractionError ??
+          (isDevServer || process.env.NODE_ENV !== 'production' ? 'warn' : 'error');
+
+        const result = await extractAndRewrite(code, cleanId, activeBreakpoints, errorMode);
         recordResponsiveRules(result.responsiveRules);
 
         if (!result.css && !result.code) {
@@ -212,11 +218,11 @@ export const unplugin = createUnplugin<CumuloPluginOptions | undefined, false>(
         if (!result.css) {
           return {
             code: baseCode,
-            map: null,
+            map: { mappings: '' },
           };
         }
 
-        const rawVirtualId = `${id}${virtualSuffix}`;
+        const rawVirtualId = `${cleanId}${virtualSuffix}`;
         const normalizedVirtualId = normalizeId(rawVirtualId);
         cssMap.set(normalizedVirtualId, result.css);
         cssMap.set(rawVirtualId, result.css);
@@ -227,7 +233,7 @@ export const unplugin = createUnplugin<CumuloPluginOptions | undefined, false>(
 
         return {
           code: transformedCode,
-          map: null,
+          map: { mappings: '' },
         };
       },
 

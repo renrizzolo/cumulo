@@ -10,7 +10,6 @@
   },
   "style": "./src/theme.css",
   "bin": {
-    "core": "./bin/cumulo.mjs",
     "cumulo": "./bin/cumulo.mjs"
   },
   "files": [
