@@ -64,7 +64,7 @@ function findDisallowedColor(text, allowed) {
 
 function objectPropertyKey(node) {
   const parent = node.parent;
-  return parent !== null && parent.type === 'Property' && parent.key === node && !parent.computed;
+  return parent !== null && parent.type === 'Property' && parent.key === node;
 }
 
 export const noRawCssColorRule = {
@@ -124,12 +124,24 @@ export const noRawCssColorRule = {
         }
         checkText(node, node.value);
       },
-      TemplateElement(node) {
-        const text = node.value.cooked ?? node.value.raw;
-        if (!text.includes('#') && !text.includes('(')) {
+      TemplateLiteral(node) {
+        if (objectPropertyKey(node)) {
           return;
         }
-        checkText(node.parent, text);
+        const texts = node.quasis.map((quasi) => quasi.value.cooked ?? quasi.value.raw);
+        if (texts.some((text) => text.includes('data:image/'))) {
+          return;
+        }
+        for (const text of texts) {
+          if (!text.includes('#') && !text.includes('(')) {
+            continue;
+          }
+          const disallowed = findDisallowedColor(text, allowed);
+          if (disallowed && insideRewritableStyleCall(node, cssImports)) {
+            context.report({ node, messageId: 'rawCssColor', data: { color: disallowed } });
+            return;
+          }
+        }
       },
     };
   },

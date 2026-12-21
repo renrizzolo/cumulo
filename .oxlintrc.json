@@ -108,13 +108,12 @@
       }
     },
     {
-      // Pre-existing type-guard helpers taking `unknown` pending cleanup to stricter types.
+      // Pre-existing `is*` type-guard helpers taking `unknown` pending cleanup to stricter types.
       "files": [
         "apps/docs/src/components/MDXLayout.tsx",
         "apps/docs/src/generative-ui/jsx.ts",
         "packages/core/src/icons.ts",
         "packages/core/src/theme/theme.ts",
-        "packages/core/test/core.test.ts",
         "packages/css/src/breakpoints.ts",
         "packages/css/src/recipe.ts",
         "packages/css/src/sheet.ts",
@@ -132,19 +131,20 @@
       }
     },
     {
-      // Pre-existing files with >8 style()/recipe() definitions pending refactoring to core primitives.
+      // Library packages define the core primitives and fixtures themselves rather than composing them.
+      "files": ["packages/**"],
+      "rules": {
+        "cumulo-internal/max-style-rules": "off"
+      }
+    },
+    {
+      // Pre-existing app/docs files with >8 style()/recipe() definitions pending refactoring to core primitives.
       "files": [
         "apps/docs/src/Layout.tsx",
         "apps/docs/src/components/DocFooter.tsx",
         "apps/docs/src/components/FujiKawaguchiko.tsx",
         "apps/docs/src/components/GenerativeUiPlayground.tsx",
-        "apps/docs/src/components/ThemeBuilder.tsx",
-        "packages/core/src/components/SideNav.tsx",
-        "packages/core/src/components/Sidebar.tsx",
-        "packages/core/src/components/TopNav.tsx",
-        "packages/core/src/intents.ts",
-        "packages/core/src/layout.ts",
-        "packages/core/src/typography.ts"
+        "apps/docs/src/components/ThemeBuilder.tsx"
       ],
       "rules": {
         "cumulo-internal/max-style-rules": "off"

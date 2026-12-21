@@ -59,7 +59,7 @@ Patterns derived from Cumulo PRs `#33`, `#46`, `#47`, `#63`, `#74`, `#78`, `#79`
   - Keep overlay `Sidebar` / `SidePanel` contained inside `AppFrame` (negative inline margins), not viewport-escaping `position: fixed`.
   - Isolate nested `Sidebar` / `AppFrame` contexts across `AppFrame.Main` and interactive doc previews (`bc2cb13`).
 - **Component composition rules**:
-  - Do **not** create many `style()` / `recipe()` rules in a single file (`cumulo-internal/max-style-rules`, max 8). A growing list of custom styles usually means core primitives are being bypassed:
+  - Do **not** create many `style()` / `recipe()` rules in a single app/docs file (`cumulo-internal/max-style-rules`, max 8; `packages/**` is opted out). A growing list of custom styles usually means core primitives are being bypassed:
     - Flex rows/columns, alignment, wrapping, and gaps → `<HStack>`, `<VStack>`, `<Stack>`
     - Multi-column layouts → `<Grid.Root>` / `<Grid.Item>`
     - Padding, elevation, tinted insets, and borders → `<Surface>`, `<Card>`, `<Panel>`

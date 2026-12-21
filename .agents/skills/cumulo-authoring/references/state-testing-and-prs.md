@@ -10,9 +10,9 @@ Patterns derived from Cumulo PRs `#47`, `#63`, `#74`, `#77`, `#82`, `#84`, `#88`
   - Guard global theme/store sync while hydrating, deduplicate rehydration calls, and omit derived/ephemeral fields from persisted storage (`817af33`).
 - **Cancel stale async work** (`b33c43d`):
   - Always cancel pending `requestAnimationFrame` IDs and `setTimeout` handles on effect cleanup or when scheduling a replacement callback (e.g. `useFocus` stale focus rAF fix).
-- **Never create type-guard helpers taking `unknown`** (`2ad5b56`, `cumulo-internal/no-is-type-guard`):
-  - Do not introduce helpers like `function isRecord(value: unknown): value is Record<string, unknown>` — make types strict enough (discriminated unions, typed shapes like `MergeableProps`, exact function signatures) or pick a better pattern.
-  - Typed-domain predicates over an already-typed union (e.g. `intent: Intent`) are fine; when crossing an untyped boundary, narrow inline instead.
+- **Avoid `is*` type-guard helpers taking `unknown`** (`2ad5b56`, `cumulo-internal/no-is-type-guard`):
+  - `is` + uppercase helpers like `function isRecord(value: unknown): value is Record<string, unknown>` are a code smell — make types strict enough (discriminated unions, typed shapes like `MergeableProps`, exact function signatures) or narrow inline instead.
+  - Type guards still make sense in targeted cases: narrowing an already-typed union (e.g. `intent: Intent`), inline `.filter(...)` callbacks, or non-`is*` boundary checks where warranted.
 - **Avoid custom boilerplate**:
   - Prefer existing repo dependencies (`@xstate/store-react`, `ai`, `@json-render/codegen`, `dequal/lite`) over hand-rolled stream parsers or state machines.
 - **Strict function & return typing**:
@@ -23,7 +23,7 @@ Patterns derived from Cumulo PRs `#47`, `#63`, `#74`, `#77`, `#82`, `#84`, `#88`
 ## 2. Testing Standards
 
 - **Behavior & a11y over styles**:
-  - Never assert on `.className`, `.classList`, `.getAttribute('class')`, or `.toHaveClass(...)` in component unit tests (enforced by `cumulo-internal/no-class-name-assertion`).
+  - Never assert on `.className`, `.classList`, `.getAttribute('class')`, `.toHaveAttribute('class', ...)`, or `.toHaveClass(...)` in component unit tests (enforced by `cumulo-internal/no-class-name-assertion`).
   - Style compilation belongs in `packages/css/test/`; computed styles and visual regressions belong in `packages/fixtures/test/browser/`.
 - **Invariant narrowing in tests** (never `as` cast DOM nodes):
   ```ts
@@ -57,8 +57,8 @@ Patterns derived from Cumulo PRs `#47`, `#63`, `#74`, `#77`, `#82`, `#84`, `#88`
   - `@cumulo/unplugin` / `@cumulo/parcel-plugin` → `pnpm test` and (for Rust changes) `pnpm --filter @cumulo/parcel-plugin test:rust`
   - Layout/radius/visual CSS changes → `pnpm test:browser` (note: Linux Chromium snapshots run in CI; scope diff artifact checks accurately if debugging CI failures)
 - **PR self-check before handoff**:
-  1. Zero `any`, zero `as` casts, zero `unknown`-parameter type-guard helpers, zero barrel files.
+  1. Zero `any`, zero `as` casts, zero `is*` type-guard helpers taking `unknown`, zero barrel files.
   2. Component props extend `ElementProps<T>` (not raw `React.HTMLAttributes<T>`).
-  3. Custom `style()`/`recipe()` counts stay low — core primitives handle layout and padding.
+  3. Custom `style()`/`recipe()` counts stay low in app/docs files — core primitives handle layout and padding.
   4. Trigger/overlay changes preserve `baseWins`, disabled guards, and `type="button"` defaults.
   5. `pnpm build`, `pnpm check:ci`, and `pnpm test` all pass with zero warnings/errors.

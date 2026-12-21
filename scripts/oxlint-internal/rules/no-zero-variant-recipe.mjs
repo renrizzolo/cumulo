@@ -18,6 +18,20 @@ function getPropertyKeyName(prop) {
   return undefined;
 }
 
+function isEmptyOrUndefinedValue(valueNode, key) {
+  const unwrapped = unwrapExpressionDown(valueNode);
+  if (unwrapped.type === 'Identifier' && unwrapped.name === 'undefined') {
+    return true;
+  }
+  if (key === 'variants' && unwrapped.type === 'ObjectExpression') {
+    return unwrapped.properties.length === 0;
+  }
+  if (key === 'extend' && unwrapped.type === 'ArrayExpression') {
+    return unwrapped.elements.length === 0;
+  }
+  return false;
+}
+
 function hasVariantsOrExtend(configObj) {
   let hasSpread = false;
   for (const prop of configObj.properties) {
@@ -26,7 +40,7 @@ function hasVariantsOrExtend(configObj) {
       continue;
     }
     const key = getPropertyKeyName(prop);
-    if (key !== undefined && VARIANT_KEYS.has(key)) {
+    if (key !== undefined && VARIANT_KEYS.has(key) && !isEmptyOrUndefinedValue(prop.value, key)) {
       return true;
     }
   }

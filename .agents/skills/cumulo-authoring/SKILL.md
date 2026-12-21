@@ -20,7 +20,7 @@ This skill covers the **semantic, architectural, and workflow rules** the linter
 
 1. Check whether an existing primitive or helper already solves the need:
    - Layout & chrome: `AppFrame`, `TopNav`, `Sidebar`, `SidePanel`, `Panel`, `PanelSplitter`, `Header`, `HStack`, `VStack`, `Stack`, `Grid`, `Container`, `Flow`, `Bleed`, `Surface`, `Divider`.
-   - Shared styling/hooks: `packages/core/src/layout.ts`, `intents.ts`, `typography.ts`, `transitions.ts`, `hooks/useRender.ts` (`mergeIdRefs`, `mergeAnchorNames`), `hooks/useAppFrame.ts` (`usePanelResize`, `useHasScopedSidebarProvider`, `useRegisterSkipLink`).
+   - Shared styling/hooks: `packages/core/src/layout.ts`, `intents.ts`, `typography.ts`, `transitions.ts`, `hooks/useRender.ts` (`mergeIdRefs`, `mergeAnchorNames`), `hooks/useAppFrame.ts` (`useRegisterSkipLink`), `components/PanelSplitter.tsx` (`usePanelResize`), `components/Sidebar.tsx` (`useHasScopedSidebarProvider`).
    - Icons: `<Icon name="..." />` / `renderIcon()` from `@cumulo/core/icons` (do not inline raw SVGs when a registered icon exists).
 2. Read the detailed reference matching the area you are touching:
    - Components, triggers, recipes, tokens, layouts, or MDX docs → [components-and-css.md](./references/components-and-css.md)
@@ -28,13 +28,13 @@ This skill covers the **semantic, architectural, and workflow rules** the linter
 
 ## Critical Rules
 
-1. **Never create type-guard helpers taking `unknown` (like `function isRecord(value: unknown): value is Record<string, unknown>`)**:
-   - Design types strictly enough (discriminated unions, exact parameter/return shapes, typed prop maps) that guards over `unknown` are unnecessary, or pick a better pattern.
-   - Typed-domain predicates narrowing an already-typed union (e.g. `(intent: Intent): intent is SecondaryIntent` or `(node: ESTree.Node): node is WrapperExpression`) are fine.
+1. **Avoid `is*` type-guard helper functions taking `unknown` (e.g. `function isRecord(value: unknown): value is Record<string, unknown>`)**:
+   - `is` + uppercase helpers over `unknown` are usually a code smell masking loose types — tighten the types (discriminated unions, exact parameter/return shapes, typed prop maps) or narrow inline instead.
+   - Type guards still make sense in targeted cases: narrowing an already-typed union (`(intent: Intent): intent is SecondaryIntent`, `(node: ESTree.Node): node is WrapperExpression`), inline `.filter(...)` predicates, or non-`is*` boundary checks where warranted.
    - Enforced on new code by `cumulo-internal/no-is-type-guard`.
-2. **Don't pile up `style()` / `recipe()` rules in a file**:
+2. **Don't pile up `style()` / `recipe()` rules in app/docs files**:
    - Many custom styles in one file is a strong sign core primitives aren't being used properly — handle flex/alignment/gaps with `Stack`/`HStack`/`VStack`/`Grid`, padding/elevation/borders with `Surface`/`Card`/`Panel`, headings with `Header`, and vertical prose spacing with `Flow`.
-   - Enforced on new code by `cumulo-internal/max-style-rules` (max 8 per file).
+   - Enforced outside `packages/**` by `cumulo-internal/max-style-rules` (max 8 per file; `packages/**` is opted out).
 
 ## High-Impact Non-Lintable Rules
 

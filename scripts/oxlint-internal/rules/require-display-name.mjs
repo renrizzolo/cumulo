@@ -76,6 +76,84 @@ function looksLikeComponentFunction(fn) {
   return subtreeProducesReactElement(fn.body);
 }
 
+function isTopLevelFunction(node) {
+  const parentType = node.parent?.type;
+  return (
+    parentType === 'Program' ||
+    parentType === 'ExportNamedDeclaration' ||
+    parentType === 'ExportDefaultDeclaration'
+  );
+}
+
+function isTopLevelVariable(node) {
+  if (node.parent?.type !== 'VariableDeclaration') {
+    return false;
+  }
+  const grandParentType = node.parent.parent?.type;
+  return grandParentType === 'Program' || grandParentType === 'ExportNamedDeclaration';
+}
+
+function isTopLevelAssignment(node) {
+  return node.parent?.type === 'ExpressionStatement' && node.parent.parent?.type === 'Program';
+}
+
+function isValidDisplayNameValue(node) {
+  const value = unwrapExpressionDown(node);
+  if (value.type === 'Literal') {
+    return typeof value.value === 'string' && value.value.trim().length > 0;
+  }
+  if (value.type === 'Identifier' && value.name === 'undefined') {
+    return false;
+  }
+  return true;
+}
+
+function isMemoCall(node) {
+  if (node.type !== 'CallExpression' || node.arguments.length === 0) {
+    return false;
+  }
+  const { callee } = node;
+  if (callee.type === 'Identifier') {
+    return callee.name === 'memo';
+  }
+  return (
+    callee.type === 'MemberExpression' &&
+    !callee.computed &&
+    callee.object.type === 'Identifier' &&
+    callee.object.name === 'React' &&
+    callee.property.type === 'Identifier' &&
+    callee.property.name === 'memo'
+  );
+}
+
+function extractComponentFunction(initNode) {
+  const unwrapped = unwrapExpressionDown(initNode);
+  if (unwrapped.type === 'ArrowFunctionExpression' || unwrapped.type === 'FunctionExpression') {
+    return unwrapped;
+  }
+  if (isMemoCall(unwrapped)) {
+    const firstArg = unwrapped.arguments[0];
+    if (firstArg && firstArg.type !== 'SpreadElement') {
+      const inner = unwrapExpressionDown(firstArg);
+      if (inner.type === 'ArrowFunctionExpression' || inner.type === 'FunctionExpression') {
+        return inner;
+      }
+    }
+  }
+  return undefined;
+}
+
+function formatSuggestedDisplayName(localName, exportedName) {
+  if (
+    localName !== exportedName &&
+    localName.endsWith(exportedName) &&
+    localName.length > exportedName.length
+  ) {
+    return `${localName.slice(0, -exportedName.length)}.${exportedName}`;
+  }
+  return exportedName;
+}
+
 export const requireDisplayNameRule = {
   meta: {
     type: 'problem',
@@ -105,7 +183,10 @@ export const requireDisplayNameRule = {
       if (!PASCAL_CASE.test(exportedName)) {
         return;
       }
-      exportedCandidates.set(localName, { node, displayName: exportedName });
+      exportedCandidates.set(localName, {
+        node,
+        displayName: formatSuggestedDisplayName(localName, exportedName),
+      });
     }
 
     return {
@@ -115,26 +196,28 @@ export const requireDisplayNameRule = {
         assignedDisplayNames.clear();
       },
       FunctionDeclaration(node) {
-        if (node.id) {
+        if (node.id && isTopLevelFunction(node)) {
           recordLocalFunction(node.id.name, node, node.id);
         }
       },
       VariableDeclarator(node) {
-        if (node.id.type !== 'Identifier' || !node.init) {
+        if (node.id.type !== 'Identifier' || !node.init || !isTopLevelVariable(node)) {
           return;
         }
-        const init = unwrapExpressionDown(node.init);
-        if (init.type === 'ArrowFunctionExpression' || init.type === 'FunctionExpression') {
-          recordLocalFunction(node.id.name, init, node.id);
+        const fn = extractComponentFunction(node.init);
+        if (fn) {
+          recordLocalFunction(node.id.name, fn, node.id);
         }
       },
       AssignmentExpression(node) {
         if (
+          isTopLevelAssignment(node) &&
           node.left.type === 'MemberExpression' &&
           !node.left.computed &&
           node.left.object.type === 'Identifier' &&
           node.left.property.type === 'Identifier' &&
-          node.left.property.name === 'displayName'
+          node.left.property.name === 'displayName' &&
+          isValidDisplayNameValue(node.right)
         ) {
           assignedDisplayNames.add(node.left.object.name);
         }

@@ -1,3 +1,5 @@
+const IS_HELPER_NAME = /^is[A-Z]/;
+
 function getFunctionName(node) {
   if (node.id?.type === 'Identifier') {
     return node.id.name;
@@ -6,10 +8,14 @@ function getFunctionName(node) {
   if (parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier') {
     return parent.id.name;
   }
-  if (parent?.type === 'Property' && !parent.computed && parent.key.type === 'Identifier') {
+  if (
+    (parent?.type === 'Property' || parent?.type === 'MethodDefinition') &&
+    !parent.computed &&
+    parent.key.type === 'Identifier'
+  ) {
     return parent.key.name;
   }
-  return '(anonymous)';
+  return undefined;
 }
 
 function hasUnknownGuardedParam(node, returnAnnotation) {
@@ -28,24 +34,20 @@ function hasUnknownGuardedParam(node, returnAnnotation) {
 
 function checkTypePredicate(context, node) {
   const returnAnnotation = node.returnType?.typeAnnotation;
-  if (!returnAnnotation || returnAnnotation.type !== 'TSTypePredicate') {
+  if (
+    !returnAnnotation ||
+    returnAnnotation.type !== 'TSTypePredicate' ||
+    returnAnnotation.asserts
+  ) {
+    return;
+  }
+  const name = getFunctionName(node);
+  if (!name || !IS_HELPER_NAME.test(name)) {
     return;
   }
   if (!hasUnknownGuardedParam(node, returnAnnotation)) {
     return;
   }
-  const parent = node.parent;
-  if (
-    !node.id &&
-    parent?.type === 'CallExpression' &&
-    parent.callee.type === 'MemberExpression' &&
-    !parent.callee.computed &&
-    parent.callee.property.type === 'Identifier' &&
-    parent.callee.property.name === 'filter'
-  ) {
-    return;
-  }
-  const name = getFunctionName(node);
   context.report({
     node: returnAnnotation,
     messageId: 'noIsTypeGuard',
@@ -58,13 +60,13 @@ export const noIsTypeGuardRule = {
     type: 'problem',
     docs: {
       description:
-        'Disallow custom type-guard helpers (like `isRecord`) that take an `unknown` parameter (`value: unknown): value is T`. Tighten types (discriminated unions, typed shapes) or narrow inline instead.',
+        'Disallow `is*` helper type guards (like `isRecord`) that take an `unknown` parameter (`value: unknown): value is T`). Tighten types (discriminated unions, typed shapes) or narrow inline instead.',
       recommended: true,
     },
     schema: [],
     messages: {
       noIsTypeGuard:
-        'Avoid type-guard helper `{{name}}` taking `unknown`. Make types strict enough (discriminated unions, typed shapes) so guards over `unknown` are unnecessary, or pick a better pattern.',
+        'Avoid `is*` type-guard helper `{{name}}` taking `unknown`. Make types strict enough (discriminated unions, typed shapes) or narrow inline instead.',
     },
   },
   createOnce(context) {

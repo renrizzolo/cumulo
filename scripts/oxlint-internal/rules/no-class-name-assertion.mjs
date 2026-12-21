@@ -1,3 +1,5 @@
+import { unwrapExpressionDown } from '../ast.mjs';
+
 const CLASS_PROPS = new Set(['className', 'classList']);
 
 function expectCall(node) {
@@ -8,25 +10,42 @@ function expectCall(node) {
   );
 }
 
-function getDirectClassPropAccess(expr) {
-  if (
-    expr.type === 'MemberExpression' &&
-    !expr.computed &&
-    expr.property.type === 'Identifier' &&
-    CLASS_PROPS.has(expr.property.name)
-  ) {
-    return expr.property.name;
-  }
-  if (
-    expr.type === 'CallExpression' &&
-    expr.callee.type === 'MemberExpression' &&
-    !expr.callee.computed &&
-    expr.callee.property.type === 'Identifier' &&
-    expr.callee.property.name === 'getAttribute' &&
-    expr.arguments[0]?.type === 'Literal' &&
-    expr.arguments[0].value === 'class'
-  ) {
-    return 'getAttribute("class")';
+function findClassPropAccess(expr) {
+  let current = expr;
+  while (current) {
+    if (current.type === 'ChainExpression') {
+      current = current.expression;
+      continue;
+    }
+    current = unwrapExpressionDown(current);
+    if (
+      current.type === 'MemberExpression' &&
+      !current.computed &&
+      current.property.type === 'Identifier' &&
+      CLASS_PROPS.has(current.property.name)
+    ) {
+      return current.property.name;
+    }
+    if (
+      current.type === 'CallExpression' &&
+      current.callee.type === 'MemberExpression' &&
+      !current.callee.computed &&
+      current.callee.property.type === 'Identifier' &&
+      current.callee.property.name === 'getAttribute' &&
+      current.arguments[0]?.type === 'Literal' &&
+      current.arguments[0].value === 'class'
+    ) {
+      return 'getAttribute("class")';
+    }
+    if (current.type === 'CallExpression') {
+      current = current.callee;
+      continue;
+    }
+    if (current.type === 'MemberExpression') {
+      current = current.object;
+      continue;
+    }
+    break;
   }
   return undefined;
 }
@@ -36,7 +55,7 @@ export const noClassNameAssertionRule = {
     type: 'suggestion',
     docs: {
       description:
-        'Disallow asserting on `className`, `classList`, `getAttribute("class")`, or `.toHaveClass()` in component unit tests.',
+        'Disallow asserting on `className`, `classList`, `getAttribute("class")`, `.toHaveAttribute("class", ...)`, or `.toHaveClass()` in component unit tests.',
       recommended: true,
     },
     schema: [],
@@ -53,7 +72,7 @@ export const noClassNameAssertionRule = {
           if (!arg) {
             return;
           }
-          const target = getDirectClassPropAccess(arg);
+          const target = findClassPropAccess(arg);
           if (target) {
             context.report({ node: arg, messageId: 'noClassNameAssertion', data: { target } });
           }
@@ -63,9 +82,22 @@ export const noClassNameAssertionRule = {
         if (
           node.callee.type === 'MemberExpression' &&
           !node.callee.computed &&
-          node.callee.property.type === 'Identifier' &&
-          node.callee.property.name === 'toHaveClass'
+          node.callee.property.type === 'Identifier'
         ) {
+          const matcher = node.callee.property.name;
+          let target;
+          if (matcher === 'toHaveClass') {
+            target = 'toHaveClass';
+          } else if (
+            matcher === 'toHaveAttribute' &&
+            node.arguments[0]?.type === 'Literal' &&
+            node.arguments[0].value === 'class'
+          ) {
+            target = 'toHaveAttribute("class")';
+          }
+          if (!target) {
+            return;
+          }
           let current = node.callee.object;
           while (current.type === 'MemberExpression') {
             current = current.object;
@@ -74,7 +106,7 @@ export const noClassNameAssertionRule = {
             context.report({
               node: node.callee.property,
               messageId: 'noClassNameAssertion',
-              data: { target: 'toHaveClass' },
+              data: { target },
             });
           }
         }
