@@ -41,20 +41,10 @@
       "import": "./dist/hooks/*.mjs",
       "default": "./dist/hooks/*.mjs"
     },
-    "./tokens/*": {
-      "types": "./dist/tokens/*.d.mts",
-      "import": "./dist/tokens/*.mjs",
-      "default": "./dist/tokens/*.mjs"
-    },
     "./theme/*": {
       "types": "./dist/theme/*.d.mts",
       "import": "./dist/theme/*.mjs",
       "default": "./dist/theme/*.mjs"
-    },
-    "./field/*": {
-      "types": "./dist/field/*.d.mts",
-      "import": "./dist/field/*.mjs",
-      "default": "./dist/field/*.mjs"
     },
     "./contract": {
       "types": "./dist/contract.d.mts",
@@ -65,11 +55,6 @@
       "types": "./dist/cli/index.d.mts",
       "import": "./dist/cli/index.mjs",
       "default": "./dist/cli/index.mjs"
-    },
-    "./reset": {
-      "types": "./dist/reset.d.mts",
-      "import": "./dist/reset.mjs",
-      "default": "./dist/reset.mjs"
     },
     "./icons": {
       "types": "./dist/icons.d.mts",

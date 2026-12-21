@@ -420,13 +420,14 @@ export function DocFooter(): React.JSX.Element {
             <VStack gap="md" align="start">
               <HStack gap="xs" align="center" wrap="wrap">
                 <CumuloLink
-                  as={RouterLink}
-                  to="/"
+                  render={
+                    <RouterLink to="/">
+                      <Logo size="lg" />
+                    </RouterLink>
+                  }
                   variant="plain"
                   className={brandLinkStyle.className}
-                >
-                  <Logo size="lg" />
-                </CumuloLink>
+                />
                 <Badge variant="secondary" size="2xs">
                   <Version />
                 </Badge>
@@ -482,13 +483,10 @@ export function DocFooter(): React.JSX.Element {
                   {DOC_LINKS.map((item) => (
                     <CumuloLink
                       key={item.to}
-                      as={RouterLink}
-                      to={item.to}
+                      render={<RouterLink to={item.to}>{item.label}</RouterLink>}
                       variant="plain"
                       className={subtleLinkStyle.className}
-                    >
-                      {item.label}
-                    </CumuloLink>
+                    />
                   ))}
                 </VStack>
               </VStack>

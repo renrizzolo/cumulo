@@ -5,7 +5,7 @@ import { Heading, HeadingVariants, type HeadingLevel } from './Heading.js';
 import { VStack, HStack, type StackVariants } from './Stack.js';
 import { Text, type TextVariants } from './Text.js';
 
-export interface HeaderProps extends ElementProps<HTMLDivElement> {
+export interface HeaderProps extends Omit<ElementProps<HTMLDivElement>, 'title'> {
   /** Primary heading text or custom node. */
   title?: React.ReactNode;
   /** Secondary descriptive subtitle or custom node. */

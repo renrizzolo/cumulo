@@ -79,6 +79,14 @@ export const buttonRecipe = recipe(
     },
     compoundVariants: [
       {
+        variants: { width: 'square', size: '2xs' },
+        style: {
+          width: vars.size['2xs'],
+          paddingLeft: 0,
+          paddingRight: 0,
+        },
+      },
+      {
         variants: { width: 'square', size: 'xs' },
         style: {
           width: vars.size.xs,

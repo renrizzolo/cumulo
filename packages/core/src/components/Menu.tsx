@@ -3,7 +3,7 @@
 import { recipe, style, cx, type RecipeVariants } from '@cumulo/css';
 import React, {
   createContext,
-  useContext,
+  use,
   useCallback,
   useEffect,
   useId,
@@ -53,7 +53,7 @@ export interface MenuContextValue {
 const MenuContext = createContext<MenuContextValue | null>(null);
 
 export const useMenu = (): MenuContextValue => {
-  const context = useContext(MenuContext);
+  const context = use(MenuContext);
   if (!context) {
     throw new Error('useMenu must be used within a Menu.Root');
   }
@@ -145,7 +145,7 @@ function MenuRoot({
     [id, triggerId, registerTriggerId, open, level, setOpen, toggle, close, openFocusTarget],
   );
 
-  return <MenuContext.Provider value={contextValue}>{children}</MenuContext.Provider>;
+  return <MenuContext value={contextValue}>{children}</MenuContext>;
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -566,6 +566,10 @@ const itemShortcutStyle = style(
 
 export type MenuItemVariants = RecipeVariants<typeof menuItemRecipe>;
 
+export interface MenuItemRenderProps extends Omit<ElementProps<HTMLButtonElement>, 'role'> {
+  role: 'menuitem';
+}
+
 export interface MenuItemProps extends Omit<ElementProps<HTMLButtonElement>, 'role'> {
   /**
    * Semantic visual intent. Use `error` for destructive actions.
@@ -576,6 +580,8 @@ export interface MenuItemProps extends Omit<ElementProps<HTMLButtonElement>, 'ro
   icon?: ReactNode;
   /** Optional keyboard shortcut hint rendered at the trailing edge. */
   shortcut?: ReactNode;
+  /** Disables interaction on this menu item. */
+  disabled?: boolean;
   /**
    * Whether clicking the item automatically closes the menu.
    * @default true
@@ -583,8 +589,28 @@ export interface MenuItemProps extends Omit<ElementProps<HTMLButtonElement>, 'ro
   closeOnSelect?: boolean;
   /** Callback fired when the menu item is activated via click or keyboard. */
   onSelect?: () => void;
+  /**
+   * Custom render prop for polymorphic menu items (e.g. router links):
+   * an intrinsic HTML tag name, a React element to clone with merged props,
+   * or a function `(props) => ReactElement`.
+   */
+  render?: RenderProp<MenuItemRenderProps>;
   /** Menu item label. */
   children?: ReactNode;
+}
+
+const MENU_ITEM_BASE_WINS: readonly string[] = ['role', 'disabled', 'aria-disabled'];
+const MENU_ITEM_DISABLED_BASE_WINS: readonly string[] = [
+  'role',
+  'disabled',
+  'aria-disabled',
+  'href',
+  'download',
+  'onAuxClick',
+];
+
+function defaultMenuItemRender(props: MenuItemRenderProps): React.JSX.Element {
+  return <button {...props} />;
 }
 
 function MenuItem({
@@ -593,7 +619,9 @@ function MenuItem({
   shortcut,
   closeOnSelect = true,
   disabled = false,
+  render,
   onClick,
+  onAuxClick,
   onSelect,
   className,
   children,
@@ -605,7 +633,11 @@ function MenuItem({
 
   const handleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
-      if (disabled) return;
+      if (disabled) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       onClick?.(event);
       if (event.defaultPrevented) return;
       onSelect?.();
@@ -616,16 +648,20 @@ function MenuItem({
     [close, closeOnSelect, disabled, onClick, onSelect],
   );
 
-  return (
-    <button
-      ref={ref}
-      type="button"
-      disabled={disabled}
-      onClick={handleClick}
-      className={cx(classes, className)}
-      {...props}
-      role="menuitem"
-    >
+  const handleAuxClick = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      if (disabled) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      onAuxClick?.(event);
+    },
+    [disabled, onAuxClick],
+  );
+
+  const content = (
+    <>
       <span className={itemMainStyle.className}>
         {icon ? (
           <span aria-hidden="true" className={itemIconStyle.className}>
@@ -639,8 +675,34 @@ function MenuItem({
           {shortcut}
         </span>
       ) : null}
-    </button>
+    </>
   );
+
+  const buttonAttrs: { type?: 'button'; disabled?: boolean } =
+    render === undefined ? { type: 'button', disabled } : buttonTypeProps(render);
+  const disabledLinkAttrs: { href?: undefined; download?: undefined } = disabled
+    ? { href: undefined, download: undefined }
+    : {};
+  const renderProps: MenuItemRenderProps = {
+    ...props,
+    ref,
+    ...buttonAttrs,
+    ...disabledLinkAttrs,
+    'aria-disabled': disabled || undefined,
+    role: 'menuitem',
+    onClick: handleClick,
+    onAuxClick: disabled || onAuxClick ? handleAuxClick : undefined,
+    className: cx(classes, className),
+    children: content,
+  };
+
+  return useRender({
+    render,
+    props: renderProps,
+    eventHandlerOrder: disabled ? 'base-first' : 'element-first',
+    baseWins: disabled ? MENU_ITEM_DISABLED_BASE_WINS : MENU_ITEM_BASE_WINS,
+    defaultRender: defaultMenuItemRender,
+  });
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -811,7 +873,7 @@ function MenuRadioItem({
   ...props
 }: MenuRadioItemProps): React.JSX.Element {
   const { close } = useMenu();
-  const group = useContext(MenuRadioGroupContext);
+  const group = use(MenuRadioGroupContext);
   if (!group) {
     throw new Error('Menu.RadioItem must be used within a Menu.RadioGroup');
   }
@@ -932,7 +994,7 @@ export interface MenuLabelProps extends ElementProps<HTMLDivElement> {
 }
 
 function MenuLabel({ id, className, children, ref, ...props }: MenuLabelProps): React.JSX.Element {
-  const groupCtx = useContext(MenuGroupContext);
+  const groupCtx = use(MenuGroupContext);
   const resolvedId = id ?? groupCtx?.labelId;
   const registerLabel = groupCtx?.registerLabel;
 
@@ -940,7 +1002,6 @@ function MenuLabel({ id, className, children, ref, ...props }: MenuLabelProps): 
     if (!registerLabel || !resolvedId) return;
     return registerLabel(resolvedId);
   }, [registerLabel, resolvedId]);
-
   return (
     <div ref={ref} id={resolvedId} className={cx(menuLabelStyle, className)} {...props}>
       {children}

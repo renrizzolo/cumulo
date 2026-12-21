@@ -11,7 +11,7 @@ import {
 } from '@cumulo/css';
 import React, {
   createContext,
-  useContext,
+  use,
   useCallback,
   useId,
   useMemo,
@@ -58,7 +58,7 @@ export interface DialogContextValue {
 const DialogContext = createContext<DialogContextValue | null>(null);
 
 export const useDialog = (): DialogContextValue => {
-  const context = useContext(DialogContext);
+  const context = use(DialogContext);
   if (!context) {
     throw new Error('useDialog must be used within a Dialog.Root');
   }
@@ -143,7 +143,7 @@ function DialogRoot({
     ],
   );
 
-  return <DialogContext.Provider value={contextValue}>{children}</DialogContext.Provider>;
+  return <DialogContext value={contextValue}>{children}</DialogContext>;
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -514,9 +514,7 @@ function DialogContent({
         {...contentProps}
         className={cx(dialogScrollStyle, contentProps?.className)}
       >
-        <DialogPlacementContext.Provider value={placement}>
-          {children}
-        </DialogPlacementContext.Provider>
+        <DialogPlacementContext value={placement}>{children}</DialogPlacementContext>
       </Surface>
     </dialog>
   );
@@ -607,7 +605,7 @@ function DialogHandle({
   ...props
 }: DialogHandleProps): React.JSX.Element {
   const { open, close, dialogRef } = useDialog();
-  const placement = useContext(DialogPlacementContext);
+  const placement = use(DialogPlacementContext);
   const inferredDirection = getDefaultSwipeDirection(placement);
   const resolvedDirection = providedDirection ?? inferredDirection ?? 'down';
   const isDisabled = !open || disabled || (!providedDirection && inferredDirection === null);

@@ -3,7 +3,7 @@
 import { recipe, cx, type RecipeVariants } from '@cumulo/css';
 import React, {
   createContext,
-  useContext,
+  use,
   useCallback,
   useId,
   useMemo,
@@ -57,7 +57,7 @@ export interface PopoverContextValue {
 const PopoverContext = createContext<PopoverContextValue | null>(null);
 
 export const usePopover = (): PopoverContextValue => {
-  const context = useContext(PopoverContext);
+  const context = use(PopoverContext);
   if (!context) {
     throw new Error('usePopover must be used within a Popover.Root');
   }
@@ -224,7 +224,7 @@ function PopoverRoot({
     ],
   );
 
-  return <PopoverContext.Provider value={contextValue}>{children}</PopoverContext.Provider>;
+  return <PopoverContext value={contextValue}>{children}</PopoverContext>;
 }
 
 /* -------------------------------------------------------------------------------------------------

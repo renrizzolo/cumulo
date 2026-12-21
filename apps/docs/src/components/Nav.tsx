@@ -557,8 +557,7 @@ function NavPaneContent({ inputRef }: NavPaneContentProps): React.JSX.Element {
       {section.items.map((item) => (
         <SideNav.Item
           key={item.path}
-          as={Link}
-          to={item.path}
+          render={<Link to={item.path}>{null}</Link>}
           onClick={onNavigate}
           active={isItemActive(item)}
           label={item.label}

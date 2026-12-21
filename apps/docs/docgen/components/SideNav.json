@@ -88,26 +88,6 @@
           },
           "shortPropTypeName": null
         },
-        "as": {
-          "defaultValue": null,
-          "description": "Element or router link component to render. Defaults to `'a'` when `href` is set, `'button'` otherwise.",
-          "name": "as",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
-            "name": "SideNavItemProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
-              "name": "SideNavItemProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "React.ElementType | undefined"
-          },
-          "shortPropTypeName": null
-        },
         "badge": {
           "defaultValue": null,
           "description": "Trailing badge or count indicator.",
@@ -254,10 +234,14 @@
           "defaultValue": null,
           "description": "",
           "name": "ref",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
+            "name": "SideNavItemProps"
+          },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/ElementProps.ts",
-              "name": "TypeLiteral"
+              "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
+              "name": "SideNavItemProps"
             }
           ],
           "required": false,
@@ -265,6 +249,30 @@
             "name": "Ref<HTMLElement> | undefined"
           },
           "shortPropTypeName": null
+        },
+        "render": {
+          "defaultValue": null,
+          "description": "Custom render prop for polymorphic navigation items (e.g. router links):\nan intrinsic HTML tag name, a React element to clone with merged props,\nor a function `(props) => ReactElement`.\nDefaults to `'a'` when `href` is set, `'button'` otherwise.",
+          "name": "render",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
+            "name": "SideNavItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
+              "name": "SideNavItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "RenderProp<SideNavItemRenderProps> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| \"a\"\n| \"abbr\"\n| \"address\"\n| \"animate\"\n| \"animateMotion\"\n| \"animateTransform\"\n| \"area\"\n| \"article\"\n| \"aside\"\n| \"audio\"\n| \"b\"\n| \"base\"\n| \"bdi\"\n| \"bdo\"\n| \"big\"\n| \"blockquote\"\n| \"body\"\n| \"br\"\n| \"button\"\n| \"canvas\"\n| \"caption\"\n| \"center\"\n| \"circle\"\n| \"cite\"\n| \"clipPath\"\n| \"code\"\n| \"col\"\n| \"colgroup\"\n| \"data\"\n| \"datalist\"\n| \"dd\"\n| \"defs\"\n| \"del\"\n| \"desc\"\n| \"details\"\n| \"dfn\"\n| \"dialog\"\n| \"div\"\n| \"dl\"\n| \"dt\"\n| \"ellipse\"\n| \"em\"\n| \"embed\"\n| \"feBlend\"\n| \"feColorMatrix\"\n| \"feComponentTransfer\"\n| \"feComposite\"\n| \"feConvolveMatrix\"\n| \"feDiffuseLighting\"\n| \"feDisplacementMap\"\n| \"feDistantLight\"\n| \"feDropShadow\"\n| \"feFlood\"\n| \"feFuncA\"\n| \"feFuncB\"\n| \"feFuncG\"\n| \"feFuncR\"\n| \"feGaussianBlur\"\n| \"feImage\"\n| \"feMerge\"\n| \"feMergeNode\"\n| \"feMorphology\"\n| \"feOffset\"\n| \"fePointLight\"\n| \"feSpecularLighting\"\n| \"feSpotLight\"\n| \"feTile\"\n| \"feTurbulence\"\n| \"fieldset\"\n| \"figcaption\"\n| \"figure\"\n| \"filter\"\n| \"footer\"\n| \"foreignObject\"\n| \"form\"\n| \"g\"\n| \"h1\"\n| \"h2\"\n| \"h3\"\n| \"h4\"\n| \"h5\"\n| \"h6\"\n| \"head\"\n| \"header\"\n| \"hgroup\"\n| \"hr\"\n| \"html\"\n| \"i\"\n| \"iframe\"\n| \"image\"\n| \"img\"\n| \"input\"\n| \"ins\"\n| \"kbd\"\n| \"keygen\"\n| \"label\"\n| \"legend\"\n| \"li\"\n| \"line\"\n| \"linearGradient\"\n| \"link\"\n| \"main\"\n| \"map\"\n| \"mark\"\n| \"marker\"\n| \"mask\"\n| \"menu\"\n| \"menuitem\"\n| \"meta\"\n| \"metadata\"\n| \"meter\"\n| \"mpath\"\n| \"nav\"\n| \"noindex\"\n| \"noscript\"\n| \"object\"\n| \"ol\"\n| \"optgroup\"\n| \"option\"\n| \"output\"\n| \"p\"\n| \"param\"\n| \"path\"\n| \"pattern\"\n| \"picture\"\n| \"polygon\"\n| \"polyline\"\n| \"pre\"\n| \"progress\"\n| \"q\"\n| \"radialGradient\"\n| \"rect\"\n| \"rp\"\n| \"rt\"\n| \"ruby\"\n| \"s\"\n| \"samp\"\n| \"script\"\n| \"search\"\n| \"section\"\n| \"select\"\n| \"set\"\n| \"slot\"\n| \"small\"\n| \"source\"\n| \"span\"\n| \"stop\"\n| \"strong\"\n| \"style\"\n| \"sub\"\n| \"summary\"\n| \"sup\"\n| \"svg\"\n| \"switch\"\n| \"symbol\"\n| \"table\"\n| \"tbody\"\n| \"td\"\n| \"template\"\n| \"text\"\n| \"textPath\"\n| \"textarea\"\n| \"tfoot\"\n| \"th\"\n| \"thead\"\n| \"time\"\n| \"title\"\n| \"tr\"\n| \"track\"\n| \"tspan\"\n| \"u\"\n| \"ul\"\n| \"use\"\n| \"var\"\n| \"video\"\n| \"view\"\n| \"wbr\"\n| \"webview\"\n| (props: {\n  \"data-active\"?: string;\n  \"data-disabled\"?: string;\n  disabled?: boolean;\n  href?: string;\n  popover?: \"\" | \"auto\" | \"manual\" | \"hint\";\n  popoverTarget?: string;\n  popoverTargetAction?: \"toggle\" | \"show\" | \"hide\";\n  ref?: (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly);\n  type?: \"button\";\n  // ...HTML attributes\n}) => ReactElement<unknown, string | JSXElementConstructor<any>>\n| ReactElement<unknown, string | JSXElementConstructor<any>>"
+            }
+          },
+          "shortPropTypeName": "ReactElement | function"
         },
         "title": {
           "defaultValue": null,
@@ -286,29 +294,9 @@
           },
           "shortPropTypeName": null
         },
-        "to": {
-          "defaultValue": null,
-          "description": "Router destination path when rendering with a router link component via `as`.",
-          "name": "to",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
-            "name": "SideNavItemProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/SideNav.tsx",
-              "name": "SideNavItemProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "string | undefined"
-          },
-          "shortPropTypeName": null
-        },
         "tooltip": {
           "defaultValue": null,
-          "description": "Tooltip display when the sidebar is collapsed:\n- `true`: displays the item's label (or title) as a floating tooltip when collapsed.\n- `false`: suppresses tooltip when collapsed.\n- `React.ReactNode`: custom tooltip content.\nIf not specified, tooltips are automatically displayed when the sidebar has `hoverBehaviour=\"tooltip\"`.",
+          "description": "Tooltip display when the sidebar is collapsed:\n- `true`: displays the item's label (or title) as a floating tooltip when collapsed.\n- `false`: suppresses tooltip when collapsed.\n- `React.ReactNode`: custom tooltip content.\nIf not specified, tooltips are automatically displayed when the sidebar has `hoverBehavior=\"tooltip\"`.",
           "name": "tooltip",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/SideNav.tsx",

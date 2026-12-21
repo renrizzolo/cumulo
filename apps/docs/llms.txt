@@ -19,10 +19,10 @@ When generating or refactoring code using Cumulo, follow these rules:
 ### 2. Negative form rules (compound components only)
 - **Never use monolithic input elements (`<Input label="..." error="..." />`).**
 - **Always use compound `Field` subcomponents:**
-  - `<Field.Root>` coordinates state (`isInvalid`, IDs, accessibility)
+  - `<Field.Root>` coordinates state (`invalid`, IDs, accessibility)
   - `<Field.Label>` associates with the input via `htmlFor`
   - `<Field.Input>` and `<Field.Textarea>` inherit invalid intent and accessibility IDs
-  - `<Field.Error>` displays validation errors with `role="alert"`
+  - `<Field.Error>` displays validation errors with `aria-live="polite"`
   - `<Field.Description>` provides descriptive text (`aria-describedby`)
   - `<Field.Group>` groups composite radio and checkbox controls
 

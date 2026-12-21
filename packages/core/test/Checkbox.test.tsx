@@ -84,7 +84,7 @@ describe('Checkbox Component', () => {
 
   it('integrates with Field compound component', () => {
     render(
-      <Field.Root isInvalid>
+      <Field.Root invalid>
         <Field.Label>Subscribe</Field.Label>
         <Field.Checkbox />
         <Field.Error>Error message</Field.Error>

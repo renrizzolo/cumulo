@@ -1,7 +1,11 @@
+'use client';
+
 import { recipe, cx, type RecipeVariants } from '@cumulo/css';
 import React from 'react';
 
 import { vars } from '../contract.js';
+import type { ElementProps } from '../ElementProps.js';
+import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { focusRing } from '../intents.js';
 import { textSharedRecipe } from '../typography.js';
 import { VisuallyHidden } from './VisuallyHidden.js';
@@ -55,7 +59,9 @@ const linkRecipe = recipe(
 
 export type LinkVariants = RecipeVariants<typeof linkRecipe>;
 
-export interface LinkBaseProps {
+export type LinkRenderProps = ElementProps<HTMLAnchorElement>;
+
+export interface LinkProps extends ElementProps<HTMLAnchorElement> {
   /**
    * Visual underline and color variant.
    * @default 'default'
@@ -68,18 +74,20 @@ export interface LinkBaseProps {
    * @default false
    */
   external?: boolean;
+  /**
+   * Custom render prop for polymorphic links (e.g. router links):
+   * an intrinsic HTML tag name, a React element to clone with merged props,
+   * or a function `(props) => ReactElement`.
+   */
+  render?: RenderProp<LinkRenderProps>;
 }
 
-export type LinkProps<E extends React.ElementType = 'a'> = LinkBaseProps & {
-  /**
-   * Polymorphic element or router link component to render.
-   * @default 'a'
-   */
-  as?: E;
-} & Omit<React.ComponentProps<E>, keyof LinkBaseProps | 'as'>;
+function defaultLinkRender(props: LinkRenderProps): React.JSX.Element {
+  return <a {...props}>{props.children}</a>;
+}
 
-export function Link<E extends React.ElementType = 'a'>({
-  as,
+export function Link({
+  render,
   variant = 'default',
   weight,
   external = false,
@@ -89,29 +97,33 @@ export function Link<E extends React.ElementType = 'a'>({
   children,
   ref,
   ...props
-}: LinkProps<E>): React.JSX.Element {
-  const Component = as ?? 'a';
+}: LinkProps): React.JSX.Element {
   const classes = linkRecipe({ variant, weight });
   const resolvedTarget = target ?? (external ? '_blank' : undefined);
   const resolvedRel = rel ?? (external ? 'noopener noreferrer' : undefined);
 
-  return React.createElement(
-    Component,
-    {
-      ref,
-      target: resolvedTarget,
-      rel: resolvedRel,
-      className: cx(classes, className),
-      ...props,
-    },
-    external ? (
-      <>
-        {children} <VisuallyHidden>(opens in new tab)</VisuallyHidden>
-      </>
-    ) : (
-      children
-    ),
+  const resolvedChildren = external ? (
+    <>
+      {children} <VisuallyHidden>(opens in new tab)</VisuallyHidden>
+    </>
+  ) : (
+    children
   );
+
+  const renderProps: LinkRenderProps = {
+    ...props,
+    ref,
+    target: resolvedTarget,
+    rel: resolvedRel,
+    className: cx(classes, className),
+    children: resolvedChildren,
+  };
+
+  return useRender({
+    render,
+    props: renderProps,
+    defaultRender: defaultLinkRender,
+  });
 }
 
 Link.displayName = 'Link';

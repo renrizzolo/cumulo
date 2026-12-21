@@ -7,6 +7,7 @@ import type { ElementProps } from '../ElementProps.js';
 const dividerRecipe = recipe(
   {
     layer: 'components',
+    responsiveVariants: ['orientation', 'spacing'],
     base: {
       border: 0,
       borderColor: vars.surface.border,
@@ -89,12 +90,12 @@ export type DividerVariants = RecipeVariants<typeof dividerRecipe>;
 
 export interface DividerProps extends ElementProps<HTMLHRElement> {
   /**
-   * Orientation of the divider rule.
+   * Orientation of the divider rule. Supports responsive breakpoint objects.
    * @default 'horizontal'
    */
   orientation?: DividerVariants['orientation'];
   /**
-   * Margin spacing around the divider along its perpendicular axis.
+   * Margin spacing around the divider along its perpendicular axis. Supports responsive breakpoint objects.
    * @default 'none'
    */
   spacing?: DividerVariants['spacing'];
@@ -110,7 +111,12 @@ export function Divider({
   const classes = dividerRecipe({ orientation, spacing });
 
   return (
-    <hr ref={ref} aria-orientation={orientation} className={cx(classes, className)} {...props} />
+    <hr
+      ref={ref}
+      aria-orientation={typeof orientation === 'string' ? orientation : undefined}
+      className={cx(classes, className)}
+      {...props}
+    />
   );
 }
 

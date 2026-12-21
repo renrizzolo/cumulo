@@ -202,27 +202,29 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"default\" | \"horizontal\" | \"stacked\" | \"stacked-horizontal\" | undefined",
-        "value": [
-          {
-            "value": "\"default\""
-          },
-          {
-            "value": "\"horizontal\""
-          },
-          {
-            "value": "\"stacked-horizontal\""
-          },
-          {
-            "value": "\"stacked\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"default\" | \"horizontal\" | \"stacked\" | \"stacked-horizontal\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"default\"",
+            "\"horizontal\"",
+            "\"stacked\"",
+            "\"stacked-horizontal\""
+          ],
+          "valueType": "\"default\" | \"horizontal\" | \"stacked\" | \"stacked-horizontal\"",
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
+          "formatted": "{\n  initial?: \"default\" | \"horizontal\" | \"stacked\" | \"stacked-horizontal\";\n  sm?: \"default\" | \"horizontal\" | \"stacked\" | \"stacked-horizontal\";\n  md?: \"default\" | \"horizontal\" | \"stacked\" | \"stacked-horizontal\";\n  lg?: \"default\" | \"horizontal\" | \"stacked\" | \"stacked-horizontal\";\n  xl?: \"default\" | \"horizontal\" | \"stacked\" | \"stacked-horizontal\";\n  \"2xl\"?: \"default\" | \"horizontal\" | \"stacked\" | \"stacked-horizontal\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "orientation": {
       "defaultValue": {

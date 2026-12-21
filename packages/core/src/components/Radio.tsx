@@ -8,11 +8,12 @@ import {
   createThemeContract,
   createTheme,
 } from '@cumulo/css';
-import React, { createContext, useContext, useCallback, useState, useRef } from 'react';
+import React, { createContext, use, useCallback, useState, useRef } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { FORCED_COLORS_MEDIA, forcedColorsPresets } from '../forcedColors.js';
+import { useOptionalFieldItem } from '../hooks/useField.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import type { ValueGroupContextBase } from '../hooks/useValueGroup.js';
 import { focusRing, controlIntent, controlInput } from '../intents.js';
@@ -137,14 +138,27 @@ export function Radio<T extends string = string>({
   intent: providedIntent,
   size: itemSize,
   disabled: itemDisabled,
+  required,
   className,
-  id,
+  id: providedId,
+  'aria-labelledby': ariaLabelledby,
+  'aria-describedby': ariaDescribedby,
   onChange,
   onCheckedChange,
   ref,
   ...props
 }: RadioProps<T>): React.JSX.Element {
-  const context = useContext(RadioGroupContext);
+  const context = use(RadioGroupContext);
+  const field = useOptionalFieldItem({
+    part: 'input',
+    id: providedId,
+    disabled: itemDisabled,
+    required,
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': ariaDescribedby,
+    intent: providedIntent ?? context?.intent,
+    skipWhenGrouped: context !== null,
+  });
   const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
 
   const isGrouped = context !== null;
@@ -155,9 +169,9 @@ export function Radio<T extends string = string>({
       ? controlledChecked
       : uncontrolledChecked;
 
-  const isDisabled = itemDisabled ?? context?.disabled ?? false;
+  const isDisabled = field.disabled ?? context?.disabled ?? false;
   const name = providedName ?? context?.name;
-  const resolvedIntent = providedIntent ?? context?.intent ?? 'default';
+  const resolvedIntent = field.resolvedIntent;
   const resolvedSize = itemSize ?? context?.size ?? 'md';
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -193,12 +207,15 @@ export function Radio<T extends string = string>({
         type="radio"
         name={name}
         value={value}
-        id={id}
+        id={field.id}
         checked={isChecked}
         disabled={isDisabled}
+        required={field.required}
         onChange={handleChange}
         className={controlInput.className}
-        data-invalid={resolvedIntent === 'error' ? 'true' : undefined}
+        aria-labelledby={field.labelledBy}
+        aria-describedby={field.describedBy}
+        data-invalid={field.hasError ? 'true' : undefined}
       />
       {isChecked ? <span className={dotStyle.className} /> : null}
     </span>

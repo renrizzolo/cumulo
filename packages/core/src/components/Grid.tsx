@@ -206,7 +206,7 @@ function GridItem({
   );
 }
 
-GridRoot.displayName = 'Grid';
+GridRoot.displayName = 'Grid.Root';
 GridItem.displayName = 'Grid.Item';
 
 export { GridRoot as Root, GridItem as Item };

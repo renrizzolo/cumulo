@@ -1,7 +1,7 @@
 'use client';
 
 import { recipe, style, cx, type RecipeVariants } from '@cumulo/css';
-import React, { createContext, useContext, useEffect, useId, useMemo, type ReactNode } from 'react';
+import React, { createContext, use, useEffect, useId, useMemo, type ReactNode } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
@@ -88,7 +88,7 @@ export interface AlertContextValue {
 const AlertContext = createContext<AlertContextValue | null>(null);
 
 export const useAlert = (): AlertContextValue => {
-  const context = useContext(AlertContext);
+  const context = use(AlertContext);
   return context ?? { intent: 'info', variant: 'secondary' };
 };
 
@@ -241,7 +241,7 @@ function AlertRoot({
   );
 
   return (
-    <AlertContext.Provider value={contextValue}>
+    <AlertContext value={contextValue}>
       <div
         ref={ref}
         role={resolvedRole}
@@ -257,7 +257,7 @@ function AlertRoot({
       >
         {children}
       </div>
-    </AlertContext.Provider>
+    </AlertContext>
   );
 }
 

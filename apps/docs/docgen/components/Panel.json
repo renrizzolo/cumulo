@@ -25,6 +25,9 @@
         "raw": "PanelTag | undefined",
         "value": [
           {
+            "value": "\"article\""
+          },
+          {
             "value": "\"aside\""
           },
           {
@@ -76,7 +79,7 @@
       "defaultValue": {
         "value": "column"
       },
-      "description": "Flex layout direction.",
+      "description": "Flex layout direction. Supports responsive breakpoint objects.",
       "name": "direction",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Panel.tsx",
@@ -90,25 +93,31 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"column\" | \"row\" | undefined",
-        "value": [
-          {
-            "value": "\"column\""
-          },
-          {
-            "value": "\"row\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"column\" | \"row\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"column\"",
+            "\"row\""
+          ],
+          "valueType": "\"column\" | \"row\"",
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
+          "formatted": "{\n  initial?: \"column\" | \"row\";\n  sm?: \"column\" | \"row\";\n  md?: \"column\" | \"row\";\n  lg?: \"column\" | \"row\";\n  xl?: \"column\" | \"row\";\n  \"2xl\"?: \"column\" | \"row\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "divider": {
       "defaultValue": null,
-      "description": "Toggles 1px border dividers along specific edge(s).\nCan be boolean (`true` for all sides), a side string (`'bottom'`, `'top'`, `'left'`, `'right'`, `'x'`, `'y'`, `'all'`),\nor an array of sides (`['bottom', 'right']`).",
+      "description": "Toggles 1px border dividers along specific edge(s).\nCan be boolean (`true` for all sides), a side string (`'bottom'`, `'top'`, `'left'`, `'right'`, `'x'`, `'y'`, `'all'`),\na responsive breakpoint object, or an array of sides (`['bottom', 'right']`).",
       "name": "divider",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Panel.tsx",
@@ -122,10 +131,10 @@
       ],
       "required": false,
       "type": {
-        "name": "PanelDividerProp | undefined",
+        "name": "PanelDividerProp",
         "expanded": {
           "kind": "union",
-          "formatted": "| \"all\"\n| \"bottom\"\n| \"left\"\n| \"right\"\n| \"top\"\n| \"x\"\n| \"y\"\n| (\"bottom\" | \"left\" | \"right\" | \"top\")[]\n| boolean"
+          "formatted": "| \"all\"\n| \"bottom\"\n| \"false\"\n| \"left\"\n| \"right\"\n| \"top\"\n| \"true\"\n| \"x\"\n| \"y\"\n| (\"bottom\" | \"left\" | \"right\" | \"top\")[]\n| boolean\n| {\n  \"2xl\"?: \"all\" | \"bottom\" | \"false\" | \"left\" | \"right\" | \"top\" | \"true\" | \"x\" | \"y\" | boolean;\n  initial?: \"all\" | \"bottom\" | \"false\" | \"left\" | \"right\" | \"top\" | \"true\" | \"x\" | \"y\" | boolean;\n  lg?: \"all\" | \"bottom\" | \"false\" | \"left\" | \"right\" | \"top\" | \"true\" | \"x\" | \"y\" | boolean;\n  md?: \"all\" | \"bottom\" | \"false\" | \"left\" | \"right\" | \"top\" | \"true\" | \"x\" | \"y\" | boolean;\n  sm?: \"all\" | \"bottom\" | \"false\" | \"left\" | \"right\" | \"top\" | \"true\" | \"x\" | \"y\" | boolean;\n  xl?: \"all\" | \"bottom\" | \"false\" | \"left\" | \"right\" | \"top\" | \"true\" | \"x\" | \"y\" | boolean;\n}"
         }
       },
       "shortPropTypeName": null
@@ -168,46 +177,9 @@
       },
       "shortPropTypeName": null
     },
-    "overflow": {
-      "defaultValue": {
-        "value": "y"
-      },
-      "description": "Axis that scrolls when `scrollbar` is `'default'` or `'thin'`. Ignored when `scrollbar` is `'none'`.\n- `'y'`: vertical scrolling.\n- `'x'`: horizontal scrolling.\n- `'both'`: scroll in both directions.",
-      "name": "overflow",
-      "parent": {
-        "fileName": "cumulo/packages/core/src/components/Panel.tsx",
-        "name": "PanelProps"
-      },
-      "declarations": [
-        {
-          "fileName": "cumulo/packages/core/src/components/Panel.tsx",
-          "name": "PanelProps"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "enum",
-        "raw": "PanelOverflow | undefined",
-        "value": [
-          {
-            "value": "\"both\""
-          },
-          {
-            "value": "\"x\""
-          },
-          {
-            "value": "\"y\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
-      },
-      "shortPropTypeName": null
-    },
     "padding": {
       "defaultValue": null,
-      "description": "Padding variant scale.",
+      "description": "Padding variant scale. Supports responsive breakpoint objects.",
       "name": "padding",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Panel.tsx",
@@ -221,36 +193,32 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
-        "value": [
-          {
-            "value": "\"2xl\""
-          },
-          {
-            "value": "\"lg\""
-          },
-          {
-            "value": "\"md\""
-          },
-          {
-            "value": "\"none\""
-          },
-          {
-            "value": "\"sm\""
-          },
-          {
-            "value": "\"xl\""
-          },
-          {
-            "value": "\"xs\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"2xl\"",
+            "\"lg\"",
+            "\"md\"",
+            "\"none\"",
+            "\"sm\"",
+            "\"xl\"",
+            "\"xs\""
+          ],
+          "valueType": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
+          "formatted": "{\n  initial?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "ref": {
       "defaultValue": null,
@@ -265,6 +233,43 @@
       "required": false,
       "type": {
         "name": "Ref<HTMLElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "scroll": {
+      "defaultValue": {
+        "value": "y"
+      },
+      "description": "Axis that scrolls when `scrollbar` is `'default'` or `'thin'`. Ignored when `scrollbar` is `'none'`.\n- `'y'`: vertical scrolling.\n- `'x'`: horizontal scrolling.\n- `'both'`: scroll in both directions.",
+      "name": "scroll",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Panel.tsx",
+        "name": "PanelProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Panel.tsx",
+          "name": "PanelProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "PanelScroll | undefined",
+        "value": [
+          {
+            "value": "\"both\""
+          },
+          {
+            "value": "\"x\""
+          },
+          {
+            "value": "\"y\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
       },
       "shortPropTypeName": null
     },

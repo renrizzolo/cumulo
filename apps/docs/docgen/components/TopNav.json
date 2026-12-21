@@ -466,26 +466,6 @@
       "name": "TopNav.Brand",
       "description": "Brand logo and product title slot inside `TopNav.Start`.",
       "props": {
-        "as": {
-          "defaultValue": null,
-          "description": "Custom element or router Link component.",
-          "name": "as",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavLinkProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavLinkProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "React.ElementType | undefined"
-          },
-          "shortPropTypeName": null
-        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -512,12 +492,12 @@
           "name": "href",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavLinkProps"
+            "name": "TopNavBrandProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavLinkProps"
+              "name": "TopNavBrandProps"
             }
           ],
           "required": false,
@@ -550,10 +530,14 @@
           "defaultValue": null,
           "description": "",
           "name": "ref",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavBrandProps"
+          },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/ElementProps.ts",
-              "name": "TypeLiteral"
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavBrandProps"
             }
           ],
           "required": false,
@@ -562,25 +546,29 @@
           },
           "shortPropTypeName": null
         },
-        "to": {
+        "render": {
           "defaultValue": null,
-          "description": "Route destination when using a router link via `as`.",
-          "name": "to",
+          "description": "Custom render prop for polymorphic brand links (e.g. router links):\nan intrinsic HTML tag name, a React element to clone with merged props,\nor a function `(props) => ReactElement`.",
+          "name": "render",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavLinkProps"
+            "name": "TopNavBrandProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavLinkProps"
+              "name": "TopNavBrandProps"
             }
           ],
           "required": false,
           "type": {
-            "name": "string | undefined"
+            "name": "RenderProp<TopNavBrandRenderProps> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| \"a\"\n| \"abbr\"\n| \"address\"\n| \"animate\"\n| \"animateMotion\"\n| \"animateTransform\"\n| \"area\"\n| \"article\"\n| \"aside\"\n| \"audio\"\n| \"b\"\n| \"base\"\n| \"bdi\"\n| \"bdo\"\n| \"big\"\n| \"blockquote\"\n| \"body\"\n| \"br\"\n| \"button\"\n| \"canvas\"\n| \"caption\"\n| \"center\"\n| \"circle\"\n| \"cite\"\n| \"clipPath\"\n| \"code\"\n| \"col\"\n| \"colgroup\"\n| \"data\"\n| \"datalist\"\n| \"dd\"\n| \"defs\"\n| \"del\"\n| \"desc\"\n| \"details\"\n| \"dfn\"\n| \"dialog\"\n| \"div\"\n| \"dl\"\n| \"dt\"\n| \"ellipse\"\n| \"em\"\n| \"embed\"\n| \"feBlend\"\n| \"feColorMatrix\"\n| \"feComponentTransfer\"\n| \"feComposite\"\n| \"feConvolveMatrix\"\n| \"feDiffuseLighting\"\n| \"feDisplacementMap\"\n| \"feDistantLight\"\n| \"feDropShadow\"\n| \"feFlood\"\n| \"feFuncA\"\n| \"feFuncB\"\n| \"feFuncG\"\n| \"feFuncR\"\n| \"feGaussianBlur\"\n| \"feImage\"\n| \"feMerge\"\n| \"feMergeNode\"\n| \"feMorphology\"\n| \"feOffset\"\n| \"fePointLight\"\n| \"feSpecularLighting\"\n| \"feSpotLight\"\n| \"feTile\"\n| \"feTurbulence\"\n| \"fieldset\"\n| \"figcaption\"\n| \"figure\"\n| \"filter\"\n| \"footer\"\n| \"foreignObject\"\n| \"form\"\n| \"g\"\n| \"h1\"\n| \"h2\"\n| \"h3\"\n| \"h4\"\n| \"h5\"\n| \"h6\"\n| \"head\"\n| \"header\"\n| \"hgroup\"\n| \"hr\"\n| \"html\"\n| \"i\"\n| \"iframe\"\n| \"image\"\n| \"img\"\n| \"input\"\n| \"ins\"\n| \"kbd\"\n| \"keygen\"\n| \"label\"\n| \"legend\"\n| \"li\"\n| \"line\"\n| \"linearGradient\"\n| \"link\"\n| \"main\"\n| \"map\"\n| \"mark\"\n| \"marker\"\n| \"mask\"\n| \"menu\"\n| \"menuitem\"\n| \"meta\"\n| \"metadata\"\n| \"meter\"\n| \"mpath\"\n| \"nav\"\n| \"noindex\"\n| \"noscript\"\n| \"object\"\n| \"ol\"\n| \"optgroup\"\n| \"option\"\n| \"output\"\n| \"p\"\n| \"param\"\n| \"path\"\n| \"pattern\"\n| \"picture\"\n| \"polygon\"\n| \"polyline\"\n| \"pre\"\n| \"progress\"\n| \"q\"\n| \"radialGradient\"\n| \"rect\"\n| \"rp\"\n| \"rt\"\n| \"ruby\"\n| \"s\"\n| \"samp\"\n| \"script\"\n| \"search\"\n| \"section\"\n| \"select\"\n| \"set\"\n| \"slot\"\n| \"small\"\n| \"source\"\n| \"span\"\n| \"stop\"\n| \"strong\"\n| \"style\"\n| \"sub\"\n| \"summary\"\n| \"sup\"\n| \"svg\"\n| \"switch\"\n| \"symbol\"\n| \"table\"\n| \"tbody\"\n| \"td\"\n| \"template\"\n| \"text\"\n| \"textPath\"\n| \"textarea\"\n| \"tfoot\"\n| \"th\"\n| \"thead\"\n| \"time\"\n| \"title\"\n| \"tr\"\n| \"track\"\n| \"tspan\"\n| \"u\"\n| \"ul\"\n| \"use\"\n| \"var\"\n| \"video\"\n| \"view\"\n| \"wbr\"\n| \"webview\"\n| (props: {\n  \"data-part\"?: string;\n  href?: string;\n  popover?: \"\" | \"auto\" | \"manual\" | \"hint\";\n  popoverTarget?: string;\n  popoverTargetAction?: \"toggle\" | \"show\" | \"hide\";\n  ref?: (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly);\n  // ...HTML attributes\n}) => ReactElement<unknown, string | JSXElementConstructor<any>>\n| ReactElement<unknown, string | JSXElementConstructor<any>>"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ReactElement | function"
         }
       }
     },
@@ -674,26 +662,6 @@
           },
           "shortPropTypeName": null
         },
-        "as": {
-          "defaultValue": null,
-          "description": "Custom element or router Link component.",
-          "name": "as",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavLinkProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavLinkProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "React.ElementType | undefined"
-          },
-          "shortPropTypeName": null
-        },
         "badge": {
           "defaultValue": null,
           "description": "Optional trailing badge or counter.",
@@ -762,12 +730,12 @@
           "name": "href",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavLinkProps"
+            "name": "TopNavItemProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavLinkProps"
+              "name": "TopNavItemProps"
             }
           ],
           "required": false,
@@ -820,10 +788,14 @@
           "defaultValue": null,
           "description": "",
           "name": "ref",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+            "name": "TopNavItemProps"
+          },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/ElementProps.ts",
-              "name": "TypeLiteral"
+              "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
+              "name": "TopNavItemProps"
             }
           ],
           "required": false,
@@ -832,25 +804,29 @@
           },
           "shortPropTypeName": null
         },
-        "to": {
+        "render": {
           "defaultValue": null,
-          "description": "Route destination when using a router link via `as`.",
-          "name": "to",
+          "description": "Custom render prop for polymorphic navigation items (e.g. router links):\nan intrinsic HTML tag name, a React element to clone with merged props,\nor a function `(props) => ReactElement`.",
+          "name": "render",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-            "name": "TopNavLinkProps"
+            "name": "TopNavItemProps"
           },
           "declarations": [
             {
               "fileName": "cumulo/packages/core/src/components/TopNav.tsx",
-              "name": "TopNavLinkProps"
+              "name": "TopNavItemProps"
             }
           ],
           "required": false,
           "type": {
-            "name": "string | undefined"
+            "name": "RenderProp<TopNavItemRenderProps> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| \"a\"\n| \"abbr\"\n| \"address\"\n| \"animate\"\n| \"animateMotion\"\n| \"animateTransform\"\n| \"area\"\n| \"article\"\n| \"aside\"\n| \"audio\"\n| \"b\"\n| \"base\"\n| \"bdi\"\n| \"bdo\"\n| \"big\"\n| \"blockquote\"\n| \"body\"\n| \"br\"\n| \"button\"\n| \"canvas\"\n| \"caption\"\n| \"center\"\n| \"circle\"\n| \"cite\"\n| \"clipPath\"\n| \"code\"\n| \"col\"\n| \"colgroup\"\n| \"data\"\n| \"datalist\"\n| \"dd\"\n| \"defs\"\n| \"del\"\n| \"desc\"\n| \"details\"\n| \"dfn\"\n| \"dialog\"\n| \"div\"\n| \"dl\"\n| \"dt\"\n| \"ellipse\"\n| \"em\"\n| \"embed\"\n| \"feBlend\"\n| \"feColorMatrix\"\n| \"feComponentTransfer\"\n| \"feComposite\"\n| \"feConvolveMatrix\"\n| \"feDiffuseLighting\"\n| \"feDisplacementMap\"\n| \"feDistantLight\"\n| \"feDropShadow\"\n| \"feFlood\"\n| \"feFuncA\"\n| \"feFuncB\"\n| \"feFuncG\"\n| \"feFuncR\"\n| \"feGaussianBlur\"\n| \"feImage\"\n| \"feMerge\"\n| \"feMergeNode\"\n| \"feMorphology\"\n| \"feOffset\"\n| \"fePointLight\"\n| \"feSpecularLighting\"\n| \"feSpotLight\"\n| \"feTile\"\n| \"feTurbulence\"\n| \"fieldset\"\n| \"figcaption\"\n| \"figure\"\n| \"filter\"\n| \"footer\"\n| \"foreignObject\"\n| \"form\"\n| \"g\"\n| \"h1\"\n| \"h2\"\n| \"h3\"\n| \"h4\"\n| \"h5\"\n| \"h6\"\n| \"head\"\n| \"header\"\n| \"hgroup\"\n| \"hr\"\n| \"html\"\n| \"i\"\n| \"iframe\"\n| \"image\"\n| \"img\"\n| \"input\"\n| \"ins\"\n| \"kbd\"\n| \"keygen\"\n| \"label\"\n| \"legend\"\n| \"li\"\n| \"line\"\n| \"linearGradient\"\n| \"link\"\n| \"main\"\n| \"map\"\n| \"mark\"\n| \"marker\"\n| \"mask\"\n| \"menu\"\n| \"menuitem\"\n| \"meta\"\n| \"metadata\"\n| \"meter\"\n| \"mpath\"\n| \"nav\"\n| \"noindex\"\n| \"noscript\"\n| \"object\"\n| \"ol\"\n| \"optgroup\"\n| \"option\"\n| \"output\"\n| \"p\"\n| \"param\"\n| \"path\"\n| \"pattern\"\n| \"picture\"\n| \"polygon\"\n| \"polyline\"\n| \"pre\"\n| \"progress\"\n| \"q\"\n| \"radialGradient\"\n| \"rect\"\n| \"rp\"\n| \"rt\"\n| \"ruby\"\n| \"s\"\n| \"samp\"\n| \"script\"\n| \"search\"\n| \"section\"\n| \"select\"\n| \"set\"\n| \"slot\"\n| \"small\"\n| \"source\"\n| \"span\"\n| \"stop\"\n| \"strong\"\n| \"style\"\n| \"sub\"\n| \"summary\"\n| \"sup\"\n| \"svg\"\n| \"switch\"\n| \"symbol\"\n| \"table\"\n| \"tbody\"\n| \"td\"\n| \"template\"\n| \"text\"\n| \"textPath\"\n| \"textarea\"\n| \"tfoot\"\n| \"th\"\n| \"thead\"\n| \"time\"\n| \"title\"\n| \"tr\"\n| \"track\"\n| \"tspan\"\n| \"u\"\n| \"ul\"\n| \"use\"\n| \"var\"\n| \"video\"\n| \"view\"\n| \"wbr\"\n| \"webview\"\n| (props: {\n  \"data-active\"?: string;\n  \"data-disabled\"?: string;\n  \"data-part\"?: string;\n  disabled?: boolean;\n  href?: string;\n  popover?: \"\" | \"auto\" | \"manual\" | \"hint\";\n  popoverTarget?: string;\n  popoverTargetAction?: \"toggle\" | \"show\" | \"hide\";\n  ref?: (instance: HTMLElement | null) => void | (() => VoidOrUndefinedOnly);\n  type?: \"button\";\n  // ...HTML attributes\n}) => ReactElement<unknown, string | JSXElementConstructor<any>>\n| ReactElement<unknown, string | JSXElementConstructor<any>>"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ReactElement | function"
         }
       }
     },
@@ -898,7 +874,7 @@
           "defaultValue": {
             "value": "'none'"
           },
-          "description": "Margin spacing around the divider along its perpendicular axis.",
+          "description": "Margin spacing around the divider along its perpendicular axis. Supports responsive breakpoint objects.",
           "name": "spacing",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Divider.tsx",
@@ -912,33 +888,31 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
-            "value": [
-              {
-                "value": "\"lg\""
-              },
-              {
-                "value": "\"md\""
-              },
-              {
-                "value": "\"none\""
-              },
-              {
-                "value": "\"sm\""
-              },
-              {
-                "value": "\"xl\""
-              },
-              {
-                "value": "\"xs\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": [
+                "\"lg\"",
+                "\"md\"",
+                "\"none\"",
+                "\"sm\"",
+                "\"xl\"",
+                "\"xs\""
+              ],
+              "valueType": "\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
+              "keys": [
+                "initial",
+                "sm",
+                "md",
+                "lg",
+                "xl",
+                "2xl"
+              ],
+              "formatted": "{\n  initial?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         }
       }
     }

@@ -17,7 +17,27 @@ type HTMLAttributesFor<T> = T extends HTMLInputElement
               ? React.OptgroupHTMLAttributes<T>
               : T extends HTMLDetailsElement
                 ? React.DetailsHTMLAttributes<T>
-                : React.HTMLAttributes<T>;
+                : T extends HTMLLabelElement
+                  ? React.LabelHTMLAttributes<T>
+                  : T extends HTMLTableCellElement
+                    ? React.ThHTMLAttributes<T> & React.TdHTMLAttributes<T>
+                    : T extends HTMLDialogElement
+                      ? React.DialogHTMLAttributes<T>
+                      : T extends HTMLImageElement
+                        ? React.ImgHTMLAttributes<T>
+                        : T extends HTMLProgressElement
+                          ? React.ProgressHTMLAttributes<T>
+                          : T extends HTMLFormElement
+                            ? React.FormHTMLAttributes<T>
+                            : T extends HTMLFieldSetElement
+                              ? React.FieldsetHTMLAttributes<T>
+                              : T extends HTMLOListElement
+                                ? React.OlHTMLAttributes<T>
+                                : T extends HTMLLIElement
+                                  ? React.LiHTMLAttributes<T>
+                                  : T extends SVGSVGElement
+                                    ? React.SVGAttributes<T>
+                                    : React.HTMLAttributes<T>;
 
 /**
  * Components that extend HTML elements omit noisy/rarely-used global HTML attributes,
@@ -25,23 +45,12 @@ type HTMLAttributesFor<T> = T extends HTMLInputElement
  */
 export type ElementProps<T> = Omit<
   HTMLAttributesFor<T>,
-  | 'title'
   | 'contentEditable'
   | 'dangerouslySetInnerHTML'
   | 'suppressContentEditableWarning'
-  | 'suppressHydrationWarning'
   | 'accessKey'
-  | 'autoCapitalize'
-  | 'autoFocus'
   | 'contextMenu'
-  | 'enterKeyHint'
-  | 'lang'
-  | 'nonce'
-  | 'slot'
-  | 'spellCheck'
-  | 'translate'
   | 'radioGroup'
-  | 'inputMode'
   | 'is'
   | 'about'
   | 'content'
@@ -50,12 +59,10 @@ export type ElementProps<T> = Omit<
   | 'part'
   | 'prefix'
   | 'property'
-  | 'rel'
   | 'resource'
   | 'rev'
   | 'typeof'
   | 'vocab'
-  | 'autoCorrect'
   | 'autoSave'
   | 'color'
   | 'results'
@@ -72,7 +79,5 @@ export type ElementProps<T> = Omit<
   popover?: 'auto' | 'manual' | 'hint' | '' | boolean;
   popoverTarget?: string;
   popoverTargetAction?: 'toggle' | 'show' | 'hide';
-  defaultChecked?: boolean;
-  defaultValue?: string | number | readonly string[];
   ref?: React.Ref<T>;
 };

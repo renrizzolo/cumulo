@@ -202,7 +202,7 @@ interface AppFrameProps extends ElementProps<HTMLDivElement> {
   /**
    * Hover behavior for the frame's `Sidebar` when collapsed.
    */
-  sidebarHoverBehaviour?: SidebarHoverBehavior;
+  sidebarHoverBehavior?: SidebarHoverBehavior;
   /**
    * Leave delay in milliseconds for the frame's `Sidebar` hover expansion.
    */
@@ -247,7 +247,7 @@ function AppFrameRoot({
   sidebarCollapsed,
   defaultSidebarCollapsed,
   onSidebarCollapsedChange,
-  sidebarHoverBehaviour,
+  sidebarHoverBehavior,
   sidebarHoverLeaveDelay,
   sidebarCollapseBelow,
   sidebarShortcut = false,
@@ -285,7 +285,7 @@ function AppFrameRoot({
     sidebarCollapsed !== undefined ||
     defaultSidebarCollapsed !== undefined ||
     onSidebarCollapsedChange !== undefined ||
-    sidebarHoverBehaviour !== undefined ||
+    sidebarHoverBehavior !== undefined ||
     sidebarHoverLeaveDelay !== undefined ||
     sidebarCollapseBelow !== undefined;
 
@@ -320,7 +320,7 @@ function AppFrameRoot({
             collapsed={sidebarCollapsed}
             defaultCollapsed={defaultSidebarCollapsed}
             onCollapsedChange={onSidebarCollapsedChange}
-            hoverBehaviour={sidebarHoverBehaviour}
+            hoverBehavior={sidebarHoverBehavior}
             hoverLeaveDelay={sidebarHoverLeaveDelay}
             collapseBelow={sidebarCollapseBelow}
           >

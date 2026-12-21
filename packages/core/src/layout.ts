@@ -289,3 +289,9 @@ export const headerHeightStyles = recipe(
 
 export type HeaderHeightVariants = RecipeVariants<typeof headerHeightStyles>;
 export type HeaderHeightVariant = HeaderHeightVariants['height'];
+
+/** Semantic landmark HTML element tags for layout shells and regions. */
+export type LandmarkTag = 'main' | 'aside' | 'nav' | 'header' | 'footer' | 'section' | 'article';
+
+/** Shared HTML element tags supported by layout primitives (`Stack`, `Container`, `Flow`, `Panel`). */
+export type LayoutTag = 'div' | 'span' | 'form' | LandmarkTag;

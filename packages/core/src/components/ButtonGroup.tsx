@@ -1,7 +1,7 @@
 'use client';
 
 import { recipe, cx } from '@cumulo/css';
-import React, { createContext, useContext, useMemo, type ReactNode, type MouseEvent } from 'react';
+import React, { createContext, use, useMemo, type ReactNode, type MouseEvent } from 'react';
 
 import { vars } from '../contract.js';
 import { useFocus } from '../hooks/useFocus.js';
@@ -94,7 +94,7 @@ export interface ButtonGroupContextValue<
 const ButtonGroupContext = createContext<ButtonGroupContextValue | null>(null);
 
 export const useButtonGroup = (): ButtonGroupContextValue => {
-  const context = useContext(ButtonGroupContext);
+  const context = use(ButtonGroupContext);
   if (!context) {
     throw new Error('useButtonGroup must be used within a ButtonGroup.Root');
   }
@@ -204,7 +204,7 @@ function ButtonGroupRoot<T extends string = string>({
   const groupClasses = buttonGroupRecipe({ attached, orientation });
 
   return (
-    <ButtonGroupContext.Provider value={contextValue}>
+    <ButtonGroupContext value={contextValue}>
       <Stack
         ref={mergedRef}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
@@ -223,7 +223,7 @@ function ButtonGroupRoot<T extends string = string>({
       >
         {children}
       </Stack>
-    </ButtonGroupContext.Provider>
+    </ButtonGroupContext>
   );
 }
 
@@ -252,7 +252,7 @@ function ButtonGroupItem<T extends string = string>({
   ref,
   ...props
 }: ButtonGroupItemProps<T>): React.JSX.Element {
-  const context = useContext(ButtonGroupContext);
+  const context = use(ButtonGroupContext);
   const isToggle = propActive !== undefined || Boolean(context?.isSelectable);
   const isSelected = propActive ?? (context ? context.value === value : false);
   const isDisabled = itemDisabled ?? context?.disabled ?? false;

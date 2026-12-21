@@ -18,8 +18,8 @@ describe('reactNodeToJsx', () => {
   });
 
   it('serializes self-closing elements with boolean props', () => {
-    const jsx = reactNodeToJsx(<Field.Root isInvalid />);
-    expect(jsx).toBe('<Field.Root isInvalid />');
+    const jsx = reactNodeToJsx(<Field.Root invalid />);
+    expect(jsx).toBe('<Field.Root invalid />');
   });
 
   it('serializes nested structures with clean indentation', () => {
@@ -77,13 +77,13 @@ describe('reactNodeToJsx', () => {
 
   it('serializes Field compound components', () => {
     const jsx = reactNodeToJsx(
-      <Field.Root isInvalid>
+      <Field.Root invalid>
         <Field.Label>Work Email</Field.Label>
         <Field.Input placeholder="you@company.com" />
       </Field.Root>,
     );
 
-    const expected = `<Field.Root isInvalid>
+    const expected = `<Field.Root invalid>
   <Field.Label>Work Email</Field.Label>
   <Field.Input placeholder="you@company.com" />
 </Field.Root>`;
