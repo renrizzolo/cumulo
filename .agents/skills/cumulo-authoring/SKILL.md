@@ -12,7 +12,7 @@ description: >-
 Prevents the recurring bugs, review nits, and architectural drift observed across Cumulo PRs and commits. Static invariants are enforced automatically by `oxlint`:
 
 - Public `@cumulo/oxlint-plugin` (`packages/oxlint-plugin/`): `cumulo/no-raw-css-var`, `cumulo/no-dynamic-vars`, `cumulo/no-non-top-level-styles`, `cumulo/no-runtime-css-import`.
-- Repo-internal plugin (`scripts/oxlint-internal/`): `cumulo-internal/no-raw-css-color`, `cumulo-internal/no-zero-variant-recipe`, `cumulo-internal/no-hook-type-arg`, `cumulo-internal/require-display-name`, `cumulo-internal/no-tight-text-stack-gap`, `cumulo-internal/no-class-name-assertion`, `cumulo-internal/no-is-type-guard`, `cumulo-internal/max-style-rules`.
+- Repo-internal plugin (`scripts/oxlint-internal/`): `cumulo-internal/no-raw-css-color`, `cumulo-internal/no-hook-type-arg`, `cumulo-internal/require-display-name`, `cumulo-internal/no-tight-text-stack-gap`, `cumulo-internal/no-class-name-assertion`, `cumulo-internal/no-is-type-guard`, `cumulo-internal/max-style-rules`.
 
 This skill covers the **semantic, architectural, and workflow rules** the linter cannot fully check.
 

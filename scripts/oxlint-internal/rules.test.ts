@@ -10,7 +10,6 @@ const {
   'no-is-type-guard': noIsTypeGuardRule,
   'no-raw-css-color': noRawCssColorRule,
   'no-tight-text-stack-gap': noTightTextStackGapRule,
-  'no-zero-variant-recipe': noZeroVariantRecipeRule,
   'require-display-name': requireDisplayNameRule,
 } = cumuloInternalPlugin.rules;
 
@@ -81,47 +80,6 @@ ruleTester.run('no-raw-css-color', noRawCssColorRule, {
         { messageId: 'rawCssColor', data: { color: 'oklch(...)' } },
         { messageId: 'rawCssColor', data: { color: '#ff0000' } },
         { messageId: 'rawCssColor', data: { color: '#fff' } },
-      ],
-    },
-  ],
-});
-
-ruleTester.run('no-zero-variant-recipe', noZeroVariantRecipeRule, {
-  valid: [
-    {
-      name: 'allows recipe() with variants or extend',
-      code: `
-        import { recipe } from '@cumulo/css';
-        const a = recipe({ base: {}, variants: { s: { sm: {} } } });
-        const b = recipe({ extend: a, base: {} });
-        const c = recipe({ ...baseConfig, base: {} });
-      `,
-    },
-    {
-      name: 'allows style() and unrelated recipe()',
-      code: `
-        import { style } from '@cumulo/css';
-        import { recipe } from './cooking.js';
-        const s = style({ display: 'flex' });
-        const pasta = recipe({ base: 'flour' });
-      `,
-    },
-  ],
-  invalid: [
-    {
-      name: 'flags recipe() without variants or extend, or with empty variants/extend',
-      code: `
-        import { recipe } from '@cumulo/css';
-        const navItem = recipe({ base: { display: 'flex' } });
-        const emptyVariants = recipe({ base: {}, variants: {} });
-        const emptyExtend = recipe({ base: {}, extend: [] });
-        const undefVariants = recipe({ base: {}, variants: undefined });
-      `,
-      errors: [
-        { messageId: 'zeroVariantRecipe' },
-        { messageId: 'zeroVariantRecipe' },
-        { messageId: 'zeroVariantRecipe' },
-        { messageId: 'zeroVariantRecipe' },
       ],
     },
   ],

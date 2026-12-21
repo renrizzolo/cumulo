@@ -27,7 +27,6 @@
     "cumulo/no-non-top-level-styles": "error",
     "cumulo/no-runtime-css-import": "error",
     "cumulo-internal/no-raw-css-color": "error",
-    "cumulo-internal/no-zero-variant-recipe": "error",
     "cumulo-internal/no-hook-type-arg": "error",
     "cumulo-internal/no-tight-text-stack-gap": "error",
     "cumulo-internal/no-is-type-guard": "error",
