@@ -12,7 +12,6 @@ import {
 import React, {
   createContext,
   useContext,
-  useState,
   useCallback,
   useId,
   useMemo,
@@ -24,6 +23,7 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { useDismissible } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
@@ -91,9 +91,11 @@ function DialogRoot({
   id: providedId,
   children,
 }: DialogProps): React.JSX.Element {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const isControlled = controlledOpen !== undefined;
-  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const [open, setOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: defaultOpen,
+    onChange: onOpenChange,
+  });
 
   const generatedId = useId();
   const id = providedId || generatedId;
@@ -103,16 +105,6 @@ function DialogRoot({
   const titleId = parts.title || `${id}-title`;
   const descriptionId = parts.description || `${id}-desc`;
   const contentId = parts.content || `${id}-content`;
-
-  const setOpen = useCallback(
-    (nextOpen: boolean) => {
-      if (!isControlled) {
-        setUncontrolledOpen(nextOpen);
-      }
-      onOpenChange?.(nextOpen);
-    },
-    [isControlled, onOpenChange],
-  );
 
   const close = useCallback(() => {
     setOpen(false);

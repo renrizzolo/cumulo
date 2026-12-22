@@ -19,7 +19,7 @@ const shimmerRecipe = recipe(
     base: {
       position: 'absolute',
       inset: 0,
-      zIndex: 1,
+      zIndex: vars.z.base,
       overflow: 'hidden',
       pointerEvents: 'none',
       borderRadius: 'inherit',

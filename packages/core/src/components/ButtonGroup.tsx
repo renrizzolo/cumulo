@@ -3,6 +3,7 @@
 import { recipe, cx } from '@cumulo/css';
 import React, { createContext, useContext, useMemo, type ReactNode, type MouseEvent } from 'react';
 
+import { vars } from '../contract.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import {
@@ -49,7 +50,7 @@ const buttonGroupRecipe = recipe(
               marginInlineEnd: '-1px',
             },
             '& > button[data-state="active"]': {
-              zIndex: 1,
+              zIndex: vars.z.base,
             },
           },
         },

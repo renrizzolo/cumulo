@@ -42,6 +42,15 @@ const sideNavStyle = style(
     // it doesn't introduce a horizontal scrollbar
     overflow: 'clip',
     overflowClipMargin: '6px',
+    selectors: {
+      '&, & *': {
+        '@media': {
+          '(prefers-reduced-motion: reduce)': {
+            transition: 'none',
+          },
+        },
+      },
+    },
   },
   { layer: 'components' },
 );
@@ -113,7 +122,7 @@ const sideNavItemRecipe = recipe(
           fontWeight: vars.font.weight.semibold,
         },
         '&[data-disabled="true"]': {
-          opacity: 0.5,
+          opacity: vars.disabled.opacity,
           cursor: 'not-allowed',
           pointerEvents: 'none',
         },

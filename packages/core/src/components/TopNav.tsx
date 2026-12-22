@@ -5,6 +5,7 @@ import React, { useCallback, useId } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import {
   appFrameContract,
   SKIP_LINK_ORDER,
@@ -43,7 +44,7 @@ const topNavRecipe = recipe(
       boxSizing: 'border-box',
       backgroundColor: vars.surface.bg.DEFAULT,
       color: vars.surface.fg,
-      zIndex: 25,
+      zIndex: vars.z.nav,
       containerType: 'inline-size',
       ...topNavContract.$set({
         height: vars.size.xl,
@@ -503,9 +504,10 @@ const topNavItemStyle = style(
         backgroundColor: vars.surface.bg.x1,
         color: vars.primary['600'],
         fontWeight: vars.font.weight.semibold,
+        ...forcedColors(forcedColorsPresets.highlightOutline),
       },
       '&[data-disabled="true"]': {
-        opacity: 0.5,
+        opacity: vars.disabled.opacity,
         cursor: 'not-allowed',
         pointerEvents: 'none',
       },
