@@ -67,7 +67,7 @@ import { PanelSplitter } from '@cumulo/core/components/PanelSplitter';
 
 ## Context-driven usage
 
-Drop `<PanelSplitter />` directly inside `Sidebar.Root` or `SidePanel.Root`. It automatically detects the correct inner edge (`edge="end"` for left panels, `edge="start"` for right panels), reads min/max bounds and `AppFrame` space-sharing limits, disables width transitions while dragging, and hides automatically when a sidebar is collapsed.
+Drop `<PanelSplitter />` directly inside `Sidebar.Root` or `SidePanel.Root`. It automatically detects the correct inner edge (`edge="end"` for left panels, `edge="start"` for right panels), anchors its hit area on the scrollbar-free side of the border so adjacent scrollbars stay clickable, reads min/max bounds and `AppFrame` space-sharing limits, disables width transitions while dragging, and hides automatically when a sidebar is collapsed.
 
 <ComponentPreview
   frame
