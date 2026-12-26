@@ -5,10 +5,10 @@ import React, { use, useEffect } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
-import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing, focusRingStyles } from '../intents.js';
 import * as Collapsible from './Collapsible.js';
 import { useCollapsible } from './Collapsible.js';
+import { Icon } from './Icon.js';
 import { SidebarContext } from './Sidebar.js';
 import * as Tooltip from './Tooltip.js';
 
@@ -61,7 +61,7 @@ interface SideNavProps extends ElementProps<HTMLElement> {
 }
 
 function SideNavRoot({
-  'aria-label': ariaLabel = 'Sidebar navigation',
+  'aria-label': ariaLabel = 'Sidebar',
   className,
   children,
   ref,
@@ -309,11 +309,11 @@ function SideNavItem({
   const content = children || (
     <>
       {icon ? (
-        <span role="presentation" className={itemIconStyle.className}>
+        <span aria-hidden="true" className={itemIconStyle.className}>
           {icon}
         </span>
       ) : (
-        <span role="presentation" className={itemFallbackContainerStyle.className}>
+        <span aria-hidden="true" className={itemFallbackContainerStyle.className}>
           <span className={itemFallbackDotStyle.className} />
         </span>
       )}
@@ -327,21 +327,35 @@ function SideNavItem({
   );
 
   const Component = CustomComponent || (href || to ? 'a' : 'button');
+  const isNativeElement = typeof Component === 'string';
+  const isButton = Component === 'button';
+
+  const handleClick = (event: React.MouseEvent<HTMLElement>): void => {
+    if (disabled) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    props.onClick?.(event);
+  };
 
   const itemElement = React.createElement(
     Component,
     {
+      ...props,
       ref,
-      href: href || to,
-      to,
-      type: Component === 'button' ? 'button' : undefined,
+      href: disabled ? undefined : href || (isNativeElement ? to : undefined),
+      ...(isNativeElement ? {} : { to: disabled ? undefined : to }),
+      type: isButton ? 'button' : undefined,
+      disabled: isButton ? disabled : undefined,
+      tabIndex: disabled && !isButton ? -1 : props.tabIndex,
       'data-active': active ? 'true' : 'false',
       'data-disabled': disabled ? 'true' : undefined,
       'aria-current': active ? 'page' : undefined,
       'aria-disabled': disabled || undefined,
       title: resolvedTitle,
+      onClick: handleClick,
       className: cx(sideNavItemRecipe(), className),
-      ...props,
     },
     content,
   );
@@ -647,9 +661,11 @@ function SideNavGroupTrigger({
       <span className={groupTriggerTrailingStyle.className}>
         {badge && <span className={groupTriggerBadgeStyle.className}>{badge}</span>}
         <span className={groupChevronContainerStyle.className}>
-          <span aria-hidden="true" className={cx(iconSlotStyle, chevronStyle)}>
-            {renderIcon('chevronRight', DefaultChevronRightIcon)}
-          </span>
+          <Icon
+            name="chevronRight"
+            fallback={DefaultChevronRightIcon}
+            className={chevronStyle.className}
+          />
         </span>
       </span>
     </>
@@ -689,7 +705,7 @@ function SideNavGroupTrigger({
 
 SideNavGroupTrigger.displayName = 'SideNav.GroupTrigger';
 
-interface SideNavGroupContentProps extends ElementProps<HTMLElement> {
+interface SideNavGroupContentProps extends ElementProps<HTMLDivElement> {
   children?: React.ReactNode;
 }
 

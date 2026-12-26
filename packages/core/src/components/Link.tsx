@@ -4,6 +4,7 @@ import React from 'react';
 import { vars } from '../contract.js';
 import { focusRing } from '../intents.js';
 import { textSharedRecipe } from '../typography.js';
+import { VisuallyHidden } from './VisuallyHidden.js';
 
 const linkRecipe = recipe(
   {
@@ -103,7 +104,13 @@ export function Link<E extends React.ElementType = 'a'>({
       className: cx(classes, className),
       ...props,
     },
-    children,
+    external ? (
+      <>
+        {children} <VisuallyHidden>(opens in new tab)</VisuallyHidden>
+      </>
+    ) : (
+      children
+    ),
   );
 }
 

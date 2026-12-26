@@ -3,6 +3,40 @@
   "path": "../../packages/core/src/components/Tabs.tsx",
   "fileName": "Tabs.tsx",
   "props": {
+    "activationMode": {
+      "defaultValue": {
+        "value": "automatic"
+      },
+      "description": "Whether arrow keys automatically activate tabs or only move focus until Enter/Space is pressed.",
+      "name": "activationMode",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tabs.tsx",
+        "name": "TabsProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tabs.tsx",
+          "name": "TabsProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "TabsActivationMode | undefined",
+        "value": [
+          {
+            "value": "\"automatic\""
+          },
+          {
+            "value": "\"manual\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
     "children": {
       "defaultValue": null,
       "description": "`Tabs.List` and `Tabs.Content` subcomponents.",

@@ -1,7 +1,7 @@
 'use client';
 
 import { cx, style } from '@cumulo/css';
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo } from 'react';
 
 import { iconSlotStyle, renderIcon as renderRegisteredIcon } from '../icons.js';
 import type { ColorMode } from '../theme/theme.js';
@@ -152,17 +152,31 @@ export function ThemeToggle({
     return resolvedMode === 'dark' ? 'Dark' : 'Light';
   }, [currentMode, showLabel, mode, labelMap, resolvedMode]);
 
-  const defaultAriaLabel = resolvedMode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  const hasVisibleText = showLabel || Boolean(children);
+  const nextMode = useMemo(() => {
+    if (!cycleSequence || cycleSequence.length === 0) {
+      return resolvedMode === 'dark' ? 'light' : 'dark';
+    }
+    const idx = cycleSequence.indexOf(currentMode);
+    if (idx === -1) return resolvedMode === 'dark' ? 'light' : 'dark';
+    return cycleSequence[(idx + 1) % cycleSequence.length] ?? 'light';
+  }, [currentMode, cycleSequence, resolvedMode]);
+  const defaultAriaLabel =
+    mode === 'cycle'
+      ? `Theme: ${currentMode}. Switch to ${nextMode} mode`
+      : resolvedMode === 'dark'
+        ? 'Switch to light mode'
+        : 'Switch to dark mode';
 
   return (
     <Button
       ref={ref}
       variant={variant}
       shape={shape}
-      width={!showLabel && !children ? 'square' : width}
+      width={!hasVisibleText ? 'square' : width}
       size={size}
       className={cx(className)}
-      aria-label={props['aria-label'] || defaultAriaLabel}
+      aria-label={props['aria-label'] ?? (hasVisibleText ? undefined : defaultAriaLabel)}
       onClick={(e) => {
         onClick?.(e);
         if (!e.defaultPrevented) {

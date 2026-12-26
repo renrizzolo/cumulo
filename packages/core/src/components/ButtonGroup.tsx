@@ -88,6 +88,7 @@ export interface ButtonGroupContextValue<
   intent?: ButtonGroupIntent;
   disabled?: boolean;
   orientation?: ButtonGroupOrientation;
+  isSelectable?: boolean;
 }
 
 const ButtonGroupContext = createContext<ButtonGroupContextValue | null>(null);
@@ -161,6 +162,9 @@ function ButtonGroupRoot<T extends string = string>({
     onValueChange,
   });
 
+  const isSelectable =
+    controlledValue !== undefined || defaultValue !== undefined || onValueChange !== undefined;
+
   const contextValue = useMemo(
     (): ButtonGroupContextValue<T> => ({
       value,
@@ -171,14 +175,26 @@ function ButtonGroupRoot<T extends string = string>({
       intent,
       disabled,
       orientation,
+      isSelectable,
     }),
-    [value, setValue, size, activeVariant, inactiveVariant, intent, disabled, orientation],
+    [
+      value,
+      setValue,
+      size,
+      activeVariant,
+      inactiveVariant,
+      intent,
+      disabled,
+      orientation,
+      isSelectable,
+    ],
   );
 
   const focusRef = useFocus({
     type: 'navigation',
     navigation: orientation === 'vertical' ? 'vertical' : wrap === 'wrap' ? 'both' : 'horizontal',
     itemSelector: 'button:not([disabled])',
+    rovingTabIndex: true,
   });
 
   const mergedRef = useMergeRefs(ref, focusRef);
@@ -237,6 +253,7 @@ function ButtonGroupItem<T extends string = string>({
   ...props
 }: ButtonGroupItemProps<T>): React.JSX.Element {
   const context = useContext(ButtonGroupContext);
+  const isToggle = propActive !== undefined || Boolean(context?.isSelectable);
   const isSelected = propActive ?? (context ? context.value === value : false);
   const isDisabled = itemDisabled ?? context?.disabled ?? false;
   const resolvedSize = itemSize ?? context?.size ?? 'sm';
@@ -256,7 +273,7 @@ function ButtonGroupItem<T extends string = string>({
       ref={ref}
       type="button"
       data-state={isSelected ? 'active' : 'inactive'}
-      aria-pressed={isSelected}
+      aria-pressed={isToggle ? isSelected : undefined}
       variant={isSelected ? resolvedActiveVariant : resolvedInactiveVariant}
       intent={resolvedIntent}
       size={resolvedSize}

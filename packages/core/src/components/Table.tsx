@@ -3,6 +3,7 @@ import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { focusRing } from '../intents.js';
 
 export const tableContract = createThemeContract(
   {
@@ -14,6 +15,7 @@ export const tableContract = createThemeContract(
 const tableWrapperRecipe = recipe(
   {
     layer: 'components',
+    extend: [focusRing],
     base: {
       width: '100%',
       maxWidth: '100%',
@@ -44,7 +46,7 @@ const tableRecipe = recipe(
     base: {
       width: '100%',
       borderCollapse: 'separate',
-      textAlign: 'left',
+      textAlign: 'start',
       fontSize: vars.font.size.sm,
       fontFamily: vars.font.sans,
       color: vars.surface.fg,
@@ -104,10 +106,10 @@ const tableHeadCellStyle = style(
     borderBottomStyle: 'solid',
     borderBottomColor: vars.surface.border,
     backgroundColor: tableContract.bg,
-    textAlign: 'left',
+    textAlign: 'start',
     whiteSpace: 'nowrap',
     '@media': {
-      '(max-width: 640px)': {
+      [`(max-width: ${vars.breakpoint.sm})`]: {
         padding: `${vars.spacing.xs} ${vars.spacing.sm}`,
       },
     },
@@ -124,7 +126,7 @@ const tableCellStyle = style(
     borderBottomColor: vars.surface.border,
     verticalAlign: 'top',
     '@media': {
-      '(max-width: 640px)': {
+      [`(max-width: ${vars.breakpoint.sm})`]: {
         padding: `${vars.spacing.xs} ${vars.spacing.sm}`,
       },
     },
@@ -152,6 +154,11 @@ interface TableProps extends ElementProps<HTMLTableElement> {
    * @default false
    */
   interactive?: TableVariants['interactive'];
+  /**
+   * Accessible label for the scrollable table wrapper region.
+   * @default 'Scrollable table'
+   */
+  wrapperLabel?: string;
   /** Table sections (`Table.Header`, `Table.Body`, `Table.Footer`, `Table.Caption`). */
   children?: React.ReactNode;
 }
@@ -159,6 +166,7 @@ interface TableProps extends ElementProps<HTMLTableElement> {
 function TableRoot({
   variant = 'default',
   interactive = false,
+  wrapperLabel = 'Scrollable table',
   className,
   children,
   ref,
@@ -168,11 +176,12 @@ function TableRoot({
   const classes = tableRecipe({ variant, interactive });
 
   return (
-    <div className={wrapperClasses}>
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+    <section aria-label={wrapperLabel} tabIndex={0} className={wrapperClasses}>
       <table ref={ref} className={cx(classes, className)} {...props}>
         {children}
       </table>
-    </div>
+    </section>
   );
 }
 
@@ -202,6 +211,19 @@ function TableBody({
   );
 }
 
+function TableFooter({
+  className,
+  children,
+  ref,
+  ...props
+}: ElementProps<HTMLTableSectionElement>): React.JSX.Element {
+  return (
+    <tfoot ref={ref} className={className} {...props}>
+      {cleanTableChildren(children)}
+    </tfoot>
+  );
+}
+
 type TableRowProps = ElementProps<HTMLTableRowElement>;
 
 function TableRow({ className, children, ref, ...props }: TableRowProps): React.JSX.Element {
@@ -212,14 +234,34 @@ function TableRow({ className, children, ref, ...props }: TableRowProps): React.
   );
 }
 
+interface TableHeadProps extends ElementProps<HTMLTableCellElement> {
+  /**
+   * Cell association scope (`'col'`, `'row'`, `'colgroup'`, `'rowgroup'`).
+   * @default 'col'
+   */
+  scope?: 'col' | 'row' | 'colgroup' | 'rowgroup';
+  /**
+   * Sort direction exposed via `aria-sort` for sortable column headers.
+   */
+  sortDirection?: 'ascending' | 'descending' | 'none';
+}
+
 function TableHead({
+  scope = 'col',
+  sortDirection,
   className,
   children,
   ref,
   ...props
-}: ElementProps<HTMLTableCellElement>): React.JSX.Element {
+}: TableHeadProps): React.JSX.Element {
   return (
-    <th ref={ref} className={cx(tableHeadCellStyle, className)} {...props}>
+    <th
+      ref={ref}
+      scope={scope}
+      aria-sort={sortDirection ?? props['aria-sort']}
+      className={cx(tableHeadCellStyle, className)}
+      {...props}
+    >
       {children}
     </th>
   );
@@ -254,6 +296,7 @@ function TableCaption({
 TableRoot.displayName = 'Table.Root';
 TableHeader.displayName = 'Table.Header';
 TableBody.displayName = 'Table.Body';
+TableFooter.displayName = 'Table.Footer';
 TableRow.displayName = 'Table.Row';
 TableHead.displayName = 'Table.Head';
 TableCell.displayName = 'Table.Cell';
@@ -261,7 +304,7 @@ TableCaption.displayName = 'Table.Caption';
 
 type TableHeaderProps = ElementProps<HTMLTableSectionElement>;
 type TableBodyProps = ElementProps<HTMLTableSectionElement>;
-type TableHeadProps = ElementProps<HTMLTableCellElement>;
+type TableFooterProps = ElementProps<HTMLTableSectionElement>;
 type TableCellProps = ElementProps<HTMLTableCellElement>;
 type TableCaptionProps = ElementProps<HTMLTableCaptionElement>;
 
@@ -269,6 +312,7 @@ export {
   TableRoot as Root,
   TableHeader as Header,
   TableBody as Body,
+  TableFooter as Footer,
   TableRow as Row,
   TableHead as Head,
   TableCell as Cell,
@@ -279,6 +323,7 @@ export type {
   TableProps as RootProps,
   TableHeaderProps as HeaderProps,
   TableBodyProps as BodyProps,
+  TableFooterProps as FooterProps,
   TableRowProps as RowProps,
   TableHeadProps as HeadProps,
   TableCellProps as CellProps,

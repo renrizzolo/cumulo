@@ -65,6 +65,12 @@ export const sliderRecipe = recipe(
         '&:has(input:active:not(:disabled)) [data-slider-thumb]': {
           transform: 'translate(-50%, -50%) scale(1.18)',
         },
+        '&:dir(rtl):has(input:hover:not(:disabled)) [data-slider-thumb]': {
+          transform: 'translate(50%, -50%) scale(1.1)',
+        },
+        '&:dir(rtl):has(input:active:not(:disabled)) [data-slider-thumb]': {
+          transform: 'translate(50%, -50%) scale(1.18)',
+        },
       },
     },
     variants: {
@@ -135,7 +141,7 @@ export const sliderRangeRecipe = recipe(
     layer: 'components',
     base: {
       position: 'absolute',
-      left: 0,
+      insetInlineStart: 0,
       top: 0,
       bottom: 0,
       height: '100%',
@@ -197,6 +203,9 @@ export const sliderThumbRecipe = recipe(
         [FORCED_COLORS_MEDIA]: forcedColorsPresets.controlThumb,
       },
       selectors: {
+        '&:dir(rtl)': {
+          transform: 'translate(50%, -50%)',
+        },
         '[data-slider-root]:has(input:hover:not(:disabled)) &': {
           borderColor: vars.primary.hover,
         },
@@ -357,11 +366,12 @@ export function Slider({
         <span
           data-slider-thumb=""
           className={thumbClasses}
-          style={{ left: `${clampedPercent}%` }}
+          style={{ insetInlineStart: `${clampedPercent}%` }}
           aria-hidden="true"
         />
       </span>
       <input
+        {...props}
         ref={mergedRef}
         type="range"
         id={id}
@@ -372,8 +382,7 @@ export function Slider({
         disabled={disabled}
         onChange={handleChange}
         className={inputStyle.className}
-        aria-invalid={intent === 'error' ? true : undefined}
-        {...props}
+        aria-invalid={props['aria-invalid'] ?? (intent === 'error' ? true : undefined)}
       />
     </span>
   );

@@ -631,14 +631,412 @@
         }
       }
     },
+    "Title": {
+      "name": "Popover.Title",
+      "props": {
+        "align": {
+          "defaultValue": null,
+          "description": "Horizontal text alignment.",
+          "name": "align",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+            "name": "HeadingProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+              "name": "HeadingProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"center\" | \"end\" | \"justify\" | \"left\" | \"right\" | \"start\" | undefined",
+            "value": [
+              {
+                "value": "\"center\""
+              },
+              {
+                "value": "\"end\""
+              },
+              {
+                "value": "\"justify\""
+              },
+              {
+                "value": "\"left\""
+              },
+              {
+                "value": "\"right\""
+              },
+              {
+                "value": "\"start\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "as": {
+          "defaultValue": {
+            "value": "h2"
+          },
+          "description": "Semantic heading tag or element override.",
+          "name": "as",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+            "name": "HeadingProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+              "name": "HeadingProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "HeadingLevel | undefined",
+            "value": [
+              {
+                "value": "\"div\""
+              },
+              {
+                "value": "\"h1\""
+              },
+              {
+                "value": "\"h2\""
+              },
+              {
+                "value": "\"h3\""
+              },
+              {
+                "value": "\"h4\""
+              },
+              {
+                "value": "\"h5\""
+              },
+              {
+                "value": "\"h6\""
+              },
+              {
+                "value": "\"span\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "children": {
+          "defaultValue": null,
+          "description": "Heading contents.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Popover.tsx",
+            "name": "PopoverTitleProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Popover.tsx",
+              "name": "PopoverTitleProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "color": {
+          "defaultValue": {
+            "value": "'default'"
+          },
+          "description": "Text color token.",
+          "name": "color",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+            "name": "HeadingProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+              "name": "HeadingProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"default\" | \"error\" | \"info\" | \"inherit\" | \"muted\" | \"primary\" | \"subtle\" | \"success\" | \"warning\" | undefined",
+            "value": [
+              {
+                "value": "\"default\""
+              },
+              {
+                "value": "\"error\""
+              },
+              {
+                "value": "\"info\""
+              },
+              {
+                "value": "\"inherit\""
+              },
+              {
+                "value": "\"muted\""
+              },
+              {
+                "value": "\"primary\""
+              },
+              {
+                "value": "\"subtle\""
+              },
+              {
+                "value": "\"success\""
+              },
+              {
+                "value": "\"warning\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "size": {
+          "defaultValue": {
+            "value": "md"
+          },
+          "description": "Visual font size scale. Defaults based on the `as` heading level.",
+          "name": "size",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+            "name": "HeadingProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+              "name": "HeadingProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xl\" | \"3xl\" | \"4xl\" | \"lg\" | \"md\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xl\""
+              },
+              {
+                "value": "\"3xl\""
+              },
+              {
+                "value": "\"4xl\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "transform": {
+          "defaultValue": null,
+          "description": "CSS text-transform.",
+          "name": "transform",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+            "name": "HeadingProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+              "name": "HeadingProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"capitalize\" | \"lowercase\" | \"none\" | \"uppercase\" | undefined",
+            "value": [
+              {
+                "value": "\"capitalize\""
+              },
+              {
+                "value": "\"lowercase\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"uppercase\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "truncate": {
+          "defaultValue": null,
+          "description": "Truncates overflowing text on a single line with an ellipsis.",
+          "name": "truncate",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+            "name": "HeadingProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+              "name": "HeadingProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "weight": {
+          "defaultValue": {
+            "value": "semibold"
+          },
+          "description": "Font weight token.",
+          "name": "weight",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+            "name": "HeadingProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+              "name": "HeadingProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"bold\" | \"medium\" | \"normal\" | \"semibold\" | undefined",
+            "value": [
+              {
+                "value": "\"bold\""
+              },
+              {
+                "value": "\"medium\""
+              },
+              {
+                "value": "\"normal\""
+              },
+              {
+                "value": "\"semibold\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "wrap": {
+          "defaultValue": null,
+          "description": "Text wrapping behavior.",
+          "name": "wrap",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+            "name": "HeadingProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Heading.tsx",
+              "name": "HeadingProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"balance\" | \"nowrap\" | \"pretty\" | \"wrap\" | undefined",
+            "value": [
+              {
+                "value": "\"balance\""
+              },
+              {
+                "value": "\"nowrap\""
+              },
+              {
+                "value": "\"pretty\""
+              },
+              {
+                "value": "\"wrap\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
     "Close": {
       "name": "Popover.Close",
       "props": {
         "aria-label": {
-          "defaultValue": {
-            "value": "Close popover"
-          },
-          "description": "Accessible label for screen readers.",
+          "defaultValue": null,
+          "description": "Accessible label for screen readers. Omit when visible text children are provided\nso the accessible name matches the visible label (WCAG 2.5.3).",
           "name": "aria-label",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Popover.tsx",
