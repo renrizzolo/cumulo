@@ -243,11 +243,47 @@ class StyleSheetManager {
     return baseCss || responsiveCss;
   }
 
+  private checkedDevStyles = false;
+
+  scheduleDevStyleCheck(className: string): void {
+    if (this.checkedDevStyles) return;
+    if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') return;
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if ('happyDOM' in window) return;
+    if (typeof navigator !== 'undefined' && /jsdom/i.test(navigator.userAgent)) return;
+
+    this.checkedDevStyles = true;
+    setTimeout(() => {
+      try {
+        const probe = `.${className}`;
+        for (const styleSheet of Array.from(document.styleSheets)) {
+          try {
+            const rules = styleSheet.cssRules;
+            for (const rule of Array.from(rules)) {
+              if (rule.cssText.includes(probe)) {
+                return;
+              }
+            }
+          } catch {
+            // Cross-origin stylesheet — cannot inspect, assume extracted CSS may live there.
+            return;
+          }
+        }
+        console.warn(
+          `[cumulo/css] Style "${className}" was called in the browser, but no matching extracted CSS rule was found in document.styleSheets. Configure @cumulo/unplugin or @cumulo/parcel-plugin so styles are extracted at build time.`,
+        );
+      } catch {
+        // Ignore diagnostic failures in restricted environments.
+      }
+    }, 0);
+  }
+
   clear(): void {
     this.rules.clear();
     this.responsiveRules.clear();
     this.conditionOrder = [];
     this.conditionOrderSet.clear();
+    this.checkedDevStyles = false;
   }
 }
 
@@ -263,6 +299,8 @@ function isStyleSheetManager(value: unknown): value is StyleSheetManager {
     typeof value.insertResponsiveRule === 'function' &&
     'getCss' in value &&
     typeof value.getCss === 'function' &&
+    'scheduleDevStyleCheck' in value &&
+    typeof value.scheduleDevStyleCheck === 'function' &&
     'clear' in value &&
     typeof value.clear === 'function'
   );

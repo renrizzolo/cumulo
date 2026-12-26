@@ -43,6 +43,8 @@ const UNITLESS_PROPERTIES = new Set([
   'opacity',
   'order',
   'orphans',
+  'scale',
+  'aspectRatio',
   'tabSize',
   'widows',
   'zIndex',
@@ -62,22 +64,147 @@ export function camelToKebab(str: string): string {
   return str.replace(/([a-z0-9]|(?=[A-Z]))([A-Z])/g, '$1-$2').toLowerCase();
 }
 
-function formatValue(prop: string, value: unknown): string {
-  if (typeof value === 'number' && value !== 0 && !UNITLESS_PROPERTIES.has(prop)) {
+export function formatValue(prop: string, value: unknown): string {
+  if (
+    typeof value === 'number' &&
+    value !== 0 &&
+    !prop.startsWith('--') &&
+    !UNITLESS_PROPERTIES.has(prop)
+  ) {
     return `${value}px`;
   }
   return String(value);
 }
 
-function serializeProperties(properties: StyleProperties | object): string {
+/**
+ * Serializes style property declarations to CSS, expanding array values into ordered fallback
+ * declarations (e.g. `height: ['100vh', '100dvh']` -> `height:100vh;height:100dvh;`).
+ */
+export function serializeProperties(properties: StyleProperties | object): string {
   const declarations: string[] = [];
   const entries = Object.entries(properties);
   for (const [key, val] of entries) {
-    if (val !== undefined && val !== null && typeof val !== 'object') {
+    if (val === undefined || val === null) continue;
+    if (Array.isArray(val)) {
+      const kebabKey = camelToKebab(key);
+      for (const item of val) {
+        if (item !== undefined && item !== null && typeof item !== 'object') {
+          declarations.push(`${kebabKey}:${formatValue(key, item)};`);
+        }
+      }
+      continue;
+    }
+    if (typeof val !== 'object') {
       declarations.push(`${camelToKebab(key)}:${formatValue(key, val)};`);
     }
   }
   return declarations.join('');
+}
+
+/**
+ * Splits a CSS selector list on top-level commas (outside `(...)` and `[...]`).
+ */
+function splitSelectorList(selector: string): string[] {
+  const parts: string[] = [];
+  let parenDepth = 0;
+  let bracketDepth = 0;
+  let start = 0;
+
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i];
+    if (ch === '(') parenDepth++;
+    else if (ch === ')' && parenDepth > 0) parenDepth--;
+    else if (ch === '[') bracketDepth++;
+    else if (ch === ']' && bracketDepth > 0) bracketDepth--;
+    else if (ch === ',' && parenDepth === 0 && bracketDepth === 0) {
+      parts.push(selector.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(selector.slice(start).trim());
+  return parts.filter((part) => part.length > 0);
+}
+
+function resolveNestedSelector(parentSelector: string, childPattern: string): string {
+  const parents = splitSelectorList(parentSelector);
+  const children = splitSelectorList(childPattern);
+  const combined: string[] = [];
+  for (const parent of parents) {
+    for (const child of children) {
+      combined.push(child.includes('&') ? child.replace(/&/g, parent) : `${parent}${child}`);
+    }
+  }
+  return combined.join(', ');
+}
+
+const warnedInlineAtRules = new Set<string>();
+
+function warnInlineAtRuleKey(key: string): void {
+  if (typeof process !== 'undefined' && process.env?.NODE_ENV === 'production') {
+    return;
+  }
+  if (warnedInlineAtRules.has(key)) return;
+  warnedInlineAtRules.add(key);
+  const match = /^(@(?:media|container|supports))(.*)$/.exec(key);
+  const atName = match?.[1] ?? '@media';
+  const query = (match?.[2] ?? '').trim();
+  console.warn(
+    `[cumulo/css] Unrecognized nested key "${key}". Use nested object syntax instead: { '${atName}': { '${query}': { ... } } }.`,
+  );
+}
+
+function compileRuleForSelector(rule: object, selector: string, out: string[]): void {
+  const baseDecls = serializeProperties(rule);
+  if (baseDecls) {
+    out.push(`${selector}{${baseDecls}}`);
+  }
+
+  for (const [key, subRule] of Object.entries(rule)) {
+    if (typeof subRule !== 'object' || subRule === null || Array.isArray(subRule)) continue;
+
+    if (key.startsWith(':') || key.startsWith('&')) {
+      const subSelector = resolveNestedSelector(selector, key);
+      compileRuleForSelector(subRule, subSelector, out);
+      continue;
+    }
+
+    if (key === '@starting-style') {
+      const nested: string[] = [];
+      compileRuleForSelector(subRule, selector, nested);
+      for (const nestedRule of nested) {
+        out.push(`@starting-style{${nestedRule}}`);
+      }
+      continue;
+    }
+
+    if (key === 'selectors') {
+      for (const [selectorPattern, subProps] of Object.entries(subRule)) {
+        if (typeof subProps !== 'object' || subProps === null || Array.isArray(subProps)) continue;
+        const subSelector = resolveNestedSelector(selector, selectorPattern);
+        compileRuleForSelector(subProps, subSelector, out);
+      }
+      continue;
+    }
+
+    if (key === '@media' || key === '@container' || key === '@supports') {
+      for (const [query, nestedProps] of Object.entries(subRule)) {
+        if (typeof nestedProps !== 'object' || nestedProps === null || Array.isArray(nestedProps)) {
+          continue;
+        }
+        const cleanQuery = query.startsWith(key) ? query : `${key} ${query}`;
+        const nested: string[] = [];
+        compileRuleForSelector(nestedProps, selector, nested);
+        for (const nestedRule of nested) {
+          out.push(`${cleanQuery}{${nestedRule}}`);
+        }
+      }
+      continue;
+    }
+
+    if (/^@(?:media|container|supports)[\s(]/.test(key)) {
+      warnInlineAtRuleKey(key);
+    }
+  }
 }
 
 /** Wraps each rule in `@layer <layer>{...}` when a layer is specified. */
@@ -116,93 +243,7 @@ export function compileStyleRule(
   options?: { layer?: CssLayer },
 ): { cssRules: string[]; className: string } {
   const cssRules: string[] = [];
-  const baseDecls = serializeProperties(rule);
-  if (baseDecls) {
-    cssRules.push(`.${className}{${baseDecls}}`);
-  }
-
-  // Handle pseudo-classes & pseudo-elements directly on rule
-  const ruleEntries = Object.entries(rule);
-  for (const [key, subRule] of ruleEntries) {
-    if (key.startsWith(':') || key.startsWith('&')) {
-      if (typeof subRule === 'object' && subRule !== null) {
-        const decls = serializeProperties(subRule);
-        if (decls) {
-          const selector = key.startsWith('&')
-            ? key.replace(/&/g, `.${className}`)
-            : `.${className}${key}`;
-          cssRules.push(`${selector}{${decls}}`);
-        }
-      }
-    }
-  }
-
-  // Handle @starting-style on base rule
-  if (rule['@starting-style']) {
-    const startingDecls = serializeProperties(rule['@starting-style']);
-    if (startingDecls) {
-      cssRules.push(`@starting-style{.${className}{${startingDecls}}}`);
-    }
-  }
-
-  // Handle selectors map
-  if (rule.selectors) {
-    for (const [selectorPattern, subProps] of Object.entries(rule.selectors)) {
-      const selector = selectorPattern.replace(/&/g, `.${className}`);
-      const decls = serializeProperties(subProps);
-      if (decls) {
-        cssRules.push(`${selector}{${decls}}`);
-      }
-      if (subProps['@starting-style']) {
-        const startingDecls = serializeProperties(subProps['@starting-style']);
-        if (startingDecls) {
-          cssRules.push(`@starting-style{${selector}{${startingDecls}}}`);
-        }
-      }
-      if (subProps['@media']) {
-        for (const [query, mediaProps] of Object.entries(subProps['@media'])) {
-          const mediaDecls = serializeProperties(mediaProps);
-          if (mediaDecls) {
-            const cleanQuery = query.startsWith('@media') ? query : `@media ${query}`;
-            cssRules.push(`${cleanQuery}{${selector}{${mediaDecls}}}`);
-          }
-        }
-      }
-    }
-  }
-
-  // Handle @media queries
-  if (rule['@media']) {
-    for (const [query, mediaProps] of Object.entries(rule['@media'])) {
-      const decls = serializeProperties(mediaProps);
-      if (decls) {
-        const cleanQuery = query.startsWith('@media') ? query : `@media ${query}`;
-        cssRules.push(`${cleanQuery}{.${className}{${decls}}}`);
-      }
-    }
-  }
-
-  // Handle @container queries
-  if (rule['@container']) {
-    for (const [query, containerProps] of Object.entries(rule['@container'])) {
-      const decls = serializeProperties(containerProps);
-      if (decls) {
-        const cleanQuery = query.startsWith('@container') ? query : `@container ${query}`;
-        cssRules.push(`${cleanQuery}{.${className}{${decls}}}`);
-      }
-    }
-  }
-
-  // Handle @supports queries
-  if (rule['@supports']) {
-    for (const [query, supportsProps] of Object.entries(rule['@supports'])) {
-      const decls = serializeProperties(supportsProps);
-      if (decls) {
-        const cleanQuery = query.startsWith('@supports') ? query : `@supports ${query}`;
-        cssRules.push(`${cleanQuery}{.${className}{${decls}}}`);
-      }
-    }
-  }
+  compileRuleForSelector(rule, `.${className}`, cssRules);
 
   return {
     cssRules: wrapLayer(cssRules, options?.layer),
@@ -237,6 +278,9 @@ export function style(
   const css = cssRules.join('\n');
 
   sheet.insertRules(cssRules);
+  if (cssRules.length > 0) {
+    sheet.scheduleDevStyleCheck(className);
+  }
 
   return attachMeta(Object.assign(runtimeStyle(className), { css }), { kind: 'style', className });
 }
@@ -290,8 +334,9 @@ export interface CompileResponsiveRuleOptions {
 
 /**
  * Compiles a variant `StyleRule` for a specific responsive condition (`@media` / `@container`),
- * hashing purely by `(layer, atRule, rule)` so identical responsive declarations across
- * different recipes share a single class name and CSS rule globally.
+ * hashing by `(layer, atRule, rule)` in declaration order so identical responsive rules across
+ * different recipes share a single class name and CSS rule globally without colliding on
+ * order-sensitive declarations.
  */
 export function compileResponsiveStyleRule(
   rule: StyleRule,
@@ -303,7 +348,9 @@ export function compileResponsiveStyleRule(
   }
 
   const responsiveLayer =
-    options.layer === 'components' ? toResponsiveLayerName(options.conditionKey) : options.layer;
+    options.layer === 'components' || options.layer === 'base'
+      ? toResponsiveLayerName(options.conditionKey)
+      : options.layer;
   const safeKey = sanitizeConditionKey(options.conditionKey);
   const className = `rv-${safeKey}-${hash(`${responsiveLayer ?? ''}\0${options.atRule}\0${serialized}`)}`;
   const { cssRules } = compileStyleRule(rule, className);

@@ -12,6 +12,8 @@ export {
   compileStyleRule,
   compileResponsiveStyleRule,
   camelToKebab,
+  formatValue,
+  serializeProperties,
   type CompileResponsiveRuleOptions,
 } from './create.js';
 

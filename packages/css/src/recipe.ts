@@ -170,7 +170,8 @@ export interface RecipeFunction<
 > {
   (options?: VariantSelection<T, R, BP>): string;
   variants: () => (keyof T)[];
-  options: RecipeDefinition;
+  /** Present during build-time / unrewritten evaluation; omitted in `@cumulo/css/runtime` lookups. */
+  options?: RecipeDefinition;
   classNames: {
     base?: string;
     variants: {
@@ -255,11 +256,18 @@ function mergeResponsiveConfig(
   }
   if (isPlainObject(config)) {
     for (const [key, value] of Object.entries(config)) {
-      if (value === true) {
-        target.set(key, true);
+      const existing = target.get(key);
+      if (value === true || existing === true) {
+        if (value === true || Array.isArray(value)) {
+          target.set(key, true);
+        }
       } else if (Array.isArray(value)) {
         const bps = value.filter((item): item is string => typeof item === 'string');
-        target.set(key, bps);
+        if (Array.isArray(existing)) {
+          target.set(key, Array.from(new Set([...existing, ...bps])));
+        } else {
+          target.set(key, Array.from(new Set(bps)));
+        }
       }
     }
   }
@@ -270,6 +278,11 @@ function mergeResponsiveConfig(
  * parents (`extend`) are collected before the definition itself so later sources override earlier ones.
  */
 function collectSource(source: unknown, acc: OptionsCollector): void {
+  if (typeof source === 'function' && !isRecipeFunction(source)) {
+    throw new Error(
+      '[cumulo/css] Cannot extend a recipe that was rewritten to a runtime lookup. Export/import a plain RecipeOptions object or keep the parent recipe in the same module.',
+    );
+  }
   const definition = isRecipeFunction(source)
     ? source.options
     : isRecipeDefinition(source)
@@ -289,7 +302,9 @@ function collectSource(source: unknown, acc: OptionsCollector): void {
   }
 
   if (definition.breakpoints) {
-    acc.breakpoints = definition.breakpoints;
+    acc.breakpoints = acc.breakpoints
+      ? { ...acc.breakpoints, ...definition.breakpoints }
+      : { ...definition.breakpoints };
   }
 
   if (definition.base) {
