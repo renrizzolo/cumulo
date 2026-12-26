@@ -109,7 +109,7 @@
     },
     "intent": {
       "defaultValue": {
-        "value": "default"
+        "value": "'default'"
       },
       "description": "Validation/visual intent.",
       "name": "intent",

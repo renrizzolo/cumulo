@@ -170,7 +170,7 @@ describe('Grid, Spinner, Kbd, and Link primitives', () => {
   it('accepts responsive object props on Stack, HStack, VStack, Grid, Container, and Flow', () => {
     render(
       <Container size={{ initial: 'sm', lg: 'xl' }} padding={{ initial: 'sm', md: 'lg' }}>
-        <Flow space={{ initial: 'md', lg: 'xl' }}>
+        <Flow gap={{ initial: 'md', lg: 'xl' }}>
           <Stack direction={{ initial: 'column', md: 'row' }} gap={{ initial: 'sm', lg: 'xl' }}>
             <HStack direction={{ md: 'column' }} gap={{ initial: 'xs', md: 'md' }}>
               <span>HStack Child</span>

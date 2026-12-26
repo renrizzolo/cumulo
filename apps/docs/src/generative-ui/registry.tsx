@@ -247,7 +247,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         );
       },
 
-      Flow: ({ props, children }) => <Flow space={props.space ?? 'lg'}>{children}</Flow>,
+      Flow: ({ props, children }) => <Flow gap={props.gap ?? 'lg'}>{children}</Flow>,
 
       Divider: ({ props }) => (
         <Divider orientation={parseOrientation(props.orientation) ?? 'horizontal'} />

@@ -5,6 +5,7 @@ import React, { useCallback, useState, useRef, useEffect } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { useOptionalFieldItem } from '../hooks/useField.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing, controlIntent, controlInput } from '../intents.js';
@@ -144,17 +145,30 @@ export function Checkbox({
   defaultChecked = false,
   indeterminate: controlledIndeterminate,
   defaultIndeterminate = false,
-  intent = 'default',
+  intent,
   size = 'md',
-  disabled = false,
+  disabled,
+  required,
   className,
-  id,
+  id: providedId,
+  'aria-labelledby': ariaLabelledby,
+  'aria-describedby': ariaDescribedby,
   onChange,
   onCheckedChange,
   onIndeterminateChange,
   ref,
   ...props
 }: CheckboxProps): React.JSX.Element {
+  const field = useOptionalFieldItem({
+    part: 'input',
+    id: providedId,
+    disabled,
+    required,
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': ariaDescribedby,
+    intent,
+  });
+
   const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
   const [uncontrolledIndeterminate, setUncontrolledIndeterminate] = useState(
     controlledIndeterminate !== undefined ? controlledIndeterminate : defaultIndeterminate,
@@ -199,10 +213,12 @@ export function Checkbox({
     ],
   );
 
+  const resolvedDisabled = field.disabled ?? false;
+
   const classes = checkboxRecipe({
     checked: isChecked,
-    disabled,
-    intent,
+    disabled: resolvedDisabled,
+    intent: field.resolvedIntent,
     size,
   });
 
@@ -212,13 +228,16 @@ export function Checkbox({
         {...props}
         ref={mergedRef}
         type="checkbox"
-        id={id}
+        id={field.id}
         checked={isChecked}
-        disabled={disabled}
+        disabled={resolvedDisabled}
+        required={field.required}
         onChange={handleChange}
         className={controlInput.className}
         aria-checked={isIndeterminate ? 'mixed' : isChecked}
-        aria-invalid={props['aria-invalid'] ?? (intent === 'error' ? true : undefined)}
+        aria-labelledby={field.labelledBy}
+        aria-describedby={field.describedBy}
+        aria-invalid={props['aria-invalid'] ?? (field.hasError ? true : undefined)}
       />
       {isIndeterminate ? (
         <span aria-hidden="true" className={cx(iconSlotStyle, iconStyle)}>

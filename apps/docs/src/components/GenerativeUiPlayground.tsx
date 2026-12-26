@@ -418,7 +418,7 @@ function SpecJsonEditor({
         {draft.trim() ? <CopyButton text={draft} /> : null}
       </HStack>
 
-      <Field.Root isInvalid={Boolean(specDraftError)} className={specEditorFieldStyle.className}>
+      <Field.Root invalid={Boolean(specDraftError)} className={specEditorFieldStyle.className}>
         <Field.Textarea
           aria-label="Spec JSON"
           className={specEditorTextareaStyle.className}

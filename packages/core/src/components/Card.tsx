@@ -78,7 +78,7 @@ function CardFooter({
   );
 }
 
-CardRoot.displayName = 'Card';
+CardRoot.displayName = 'Card.Root';
 CardBody.displayName = 'Card.Body';
 CardFooter.displayName = 'Card.Footer';
 

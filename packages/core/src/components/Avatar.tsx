@@ -3,7 +3,7 @@
 import { recipe, style, cx, type RecipeVariants } from '@cumulo/css';
 import React, {
   createContext,
-  useContext,
+  use,
   useMemo,
   useState,
   useEffect,
@@ -305,7 +305,7 @@ export interface AvatarContextValue {
 const AvatarContext = createContext<AvatarContextValue | null>(null);
 
 export const useAvatar = (): AvatarContextValue => {
-  const context = useContext(AvatarContext);
+  const context = use(AvatarContext);
   if (!context) {
     return {
       size: 'md',
@@ -327,7 +327,7 @@ export interface AvatarGroupContextValue {
 const AvatarGroupContext = createContext<AvatarGroupContextValue | null>(null);
 
 export const useAvatarGroup = (): AvatarGroupContextValue | null => {
-  return useContext(AvatarGroupContext);
+  return use(AvatarGroupContext);
 };
 
 /**
@@ -472,7 +472,7 @@ function AvatarRoot({
   );
 
   return (
-    <AvatarContext.Provider value={contextValue}>
+    <AvatarContext value={contextValue}>
       <div
         ref={ref}
         className={cx(classes, group ? avatarGroupItemStyle : undefined, className)}
@@ -495,7 +495,7 @@ function AvatarRoot({
         </span>
         {badgeChildren}
       </div>
-    </AvatarContext.Provider>
+    </AvatarContext>
   );
 }
 
@@ -733,7 +733,7 @@ function AvatarGroup({
   }, [styleProp, overlap]);
 
   return (
-    <AvatarGroupContext.Provider value={groupContextValue}>
+    <AvatarGroupContext value={groupContextValue}>
       <div
         ref={ref}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
@@ -752,7 +752,7 @@ function AvatarGroup({
           />
         )}
       </div>
-    </AvatarGroupContext.Provider>
+    </AvatarGroupContext>
   );
 }
 

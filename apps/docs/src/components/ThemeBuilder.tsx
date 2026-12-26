@@ -1863,7 +1863,7 @@ export function ThemeBuilder(): React.JSX.Element {
                                     </Dialog.Description>
                                   </Dialog.Header>
 
-                                  <Field.Root isInvalid={importError !== null}>
+                                  <Field.Root invalid={importError !== null}>
                                     <Field.Label>Theme JSON</Field.Label>
                                     <Field.Textarea
                                       rows={12}
@@ -1969,7 +1969,7 @@ export function ThemeBuilder(): React.JSX.Element {
                                     </Field.Description>
                                   </Field.Root>
 
-                                  <Field.Root isInvalid>
+                                  <Field.Root invalid>
                                     <Field.Label>Threshold (Error State)</Field.Label>
                                     <Field.Slider defaultValue={20} />
                                     <Field.Error>Value is below minimum requirement.</Field.Error>
@@ -1997,7 +1997,7 @@ export function ThemeBuilder(): React.JSX.Element {
                                     </Field.Select>
                                   </Field.Root>
 
-                                  <Field.Root isInvalid>
+                                  <Field.Root invalid>
                                     <Field.Label>Workspace Handle</Field.Label>
                                     <Field.Input defaultValue="cumulo design" />
                                     <Field.Error>

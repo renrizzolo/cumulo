@@ -3,6 +3,58 @@
   "path": "../../packages/core/src/components/Container.tsx",
   "fileName": "Container.tsx",
   "props": {
+    "as": {
+      "defaultValue": {
+        "value": "div"
+      },
+      "description": "Semantic HTML element tag to render.",
+      "name": "as",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Container.tsx",
+        "name": "ContainerProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Container.tsx",
+          "name": "ContainerProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"div\" | LandmarkTag | undefined",
+        "value": [
+          {
+            "value": "\"article\""
+          },
+          {
+            "value": "\"aside\""
+          },
+          {
+            "value": "\"div\""
+          },
+          {
+            "value": "\"footer\""
+          },
+          {
+            "value": "\"header\""
+          },
+          {
+            "value": "\"main\""
+          },
+          {
+            "value": "\"nav\""
+          },
+          {
+            "value": "\"section\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
     "className": {
       "defaultValue": null,
       "description": "",
@@ -80,7 +132,7 @@
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLDivElement> | undefined"
+        "name": "Ref<HTMLElement> | undefined"
       },
       "shortPropTypeName": null
     },

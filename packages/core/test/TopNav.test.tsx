@@ -6,6 +6,18 @@ import '@testing-library/jest-dom/vitest';
 
 import * as TopNav from '../src/components/TopNav.js';
 
+function MockRouterLink({
+  to,
+  children,
+  ...rest
+}: React.AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }): React.JSX.Element {
+  return (
+    <a href={to} {...rest}>
+      {children}
+    </a>
+  );
+}
+
 describe('TopNav component', () => {
   it('renders a banner/header landmark with Start, Middle, and End regions', () => {
     render(
@@ -93,14 +105,14 @@ describe('TopNav component', () => {
     expect(divider).toHaveAttribute('aria-orientation', 'vertical');
   });
 
-  it('prevents keyboard and click activation on disabled link items and does not leak `to` onto native anchors', async () => {
+  it('prevents keyboard and click activation on disabled link items and supports polymorphic render on TopNav.Brand', async () => {
     const user = userEvent.setup();
     const handleDisabledLink = vi.fn();
 
     render(
       <TopNav.Root>
         <TopNav.Start>
-          <TopNav.Brand to="/home" data-testid="brand-to">
+          <TopNav.Brand render={<MockRouterLink to="/home" />} data-testid="brand-render">
             Acme
           </TopNav.Brand>
           <TopNav.Nav>
@@ -116,7 +128,7 @@ describe('TopNav component', () => {
       </TopNav.Root>,
     );
 
-    const brandAnchor = screen.getByTestId('brand-to');
+    const brandAnchor = screen.getByTestId('brand-render');
     expect(brandAnchor.tagName).toBe('A');
     expect(brandAnchor).toHaveAttribute('href', '/home');
     expect(brandAnchor).not.toHaveAttribute('to');

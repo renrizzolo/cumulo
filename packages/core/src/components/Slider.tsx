@@ -14,6 +14,7 @@ import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { FORCED_COLORS_MEDIA, forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import { useControllableState } from '../hooks/useControllableState.js';
+import { useOptionalFieldItem } from '../hooks/useField.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 
 const sliderContract = createThemeContract({
@@ -304,16 +305,29 @@ export function Slider({
   min = 0,
   max = 100,
   step = 1,
-  intent = 'default',
+  intent,
   size = 'md',
-  disabled = false,
+  disabled,
+  required,
   className,
-  id,
+  id: providedId,
+  'aria-labelledby': ariaLabelledby,
+  'aria-describedby': ariaDescribedby,
   onChange,
   onValueChange,
   ref,
   ...props
 }: SliderProps): React.JSX.Element {
+  const field = useOptionalFieldItem({
+    part: 'input',
+    id: providedId,
+    disabled,
+    required,
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': ariaDescribedby,
+    intent,
+  });
+
   const [currentValue, setCurrentValue] = useControllableState<number>({
     value,
     defaultValue: defaultValue ?? min,
@@ -338,18 +352,20 @@ export function Slider({
     [onChange, setCurrentValue],
   );
 
+  const resolvedDisabled = field.disabled ?? false;
+
   const rootClasses = sliderRecipe({
     size,
-    disabled,
-    intent,
+    disabled: resolvedDisabled,
+    intent: field.resolvedIntent,
   });
 
   const rangeClasses = sliderRangeRecipe({
-    intent,
+    intent: field.resolvedIntent,
   });
 
   const thumbClasses = sliderThumbRecipe({
-    intent,
+    intent: field.resolvedIntent,
   });
 
   return (
@@ -374,15 +390,18 @@ export function Slider({
         {...props}
         ref={mergedRef}
         type="range"
-        id={id}
+        id={field.id}
         min={minVal}
         max={maxVal}
         step={step}
         value={clampedValue}
-        disabled={disabled}
+        disabled={resolvedDisabled}
+        required={field.required}
         onChange={handleChange}
         className={inputStyle.className}
-        aria-invalid={props['aria-invalid'] ?? (intent === 'error' ? true : undefined)}
+        aria-labelledby={field.labelledBy}
+        aria-describedby={field.describedBy}
+        aria-invalid={props['aria-invalid'] ?? (field.hasError ? true : undefined)}
       />
     </span>
   );

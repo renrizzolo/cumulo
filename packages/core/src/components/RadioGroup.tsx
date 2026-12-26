@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useContext, useId, useMemo, type ReactNode } from 'react';
+import React, { use, useId, useMemo, type ReactNode } from 'react';
 
+import { useOptionalFieldItem } from '../hooks/useField.js';
 import {
   useValueGroup,
   createTypedGroup,
@@ -20,7 +21,7 @@ import {
 import { Stack, type StackProps } from './Stack.js';
 
 export const useRadioGroup = (): RadioGroupContextValue | null => {
-  return useContext(RadioGroupContext);
+  return use(RadioGroupContext);
 };
 
 export interface RadioGroupRootProps<T extends string = string>
@@ -57,9 +58,12 @@ function RadioGroupRoot<T extends string = string>({
   defaultValue,
   onValueChange,
   orientation = 'vertical',
-  disabled = false,
+  disabled,
   intent,
   size,
+  id: providedId,
+  'aria-labelledby': ariaLabelledby,
+  'aria-describedby': ariaDescribedby,
   direction,
   gap,
   align,
@@ -74,6 +78,17 @@ function RadioGroupRoot<T extends string = string>({
 }: RadioGroupRootProps<T>): React.JSX.Element {
   const generatedName = useId();
   const name = providedName ?? generatedName;
+  const field = useOptionalFieldItem({
+    part: 'radiogroup',
+    id: providedId,
+    disabled,
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': ariaDescribedby,
+    intent,
+  });
+
+  const resolvedDisabled = field.disabled ?? false;
+  const resolvedIntent = field.resolvedIntent;
 
   const { value, setValue } = useValueGroup<T>({
     value: controlledValue,
@@ -86,12 +101,12 @@ function RadioGroupRoot<T extends string = string>({
       name,
       value,
       setValue,
-      disabled,
+      disabled: resolvedDisabled,
       orientation,
-      intent,
+      intent: resolvedIntent,
       size,
     }),
-    [name, value, setValue, disabled, orientation, intent, size],
+    [name, value, setValue, resolvedDisabled, orientation, resolvedIntent, size],
   );
 
   const resolvedDirection = direction ?? (orientation === 'horizontal' ? 'row' : 'column');
@@ -99,13 +114,17 @@ function RadioGroupRoot<T extends string = string>({
   const resolvedAlign = align ?? (orientation === 'horizontal' ? 'center' : 'start');
 
   return (
-    <RadioGroupContext.Provider value={contextValue}>
+    <RadioGroupContext value={contextValue}>
       <Stack
+        {...props}
         ref={ref}
+        id={field.id}
         role="radiogroup"
         aria-orientation={orientation}
-        aria-invalid={props['aria-invalid'] ?? (intent === 'error' ? true : undefined)}
-        data-invalid={intent === 'error' ? 'true' : undefined}
+        aria-labelledby={field.labelledBy}
+        aria-describedby={field.describedBy}
+        aria-invalid={props['aria-invalid'] ?? (field.hasError ? true : undefined)}
+        data-invalid={field.hasError ? 'true' : undefined}
         direction={resolvedDirection}
         gap={resolvedGap}
         align={resolvedAlign}
@@ -114,11 +133,10 @@ function RadioGroupRoot<T extends string = string>({
         inline={inline}
         flex={flex}
         className={className}
-        {...props}
       >
         {children}
       </Stack>
-    </RadioGroupContext.Provider>
+    </RadioGroupContext>
   );
 }
 

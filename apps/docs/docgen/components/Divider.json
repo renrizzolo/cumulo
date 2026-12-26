@@ -27,7 +27,7 @@
       "defaultValue": {
         "value": "horizontal"
       },
-      "description": "Orientation of the divider rule.",
+      "description": "Orientation of the divider rule. Supports responsive breakpoint objects.",
       "name": "orientation",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Divider.tsx",
@@ -41,21 +41,27 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"horizontal\" | \"vertical\" | undefined",
-        "value": [
-          {
-            "value": "\"horizontal\""
-          },
-          {
-            "value": "\"vertical\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"horizontal\" | \"vertical\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"horizontal\"",
+            "\"vertical\""
+          ],
+          "valueType": "\"horizontal\" | \"vertical\"",
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
+          "formatted": "{\n  initial?: \"horizontal\" | \"vertical\";\n  sm?: \"horizontal\" | \"vertical\";\n  md?: \"horizontal\" | \"vertical\";\n  lg?: \"horizontal\" | \"vertical\";\n  xl?: \"horizontal\" | \"vertical\";\n  \"2xl\"?: \"horizontal\" | \"vertical\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "ref": {
       "defaultValue": null,
@@ -77,7 +83,7 @@
       "defaultValue": {
         "value": "none"
       },
-      "description": "Margin spacing around the divider along its perpendicular axis.",
+      "description": "Margin spacing around the divider along its perpendicular axis. Supports responsive breakpoint objects.",
       "name": "spacing",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Divider.tsx",
@@ -91,33 +97,31 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
-        "value": [
-          {
-            "value": "\"lg\""
-          },
-          {
-            "value": "\"md\""
-          },
-          {
-            "value": "\"none\""
-          },
-          {
-            "value": "\"sm\""
-          },
-          {
-            "value": "\"xl\""
-          },
-          {
-            "value": "\"xs\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\", DefaultBreakpointKey> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"lg\"",
+            "\"md\"",
+            "\"none\"",
+            "\"sm\"",
+            "\"xl\"",
+            "\"xs\""
+          ],
+          "valueType": "\"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
+          "formatted": "{\n  initial?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     }
   }
 }

@@ -94,6 +94,69 @@
       },
       "shortPropTypeName": null
     },
+    "popover": {
+      "defaultValue": null,
+      "description": "",
+      "name": "popover",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "| \"\"\n| \"auto\"\n| \"hint\"\n| \"manual\"\n| boolean\n| undefined\n"
+      },
+      "shortPropTypeName": "Union"
+    },
+    "popoverTarget": {
+      "defaultValue": null,
+      "description": "",
+      "name": "popoverTarget",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "popoverTargetAction": {
+      "defaultValue": null,
+      "description": "",
+      "name": "popoverTargetAction",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"hide\" | \"show\" | \"toggle\" | undefined",
+        "value": [
+          {
+            "value": "\"hide\""
+          },
+          {
+            "value": "\"show\""
+          },
+          {
+            "value": "\"toggle\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
     "ref": {
       "defaultValue": null,
       "description": "",

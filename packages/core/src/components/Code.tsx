@@ -53,7 +53,7 @@ const codeRecipe = recipe(
       },
     },
     defaultVariants: {
-      variant: 'subtle',
+      variant: 'base',
       wrap: 'wrap',
       display: 'inline',
     },
