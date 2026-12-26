@@ -118,10 +118,8 @@
         "packages/css/src/sheet.ts",
         "packages/css/test/responsive.test.ts",
         "packages/parcel-plugin/src/worker.ts",
+        "packages/unplugin/src/core/ast.ts",
         "packages/unplugin/src/core/extractor.ts",
-        "packages/unplugin/src/core/pruneForEval.ts",
-        "packages/unplugin/src/core/responsivePruner.ts",
-        "packages/unplugin/src/core/rewriter.ts",
         "packages/unplugin/src/core/themeSync.ts",
         "packages/unplugin/src/index.ts"
       ],

@@ -29,18 +29,103 @@ function summarizeProps(propsObj) {
   return result;
 }
 
+const corePkgPath = path.resolve(docsRoot, '../../packages/core/package.json');
+const coreContractPath = path.resolve(docsRoot, '../../packages/core/src/contract.ts');
+const llmsTxtPath = path.join(docsRoot, 'llms.txt');
+
+function readCoreVersion() {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(corePkgPath, 'utf8'));
+    if (pkg && typeof pkg.version === 'string') return pkg.version;
+  } catch {
+    // Fallback below
+  }
+  return '0.0.0';
+}
+
+function replaceMarkedSection(content, markerName, body) {
+  const begin = `<!-- BEGIN:${markerName} -->`;
+  const end = `<!-- END:${markerName} -->`;
+  const startIdx = content.indexOf(begin);
+  const endIdx = content.indexOf(end);
+  if (startIdx === -1 || endIdx === -1 || endIdx < startIdx) {
+    return content;
+  }
+  return `${content.slice(0, startIdx + begin.length)}\n${body}\n${content.slice(endIdx)}`;
+}
+
+function extractTopLevelTokenGroups() {
+  if (!fs.existsSync(coreContractPath)) return [];
+  const source = fs.readFileSync(coreContractPath, 'utf8');
+  const start = source.indexOf('export const vars = {');
+  if (start === -1) return [];
+  const body = source.slice(start);
+  const groups = [];
+  for (const line of body.split('\n')) {
+    const match = line.match(/^  ([a-zA-Z_$][a-zA-Z0-9_$]*):\s*[{']/);
+    if (match) {
+      groups.push(match[1]);
+    }
+    if (line.startsWith('} as const;')) break;
+  }
+  return groups;
+}
+
+const COMPONENT_PAGE_OVERRIDES = {
+  'button-anchor': 'button',
+};
+
+function getAvailableComponentSlugs() {
+  const pagesDir = path.join(docsRoot, 'src', 'pages', 'components');
+  if (!fs.existsSync(pagesDir)) return new Set();
+  return new Set(
+    fs
+      .readdirSync(pagesDir)
+      .filter((f) => f.endsWith('.mdx') || f.endsWith('.tsx'))
+      .map((f) => f.replace(/\.(mdx|tsx)$/, '')),
+  );
+}
+
+function summarizeFirstSentence(description) {
+  if (!description) return '';
+  const flattened = description.replace(/\s+/g, ' ').trim();
+  const sentenceMatch = flattened.match(/^(.+?[.!?])(?:\s|$)/);
+  return sentenceMatch ? sentenceMatch[1] : flattened;
+}
+
+function syncLlmsTxt(componentsIndex) {
+  if (!fs.existsSync(llmsTxtPath)) return;
+  let content = fs.readFileSync(llmsTxtPath, 'utf8');
+  const componentLines = componentsIndex
+    .filter((comp) => Boolean(comp.url))
+    .map((comp) => {
+      const summary = comp.description ? `: ${summarizeFirstSentence(comp.description)}` : '';
+      return `- [\`${comp.name}\`](${comp.url})${summary}`;
+    });
+  const tokenGroups = extractTopLevelTokenGroups();
+  const tokenSection = [
+    '```ts',
+    "import { vars } from '@cumulo/core';",
+    '',
+    '// Top-level token groups generated from packages/core/src/contract.ts:',
+    ...tokenGroups.map((group) => `// vars.${group}.*`),
+    '```',
+  ].join('\n');
+
+  content = replaceMarkedSection(content, 'AUTO-COMPONENTS', componentLines.join('\n'));
+  content = replaceMarkedSection(content, 'AUTO-TOKENS', tokenSection);
+  fs.writeFileSync(llmsTxtPath, content, 'utf8');
+}
+
 function main() {
   if (!fs.existsSync(distDir)) {
     fs.mkdirSync(distDir, { recursive: true });
   }
   fs.mkdirSync(apiDir, { recursive: true });
 
-  // Copy llms.txt and llms-full.txt to dist/
-  for (const file of ['llms.txt', 'llms-full.txt']) {
-    const src = path.join(docsRoot, file);
-    if (fs.existsSync(src)) {
-      fs.copyFileSync(src, path.join(distDir, file));
-    }
+  if (!fs.existsSync(docgenDir)) {
+    console.warn(`[generate-api-contract] Skipping: docgen directory not found at ${docgenDir}`);
+    return;
   }
 
   const docgenFiles = fs
@@ -48,6 +133,7 @@ function main() {
     .filter((f) => f.endsWith('.json'))
     .toSorted();
 
+  const availableSlugs = getAvailableComponentSlugs();
   const componentsIndex = [];
   const dsdsEntries = [];
 
@@ -55,7 +141,8 @@ function main() {
     const raw = JSON.parse(fs.readFileSync(path.join(docgenDir, file), 'utf8'));
     const baseName = file.replace(/\.json$/, '');
     const slug = toSlug(baseName);
-    const pageUrl = `/components/${slug}`;
+    const resolvedSlug = COMPONENT_PAGE_OVERRIDES[slug] ?? slug;
+    const pageUrl = availableSlugs.has(resolvedSlug) ? `/components/${resolvedSlug}` : null;
     const apiUrl = `/api/components/${slug}.json`;
 
     const subcomponents = {};
@@ -87,6 +174,7 @@ function main() {
       slug,
       url: pageUrl,
       apiUrl,
+      description: contract.description,
       propCount: Object.keys(contract.props).length,
       subcomponentCount: Object.keys(subcomponents).length,
     });
@@ -101,9 +189,20 @@ function main() {
     });
   }
 
+  syncLlmsTxt(componentsIndex);
+
+  // Copy llms.txt and llms-full.txt to dist/
+  for (const file of ['llms.txt', 'llms-full.txt']) {
+    const src = path.join(docsRoot, file);
+    if (fs.existsSync(src)) {
+      fs.copyFileSync(src, path.join(distDir, file));
+    }
+  }
+
+  const version = readCoreVersion();
   const componentsPayload = {
     name: 'Cumulo UI',
-    version: '0.1.0',
+    version,
     generatedAt: new Date().toISOString(),
     components: componentsIndex,
   };
@@ -115,6 +214,7 @@ function main() {
   const dsdsManifest = {
     $schema: 'https://design-system-documentation-schema.org/schema.json',
     name: 'Cumulo UI',
+    version,
     description:
       'React 19 UI component library and zero-runtime, type-safe CSS framework (@cumulo/core, @cumulo/css).',
     url: 'https://cumulo-ui.netlify.app',

@@ -302,6 +302,124 @@ function serializeBreakpointsAugmentation(
 }
 
 /**
+ * Strips CSS block comments while preserving quoted string literals.
+ */
+function stripCssComments(css: string): string {
+  let out = '';
+  let quote: '"' | "'" | null = null;
+  let i = 0;
+  while (i < css.length) {
+    const ch = css[i];
+    const next = css[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === '\\' && next !== undefined) {
+        out += next;
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      out += ch;
+      i++;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      const end = css.indexOf('*/', i + 2);
+      if (end === -1) break;
+      out += ' ';
+      i = end + 2;
+      continue;
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+/**
+ * Scope-aware CSS custom property extractor:
+ * - Strips comments without corrupting quoted URLs/strings.
+ * - Tracks declaration blocks `{ ... }` and nested parentheses `light-dark(...)` / `color-mix(...)`.
+ * - Supports declarations with or without a trailing semicolon before `}`.
+ */
+export function extractCssVarDeclarations(rawCss: string): Array<{ name: string; value: string }> {
+  const css = stripCssComments(rawCss);
+  const results: Array<{ name: string; value: string }> = [];
+  let braceDepth = 0;
+  let parenDepth = 0;
+  let quote: '"' | "'" | null = null;
+  let buffer = '';
+
+  const flushDeclaration = (): void => {
+    const trimmed = buffer.trim();
+    buffer = '';
+    if (!trimmed || braceDepth === 0) return;
+    const colonIdx = trimmed.indexOf(':');
+    if (colonIdx === -1) return;
+    const name = trimmed.slice(0, colonIdx).trim();
+    if (!/^--[a-zA-Z0-9_-]+$/.test(name)) return;
+    const value = trimmed
+      .slice(colonIdx + 1)
+      .trim()
+      .replace(/\s+/g, ' ');
+    if (value) {
+      results.push({ name, value });
+    }
+  };
+
+  for (let i = 0; i < css.length; i++) {
+    const ch = css[i];
+    if (quote) {
+      buffer += ch;
+      if (ch === '\\' && css[i + 1] !== undefined) {
+        buffer += css[i + 1];
+        i++;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      buffer += ch;
+      continue;
+    }
+    if (ch === '(') {
+      parenDepth++;
+      buffer += ch;
+      continue;
+    }
+    if (ch === ')') {
+      if (parenDepth > 0) parenDepth--;
+      buffer += ch;
+      continue;
+    }
+    if (parenDepth === 0 && ch === '{') {
+      braceDepth++;
+      buffer = '';
+      continue;
+    }
+    if (parenDepth === 0 && ch === '}') {
+      flushDeclaration();
+      if (braceDepth > 0) braceDepth--;
+      continue;
+    }
+    if (parenDepth === 0 && ch === ';') {
+      flushDeclaration();
+      continue;
+    }
+    buffer += ch;
+  }
+
+  return results;
+}
+
+/**
  * Core engine for generating theme contracts and token definitions.
  */
 export async function generateTheme(
@@ -311,16 +429,11 @@ export async function generateTheme(
   const rawBaseCss = fs.readFileSync(baseCssPath, 'utf-8');
 
   // 1. Extract canonical CSS custom properties in exact source order
-  const cleanBaseCss = rawBaseCss.replace(/\/\*[\s\S]*?\*\//g, '');
-  const varDeclRegex = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+);/g;
   const canonicalVars: string[] = [];
   const varValues = new Map<string, string>();
   const seenVars = new Set<string>();
 
-  let match;
-  while ((match = varDeclRegex.exec(cleanBaseCss)) !== null) {
-    const name = match[1];
-    const value = match[2].trim().replace(/\s+/g, ' ');
+  for (const { name, value } of extractCssVarDeclarations(rawBaseCss)) {
     if (!seenVars.has(name)) {
       seenVars.add(name);
       canonicalVars.push(name);
@@ -345,20 +458,13 @@ export async function generateTheme(
   const ignoredVars: string[] = [];
 
   if (customCss) {
-    const cleanCustomCss = customCss.replace(/\/\*[\s\S]*?\*\//g, '');
-    const customDeclRegex = /(--[a-zA-Z0-9_-]+)\s*:\s*([^;{}]+);/g;
-    let customMatch;
-
-    while ((customMatch = customDeclRegex.exec(cleanCustomCss)) !== null) {
-      const name = customMatch[1];
-      const value = customMatch[2].trim().replace(/\s+/g, ' ');
-
+    for (const { name, value } of extractCssVarDeclarations(customCss)) {
       if (baseVarNames.has(name)) {
         varValues.set(name, value);
         if (!overriddenVars.includes(name)) {
           overriddenVars.push(name);
         }
-      } else if (options.includeCustomVars) {
+      } else if (options.includeCustomVars || isBreakpointVarName(name)) {
         varValues.set(name, value);
         if (!seenVars.has(name)) {
           seenVars.add(name);

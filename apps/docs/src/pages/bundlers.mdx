@@ -312,15 +312,17 @@ cumulo({
     </Table.Row>
     <Table.Row>
       <Table.Cell>
-        <Code variant="primary">injectStyles</Code>
+        <Code variant="primary">onExtractionError</Code>
       </Table.Cell>
       <Table.Cell>
-        <Code variant="subtle">boolean</Code>
+        <Code variant="subtle">'error' | 'warn'</Code>
       </Table.Cell>
       <Table.Cell>
-        <Code variant="subtle">true</Code>
+        <Code variant="subtle">'error'</Code> (prod) / <Code variant="subtle">'warn'</Code> (dev)
       </Table.Cell>
-      <Table.Cell>Whether to automatically inject styles in development environments.</Table.Cell>
+      <Table.Cell>
+        Controls whether CSS extraction/evaluation failures fail the build or warn.
+      </Table.Cell>
     </Table.Row>
     <Table.Row>
       <Table.Cell>

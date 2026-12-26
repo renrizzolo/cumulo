@@ -44,10 +44,11 @@ export interface CumuloPluginOptions {
    */
   virtualModuleId?: string;
   /**
-   * Whether to inject styles automatically in development.
-   * Default: true
+   * Controls how extraction/evaluation errors are handled:
+   * - `'error'`: throw and fail the build (default in production builds).
+   * - `'warn'`: log a warning and continue (default in dev servers / watch mode).
    */
-  injectStyles?: boolean;
+  onExtractionError?: 'error' | 'warn';
   /**
    * Automatically regenerate a typed standalone `vars` contract file whenever the
    * configured custom theme stylesheet changes during builds or watch mode.

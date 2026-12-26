@@ -1,0 +1,60 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { Header } from '@cumulo/core/components/Header';
+import { Button } from '@cumulo/core/components/Button';
+import { HStack } from '@cumulo/core/components/Stack';
+import headerDoc from '../../../docgen/components/Header.json';
+export default Layout;
+
+# Header
+
+Renders a structured heading block with an optional description and trailing action area for sections, cards, and panels.
+
+```tsx
+import { Header } from '@cumulo/core/components/Header';
+```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Header</Code> for consistent title, description, and action spacing inside
+          sections, cards, or panels.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Header</Code> for the top-level application navigation bar. Use{' '}
+          <Link href="/components/top-nav">TopNav</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Examples
+
+<ComponentPreview title="Header with description and actions">
+  <Header
+    title="Workspace settings"
+    description="Manage billing, members, and default environment preferences."
+    actions={
+      <HStack gap="xs">
+        <Button variant="outline" size="sm">
+          Cancel
+        </Button>
+        <Button size="sm">Save</Button>
+      </HStack>
+    }
+  />
+</ComponentPreview>
+
+## Component API
+
+<PropsTable data={headerDoc} />

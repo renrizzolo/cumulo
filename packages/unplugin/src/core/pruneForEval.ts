@@ -1,24 +1,6 @@
 import { parseSync } from 'oxc-parser';
 
-interface AstNode {
-  type: string;
-  start: number;
-  end: number;
-  [key: string]: unknown;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function isAstNode(value: unknown): value is AstNode {
-  return (
-    isRecord(value) &&
-    typeof value.type === 'string' &&
-    typeof value.start === 'number' &&
-    typeof value.end === 'number'
-  );
-}
+import { isAstNode, type AstNode } from './ast.js';
 
 /**
  * Checks whether an AST expression is statically side-effect-free (cannot invoke
