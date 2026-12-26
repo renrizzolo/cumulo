@@ -68,7 +68,7 @@
     },
     "edge": {
       "defaultValue": null,
-      "description": "Edge of the panel where the resize handle is anchored.\nAutomatically inherited from `Sidebar.Root` or `SidePanel.Root` when omitted.",
+      "description": "Edge of the panel where the resize handle is anchored.\nAutomatically inherited from `Sidebar.Root` or `SidePanel.Root` when omitted.\n`'end'` and `'start'` place the hit target on the scrollbar-free side of the border\nso adjacent vertical scrollbars stay clickable in both LTR and RTL.",
       "name": "edge",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/PanelSplitter.tsx",

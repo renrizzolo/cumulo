@@ -63,7 +63,6 @@ const panelSplitterRecipe = recipe(
         position: 'absolute',
         top: 0,
         bottom: 0,
-        marginInline: 'auto',
         width: panelSplitterContract.lineWidth,
         backgroundColor: 'transparent',
         transition: `background-color ${vars.duration.fast} ${vars.ease.default}, width ${vars.duration.fast} ${vars.ease.default}`,
@@ -100,16 +99,19 @@ const panelSplitterRecipe = recipe(
     },
     variants: {
       edge: {
+        // Extend hit area onto the inline-end (scrollbar-free) side of the border in both LTR and RTL.
+        // Vertical scrollbars always live at the inline-end edge of the preceding pane, so keeping the
+        // hit target on the leading side of the following pane avoids covering any scrollbar track.
         end: {
-          insetInlineEnd: `calc(${panelSplitterContract.hitWidth} / -2)`,
+          insetInlineEnd: `calc(-1 * ${panelSplitterContract.hitWidth})`,
           '::after': {
-            insetInline: 0,
+            insetInlineStart: 0,
           },
         },
         start: {
-          insetInlineStart: `calc(${panelSplitterContract.hitWidth} / -2)`,
+          insetInlineStart: `calc(-1 * ${panelSplitterContract.lineWidth})`,
           '::after': {
-            insetInline: 0,
+            insetInlineStart: 0,
           },
         },
         endInset: {
@@ -219,6 +221,8 @@ export interface PanelSplitterProps
   /**
    * Edge of the panel where the resize handle is anchored.
    * Automatically inherited from `Sidebar.Root` or `SidePanel.Root` when omitted.
+   * `'end'` and `'start'` place the hit target on the scrollbar-free side of the border
+   * so adjacent vertical scrollbars stay clickable in both LTR and RTL.
    */
   edge?: PanelSplitterEdge;
   /**
