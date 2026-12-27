@@ -279,6 +279,12 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         keywords: ['box', 'panel', 'tile', 'container', 'surface'],
       },
       {
+        label: 'Carousel',
+        path: '/components/carousel',
+        htmlPath: '/components/carousel.html',
+        keywords: ['slider', 'gallery', 'scroll-snap', 'slides', 'swipe', 'loop', 'indicators'],
+      },
+      {
         label: 'Icon',
         path: '/components/icon',
         htmlPath: '/components/icon.html',

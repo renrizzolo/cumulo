@@ -1178,6 +1178,63 @@ const ILLUSTRATIONS: Record<ComponentRoutePath, () => React.JSX.Element> = {
     </SvgFrame>
   ),
 
+  '/components/carousel': (): React.JSX.Element => (
+    <SvgFrame>
+      <rect
+        x="24"
+        y="38"
+        width="32"
+        height="62"
+        rx="6"
+        fill={C.recessed}
+        stroke={C.border}
+        strokeWidth="1.25"
+      />
+      <rect
+        x="64"
+        y="30"
+        width="112"
+        height="78"
+        rx="9"
+        fill={C.card}
+        stroke={C.border}
+        strokeWidth="1.5"
+      />
+      <rect x="78" y="46" width="56" height="7" rx="3.5" fill={C.fg} opacity="0.7" />
+      <rect x="78" y="61" width="84" height="5" rx="2.5" fill={C.line} />
+      <rect x="78" y="72" width="68" height="5" rx="2.5" fill={C.lineSoft} />
+      <rect
+        x="184"
+        y="38"
+        width="32"
+        height="62"
+        rx="6"
+        fill={C.recessed}
+        stroke={C.border}
+        strokeWidth="1.25"
+      />
+      <circle cx="44" cy="69" r="10" fill={C.card} stroke={C.border} strokeWidth="1.25" />
+      <path
+        d="M46 65L42 69L46 73"
+        stroke={C.fg}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="196" cy="69" r="10" fill={C.card} stroke={C.border} strokeWidth="1.25" />
+      <path
+        d="M194 65L198 69L194 73"
+        stroke={C.fg}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="102" cy="122" r="3.5" fill={C.line} />
+      <rect x="111" y="118.5" width="16" height="7" rx="3.5" fill={C.accent} />
+      <circle cx="136" cy="122" r="3.5" fill={C.line} />
+    </SvgFrame>
+  ),
+
   '/components/icon': (): React.JSX.Element => (
     <SvgFrame>
       <rect

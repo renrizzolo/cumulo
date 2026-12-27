@@ -42,6 +42,25 @@ export { Shimmer, type ShimmerProps, type ShimmerVariants } from './components/S
 export { Spinner, type SpinnerProps, type SpinnerVariants } from './components/Spinner.js';
 export * as Card from './components/Card.js';
 export { type CardProps, type CardVariants } from './components/Card.js';
+export * as Carousel from './components/Carousel.js';
+export {
+  carouselContract,
+  useCarousel,
+  type CarouselContextValue,
+  type CarouselOrientation,
+  type CarouselSlidesPerView,
+  type CarouselGap,
+  type CarouselRootProps,
+  type CarouselViewportProps,
+  type CarouselSlideProps,
+  type CarouselPrevProps,
+  type CarouselNextProps,
+  type CarouselControlRenderProps,
+  type CarouselIndicatorsProps,
+  type CarouselRootVariants,
+  type CarouselViewportVariants,
+  type CarouselSlideVariants,
+} from './components/Carousel.js';
 export { Input, type InputProps, type InputVariants } from './components/Input.js';
 export * as Select from './components/Select.js';
 export {

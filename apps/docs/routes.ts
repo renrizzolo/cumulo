@@ -75,6 +75,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/card.rsc";
         html: "/components/card.html";
       };
+      "/components/carousel": {
+        slug: "carousel";
+        path: "/components/carousel";
+        rsc: "/components/carousel.rsc";
+        html: "/components/carousel.html";
+      };
       "/components/checkbox": {
         slug: "checkbox";
         path: "/components/checkbox";
@@ -458,6 +464,12 @@ export const flatRoutes = [
     slug: "card",
     rsc: "/components/card.rsc",
     html: "/components/card.html",
+  },
+  {
+    path: "/components/carousel",
+    slug: "carousel",
+    rsc: "/components/carousel.rsc",
+    html: "/components/carousel.html",
   },
   {
     path: "/components/checkbox",
@@ -853,6 +865,13 @@ export const routeTree = {
       slug: "card",
       html: "/components/card.html",
       rsc: "/components/card.rsc",
+      children: [],
+    },
+    {
+      path: "/components/carousel",
+      slug: "carousel",
+      html: "/components/carousel.html",
+      rsc: "/components/carousel.rsc",
       children: [],
     },
     {
@@ -1296,6 +1315,12 @@ export const routesByPage = {
     slug: "card",
     rsc: "/components/card.rsc",
     html: "/components/card.html",
+  },
+  "/components/carousel.html": {
+    path: "/components/carousel",
+    slug: "carousel",
+    rsc: "/components/carousel.rsc",
+    html: "/components/carousel.html",
   },
   "/components/checkbox.html": {
     path: "/components/checkbox",
