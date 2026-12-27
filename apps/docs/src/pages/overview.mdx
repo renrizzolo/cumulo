@@ -160,6 +160,33 @@ export function Save() {
 
 Import compound components as a namespace, such as `import * as Field from '@cumulo/core/components/Field';`. The root `@cumulo/core` entry is deprecated.
 
+## Using the `render` prop with React Server Components
+
+Interactive triggers and link primitives (`Popover.Trigger`, `Tooltip.Trigger`, `Dialog.Trigger`, `Menu.Trigger`, `Link`, `ButtonAnchor`, `SideNav.Item`, `TopNav.Item`) accept a `render` prop to customize the underlying element: an intrinsic tag name (`render="span"`), a React element (`render={<Button />}`), or a render function (`render={(props) => ...}`).
+
+When using React Server Components (RSC):
+
+- **String tags (`render="span"`)** are plain values and can be passed directly from Server Components.
+- **Element (`render={<Button />}`) and function (`render={(props) => ...}`) forms** must be composed inside a `'use client'` module. Passing a JSX element prop across a Server → Client boundary allows React Flight to outline it as a lazy chunk that cannot be cloned with `React.cloneElement`, and functions cannot be serialized across the boundary.
+
+```tsx
+'use client';
+
+import { Button } from '@cumulo/core/components/Button';
+import * as Popover from '@cumulo/core/components/Popover';
+
+export function SettingsPopover({ children }: { children: React.ReactNode }) {
+  return (
+    <Popover.Root>
+      <Popover.Trigger render={<Button variant="secondary" size="sm" />}>Settings</Popover.Trigger>
+      <Popover.Content>{children}</Popover.Content>
+    </Popover.Root>
+  );
+}
+```
+
+Keep Server Component data fetching and static content in the parent and pass it in via `children`, while keeping the `render={<... />}` composition inside the small client wrapper.
+
 ## Next steps
 
 - Set up your build tool with the [bundler setup guide](/bundlers).
