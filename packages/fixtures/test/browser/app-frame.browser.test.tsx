@@ -56,6 +56,7 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
     if (container && container.parentNode) {
       container.parentNode.removeChild(container);
     }
+    document.documentElement.removeAttribute('dir');
     window.scrollTo(0, 0);
   });
 
@@ -208,9 +209,9 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
     expect(Math.round(sidebarHeaderRect.bottom)).toBe(Math.round(topNavRect.bottom));
   });
 
-  it('centers PanelSplitter hit area across Sidebar and SidePanel borders without clipping', async () => {
+  it('positions PanelSplitter hit areas on the scrollbar-free side of borders in LTR and RTL', async () => {
     if (!root) throw new Error('Root not initialized');
-    root.render(<AppFrameStickyFixture height="auto" />);
+    root.render(<AppFrameStickyFixture height="full" />);
 
     await expect.element(page.getByTestId('sidebar')).toBeVisible();
 
@@ -219,23 +220,54 @@ describe('AppFrame Sticky Layout & PanelSplitter Browser Tests', () => {
     const sidebarSplitter = page.getByRole('separator', { name: 'Resize sidebar' }).element();
     const panelSplitter = page.getByRole('separator', { name: 'Resize inspector' }).element();
 
+    // LTR: Sidebar (edge="end") starts on the 1px right border and extends into Main's leading edge,
+    // leaving Sidebar.Body's right-edge scrollbar unobstructed.
     const sidebarRect = sidebarEl.getBoundingClientRect();
     const sidebarSplitterRect = sidebarSplitter.getBoundingClientRect();
-    expect(sidebarSplitterRect.left).toBeLessThan(sidebarRect.right);
+    expect(Math.round(sidebarSplitterRect.left)).toBe(Math.round(sidebarRect.right - 1));
     expect(sidebarSplitterRect.right).toBeGreaterThan(sidebarRect.right);
 
     const midY = Math.round(sidebarRect.top + sidebarRect.height / 2);
-    expect(document.elementFromPoint(sidebarRect.right - 2, midY)).toBe(sidebarSplitter);
+    expect(document.elementFromPoint(sidebarRect.right - 3, midY)).not.toBe(sidebarSplitter);
     expect(document.elementFromPoint(sidebarRect.right + 2, midY)).toBe(sidebarSplitter);
 
+    // LTR: SidePanel (edge="start") starts on its 1px left border and extends inward into SidePanel's
+    // leading edge, leaving AppFrame.Main's right-edge scrollbar unobstructed.
     const sidePanelRect = sidePanelEl.getBoundingClientRect();
     const panelSplitterRect = panelSplitter.getBoundingClientRect();
-    expect(panelSplitterRect.left).toBeLessThan(sidePanelRect.left);
+    expect(Math.round(panelSplitterRect.left)).toBe(Math.round(sidePanelRect.left));
     expect(panelSplitterRect.right).toBeGreaterThan(sidePanelRect.left);
 
     const panelMidY = Math.round(sidePanelRect.top + sidePanelRect.height / 2);
-    expect(document.elementFromPoint(sidePanelRect.left - 2, panelMidY)).toBe(panelSplitter);
+    expect(document.elementFromPoint(sidePanelRect.left - 3, panelMidY)).not.toBe(panelSplitter);
     expect(document.elementFromPoint(sidePanelRect.left + 2, panelMidY)).toBe(panelSplitter);
+
+    // RTL: vertical scrollbars move to the left (inline-end) edge, and logical inset properties
+    // mirror both splitters onto the scrollbar-free (inline-start) side of the following pane.
+    document.documentElement.dir = 'rtl';
+    await expect
+      .poll(
+        () =>
+          Math.round(sidebarEl.getBoundingClientRect().left) >
+          Math.round(sidePanelEl.getBoundingClientRect().right),
+      )
+      .toBe(true);
+
+    const rtlSidebarRect = sidebarEl.getBoundingClientRect();
+    const rtlSidebarMidY = Math.round(rtlSidebarRect.top + rtlSidebarRect.height / 2);
+    expect(document.elementFromPoint(rtlSidebarRect.left + 3, rtlSidebarMidY)).not.toBe(
+      sidebarSplitter,
+    );
+    expect(document.elementFromPoint(rtlSidebarRect.left - 2, rtlSidebarMidY)).toBe(
+      sidebarSplitter,
+    );
+
+    const rtlSidePanelRect = sidePanelEl.getBoundingClientRect();
+    const rtlPanelMidY = Math.round(rtlSidePanelRect.top + rtlSidePanelRect.height / 2);
+    expect(document.elementFromPoint(rtlSidePanelRect.right + 3, rtlPanelMidY)).not.toBe(
+      panelSplitter,
+    );
+    expect(document.elementFromPoint(rtlSidePanelRect.right - 2, rtlPanelMidY)).toBe(panelSplitter);
   });
 
   it('closes PanelSplitter tooltip cleanly on rapid hover-in and hover-out', async () => {
