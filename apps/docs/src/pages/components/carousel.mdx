@@ -18,7 +18,7 @@ export const carouselExamplesCode = readSourceFile('components/examples/Carousel
 
 # Carousel
 
-An accessible CSS scroll-snap carousel built on native scrolling, continuous CSS `order` looping without DOM cloning, focus-preserving end controls, shape-and-color active indicators, and polite screen-reader announcements.
+An accessible CSS scroll-snap carousel built on native scrolling, immutable-DOM wrap-around looping without cloning or CSS reordering, focus-preserving end controls, shape-and-color active indicators, and polite screen-reader announcements.
 
 ```tsx
 import * as Carousel from '@cumulo/core/components/Carousel';
@@ -83,7 +83,7 @@ import * as Carousel from '@cumulo/core/components/Carousel';
 
 ### Basic horizontal carousel
 
-By default, `Carousel` loops continuously when at least 3 slides are mounted by parking the adjacent end slide with CSS `order` — keeping DOM order, assistive technology reading order, and slide labels (`1 of N`) intact without cloning slides.
+By default, `Carousel` wraps around cleanly when at least 2 slides are mounted — keeping slides in fixed DOM order with intact assistive technology reading order and slide labels (`1 of N`), without cloning or CSS reordering.
 
 <ComponentPreview title="Basic horizontal carousel" code={carouselExamplesCode}>
   <BasicCarouselExample />
@@ -151,6 +151,15 @@ Set `orientation="vertical"` to scroll and snap on the block axis with `overscro
         <>
           Activates the focused <Code>Carousel.Prev</Code>, <Code>Carousel.Next</Code>, or{' '}
           <Code>Carousel.Indicators</Code> dot button.
+        </>
+      ),
+    },
+    {
+      key: 'Shift + Wheel',
+      behavior: (
+        <>
+          Scrolls a horizontal <Code>Carousel.Viewport</Code> horizontally when using a vertical
+          mouse wheel.
         </>
       ),
     },

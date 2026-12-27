@@ -40,19 +40,6 @@ export const carouselContract = createThemeContract(
   'carousel',
 );
 
-const carouselInternalContract = createThemeContract(
-  {
-    current: null,
-    childrenCount: null,
-  },
-  'carousel',
-);
-
-const CURRENT_VAR_NAME = carouselInternalContract.current.slice(4, -1);
-const CHILDREN_COUNT_VAR_NAME = carouselInternalContract.childrenCount.slice(4, -1);
-const PARKING_FIRST_ORDER = `clamp(0, ${carouselInternalContract.current} - (var(${CHILDREN_COUNT_VAR_NAME}, sibling-count()) - 2), 1)`;
-const PARKING_LAST_ORDER = `calc(-1 * clamp(0, 1 - ${carouselInternalContract.current}, 1))`;
-
 const SETTLE_DEBOUNCE_MS = 120;
 
 /* -------------------------------------------------------------------------------------------------
@@ -84,19 +71,18 @@ function supportsScrollEnd(): boolean {
   return typeof window !== 'undefined' && 'onscrollend' in window;
 }
 
-function supportsSiblingCount(): boolean {
-  return (
-    typeof CSS !== 'undefined' &&
-    typeof CSS.supports === 'function' &&
-    CSS.supports('order: sibling-count()')
-  );
-}
-
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
     return false;
   }
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function isRtlElement(el: HTMLElement): boolean {
+  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+    return false;
+  }
+  return window.getComputedStyle(el).direction === 'rtl';
 }
 
 function getScrollPos(track: HTMLElement, orientation: CarouselOrientation): number {
@@ -115,66 +101,22 @@ function setScrollPosInstant(
   }
 }
 
-function getSlideOffsetFromTrackStart(
-  track: HTMLElement,
-  slide: HTMLElement,
-  orientation: CarouselOrientation,
-): number {
-  const trackRect = track.getBoundingClientRect();
-  const slideRect = slide.getBoundingClientRect();
-  return orientation === 'vertical'
-    ? slideRect.top - trackRect.top + track.scrollTop
-    : slideRect.left - trackRect.left + track.scrollLeft;
-}
-
 function getSlideDistanceFromViewport(
   track: HTMLElement,
   slide: HTMLElement,
   orientation: CarouselOrientation,
-  slidesPerView: CarouselSlidesPerView,
 ): number {
   const trackRect = track.getBoundingClientRect();
   const slideRect = slide.getBoundingClientRect();
-  if (slidesPerView === 1) {
-    const trackCenter =
-      orientation === 'vertical'
-        ? trackRect.top + trackRect.height / 2
-        : trackRect.left + trackRect.width / 2;
-    const slideCenter =
-      orientation === 'vertical'
-        ? slideRect.top + slideRect.height / 2
-        : slideRect.left + slideRect.width / 2;
-    return slideCenter - trackCenter;
+  if (orientation === 'vertical') {
+    return slideRect.top - trackRect.top;
   }
-  return orientation === 'vertical'
-    ? slideRect.top - trackRect.top
-    : slideRect.left - trackRect.left;
+  return isRtlElement(track) ? slideRect.right - trackRect.right : slideRect.left - trackRect.left;
 }
 
 function hasMeasurableLayout(track: HTMLElement, orientation: CarouselOrientation): boolean {
   const rect = track.getBoundingClientRect();
   return orientation === 'vertical' ? rect.height > 0 : rect.width > 0;
-}
-
-function getParkingKey(current: number, count: number): string {
-  if (count < 3) return 'none';
-  if (current === 0) return 'start';
-  if (current === count - 1) return 'end';
-  return 'none';
-}
-
-function getVisualOrderIndices(
-  track: HTMLElement,
-  slides: readonly HTMLElement[],
-  orientation: CarouselOrientation,
-): number[] {
-  return slides
-    .map((slide, index) => ({
-      index,
-      offset: getSlideOffsetFromTrackStart(track, slide, orientation),
-    }))
-    .toSorted((a, b) => a.offset - b.offset)
-    .map((entry) => entry.index);
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -197,7 +139,7 @@ export interface CarouselContextValue {
   isNextDisabled: boolean;
   registerSlide: (element: HTMLElement) => () => void;
   getSlideIndex: (element: HTMLElement | null) => number;
-  scrollToSlide: (index: number, options?: { fromIndicator?: boolean }) => void;
+  scrollToSlide: (index: number) => void;
   goToPrev: () => void;
   goToNext: () => void;
   handleScroll: () => void;
@@ -269,17 +211,16 @@ const carouselViewportRecipe = recipe(
       boxSizing: 'border-box',
       touchAction: 'manipulation',
       borderRadius: vars.radius.md,
+      scrollbarWidth: 'none',
+      overflowAnchor: 'none',
       '@media': {
         '(prefers-reduced-motion: no-preference)': {
           scrollBehavior: 'smooth',
         },
       },
       selectors: {
-        '&[data-loop="true"] > :first-child': {
-          order: PARKING_FIRST_ORDER,
-        },
-        '&[data-loop="true"] > :last-child': {
-          order: PARKING_LAST_ORDER,
+        '&::-webkit-scrollbar': {
+          display: 'none',
         },
       },
     },
@@ -330,7 +271,7 @@ const carouselSlideRecipe = recipe(
       slidesPerView: {
         1: {
           flexBasis: '100%',
-          scrollSnapAlign: 'center',
+          scrollSnapAlign: 'start',
         },
         2: {
           flexBasis: `calc((100% - ${carouselContract.gap}) / 2)`,
@@ -577,7 +518,7 @@ export interface CarouselRootProps extends Omit<
    */
   orientation?: CarouselOrientation;
   /**
-   * Enables continuous wrap-around navigation when at least 3 slides are present.
+   * Enables wrap-around navigation when at least 2 slides are present.
    * @default true
    */
   loop?: boolean;
@@ -620,7 +561,7 @@ function CarouselRoot({
   const slideSetRef = useRef<Set<HTMLElement>>(new Set());
   const [slides, setSlides] = useState<HTMLElement[]>([]);
   const slideCount = slides.length;
-  const effectiveLoop = loop && slideCount >= 3;
+  const effectiveLoop = loop && slideCount >= 2;
 
   const [rawActiveIndex, setRawActiveIndex] = useControllableState({
     value: controlledActiveIndex,
@@ -634,7 +575,6 @@ function CarouselRoot({
   const slideCountRef = useRef(slideCount);
   const effectiveLoopRef = useRef(effectiveLoop);
   const orientationRef = useRef(orientation);
-  const slidesPerViewRef = useRef(slidesPerView);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const prevRef = useRef<HTMLElement | null>(null);
@@ -644,13 +584,9 @@ function CarouselRoot({
   const requestedFromScrollPosRef = useRef<number | null>(null);
   const settledIndexRef = useRef<number>(activeIndex);
   const hasUserNavigatedRef = useRef(false);
-  const isCompensatingScrollRef = useRef(false);
-  const unparkedForMarkerRef = useRef(false);
-  const queuedStepRef = useRef<'prev' | 'next' | null>(null);
   const pendingFocusRedirectRef = useRef<'prev' | 'next' | null>(null);
 
   const scrollRafRef = useRef<number | null>(null);
-  const compensatingScrollRafRef = useRef<number | null>(null);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [announcement, setAnnouncement] = useState('');
@@ -661,8 +597,7 @@ function CarouselRoot({
     slideCountRef.current = slideCount;
     effectiveLoopRef.current = effectiveLoop;
     orientationRef.current = orientation;
-    slidesPerViewRef.current = slidesPerView;
-  }, [activeIndex, slides, slideCount, effectiveLoop, orientation, slidesPerView]);
+  }, [activeIndex, slides, slideCount, effectiveLoop, orientation]);
 
   const clearSettleTimer = useCallback(() => {
     if (settleTimerRef.current !== null) {
@@ -675,9 +610,6 @@ function CarouselRoot({
     return () => {
       if (scrollRafRef.current !== null) {
         cancelAnimationFrame(scrollRafRef.current);
-      }
-      if (compensatingScrollRafRef.current !== null) {
-        cancelAnimationFrame(compensatingScrollRafRef.current);
       }
       clearSettleTimer();
     };
@@ -708,83 +640,6 @@ function CarouselRoot({
     [slides],
   );
 
-  const applyParking = useCallback((nextCurrent: number | 'initial', anchorIndex: number) => {
-    const track = viewportRef.current;
-    const list = slidesRef.current;
-    const count = list.length;
-    if (!track || !effectiveLoopRef.current || count < 3) return;
-
-    const axis = orientationRef.current;
-    const anchorSlide = list[clampIndex(anchorIndex, count)];
-    const prevRaw = track.style.getPropertyValue(CURRENT_VAR_NAME);
-    const nextRaw = nextCurrent === 'initial' ? 'initial' : String(nextCurrent);
-
-    if (prevRaw === nextRaw) return;
-
-    const prevKey =
-      prevRaw && prevRaw !== 'initial' ? getParkingKey(Number(prevRaw), count) : 'none';
-    const nextKey = nextCurrent === 'initial' ? 'none' : getParkingKey(nextCurrent, count);
-
-    if (prevKey === nextKey) {
-      track.style.setProperty(CURRENT_VAR_NAME, nextRaw);
-      return;
-    }
-
-    const measurable = anchorSlide !== undefined && hasMeasurableLayout(track, axis);
-    const beforeOffset =
-      measurable && anchorSlide ? getSlideOffsetFromTrackStart(track, anchorSlide, axis) : 0;
-
-    track.style.scrollSnapType = 'none';
-    track.style.scrollBehavior = 'auto';
-
-    track.style.setProperty(CURRENT_VAR_NAME, nextRaw);
-
-    if (measurable && anchorSlide) {
-      const afterOffset = getSlideOffsetFromTrackStart(track, anchorSlide, axis);
-      const delta = afterOffset - beforeOffset;
-      if (Math.abs(delta) > 0.5) {
-        isCompensatingScrollRef.current = true;
-        setScrollPosInstant(track, axis, getScrollPos(track, axis) + delta);
-        if (compensatingScrollRafRef.current !== null) {
-          cancelAnimationFrame(compensatingScrollRafRef.current);
-        }
-        compensatingScrollRafRef.current = requestAnimationFrame(() => {
-          compensatingScrollRafRef.current = null;
-          isCompensatingScrollRef.current = false;
-        });
-      }
-    }
-
-    track.style.scrollSnapType = '';
-    track.style.scrollBehavior = '';
-  }, []);
-
-  // Supply --carousel-children-count only where sibling-count() is unsupported.
-  useEffect(() => {
-    const track = viewportRef.current;
-    if (!track) return;
-    if (!effectiveLoop) {
-      track.style.removeProperty(CURRENT_VAR_NAME);
-      track.style.removeProperty(CHILDREN_COUNT_VAR_NAME);
-      return;
-    }
-    if (!supportsSiblingCount()) {
-      track.style.setProperty(CHILDREN_COUNT_VAR_NAME, String(slideCount));
-    } else {
-      track.style.removeProperty(CHILDREN_COUNT_VAR_NAME);
-    }
-  }, [effectiveLoop, slideCount]);
-
-  // Initialize parking silently on mount when looping is active.
-  useEffect(() => {
-    if (!effectiveLoop || slideCount < 3) return;
-    const track = viewportRef.current;
-    if (!track) return;
-    if (!track.style.getPropertyValue(CURRENT_VAR_NAME)) {
-      applyParking(activeIndexRef.current, activeIndexRef.current);
-    }
-  }, [applyParking, effectiveLoop, slideCount]);
-
   // Redirect focus to the opposite control when a focused Prev/Next button becomes disabled.
   const isPrevDisabled = slideCount <= 1 || (!effectiveLoop && activeIndex <= 0);
   const isNextDisabled = slideCount <= 1 || (!effectiveLoop && activeIndex >= slideCount - 1);
@@ -794,10 +649,10 @@ function CarouselRoot({
     if (!target) return;
     if (target === 'next' && isPrevDisabled && !isNextDisabled) {
       pendingFocusRedirectRef.current = null;
-      nextRef.current?.focus();
+      nextRef.current?.focus({ preventScroll: true });
     } else if (target === 'prev' && isNextDisabled && !isPrevDisabled) {
       pendingFocusRedirectRef.current = null;
-      prevRef.current?.focus();
+      prevRef.current?.focus({ preventScroll: true });
     }
   }, [isPrevDisabled, isNextDisabled]);
 
@@ -814,14 +669,7 @@ function CarouselRoot({
     for (let i = 0; i < list.length; i += 1) {
       const slide = list[i];
       if (!slide) continue;
-      const dist = Math.abs(
-        getSlideDistanceFromViewport(
-          track,
-          slide,
-          orientationRef.current,
-          slidesPerViewRef.current,
-        ),
-      );
+      const dist = Math.abs(getSlideDistanceFromViewport(track, slide, orientationRef.current));
       if (dist < nearestDistance) {
         nearestDistance = dist;
         nearestIndex = i;
@@ -839,27 +687,43 @@ function CarouselRoot({
     const axis = orientationRef.current;
     if (!hasMeasurableLayout(track, axis)) return false;
 
-    const delta = getSlideDistanceFromViewport(track, slide, axis, slidesPerViewRef.current);
-    if (Math.abs(delta) <= 0.5) return false;
+    const current = getScrollPos(track, axis);
+    const delta = getSlideDistanceFromViewport(track, slide, axis);
+    const maxScroll =
+      axis === 'vertical'
+        ? Math.max(0, track.scrollHeight - track.clientHeight)
+        : Math.max(0, track.scrollWidth - track.clientWidth);
+
+    let target = current + delta;
+    if (maxScroll > 0) {
+      if (axis === 'horizontal' && isRtlElement(track)) {
+        target = Math.max(-maxScroll, Math.min(0, target));
+      } else {
+        target = Math.max(0, Math.min(maxScroll, target));
+      }
+    }
+
+    if (Math.abs(target - current) <= 0.5) return false;
 
     const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
-    if (typeof track.scrollBy === 'function') {
-      if (axis === 'vertical') {
-        track.scrollBy({ top: delta, behavior });
-      } else {
-        track.scrollBy({ left: delta, behavior });
-      }
-      return true;
-    }
     if (typeof track.scrollTo === 'function') {
       if (axis === 'vertical') {
-        track.scrollTo({ top: track.scrollTop + delta, behavior });
+        track.scrollTo({ top: target, behavior });
       } else {
-        track.scrollTo({ left: track.scrollLeft + delta, behavior });
+        track.scrollTo({ left: target, behavior });
       }
       return true;
     }
-    setScrollPosInstant(track, axis, getScrollPos(track, axis) + delta);
+    if (typeof track.scrollBy === 'function') {
+      const step = target - current;
+      if (axis === 'vertical') {
+        track.scrollBy({ top: step, behavior });
+      } else {
+        track.scrollBy({ left: step, behavior });
+      }
+      return true;
+    }
+    setScrollPosInstant(track, axis, target);
     return true;
   }, []);
 
@@ -874,26 +738,16 @@ function CarouselRoot({
   }, [clearSettleTimer]);
 
   const scrollToSlide = useCallback(
-    (rawIndex: number, options?: { fromIndicator?: boolean }) => {
+    (rawIndex: number) => {
       clearSettleTimer();
       const count = slideCountRef.current;
       if (count === 0) return;
 
       const targetIndex = clampIndex(rawIndex, count);
-      const fromIndicator = options?.fromIndicator ?? false;
       const track = viewportRef.current;
       const axis = orientationRef.current;
-
-      if (fromIndicator && effectiveLoopRef.current && targetIndex !== activeIndexRef.current) {
-        unparkedForMarkerRef.current = true;
-        const anchorIndex =
-          track && hasMeasurableLayout(track, axis)
-            ? getNearestSlideIndex()
-            : activeIndexRef.current;
-        applyParking('initial', anchorIndex);
-      }
-
       const currentPos = track ? getScrollPos(track, axis) : null;
+
       hasUserNavigatedRef.current = true;
       pendingTargetRef.current = targetIndex;
       requestedFromScrollPosRef.current = currentPos;
@@ -904,14 +758,7 @@ function CarouselRoot({
         scheduleFallbackSettle();
       }
     },
-    [
-      applyParking,
-      clearSettleTimer,
-      getNearestSlideIndex,
-      performScrollToSlide,
-      scheduleFallbackSettle,
-      setRawActiveIndex,
-    ],
+    [clearSettleTimer, performScrollToSlide, scheduleFallbackSettle, setRawActiveIndex],
   );
 
   const stepBy = useCallback(
@@ -919,39 +766,19 @@ function CarouselRoot({
       const count = slideCountRef.current;
       if (count <= 1) return;
 
-      if (unparkedForMarkerRef.current && effectiveLoopRef.current) {
-        queuedStepRef.current = direction;
-        return;
-      }
-
       const baseIndex = pendingTargetRef.current ?? getNearestSlideIndex();
-      let nextIndex: number;
-      if (effectiveLoopRef.current) {
-        nextIndex =
-          direction === 'next' ? (baseIndex + 1) % count : (baseIndex - 1 + count) % count;
-
-        const track = viewportRef.current;
-        const list = slidesRef.current;
-        const axis = orientationRef.current;
-        if (track && hasMeasurableLayout(track, axis)) {
-          const visualOrder = getVisualOrderIndices(track, list, axis);
-          const visualPos = visualOrder.indexOf(baseIndex);
-          if (
-            (direction === 'next' && visualPos === visualOrder.length - 1) ||
-            (direction === 'prev' && visualPos === 0)
-          ) {
-            applyParking(baseIndex, getNearestSlideIndex());
-          }
-        }
-      } else {
-        nextIndex =
-          direction === 'next' ? Math.min(count - 1, baseIndex + 1) : Math.max(0, baseIndex - 1);
-      }
+      const nextIndex = effectiveLoopRef.current
+        ? direction === 'next'
+          ? (baseIndex + 1) % count
+          : (baseIndex - 1 + count) % count
+        : direction === 'next'
+          ? Math.min(count - 1, baseIndex + 1)
+          : Math.max(0, baseIndex - 1);
 
       if (nextIndex === baseIndex && !effectiveLoopRef.current) return;
       scrollToSlide(nextIndex);
     },
-    [applyParking, getNearestSlideIndex, scrollToSlide],
+    [getNearestSlideIndex, scrollToSlide],
   );
 
   const goToPrev = useCallback(() => {
@@ -998,34 +825,19 @@ function CarouselRoot({
       setRawActiveIndex(settledIndex);
     }
 
-    const queued = queuedStepRef.current;
-    queuedStepRef.current = null;
-    unparkedForMarkerRef.current = false;
-
-    if (effectiveLoopRef.current) {
-      applyParking(settledIndex, settledIndex);
-    }
-
     if (hasUserNavigatedRef.current && settledIndex !== settledIndexRef.current) {
       settledIndexRef.current = settledIndex;
       setAnnouncement(`Slide ${settledIndex + 1} of ${count}`);
     } else {
       settledIndexRef.current = settledIndex;
     }
-
-    if (queued !== null) {
-      stepBy(queued);
-    }
-  }, [applyParking, clearSettleTimer, getNearestSlideIndex, setRawActiveIndex, stepBy]);
+  }, [clearSettleTimer, getNearestSlideIndex, setRawActiveIndex]);
 
   useIsomorphicLayoutEffect(() => {
     settleRef.current = settle;
   }, [settle]);
 
   const handleScroll = useCallback(() => {
-    if (isCompensatingScrollRef.current && pendingTargetRef.current === null) {
-      return;
-    }
     // Skip live marker tracking while a click/key has a pending target so smooth scrolls stay fluid.
     if (pendingTargetRef.current === null) {
       hasUserNavigatedRef.current = true;
@@ -1056,8 +868,6 @@ function CarouselRoot({
   const handleUserInteract = useCallback(() => {
     pendingTargetRef.current = null;
     requestedFromScrollPosRef.current = null;
-    unparkedForMarkerRef.current = false;
-    queuedStepRef.current = null;
   }, []);
 
   const requestFocusRedirect = useCallback((target: 'prev' | 'next') => {
@@ -1161,6 +971,24 @@ function CarouselViewport({
     handleUserInteract,
   } = useCarousel();
   const mergedRef = useMergeRefs<HTMLDivElement>(viewportRef, ref);
+
+  useEffect(() => {
+    const node = viewportRef.current;
+    if (!node || orientation !== 'horizontal') return;
+    const onNativeWheel = (event: WheelEvent): void => {
+      if (event.defaultPrevented || !event.shiftKey || event.deltaY === 0 || event.deltaX !== 0) {
+        return;
+      }
+      event.preventDefault();
+      if (typeof node.scrollBy === 'function') {
+        node.scrollBy({ left: event.deltaY, behavior: 'auto' });
+      }
+    };
+    node.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => {
+      node.removeEventListener('wheel', onNativeWheel);
+    };
+  }, [orientation, viewportRef]);
 
   useEffect(() => {
     const node = viewportRef.current;
@@ -1478,7 +1306,7 @@ function CarouselIndicators({
             data-orientation={orientation}
             className={carouselIndicatorDotStyle.className}
             onClick={() => {
-              scrollToSlide(index, { fromIndicator: true });
+              scrollToSlide(index);
             }}
           />
         );

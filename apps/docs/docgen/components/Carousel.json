@@ -132,7 +132,7 @@
       "defaultValue": {
         "value": "true"
       },
-      "description": "Enables continuous wrap-around navigation when at least 3 slides are present.",
+      "description": "Enables wrap-around navigation when at least 2 slides are present.",
       "name": "loop",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Carousel.tsx",
