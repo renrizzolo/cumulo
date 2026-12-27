@@ -1088,4 +1088,36 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain('<Menu.Item>SVG</Menu.Item>');
     expect(tsx).toContain('<Menu.Item intent="error">Delete</Menu.Item>');
   });
+
+  it('documents TagGroup and emits valid Tag.Group/Tag.Item TSX', () => {
+    expect(CUMULO_SYSTEM_PROMPT).toContain('TagGroup');
+    const spec: Spec = {
+      root: 'tags',
+      elements: {
+        tags: {
+          type: 'TagGroup',
+          props: {
+            label: 'Topic filters',
+            selectionMode: 'multiple',
+            variant: 'outline',
+            size: 'sm',
+            value: ['react'],
+            items: [
+              { label: 'React', value: 'react', color: 'blue', removable: true },
+              { label: 'CSS', value: 'css' },
+            ],
+          },
+          children: [],
+        },
+      },
+    };
+
+    const tsx = specToCumuloTsx(spec);
+    expect(tsx).toContain("import * as Tag from '@cumulo/core/components/Tag';");
+    expect(tsx).toContain(
+      '<Tag.Group aria-label="Topic filters" selectionMode="multiple" variant="outline" defaultValue={["react"]}>',
+    );
+    expect(tsx).toContain('<Tag.Item value="react" color="blue" removable>React</Tag.Item>');
+    expect(tsx).toContain('<Tag.Item value="css">CSS</Tag.Item>');
+  });
 });

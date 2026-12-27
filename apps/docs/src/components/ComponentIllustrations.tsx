@@ -1116,6 +1116,47 @@ const ILLUSTRATIONS: Record<ComponentRoutePath, () => React.JSX.Element> = {
     </SvgFrame>
   ),
 
+  '/components/tag': (): React.JSX.Element => (
+    <SvgFrame>
+      <rect x="34" y="61" width="66" height="28" rx="14" fill={C.accent} />
+      <rect x="47" y="72" width="26" height="6" rx="3" fill={C.accentFg} />
+      <path
+        d="M82 72l6 6M88 72l-6 6"
+        stroke={C.accentFg}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <rect
+        x="108"
+        y="61"
+        width="68"
+        height="28"
+        rx="14"
+        fill={C.accentSoft}
+        stroke={C.accentBorder}
+        strokeWidth="1.25"
+      />
+      <rect x="121" y="72" width="28" height="6" rx="3" fill={C.accent} />
+      <path
+        d="M158 72l6 6M164 72l-6 6"
+        stroke={C.accent}
+        strokeWidth="1.75"
+        strokeLinecap="round"
+      />
+      <rect
+        x="184"
+        y="61"
+        width="26"
+        height="28"
+        rx="14"
+        fill={C.card}
+        stroke={C.border}
+        strokeWidth="1.5"
+      />
+      <rect x="192" y="72" width="10" height="6" rx="3" fill={C.line} />
+    </SvgFrame>
+  ),
+
   '/components/card': (): React.JSX.Element => (
     <SvgFrame>
       <rect

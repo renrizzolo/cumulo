@@ -32,6 +32,7 @@ import { HStack, Stack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
 import * as Table from '@cumulo/core/components/Table';
 import * as Tabs from '@cumulo/core/components/Tabs';
+import * as Tag from '@cumulo/core/components/Tag';
 import { Text } from '@cumulo/core/components/Text';
 import * as Tooltip from '@cumulo/core/components/Tooltip';
 import { style } from '@cumulo/css';
@@ -982,6 +983,101 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
               );
             })}
           </ButtonGroup.Root>
+        );
+      },
+
+      TagGroup: ({ props, bindings, emit }) => {
+        const items = Array.isArray(props.items) ? props.items : [];
+        const [boundValue, setBoundValue] = useBoundProp<string | string[] | null>(
+          props.value,
+          bindings?.value,
+        );
+        const [removedValues, setRemovedValues] = React.useState<string[]>([]);
+        const visibleItems = items.filter((item) => !removedValues.includes(item.value));
+        const keyedItems = withUniqueKeys(visibleItems, (item) => item.value);
+        const selectionMode = props.selectionMode ?? 'none';
+        const size = props.size ?? 'sm';
+        const variant = props.variant ?? undefined;
+        const ariaLabel = props.label ?? undefined;
+
+        const handleRemove = (removedValue: string): void => {
+          setRemovedValues((prev) =>
+            prev.includes(removedValue) ? prev : [...prev, removedValue],
+          );
+          if (Array.isArray(boundValue) && boundValue.includes(removedValue)) {
+            setBoundValue(boundValue.filter((entry) => entry !== removedValue));
+          } else if (boundValue === removedValue) {
+            setBoundValue('');
+          }
+          const matched = items.find((item) => item.value === removedValue);
+          emit('remove');
+          onActionMessage(`Removed ${matched?.label ?? removedValue}.`);
+        };
+
+        const renderedItems = keyedItems.map(({ key, item }) => {
+          const itemIcon = parseIconName(item.icon);
+          const itemColor = parseBadgeColor(item.color);
+          return (
+            <Tag.Item
+              key={key}
+              value={item.value}
+              color={itemColor}
+              removable={item.removable ?? false}
+              icon={itemIcon ? <Icon name={itemIcon} size="inherit" /> : undefined}
+            >
+              {item.label}
+            </Tag.Item>
+          );
+        });
+
+        if (selectionMode === 'multiple') {
+          return (
+            <Tag.Group
+              aria-label={ariaLabel}
+              selectionMode="multiple"
+              size={size}
+              variant={variant}
+              value={Array.isArray(boundValue) ? boundValue : undefined}
+              onValueChange={(next) => {
+                setBoundValue(next);
+                emit('change');
+              }}
+              onRemove={handleRemove}
+            >
+              {renderedItems}
+            </Tag.Group>
+          );
+        }
+
+        if (selectionMode === 'single') {
+          return (
+            <Tag.Group
+              aria-label={ariaLabel}
+              selectionMode="single"
+              size={size}
+              variant={variant}
+              value={typeof boundValue === 'string' ? boundValue : undefined}
+              onValueChange={(next) => {
+                setBoundValue(next);
+                emit('change');
+              }}
+              onRemove={handleRemove}
+            >
+              {renderedItems}
+            </Tag.Group>
+          );
+        }
+
+        return (
+          <Tag.Group
+            aria-label={ariaLabel}
+            selectionMode="none"
+            size={size}
+            variant={variant}
+            onRemove={handleRemove}
+          >
+            {renderedItems}
+          </Tag.Group>
         );
       },
 

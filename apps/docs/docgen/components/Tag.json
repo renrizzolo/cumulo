@@ -1,0 +1,1185 @@
+{
+  "name": "Tag",
+  "path": "../../packages/core/src/components/Tag.tsx",
+  "fileName": "Tag.tsx",
+  "props": {
+    "children": {
+      "defaultValue": null,
+      "description": "`Tag.Item` elements.",
+      "name": "children",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupBaseProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupBaseProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ReactNode"
+      },
+      "shortPropTypeName": null
+    },
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "defaultValue": {
+      "defaultValue": null,
+      "description": "Initial selected tag value when uncontrolled.\nInitial array of selected tag values when uncontrolled.",
+      "name": "defaultValue",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupNoneProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupNoneProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupSingleProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupMultipleProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | string[] | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "disabled": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Disables selection and removal for all tags in the group.",
+      "name": "disabled",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupBaseProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupBaseProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "gap": {
+      "defaultValue": {
+        "value": "'xs'"
+      },
+      "description": "Spacing between tags.",
+      "name": "gap",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupBaseProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupBaseProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "TagGroupGap | undefined",
+        "value": [
+          {
+            "value": "\"2xs\""
+          },
+          {
+            "value": "\"sm\""
+          },
+          {
+            "value": "\"xs\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "intent": {
+      "defaultValue": null,
+      "description": "Shared semantic color intent inherited by child tags.",
+      "name": "intent",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupBaseProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupBaseProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "TagIntent | undefined",
+        "value": [
+          {
+            "value": "\"error\""
+          },
+          {
+            "value": "\"info\""
+          },
+          {
+            "value": "\"primary\""
+          },
+          {
+            "value": "\"success\""
+          },
+          {
+            "value": "\"warning\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "onRemove": {
+      "defaultValue": null,
+      "description": "Callback fired when a removable tag within the group is dismissed.",
+      "name": "onRemove",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupBaseProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupBaseProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((value: string) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "onValueChange": {
+      "defaultValue": null,
+      "description": "Callback fired when the selected tag value changes.\nCallback fired when the selected tag values change.",
+      "name": "onValueChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupNoneProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupNoneProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupSingleProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupMultipleProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((value: string) => void) | ((value: string[]) => void) | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "(value: string) => void | (value: string[]) => void"
+        }
+      },
+      "shortPropTypeName": "function"
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLDivElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "selectionMode": {
+      "defaultValue": {
+        "value": "'none'"
+      },
+      "description": "Selection behavior for tags in the group.\nEnables single-select filter chip mode.\nEnables multi-select filter chip mode.",
+      "name": "selectionMode",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupNoneProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupNoneProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupSingleProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupMultipleProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"multiple\" | \"none\" | \"single\" | undefined",
+        "value": [
+          {
+            "value": "\"multiple\""
+          },
+          {
+            "value": "\"none\""
+          },
+          {
+            "value": "\"single\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "size": {
+      "defaultValue": {
+        "value": "'sm'"
+      },
+      "description": "Shared size scale inherited by child tags.",
+      "name": "size",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupBaseProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupBaseProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "TagSize | undefined",
+        "value": [
+          {
+            "value": "\"md\""
+          },
+          {
+            "value": "\"sm\""
+          },
+          {
+            "value": "\"xs\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
+    "value": {
+      "defaultValue": null,
+      "description": "Controlled selected tag value.\nControlled array of selected tag values.",
+      "name": "value",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupNoneProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupNoneProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupSingleProps"
+        },
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupMultipleProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | string[] | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "variant": {
+      "defaultValue": null,
+      "description": "Shared visual style variant inherited by child tags.",
+      "name": "variant",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+        "name": "TagGroupBaseProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+          "name": "TagGroupBaseProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "TagVariant | undefined",
+        "value": [
+          {
+            "value": "\"outline\""
+          },
+          {
+            "value": "\"primary\""
+          },
+          {
+            "value": "\"secondary\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    }
+  },
+  "subcomponents": {
+    "Group": {
+      "name": "Tag.Group",
+      "props": {
+        "children": {
+          "defaultValue": null,
+          "description": "`Tag.Item` elements.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupBaseProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupBaseProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "defaultValue": {
+          "defaultValue": null,
+          "description": "Initial selected tag value when uncontrolled.\nInitial array of selected tag values when uncontrolled.",
+          "name": "defaultValue",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupNoneProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupNoneProps"
+            },
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupSingleProps"
+            },
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupMultipleProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | string[] | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "disabled": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Disables selection and removal for all tags in the group.",
+          "name": "disabled",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupBaseProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupBaseProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "gap": {
+          "defaultValue": {
+            "value": "'xs'"
+          },
+          "description": "Spacing between tags.",
+          "name": "gap",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupBaseProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupBaseProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "TagGroupGap | undefined",
+            "value": [
+              {
+                "value": "\"2xs\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "intent": {
+          "defaultValue": null,
+          "description": "Shared semantic color intent inherited by child tags.",
+          "name": "intent",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupBaseProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupBaseProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "TagIntent | undefined",
+            "value": [
+              {
+                "value": "\"error\""
+              },
+              {
+                "value": "\"info\""
+              },
+              {
+                "value": "\"primary\""
+              },
+              {
+                "value": "\"success\""
+              },
+              {
+                "value": "\"warning\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "onRemove": {
+          "defaultValue": null,
+          "description": "Callback fired when a removable tag within the group is dismissed.",
+          "name": "onRemove",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupBaseProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupBaseProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((value: string) => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
+        "onValueChange": {
+          "defaultValue": null,
+          "description": "Callback fired when the selected tag value changes.\nCallback fired when the selected tag values change.",
+          "name": "onValueChange",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupNoneProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupNoneProps"
+            },
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupSingleProps"
+            },
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupMultipleProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((value: string) => void) | ((value: string[]) => void) | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "(value: string) => void | (value: string[]) => void"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "selectionMode": {
+          "defaultValue": {
+            "value": "'none'"
+          },
+          "description": "Selection behavior for tags in the group.\nEnables single-select filter chip mode.\nEnables multi-select filter chip mode.",
+          "name": "selectionMode",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupNoneProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupNoneProps"
+            },
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupSingleProps"
+            },
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupMultipleProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"multiple\" | \"none\" | \"single\" | undefined",
+            "value": [
+              {
+                "value": "\"multiple\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"single\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "size": {
+          "defaultValue": {
+            "value": "'sm'"
+          },
+          "description": "Shared size scale inherited by child tags.",
+          "name": "size",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupBaseProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupBaseProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "TagSize | undefined",
+            "value": [
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "value": {
+          "defaultValue": null,
+          "description": "Controlled selected tag value.\nControlled array of selected tag values.",
+          "name": "value",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupNoneProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupNoneProps"
+            },
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupSingleProps"
+            },
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupMultipleProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | string[] | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "variant": {
+          "defaultValue": null,
+          "description": "Shared visual style variant inherited by child tags.",
+          "name": "variant",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagGroupBaseProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagGroupBaseProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "TagVariant | undefined",
+            "value": [
+              {
+                "value": "\"outline\""
+              },
+              {
+                "value": "\"primary\""
+              },
+              {
+                "value": "\"secondary\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Item": {
+      "name": "Tag.Item",
+      "props": {
+        "children": {
+          "defaultValue": null,
+          "description": "Tag label content.",
+          "name": "children",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "color": {
+          "defaultValue": null,
+          "description": "Decorative palette color override (matches `Badge`).",
+          "name": "color",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "TagColor | undefined",
+            "value": [
+              {
+                "value": "\"beige\""
+              },
+              {
+                "value": "\"blue\""
+              },
+              {
+                "value": "\"green\""
+              },
+              {
+                "value": "\"pink\""
+              },
+              {
+                "value": "\"purple\""
+              },
+              {
+                "value": "\"sky\""
+              },
+              {
+                "value": "\"yellow\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "defaultSelected": {
+          "defaultValue": null,
+          "description": "Initial selected state when used standalone in uncontrolled mode.",
+          "name": "defaultSelected",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "disabled": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Disables selection and removal for this tag.",
+          "name": "disabled",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "icon": {
+          "defaultValue": null,
+          "description": "Optional leading icon element.",
+          "name": "icon",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "shortPropTypeName": null
+        },
+        "intent": {
+          "defaultValue": {
+            "value": "'primary'"
+          },
+          "description": "Semantic color intent.",
+          "name": "intent",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "TagIntent | undefined",
+            "value": [
+              {
+                "value": "\"error\""
+              },
+              {
+                "value": "\"info\""
+              },
+              {
+                "value": "\"primary\""
+              },
+              {
+                "value": "\"success\""
+              },
+              {
+                "value": "\"warning\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "onRemove": {
+          "defaultValue": null,
+          "description": "Callback fired when this tag is removed via click or keyboard.",
+          "name": "onRemove",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "(() => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
+        "onSelectedChange": {
+          "defaultValue": null,
+          "description": "Callback fired when standalone/item selection state changes.",
+          "name": "onSelectedChange",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((selected: boolean) => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLSpanElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "removable": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Renders a dismiss button and enables `Backspace` / `Delete` removal.",
+          "name": "removable",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "removeLabel": {
+          "defaultValue": null,
+          "description": "Accessible label override for the remove button.",
+          "name": "removeLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "selected": {
+          "defaultValue": null,
+          "description": "Controlled selected state (works standalone or overrides group selection).",
+          "name": "selected",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "size": {
+          "defaultValue": {
+            "value": "'sm'"
+          },
+          "description": "Tag size scale.",
+          "name": "size",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "TagSize | undefined",
+            "value": [
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "value": {
+          "defaultValue": null,
+          "description": "Unique value identifying this tag within a `Tag.Group`.",
+          "name": "value",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "variant": {
+          "defaultValue": {
+            "value": "'secondary'"
+          },
+          "description": "Visual style variant.",
+          "name": "variant",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+            "name": "TagItemProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Tag.tsx",
+              "name": "TagItemProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "TagVariant | undefined",
+            "value": [
+              {
+                "value": "\"outline\""
+              },
+              {
+                "value": "\"primary\""
+              },
+              {
+                "value": "\"secondary\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        }
+      }
+    }
+  }
+}

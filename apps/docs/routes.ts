@@ -309,6 +309,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/tabs.rsc";
         html: "/components/tabs.html";
       };
+      "/components/tag": {
+        slug: "tag";
+        path: "/components/tag";
+        rsc: "/components/tag.rsc";
+        html: "/components/tag.html";
+      };
       "/components/text": {
         slug: "text";
         path: "/components/text";
@@ -686,6 +692,12 @@ export const flatRoutes = [
     slug: "tabs",
     rsc: "/components/tabs.rsc",
     html: "/components/tabs.html",
+  },
+  {
+    path: "/components/tag",
+    slug: "tag",
+    rsc: "/components/tag.rsc",
+    html: "/components/tag.html",
   },
   {
     path: "/components/text",
@@ -1117,6 +1129,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/components/tag",
+      slug: "tag",
+      html: "/components/tag.html",
+      rsc: "/components/tag.rsc",
+      children: [],
+    },
+    {
       path: "/components/text",
       slug: "text",
       html: "/components/text.html",
@@ -1511,6 +1530,12 @@ export const routesByPage = {
     slug: "tabs",
     rsc: "/components/tabs.rsc",
     html: "/components/tabs.html",
+  },
+  "/components/tag.html": {
+    path: "/components/tag",
+    slug: "tag",
+    rsc: "/components/tag.rsc",
+    html: "/components/tag.html",
   },
   "/components/text.html": {
     path: "/components/text",

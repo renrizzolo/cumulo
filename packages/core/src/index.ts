@@ -53,6 +53,24 @@ export {
   type TypedSelect,
 } from './components/Select.js';
 export { Badge, type BadgeProps, type BadgeVariants } from './components/Badge.js';
+export * as Tag from './components/Tag.js';
+export {
+  useTagGroup,
+  type TagGroupContextValue,
+  type TagGroupProps,
+  type TagGroupNoneProps,
+  type TagGroupSingleProps,
+  type TagGroupMultipleProps,
+  type TagGroupVariants,
+  type TagGroupGap,
+  type TagItemProps,
+  type TagVariants,
+  type TagSelectionMode,
+  type TagSize,
+  type TagVariant,
+  type TagIntent,
+  type TagColor,
+} from './components/Tag.js';
 export * as Avatar from './components/Avatar.js';
 export {
   AvatarGroup,

@@ -73,6 +73,13 @@ const menuItemSchema = menuLeafItemSchema.extend({
 type ParsedMenuEntry = z.infer<typeof menuLeafItemSchema> & {
   children?: ReadonlyArray<ParsedMenuEntry> | null;
 };
+const tagItemSchema = z.object({
+  label: z.string(),
+  value: z.string(),
+  color: z.string().nullable().optional(),
+  icon: z.string().nullable().optional(),
+  removable: z.boolean().nullable().optional(),
+});
 const stringArraySchema = z.array(z.string());
 const tableRowsSchema = z.array(
   z.union([
@@ -98,6 +105,7 @@ const NAMESPACE_IMPORTS: ReadonlySet<string> = new Set([
   'Select',
   'Table',
   'Tabs',
+  'Tag',
   'Tooltip',
 ]);
 
@@ -894,6 +902,39 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
         },
         buttons.map((btn) =>
           h('ButtonGroup.Item', { value: btn.value, icon: iconAttr(btn.icon) }, btn.label),
+        ),
+      );
+    }
+
+    case 'TagGroup': {
+      const items = z.array(tagItemSchema).catch([]).parse(p.items);
+      const selectionMode = strUnless(p.selectionMode, 'none');
+      const defaultValue =
+        selectionMode === 'multiple' && Array.isArray(p.value)
+          ? stringArraySchema.catch([]).parse(p.value)
+          : selectionMode === 'single' && typeof p.value === 'string'
+            ? p.value
+            : undefined;
+      return h(
+        'Tag.Group',
+        {
+          'aria-label': typeof p.label === 'string' ? p.label : undefined,
+          selectionMode,
+          size: strUnless(p.size, 'sm'),
+          variant: strUnless(p.variant, 'secondary'),
+          defaultValue,
+        },
+        items.map((item) =>
+          h(
+            'Tag.Item',
+            {
+              value: item.value,
+              color: parseBadgeColor(item.color),
+              icon: iconAttr(item.icon),
+              removable: item.removable === true ? true : undefined,
+            },
+            item.label,
+          ),
         ),
       );
     }
