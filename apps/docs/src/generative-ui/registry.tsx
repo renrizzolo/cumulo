@@ -406,9 +406,55 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
 
       Menu: ({ props, emit, on }) => {
         const items = Array.isArray(props.items) ? props.items : [];
-        const keyedItems = withUniqueKeys(items, (item) => item.value || item.label);
         const selectEvent = on('select');
         const triggerIcon = parseIconName(props.triggerIcon);
+
+        type MenuEntry = {
+          label: string;
+          value: string;
+          icon?: string | null;
+          shortcut?: string | null;
+          intent?: 'default' | 'error' | null;
+          disabled?: boolean | null;
+          children?: ReadonlyArray<MenuEntry> | null;
+        };
+
+        const renderMenuItems = (entries: ReadonlyArray<MenuEntry>): React.ReactNode => {
+          const keyedEntries = withUniqueKeys(entries, (item) => item.value || item.label);
+          return keyedEntries.map(({ key, item }) => {
+            const itemIcon = parseIconName(item.icon);
+            const iconNode = itemIcon ? <Icon name={itemIcon} size="xs" /> : undefined;
+            if (Array.isArray(item.children) && item.children.length > 0) {
+              return (
+                <Menu.Sub key={key}>
+                  <Menu.SubTrigger icon={iconNode} disabled={item.disabled ?? false}>
+                    {item.label}
+                  </Menu.SubTrigger>
+                  <Menu.SubContent>{renderMenuItems(item.children)}</Menu.SubContent>
+                </Menu.Sub>
+              );
+            }
+            return (
+              <Menu.Item
+                key={key}
+                intent={item.intent ?? 'default'}
+                icon={iconNode}
+                shortcut={item.shortcut ?? undefined}
+                disabled={item.disabled ?? false}
+                onSelect={() => {
+                  if (selectEvent.bound) {
+                    emit('select');
+                  } else {
+                    onActionMessage(`Selected "${item.label}".`);
+                  }
+                }}
+              >
+                {item.label}
+              </Menu.Item>
+            );
+          });
+        };
+
         return (
           <Menu.Root>
             <Menu.Trigger
@@ -423,27 +469,7 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
               {props.triggerLabel}
             </Menu.Trigger>
             <Menu.Content placement={props.placement ?? 'bottom-start'}>
-              {keyedItems.map(({ key, item }) => {
-                const itemIcon = parseIconName(item.icon);
-                return (
-                  <Menu.Item
-                    key={key}
-                    intent={item.intent ?? 'default'}
-                    icon={itemIcon ? <Icon name={itemIcon} size="xs" /> : undefined}
-                    shortcut={item.shortcut ?? undefined}
-                    disabled={item.disabled ?? false}
-                    onSelect={() => {
-                      if (selectEvent.bound) {
-                        emit('select');
-                      } else {
-                        onActionMessage(`Selected "${item.label}".`);
-                      }
-                    }}
-                  >
-                    {item.label}
-                  </Menu.Item>
-                );
-              })}
+              {renderMenuItems(items)}
             </Menu.Content>
           </Menu.Root>
         );

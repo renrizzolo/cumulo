@@ -468,15 +468,41 @@ export const catalog = defineCatalog(schema, {
             label: z.string(),
             value: z.string(),
             icon: iconNameSchema.nullable().optional(),
-            shortcut: z.string().nullable(),
-            intent: z.enum(['default', 'error']).nullable(),
-            disabled: z.boolean().nullable(),
+            shortcut: z.string().nullable().optional(),
+            intent: z.enum(['default', 'error']).nullable().optional(),
+            disabled: z.boolean().nullable().optional(),
+            children: z
+              .array(
+                z.object({
+                  label: z.string(),
+                  value: z.string(),
+                  icon: iconNameSchema.nullable().optional(),
+                  shortcut: z.string().nullable().optional(),
+                  intent: z.enum(['default', 'error']).nullable().optional(),
+                  disabled: z.boolean().nullable().optional(),
+                  children: z
+                    .array(
+                      z.object({
+                        label: z.string(),
+                        value: z.string(),
+                        icon: iconNameSchema.nullable().optional(),
+                        shortcut: z.string().nullable().optional(),
+                        intent: z.enum(['default', 'error']).nullable().optional(),
+                        disabled: z.boolean().nullable().optional(),
+                      }),
+                    )
+                    .nullable()
+                    .optional(),
+                }),
+              )
+              .nullable()
+              .optional(),
           }),
         ),
       }),
       events: ['select'],
       description:
-        'Dropdown action menu with keyboard navigation. Pass items array (label, value, optional icon from registered icons, optional shortcut like "⌘D", optional intent "error" for destructive items).',
+        'Dropdown action menu with keyboard navigation and nested submenus (up to 2 levels via optional children arrays on items). Pass items array (label, value, optional icon from registered icons, optional shortcut like "⌘D", optional intent "error" for destructive items, optional children array for submenu items).',
     },
 
     // ── Data Display & Feedback ─────────────────────────────────────────

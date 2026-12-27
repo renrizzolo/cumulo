@@ -1037,4 +1037,55 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(normalized.elements['living-panel']).toBeDefined();
     expect(normalized.elements['kitchen-panel']).toBeDefined();
   });
+
+  it('validates and emits nested Menu submenus up to 2 levels', () => {
+    const spec: Spec = {
+      root: 'doc-menu',
+      elements: {
+        'doc-menu': {
+          type: 'Menu',
+          props: {
+            triggerLabel: 'Document',
+            triggerIcon: null,
+            triggerVariant: null,
+            triggerSize: null,
+            placement: 'bottom-start',
+            items: [
+              { label: 'Open', value: 'open', shortcut: '⌘O' },
+              {
+                label: 'Export',
+                value: 'export',
+                children: [
+                  { label: 'PDF', value: 'pdf' },
+                  {
+                    label: 'Image',
+                    value: 'image',
+                    children: [
+                      { label: 'PNG', value: 'png' },
+                      { label: 'SVG', value: 'svg' },
+                    ],
+                  },
+                ],
+              },
+              { label: 'Delete', value: 'delete', intent: 'error' },
+            ],
+          },
+          children: [],
+        },
+      },
+    };
+
+    const validated = parseAndValidateSpec(spec);
+    expect('spec' in validated).toBe(true);
+    expect(CUMULO_SYSTEM_PROMPT).toContain('nested submenus');
+
+    const tsx = specToCumuloTsx(spec);
+    expect(tsx).toContain('<Menu.Sub>');
+    expect(tsx).toContain('<Menu.SubTrigger>Export</Menu.SubTrigger>');
+    expect(tsx).toContain('<Menu.SubTrigger>Image</Menu.SubTrigger>');
+    expect(tsx).toContain('<Menu.SubContent>');
+    expect(tsx).toContain('<Menu.Item>PNG</Menu.Item>');
+    expect(tsx).toContain('<Menu.Item>SVG</Menu.Item>');
+    expect(tsx).toContain('<Menu.Item intent="error">Delete</Menu.Item>');
+  });
 });

@@ -85,7 +85,15 @@ export {
   type AlertVariant,
 } from './components/Alert.js';
 export * as Menu from './components/Menu.js';
-export { useMenu, type MenuContextValue, type MenuLevel } from './components/Menu.js';
+export {
+  useMenu,
+  type MenuContextValue,
+  type MenuLevel,
+  type MenuSubProps,
+  type MenuSubTriggerProps,
+  type MenuSubTriggerRenderProps,
+  type MenuSubContentProps,
+} from './components/Menu.js';
 export { ThemeToggle, type ThemeToggleProps } from './components/ThemeToggle.js';
 export {
   Icon,

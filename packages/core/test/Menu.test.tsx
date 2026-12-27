@@ -263,4 +263,425 @@ describe('Menu Component', () => {
 
     expect(screen.getByTestId('menu-content')).toHaveAttribute('data-level', 'inherit');
   });
+
+  describe('Submenus', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it('wires ARIA attributes properly and opens/closes submenu on click', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub id="share-sub">
+              <Menu.SubTrigger data-testid="sub-trigger">Share</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item data-testid="sub-item">Copy link</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const subTrigger = screen.getByTestId('sub-trigger');
+      const subContent = screen.getByTestId('sub-content');
+
+      expect(subTrigger).toHaveAttribute('role', 'menuitem');
+      expect(subTrigger).toHaveAttribute('aria-haspopup', 'menu');
+      expect(subTrigger).toHaveAttribute('aria-expanded', 'false');
+      expect(subTrigger).toHaveAttribute('aria-controls', 'share-sub');
+      expect(subTrigger).toHaveAttribute('data-state', 'closed');
+
+      expect(subContent).toHaveAttribute('role', 'menu');
+      expect(subContent).toHaveAttribute('id', 'share-sub');
+      expect(subContent).toHaveAttribute('popover', 'auto');
+      expect(subContent).toHaveAttribute('aria-labelledby', subTrigger.id);
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+
+      await user.click(subTrigger);
+      expect(subTrigger).toHaveAttribute('aria-expanded', 'true');
+      expect(subTrigger).toHaveAttribute('data-state', 'open');
+      expect(subContent).toHaveAttribute('data-state', 'open');
+
+      await user.click(subTrigger);
+      expect(subTrigger).toHaveAttribute('aria-expanded', 'false');
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+    });
+
+    it('opens on ArrowRight and closes only the submenu on ArrowLeft and Escape, restoring focus to SubTrigger', async () => {
+      const onRootOpenChange = vi.fn();
+      const onSubOpenChange = vi.fn();
+
+      render(
+        <Menu.Root defaultOpen onOpenChange={onRootOpenChange}>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub onOpenChange={onSubOpenChange}>
+              <Menu.SubTrigger data-testid="sub-trigger">Export</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item data-testid="sub-item-1">PDF</Menu.Item>
+                <Menu.Item data-testid="sub-item-2">CSV</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const rootContent = screen.getByTestId('root-content');
+      const subTrigger = screen.getByTestId('sub-trigger');
+      const subContent = screen.getByTestId('sub-content');
+      const subItem1 = screen.getByTestId('sub-item-1');
+
+      subTrigger.focus();
+      fireEvent.keyDown(subTrigger, { key: 'ArrowRight' });
+
+      expect(onSubOpenChange).toHaveBeenCalledWith(true);
+      expect(subContent).toHaveAttribute('data-state', 'open');
+      expect(rootContent).toHaveAttribute('data-state', 'open');
+
+      // Focus inside submenu and press ArrowLeft
+      subItem1.focus();
+      fireEvent.keyDown(subItem1, { key: 'ArrowLeft' });
+
+      expect(onSubOpenChange).toHaveBeenLastCalledWith(false);
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+      expect(rootContent).toHaveAttribute('data-state', 'open');
+      expect(onRootOpenChange).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(subTrigger);
+
+      // Re-open with Enter and dismiss with Escape
+      fireEvent.keyDown(subTrigger, { key: 'Enter' });
+      expect(subContent).toHaveAttribute('data-state', 'open');
+
+      subItem1.focus();
+      fireEvent.keyDown(subContent, { key: 'Escape' });
+
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+      expect(rootContent).toHaveAttribute('data-state', 'open');
+      expect(onRootOpenChange).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(subTrigger);
+    });
+
+    it('closes the active sibling submenu when another sibling submenu opens', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub>
+              <Menu.SubTrigger data-testid="sub-a-trigger">Share</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-a-content">
+                <Menu.Item>Email</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+            <Menu.Sub>
+              <Menu.SubTrigger data-testid="sub-b-trigger">Move to</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-b-content">
+                <Menu.Item>Archive</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const subATrigger = screen.getByTestId('sub-a-trigger');
+      const subAContent = screen.getByTestId('sub-a-content');
+      const subBTrigger = screen.getByTestId('sub-b-trigger');
+      const subBContent = screen.getByTestId('sub-b-content');
+
+      await user.click(subATrigger);
+      expect(subAContent).toHaveAttribute('data-state', 'open');
+      expect(subBContent).toHaveAttribute('data-state', 'closed');
+
+      await user.click(subBTrigger);
+      expect(subAContent).toHaveAttribute('data-state', 'closed');
+      expect(subBContent).toHaveAttribute('data-state', 'open');
+    });
+
+    it('closes the entire menu stack when selecting a leaf item with closeOnSelect inside a nested submenu', async () => {
+      const user = userEvent.setup();
+      const onSelect = vi.fn();
+
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger data-testid="root-trigger">Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger>Export</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-1-content">
+                <Menu.Sub defaultOpen>
+                  <Menu.SubTrigger>Image</Menu.SubTrigger>
+                  <Menu.SubContent data-testid="sub-2-content">
+                    <Menu.Item data-testid="png-item" onSelect={onSelect}>
+                      PNG
+                    </Menu.Item>
+                  </Menu.SubContent>
+                </Menu.Sub>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const pngItem = screen.getByTestId('png-item');
+      await user.click(pngItem);
+
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('sub-2-content')).toHaveAttribute('data-state', 'closed');
+      expect(screen.getByTestId('sub-1-content')).toHaveAttribute('data-state', 'closed');
+      expect(screen.getByTestId('root-content')).toHaveAttribute('data-state', 'closed');
+    });
+
+    it('closes the full menu stack for CheckboxItem and RadioItem with closeOnSelect', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>View</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger>Options</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.CheckboxItem data-testid="cb-item" closeOnSelect>
+                  Compact mode
+                </Menu.CheckboxItem>
+                <Menu.RadioGroup defaultValue="a">
+                  <Menu.RadioItem data-testid="radio-item" value="b" closeOnSelect>
+                    Option B
+                  </Menu.RadioItem>
+                </Menu.RadioGroup>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      await user.click(screen.getByTestId('cb-item'));
+      expect(screen.getByTestId('sub-content')).toHaveAttribute('data-state', 'closed');
+      expect(screen.getByTestId('root-content')).toHaveAttribute('data-state', 'closed');
+    });
+
+    it('blocks click, keyboard, and hover open when SubTrigger is disabled', () => {
+      vi.useFakeTimers();
+      const onSubOpenChange = vi.fn();
+
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content>
+            <Menu.Sub onOpenChange={onSubOpenChange}>
+              <Menu.SubTrigger data-testid="sub-trigger" disabled>
+                Share
+              </Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Email</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const subTrigger = screen.getByTestId('sub-trigger');
+      expect(subTrigger).toHaveAttribute('aria-disabled', 'true');
+
+      fireEvent.click(subTrigger);
+      fireEvent.keyDown(subTrigger, { key: 'ArrowRight' });
+      fireEvent.keyDown(subTrigger, { key: 'Enter' });
+      fireEvent.pointerEnter(subTrigger, { pointerType: 'mouse' });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      expect(onSubOpenChange).not.toHaveBeenCalled();
+      expect(screen.getByTestId('sub-content')).toHaveAttribute('data-state', 'closed');
+    });
+
+    it('supports controlled open and onOpenChange on Menu.Sub', () => {
+      const onOpenChange = vi.fn();
+
+      const { rerender } = render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content>
+            <Menu.Sub open={false} onOpenChange={onOpenChange}>
+              <Menu.SubTrigger data-testid="sub-trigger">More</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Details</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const subTrigger = screen.getByTestId('sub-trigger');
+      const subContent = screen.getByTestId('sub-content');
+
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+      fireEvent.click(subTrigger);
+      expect(onOpenChange).toHaveBeenCalledWith(true);
+      // Controlled state remains closed until parent updates prop
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+
+      rerender(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content>
+            <Menu.Sub open onOpenChange={onOpenChange}>
+              <Menu.SubTrigger data-testid="sub-trigger">More</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Details</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      expect(subContent).toHaveAttribute('data-state', 'open');
+      expect(subTrigger).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('closes open submenus automatically when parent menu closes', () => {
+      const onSubOpenChange = vi.fn();
+
+      const { rerender } = render(
+        <Menu.Root open>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub defaultOpen onOpenChange={onSubOpenChange}>
+              <Menu.SubTrigger>More</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Details</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      expect(screen.getByTestId('sub-content')).toHaveAttribute('data-state', 'open');
+
+      rerender(
+        <Menu.Root open={false}>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub defaultOpen onOpenChange={onSubOpenChange}>
+              <Menu.SubTrigger>More</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Details</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      expect(screen.getByTestId('sub-content')).toHaveAttribute('data-state', 'closed');
+      expect(onSubOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    it('excludes open child submenu items from parent arrow-key navigation', () => {
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger data-testid="sub-trigger">Share</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item data-testid="sub-item-1">Copy link</Menu.Item>
+                <Menu.Item data-testid="sub-item-2">Email</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+            <Menu.Item data-testid="sibling-item">Delete</Menu.Item>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const rootContent = screen.getByTestId('root-content');
+      const subTrigger = screen.getByTestId('sub-trigger');
+      const siblingItem = screen.getByTestId('sibling-item');
+
+      subTrigger.focus();
+      fireEvent.keyDown(rootContent, { key: 'ArrowDown' });
+      expect(document.activeElement).toBe(siblingItem);
+    });
+
+    it('handles hover intent open delay, close grace period, and unmount cleanup', () => {
+      vi.useFakeTimers();
+
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: vi.fn().mockImplementation((query: string) => ({
+          matches: query === '(hover: hover)',
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        })),
+      });
+
+      const onSubOpenChange = vi.fn();
+
+      const { unmount } = render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content>
+            <Menu.Sub onOpenChange={onSubOpenChange}>
+              <Menu.SubTrigger data-testid="sub-trigger">Share</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Email</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const subTrigger = screen.getByTestId('sub-trigger');
+      const subContent = screen.getByTestId('sub-content');
+
+      fireEvent.pointerEnter(subTrigger, { pointerType: 'mouse' });
+      act(() => {
+        vi.advanceTimersByTime(60);
+      });
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+
+      act(() => {
+        vi.advanceTimersByTime(80);
+      });
+      expect(subContent).toHaveAttribute('data-state', 'open');
+
+      // Moving from trigger to content within grace period keeps it open
+      fireEvent.pointerLeave(subTrigger, { pointerType: 'mouse' });
+      act(() => {
+        vi.advanceTimersByTime(60);
+      });
+      fireEvent.pointerEnter(subContent, { pointerType: 'mouse' });
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(subContent).toHaveAttribute('data-state', 'open');
+
+      // Leaving content closes after grace period
+      fireEvent.pointerLeave(subContent, { pointerType: 'mouse' });
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+
+      // Leaving trigger before open delay finishes cancels timer on unmount
+      onSubOpenChange.mockClear();
+      fireEvent.pointerEnter(subTrigger, { pointerType: 'mouse' });
+      unmount();
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(onSubOpenChange).not.toHaveBeenCalled();
+    });
+  });
 });

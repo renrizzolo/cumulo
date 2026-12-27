@@ -27,6 +27,7 @@ import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
 import { mergeAnchorNames, useRender, type RenderProp } from '../hooks/useRender.js';
+import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing } from '../intents.js';
 import { popoverTransition } from '../transitions.js';
 import { Button, buttonTypeProps } from './Button.js';
@@ -44,13 +45,132 @@ export interface MenuContextValue {
   setOpen: (open: boolean) => void;
   toggle: () => void;
   close: () => void;
+  /** Closes this menu and every ancestor menu up to the root menu. */
+  closeAll: () => void;
   menuRef: React.RefObject<HTMLDivElement | null>;
   triggerRef: React.RefObject<HTMLElement | null>;
   openFocusTarget: 'first' | 'last';
   setOpenFocusTarget: (target: 'first' | 'last') => void;
+  /** Whether this menu context represents a nested submenu. */
+  isSubmenu: boolean;
+  /** Closes any open child submenu except the optionally provided ID. */
+  closeActiveSubmenu: (exceptId?: string) => void;
+  /** Registers an open child submenu so opening a sibling closes it. */
+  registerOpenSubmenu: (subId: string, closeFn: () => void) => () => void;
+  /** Registers a child submenu content ref so parent focus/dismiss logic ignores it. */
+  registerSubmenuRef: (ref: React.RefObject<HTMLDivElement | null>) => () => void;
+  /** Mounted child submenu content refs (including nested descendants). */
+  submenuRefs: ReadonlyArray<React.RefObject<HTMLDivElement | null>>;
+}
+
+interface MenuTreeInternalContextValue {
+  closeAllFromChild: (restoreFocus: boolean) => void;
+}
+
+interface MenuSubInternalContextValue {
+  scheduleOpen: () => void;
+  cancelOpen: () => void;
+  scheduleClose: () => void;
+  cancelClose: () => void;
+  cancelAllTimers: () => void;
+  cancelAncestorCloseTimers: () => void;
+  closeWithoutFocus: () => void;
+  shouldFocusOnOpen: boolean;
+  setShouldFocusOnOpen: (value: boolean) => void;
+}
+
+const MENU_ITEM_SELECTOR =
+  '[role="menuitem"]:not([disabled]), [role="menuitemcheckbox"]:not([disabled]), [role="menuitemradio"]:not([disabled])';
+
+const HOVER_OPEN_DELAY_MS = 120;
+const HOVER_CLOSE_DELAY_MS = 150;
+
+function filterOwnMenuItems(item: HTMLElement, container: HTMLElement): boolean {
+  return item.closest('[role="menu"]') === container;
+}
+
+function focusFirstMenuItem(container: HTMLElement | null): void {
+  if (!container) return;
+  const items = Array.from(container.querySelectorAll<HTMLElement>(MENU_ITEM_SELECTOR));
+  const first = items.find((item) => {
+    if (!filterOwnMenuItems(item, container)) return false;
+    if (item.getAttribute('aria-disabled') === 'true') return false;
+    if (item.hasAttribute('disabled')) return false;
+    const computed = window.getComputedStyle(item);
+    return computed.display !== 'none' && computed.visibility !== 'hidden';
+  });
+  first?.focus();
+}
+
+function canHoverOpen(event: React.PointerEvent<HTMLElement>): boolean {
+  if (event.pointerType === 'touch') return false;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    return window.matchMedia('(hover: hover)').matches;
+  }
+  return event.pointerType === 'mouse' || event.pointerType === 'pen';
+}
+
+function isFocusedInsideMenuTree(
+  menuRef: React.RefObject<HTMLDivElement | null>,
+  submenuRefs: ReadonlyArray<React.RefObject<HTMLDivElement | null>>,
+): boolean {
+  const active = document.activeElement;
+  if (!active) return false;
+  return (
+    (menuRef.current?.contains(active) ?? false) ||
+    submenuRefs.some((subRef) => subRef.current?.contains(active))
+  );
+}
+
+function useSubmenuManager(
+  parentRegisterSubmenuRef?: (ref: React.RefObject<HTMLDivElement | null>) => () => void,
+) {
+  const openSubmenusRef = useRef(new Map<string, () => void>());
+  const [submenuRefs, setSubmenuRefs] = useState<
+    ReadonlyArray<React.RefObject<HTMLDivElement | null>>
+  >([]);
+
+  const registerOpenSubmenu = useCallback((subId: string, closeFn: () => void) => {
+    openSubmenusRef.current.set(subId, closeFn);
+    return () => {
+      if (openSubmenusRef.current.get(subId) === closeFn) {
+        openSubmenusRef.current.delete(subId);
+      }
+    };
+  }, []);
+
+  const closeActiveSubmenu = useCallback((exceptId?: string) => {
+    for (const [subId, closeFn] of Array.from(openSubmenusRef.current.entries())) {
+      if (subId !== exceptId) {
+        openSubmenusRef.current.delete(subId);
+        closeFn();
+      }
+    }
+  }, []);
+
+  const registerSubmenuRef = useCallback(
+    (subRef: React.RefObject<HTMLDivElement | null>) => {
+      setSubmenuRefs((prev) => (prev.includes(subRef) ? prev : [...prev, subRef]));
+      const unregisterParent = parentRegisterSubmenuRef?.(subRef);
+      return () => {
+        setSubmenuRefs((prev) => prev.filter((item) => item !== subRef));
+        unregisterParent?.();
+      };
+    },
+    [parentRegisterSubmenuRef],
+  );
+
+  return {
+    registerOpenSubmenu,
+    closeActiveSubmenu,
+    registerSubmenuRef,
+    submenuRefs,
+  };
 }
 
 const MenuContext = createContext<MenuContextValue | null>(null);
+const MenuTreeInternalContext = createContext<MenuTreeInternalContextValue | null>(null);
+const MenuSubInternalContext = createContext<MenuSubInternalContextValue | null>(null);
 
 export const useMenu = (): MenuContextValue => {
   const context = use(MenuContext);
@@ -114,18 +234,45 @@ function MenuRoot({
   const triggerRef = useRef<HTMLElement | null>(null);
   const [openFocusTarget, setOpenFocusTarget] = useState<'first' | 'last'>('first');
 
-  const close = useCallback(() => {
-    const wasFocusedInside = menuRef.current?.contains(document.activeElement);
-    setOpen(false);
-    safeHidePopover(menuRef.current);
-    if (wasFocusedInside) {
-      triggerRef.current?.focus();
+  const { registerOpenSubmenu, closeActiveSubmenu, registerSubmenuRef, submenuRefs } =
+    useSubmenuManager();
+
+  useEffect(() => {
+    if (!open) {
+      closeActiveSubmenu();
     }
-  }, [setOpen]);
+  }, [open, closeActiveSubmenu]);
+
+  const closeAllFromChild = useCallback(
+    (restoreFocusFromChild: boolean) => {
+      const wasFocusedInside =
+        restoreFocusFromChild || isFocusedInsideMenuTree(menuRef, submenuRefs);
+      closeActiveSubmenu();
+      setOpen(false);
+      safeHidePopover(menuRef.current);
+      if (wasFocusedInside) {
+        triggerRef.current?.focus();
+      }
+    },
+    [closeActiveSubmenu, setOpen, submenuRefs],
+  );
+
+  const close = useCallback(() => {
+    closeAllFromChild(false);
+  }, [closeAllFromChild]);
+
+  const closeAll = useCallback(() => {
+    closeAllFromChild(false);
+  }, [closeAllFromChild]);
 
   const toggle = useCallback(() => {
     setOpen(!open);
   }, [open, setOpen]);
+
+  const treeInternalValue = useMemo(
+    (): MenuTreeInternalContextValue => ({ closeAllFromChild }),
+    [closeAllFromChild],
+  );
 
   const contextValue = useMemo(
     (): MenuContextValue => ({
@@ -137,15 +284,40 @@ function MenuRoot({
       setOpen,
       toggle,
       close,
+      closeAll,
       menuRef,
       triggerRef,
       openFocusTarget,
       setOpenFocusTarget,
+      isSubmenu: false,
+      closeActiveSubmenu,
+      registerOpenSubmenu,
+      registerSubmenuRef,
+      submenuRefs,
     }),
-    [id, triggerId, registerTriggerId, open, level, setOpen, toggle, close, openFocusTarget],
+    [
+      id,
+      triggerId,
+      registerTriggerId,
+      open,
+      level,
+      setOpen,
+      toggle,
+      close,
+      closeAll,
+      openFocusTarget,
+      closeActiveSubmenu,
+      registerOpenSubmenu,
+      registerSubmenuRef,
+      submenuRefs,
+    ],
   );
 
-  return <MenuContext value={contextValue}>{children}</MenuContext>;
+  return (
+    <MenuTreeInternalContext value={treeInternalValue}>
+      <MenuContext value={contextValue}>{children}</MenuContext>
+    </MenuTreeInternalContext>
+  );
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -348,6 +520,16 @@ export const menuContentRecipe = recipe(
           positionArea: 'inline-end center',
           marginInlineStart: vars.spacing['2xs'],
         },
+        'right-start': {
+          positionArea: 'inline-end span-block-end',
+          positionTryFallbacks: 'flip-inline, flip-block',
+          marginInlineStart: vars.spacing['2xs'],
+        },
+        'left-start': {
+          positionArea: 'inline-start span-block-end',
+          positionTryFallbacks: 'flip-inline, flip-block',
+          marginInlineEnd: vars.spacing['2xs'],
+        },
       },
     },
     defaultVariants: {
@@ -396,6 +578,7 @@ function MenuContent({
     menuRef,
     triggerRef,
     openFocusTarget,
+    submenuRefs,
   } = useMenu();
   const id = providedId || rootId;
 
@@ -415,13 +598,16 @@ function MenuContent({
     [onToggle, setOpen],
   );
 
-  const ignoreRefs = useMemo(() => [triggerRef], [triggerRef]);
+  const ignoreRefs = useMemo(
+    (): ReadonlyArray<React.RefObject<HTMLElement | null>> => [triggerRef, ...submenuRefs],
+    [triggerRef, submenuRefs],
+  );
 
   const focusRef = useFocus<HTMLDivElement>({
     type: 'navigation',
     navigation: 'vertical',
-    itemSelector:
-      '[role="menuitem"]:not([disabled]), [role="menuitemcheckbox"]:not([disabled]), [role="menuitemradio"]:not([disabled])',
+    itemSelector: MENU_ITEM_SELECTOR,
+    itemFilter: filterOwnMenuItems,
     rovingTabIndex: true,
     typeahead: true,
     focusOnMount: true,
@@ -628,7 +814,7 @@ function MenuItem({
   ref,
   ...props
 }: MenuItemProps): React.JSX.Element {
-  const { close } = useMenu();
+  const { closeAll } = useMenu();
   const classes = menuItemRecipe({ intent });
 
   const handleClick = useCallback(
@@ -642,10 +828,10 @@ function MenuItem({
       if (event.defaultPrevented) return;
       onSelect?.();
       if (closeOnSelect) {
-        close();
+        closeAll();
       }
     },
-    [close, closeOnSelect, disabled, onClick, onSelect],
+    [closeAll, closeOnSelect, disabled, onClick, onSelect],
   );
 
   const handleAuxClick = useCallback(
@@ -745,7 +931,7 @@ function MenuCheckboxItem({
   ref,
   ...props
 }: MenuCheckboxItemProps): React.JSX.Element {
-  const { close } = useMenu();
+  const { closeAll } = useMenu();
   const [checked, setChecked] = useControllableState({
     value: controlledChecked,
     defaultValue: defaultChecked,
@@ -759,10 +945,10 @@ function MenuCheckboxItem({
       if (event.defaultPrevented) return;
       setChecked(!checked);
       if (closeOnSelect) {
-        close();
+        closeAll();
       }
     },
-    [checked, close, closeOnSelect, disabled, onClick, setChecked],
+    [checked, closeAll, closeOnSelect, disabled, onClick, setChecked],
   );
 
   return (
@@ -872,7 +1058,7 @@ function MenuRadioItem({
   ref,
   ...props
 }: MenuRadioItemProps): React.JSX.Element {
-  const { close } = useMenu();
+  const { closeAll } = useMenu();
   const group = use(MenuRadioGroupContext);
   if (!group) {
     throw new Error('Menu.RadioItem must be used within a Menu.RadioGroup');
@@ -886,10 +1072,10 @@ function MenuRadioItem({
       if (event.defaultPrevented) return;
       group.setValue(value);
       if (closeOnSelect) {
-        close();
+        closeAll();
       }
     },
-    [close, closeOnSelect, disabled, group, onClick, value],
+    [closeAll, closeOnSelect, disabled, group, onClick, value],
   );
 
   return (
@@ -1015,6 +1201,729 @@ function MenuSeparator({ spacing = 'xs', ...props }: MenuSeparatorProps): React.
   return <Divider orientation="horizontal" spacing={spacing} {...props} />;
 }
 
+/* -------------------------------------------------------------------------------------------------
+ * MenuSub, MenuSubTrigger, MenuSubContent
+ * -----------------------------------------------------------------------------------------------*/
+
+const subTriggerChevronStyle = style(
+  {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    width: vars.size['3xs'],
+    height: vars.size['3xs'],
+    marginInlineStart: 'auto',
+    color: vars.surface.subtle,
+    selectors: {
+      ':dir(rtl) &': {
+        transform: 'scaleX(-1)',
+      },
+    },
+  },
+  { layer: 'components' },
+);
+
+function DefaultChevronRightIcon(): React.JSX.Element {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <polyline points="9 18 15 12 9 6" />
+    </svg>
+  );
+}
+
+export interface MenuSubProps {
+  /** Controlled open state of the submenu. */
+  open?: boolean;
+  /**
+   * Initial open state for uncontrolled usage.
+   * @default false
+   */
+  defaultOpen?: boolean;
+  /** Callback fired when the submenu opens or closes. */
+  onOpenChange?: (open: boolean) => void;
+  /** Optional base ID used to derive CSS anchor names and ARIA attributes. */
+  id?: string;
+  /**
+   * Surface elevation level for the submenu content.
+   * Inherits the parent menu's level when omitted.
+   */
+  level?: MenuLevel;
+  /** Submenu subcomponents (`Menu.SubTrigger` and `Menu.SubContent`). */
+  children?: ReactNode;
+}
+
+function MenuSub({
+  open: controlledOpen,
+  defaultOpen = false,
+  onOpenChange,
+  id: providedId,
+  level: providedLevel,
+  children,
+}: MenuSubProps): React.JSX.Element {
+  const parentMenu = useMenu();
+  const parentSub = use(MenuSubInternalContext);
+  const treeInternal = use(MenuTreeInternalContext);
+
+  const {
+    open: parentOpen,
+    level: parentLevel,
+    closeAll: parentCloseAll,
+    closeActiveSubmenu: parentCloseActiveSubmenu,
+    registerOpenSubmenu: parentRegisterOpenSubmenu,
+    registerSubmenuRef: parentRegisterSubmenuRef,
+  } = parentMenu;
+  const parentCancelAncestorCloseTimers = parentSub?.cancelAncestorCloseTimers;
+
+  const [open, setOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: defaultOpen,
+    onChange: onOpenChange,
+  });
+
+  const generatedId = useId();
+  const id = providedId || generatedId;
+  const defaultTriggerId = `${id}-trigger`;
+  const { registerPart: registerTriggerPart, getPartId: getTriggerPartId } =
+    usePartsRegistry<'trigger'>();
+  const triggerId = getTriggerPartId('trigger') ?? defaultTriggerId;
+  const registerTriggerId = useCallback(
+    (customId: string) => registerTriggerPart('trigger', customId),
+    [registerTriggerPart],
+  );
+
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const [openFocusTarget, setOpenFocusTarget] = useState<'first' | 'last'>('first');
+  const [shouldFocusOnOpen, setShouldFocusOnOpen] = useState(true);
+
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const { registerOpenSubmenu, closeActiveSubmenu, registerSubmenuRef, submenuRefs } =
+    useSubmenuManager(parentRegisterSubmenuRef);
+
+  const cancelOpen = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+  }, []);
+
+  const cancelClose = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const cancelAllTimers = useCallback(() => {
+    cancelOpen();
+    cancelClose();
+  }, [cancelOpen, cancelClose]);
+
+  const cancelAncestorCloseTimers = useCallback(() => {
+    cancelClose();
+    parentCancelAncestorCloseTimers?.();
+  }, [cancelClose, parentCancelAncestorCloseTimers]);
+
+  useEffect(() => cancelAllTimers, [cancelAllTimers]);
+
+  const closeWithoutFocus = useCallback(() => {
+    cancelAllTimers();
+    closeActiveSubmenu();
+    setOpen(false);
+    safeHidePopover(menuRef.current);
+  }, [cancelAllTimers, closeActiveSubmenu, setOpen]);
+
+  const scheduleOpen = useCallback(() => {
+    cancelClose();
+    cancelOpen();
+    openTimerRef.current = setTimeout(() => {
+      openTimerRef.current = null;
+      parentCloseActiveSubmenu(id);
+      setShouldFocusOnOpen(false);
+      setOpen(true);
+    }, HOVER_OPEN_DELAY_MS);
+  }, [cancelClose, cancelOpen, id, parentCloseActiveSubmenu, setOpen]);
+
+  const scheduleClose = useCallback(() => {
+    cancelOpen();
+    cancelClose();
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
+      closeActiveSubmenu();
+      setOpen(false);
+      safeHidePopover(menuRef.current);
+    }, HOVER_CLOSE_DELAY_MS);
+  }, [cancelOpen, cancelClose, closeActiveSubmenu, setOpen]);
+
+  // Register this submenu content ref with parent menus.
+  useEffect(() => parentRegisterSubmenuRef(menuRef), [parentRegisterSubmenuRef]);
+
+  // Close child submenus whenever this submenu closes.
+  useEffect(() => {
+    if (!open) {
+      closeActiveSubmenu();
+    }
+  }, [open, closeActiveSubmenu]);
+
+  // Register with parent while open so opening a sibling submenu closes this one.
+  useEffect(() => {
+    if (!open) return;
+    parentCloseActiveSubmenu(id);
+    return parentRegisterOpenSubmenu(id, closeWithoutFocus);
+  }, [open, id, parentCloseActiveSubmenu, parentRegisterOpenSubmenu, closeWithoutFocus]);
+
+  // Automatically close when the parent menu closes.
+  useEffect(() => {
+    if (!parentOpen) {
+      cancelAllTimers();
+      if (open) {
+        closeActiveSubmenu();
+        setOpen(false);
+        safeHidePopover(menuRef.current);
+      }
+    }
+  }, [parentOpen, open, cancelAllTimers, closeActiveSubmenu, setOpen]);
+
+  const close = useCallback(() => {
+    const wasFocusedInside = isFocusedInsideMenuTree(menuRef, submenuRefs);
+    closeWithoutFocus();
+    if (wasFocusedInside) {
+      triggerRef.current?.focus();
+    }
+  }, [closeWithoutFocus, submenuRefs]);
+
+  const closeAll = useCallback(() => {
+    const wasFocusedInside = isFocusedInsideMenuTree(menuRef, submenuRefs);
+    closeWithoutFocus();
+    if (treeInternal) {
+      treeInternal.closeAllFromChild(wasFocusedInside);
+    } else {
+      parentCloseAll();
+    }
+  }, [closeWithoutFocus, parentCloseAll, submenuRefs, treeInternal]);
+
+  const toggle = useCallback(() => {
+    cancelAllTimers();
+    if (open) {
+      closeWithoutFocus();
+    } else {
+      parentCloseActiveSubmenu(id);
+      setShouldFocusOnOpen(true);
+      setOpenFocusTarget('first');
+      setOpen(true);
+    }
+  }, [cancelAllTimers, closeWithoutFocus, id, open, parentCloseActiveSubmenu, setOpen]);
+
+  const level = providedLevel ?? parentLevel ?? 0;
+
+  const contextValue = useMemo(
+    (): MenuContextValue => ({
+      id,
+      triggerId,
+      registerTriggerId,
+      open,
+      level,
+      setOpen,
+      toggle,
+      close,
+      closeAll,
+      menuRef,
+      triggerRef,
+      openFocusTarget,
+      setOpenFocusTarget,
+      isSubmenu: true,
+      closeActiveSubmenu,
+      registerOpenSubmenu,
+      registerSubmenuRef,
+      submenuRefs,
+    }),
+    [
+      id,
+      triggerId,
+      registerTriggerId,
+      open,
+      level,
+      setOpen,
+      toggle,
+      close,
+      closeAll,
+      openFocusTarget,
+      closeActiveSubmenu,
+      registerOpenSubmenu,
+      registerSubmenuRef,
+      submenuRefs,
+    ],
+  );
+
+  const subInternalValue = useMemo(
+    (): MenuSubInternalContextValue => ({
+      scheduleOpen,
+      cancelOpen,
+      scheduleClose,
+      cancelClose,
+      cancelAllTimers,
+      cancelAncestorCloseTimers,
+      closeWithoutFocus,
+      shouldFocusOnOpen,
+      setShouldFocusOnOpen,
+    }),
+    [
+      scheduleOpen,
+      cancelOpen,
+      scheduleClose,
+      cancelClose,
+      cancelAllTimers,
+      cancelAncestorCloseTimers,
+      closeWithoutFocus,
+      shouldFocusOnOpen,
+    ],
+  );
+
+  return (
+    <MenuSubInternalContext value={subInternalValue}>
+      <MenuContext value={contextValue}>{children}</MenuContext>
+    </MenuSubInternalContext>
+  );
+}
+
+export interface MenuSubTriggerRenderProps extends Omit<
+  ElementProps<HTMLButtonElement>,
+  'role' | 'aria-haspopup' | 'aria-expanded'
+> {
+  role: 'menuitem';
+  'aria-haspopup': 'menu';
+  'aria-expanded': boolean;
+  'data-state': 'open' | 'closed';
+  'data-disabled'?: true;
+}
+
+export interface MenuSubTriggerProps extends Omit<
+  ElementProps<HTMLButtonElement>,
+  'role' | 'aria-haspopup' | 'aria-expanded'
+> {
+  /** Optional leading icon rendered before the trigger label. */
+  icon?: ReactNode;
+  /** Disables interaction on this submenu trigger. */
+  disabled?: boolean;
+  /**
+   * Custom render prop for polymorphic submenu triggers:
+   * an intrinsic HTML tag name, a React element to clone with merged props,
+   * or a function `(props) => ReactElement`.
+   */
+  render?: RenderProp<MenuSubTriggerRenderProps>;
+  /** Submenu trigger label. */
+  children?: ReactNode;
+}
+
+const MENU_SUB_TRIGGER_BASE_WINS: readonly string[] = [
+  'role',
+  'aria-haspopup',
+  'aria-expanded',
+  'aria-controls',
+  'disabled',
+  'aria-disabled',
+];
+const MENU_SUB_TRIGGER_DISABLED_BASE_WINS: readonly string[] = [
+  'role',
+  'aria-haspopup',
+  'aria-expanded',
+  'aria-controls',
+  'disabled',
+  'aria-disabled',
+  'href',
+  'download',
+  'onAuxClick',
+];
+
+function defaultMenuSubTriggerRender(props: MenuSubTriggerRenderProps): React.JSX.Element {
+  return <button {...props} />;
+}
+
+function MenuSubTrigger({
+  icon,
+  disabled = false,
+  render,
+  onClick,
+  onAuxClick,
+  onKeyDown,
+  onPointerEnter,
+  onPointerLeave,
+  className,
+  style: styleProp,
+  children,
+  ref,
+  ...props
+}: MenuSubTriggerProps): React.JSX.Element {
+  const {
+    id,
+    triggerId,
+    registerTriggerId,
+    open,
+    setOpen,
+    toggle,
+    menuRef,
+    triggerRef,
+    setOpenFocusTarget,
+    isSubmenu,
+  } = useMenu();
+  const sub = use(MenuSubInternalContext);
+  if (!isSubmenu || !sub) {
+    throw new Error('Menu.SubTrigger must be used within a Menu.Sub');
+  }
+
+  const {
+    scheduleOpen,
+    cancelOpen,
+    scheduleClose,
+    cancelClose,
+    cancelAllTimers,
+    setShouldFocusOnOpen,
+  } = sub;
+
+  const setTriggerRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      triggerRef.current = node;
+    },
+    [triggerRef],
+  );
+  const mergedRef = useMergeRefs<HTMLButtonElement>(setTriggerRef, ref);
+  const customId = props.id;
+
+  useEffect(() => {
+    if (!customId) return;
+    return registerTriggerId(customId);
+  }, [customId, registerTriggerId]);
+
+  const anchorStyle = useMemo(
+    (): React.CSSProperties => ({
+      ...styleProp,
+      anchorName: mergeAnchorNames(`--menu-${id}`, styleProp?.anchorName),
+    }),
+    [id, styleProp],
+  );
+
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      if (disabled) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      onClick?.(event);
+      if (event.defaultPrevented) return;
+      toggle();
+    },
+    [disabled, onClick, toggle],
+  );
+
+  const handleAuxClick = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      if (disabled) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      onAuxClick?.(event);
+    },
+    [disabled, onAuxClick],
+  );
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (disabled) {
+        onKeyDown?.(event);
+        return;
+      }
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
+
+      const isRtl = window.getComputedStyle(event.currentTarget).direction === 'rtl';
+      const openKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+
+      if (event.key === openKey || event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelAllTimers();
+        if (open) {
+          focusFirstMenuItem(menuRef.current);
+        } else {
+          setShouldFocusOnOpen(true);
+          setOpenFocusTarget('first');
+          setOpen(true);
+        }
+      }
+    },
+    [
+      cancelAllTimers,
+      disabled,
+      menuRef,
+      onKeyDown,
+      open,
+      setOpen,
+      setOpenFocusTarget,
+      setShouldFocusOnOpen,
+    ],
+  );
+
+  const handlePointerEnter = useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      onPointerEnter?.(event);
+      if (disabled || event.defaultPrevented) return;
+      if (!canHoverOpen(event)) return;
+      cancelClose();
+      if (!open) {
+        scheduleOpen();
+      }
+    },
+    [cancelClose, disabled, onPointerEnter, open, scheduleOpen],
+  );
+
+  const handlePointerLeave = useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      onPointerLeave?.(event);
+      cancelOpen();
+      if (!open) return;
+      const related = event.relatedTarget;
+      if (related instanceof Node && menuRef.current?.contains(related)) {
+        return;
+      }
+      scheduleClose();
+    },
+    [cancelOpen, menuRef, onPointerLeave, open, scheduleClose],
+  );
+
+  const content = (
+    <>
+      <span className={itemMainStyle.className}>
+        {icon ? (
+          <span aria-hidden="true" className={itemIconStyle.className}>
+            {icon}
+          </span>
+        ) : null}
+        <span>{children}</span>
+      </span>
+      <span aria-hidden="true" className={cx(iconSlotStyle, subTriggerChevronStyle)}>
+        {renderIcon('chevronRight', DefaultChevronRightIcon)}
+      </span>
+    </>
+  );
+
+  const buttonAttrs: { type?: 'button'; disabled?: boolean } =
+    render === undefined ? { type: 'button', disabled } : buttonTypeProps(render);
+  const disabledLinkAttrs: { href?: undefined; download?: undefined } = disabled
+    ? { href: undefined, download: undefined }
+    : {};
+
+  const renderProps: MenuSubTriggerRenderProps = {
+    ...props,
+    id: props.id ?? triggerId,
+    ref: mergedRef,
+    ...buttonAttrs,
+    ...disabledLinkAttrs,
+    role: 'menuitem',
+    'aria-haspopup': 'menu',
+    'aria-expanded': open,
+    'aria-controls': id,
+    'aria-disabled': disabled || undefined,
+    'data-state': open ? 'open' : 'closed',
+    'data-disabled': disabled || undefined,
+    onClick: handleClick,
+    onAuxClick: disabled || onAuxClick ? handleAuxClick : undefined,
+    onKeyDown: handleKeyDown,
+    onPointerEnter: handlePointerEnter,
+    onPointerLeave: handlePointerLeave,
+    style: anchorStyle,
+    className: cx(menuItemRecipe({ intent: 'default' }), className),
+    children: content,
+  };
+
+  return useRender({
+    render,
+    props: renderProps,
+    eventHandlerOrder: disabled ? 'base-first' : 'element-first',
+    baseWins: disabled ? MENU_SUB_TRIGGER_DISABLED_BASE_WINS : MENU_SUB_TRIGGER_BASE_WINS,
+    defaultRender: defaultMenuSubTriggerRender,
+  });
+}
+
+export interface MenuSubContentProps extends Omit<
+  ElementProps<HTMLDivElement>,
+  'role' | 'popover'
+> {
+  /**
+   * Anchor placement relative to the submenu trigger.
+   * @default 'right-start'
+   */
+  placement?: MenuContentVariants['placement'];
+  /**
+   * Surface elevation level for the submenu content.
+   * Overrides the level defined on `Menu.Sub`.
+   */
+  level?: MenuLevel;
+  children?: ReactNode;
+}
+
+function MenuSubContent({
+  id: providedId,
+  placement = 'right-start',
+  level: levelProp,
+  tabIndex,
+  className,
+  style: styleProp,
+  onToggle,
+  onKeyDown,
+  onPointerEnter,
+  onPointerLeave,
+  children,
+  ref,
+  ...props
+}: MenuSubContentProps): React.JSX.Element {
+  const {
+    id: rootId,
+    triggerId,
+    open,
+    level: contextLevel,
+    setOpen,
+    close,
+    closeAll,
+    menuRef,
+    triggerRef,
+    openFocusTarget,
+    isSubmenu,
+    submenuRefs,
+  } = useMenu();
+  const sub = use(MenuSubInternalContext);
+  if (!isSubmenu || !sub) {
+    throw new Error('Menu.SubContent must be used within a Menu.Sub');
+  }
+
+  const { cancelAncestorCloseTimers, scheduleClose, closeWithoutFocus, shouldFocusOnOpen } = sub;
+
+  const id = providedId || rootId;
+  const resolvedLevel = levelProp ?? contextLevel ?? 0;
+  const surfaceClass = resolvedLevel !== 'inherit' ? `surface-${resolvedLevel}` : undefined;
+
+  const anchorStyle = useMemo(
+    (): React.CSSProperties => ({
+      positionAnchor: `--menu-${rootId}`,
+      ...styleProp,
+    }),
+    [rootId, styleProp],
+  );
+
+  const handleToggle = useCallback(
+    (e: React.ToggleEvent<HTMLDivElement>) => handlePopoverToggleEvent(e, setOpen, onToggle),
+    [onToggle, setOpen],
+  );
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
+
+      const isRtl = window.getComputedStyle(event.currentTarget).direction === 'rtl';
+      const closeKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+
+      if (event.key === closeKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      } else if (event.key === 'Tab') {
+        closeAll();
+      }
+    },
+    [close, closeAll, onKeyDown],
+  );
+
+  const handlePointerEnter = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      onPointerEnter?.(event);
+      cancelAncestorCloseTimers();
+    },
+    [cancelAncestorCloseTimers, onPointerEnter],
+  );
+
+  const handlePointerLeave = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      onPointerLeave?.(event);
+      const related = event.relatedTarget;
+      if (
+        related instanceof Node &&
+        (triggerRef.current?.contains(related) ||
+          submenuRefs.some((subRef) => subRef.current?.contains(related)))
+      ) {
+        return;
+      }
+      scheduleClose();
+    },
+    [onPointerLeave, scheduleClose, submenuRefs, triggerRef],
+  );
+
+  const ignoreRefs = useMemo(
+    (): ReadonlyArray<React.RefObject<HTMLElement | null>> => [triggerRef, ...submenuRefs],
+    [triggerRef, submenuRefs],
+  );
+
+  const focusRef = useFocus<HTMLDivElement>({
+    type: 'navigation',
+    navigation: 'vertical',
+    itemSelector: MENU_ITEM_SELECTOR,
+    itemFilter: filterOwnMenuItems,
+    rovingTabIndex: true,
+    typeahead: true,
+    focusOnMount: shouldFocusOnOpen,
+    initialFocus: openFocusTarget,
+    restoreFocusOnUnmount: false,
+    open,
+    onEscape: close,
+    onTabOut: closeWithoutFocus,
+    ignoreRefs,
+  });
+
+  const dismissibleRef = useDismissible({
+    onDismiss: close,
+    dismissOnClickOutside: true,
+    ignoreRefs,
+    open,
+  });
+
+  const classes = menuContentRecipe({ placement });
+  const mergedRef = useMergeRefs(menuRef, focusRef, dismissibleRef, ref);
+
+  return (
+    <div
+      {...props}
+      ref={mergedRef}
+      id={id}
+      role="menu"
+      aria-labelledby={props['aria-labelledby'] ?? (props['aria-label'] ? undefined : triggerId)}
+      tabIndex={tabIndex ?? -1}
+      popover="auto"
+      data-state={open ? 'open' : 'closed'}
+      data-level={resolvedLevel}
+      onToggle={handleToggle}
+      onKeyDown={handleKeyDown}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      style={anchorStyle}
+      className={cx(classes, surfaceClass, className)}
+    >
+      {children}
+    </div>
+  );
+}
+
 MenuRoot.displayName = 'Menu.Root';
 MenuTrigger.displayName = 'Menu.Trigger';
 MenuContent.displayName = 'Menu.Content';
@@ -1025,6 +1934,9 @@ MenuRadioItem.displayName = 'Menu.RadioItem';
 MenuGroup.displayName = 'Menu.Group';
 MenuLabel.displayName = 'Menu.Label';
 MenuSeparator.displayName = 'Menu.Separator';
+MenuSub.displayName = 'Menu.Sub';
+MenuSubTrigger.displayName = 'Menu.SubTrigger';
+MenuSubContent.displayName = 'Menu.SubContent';
 
 export {
   MenuRoot as Root,
@@ -1037,6 +1949,9 @@ export {
   MenuGroup as Group,
   MenuLabel as Label,
   MenuSeparator as Separator,
+  MenuSub as Sub,
+  MenuSubTrigger as SubTrigger,
+  MenuSubContent as SubContent,
 };
 
 export type {
@@ -1050,6 +1965,10 @@ export type {
   MenuGroupProps as GroupProps,
   MenuLabelProps as LabelProps,
   MenuSeparatorProps as SeparatorProps,
+  MenuSubProps as SubProps,
+  MenuSubTriggerProps as SubTriggerProps,
+  MenuSubTriggerRenderProps as SubTriggerRenderProps,
+  MenuSubContentProps as SubContentProps,
   MenuContentVariants as ContentVariants,
   MenuItemVariants as ItemVariants,
   MenuLevel as Level,
