@@ -3,6 +3,7 @@ import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import type { LayoutTag } from '../layout.js';
 
 export const containerContract = createThemeContract(
   {
@@ -87,7 +88,12 @@ const containerRecipe = recipe(
 
 export type ContainerVariants = RecipeVariants<typeof containerRecipe>;
 
-export interface ContainerProps extends ElementProps<HTMLDivElement> {
+export interface ContainerProps extends ElementProps<HTMLElement> {
+  /**
+   * Semantic HTML element tag to render.
+   * @default 'div'
+   */
+  as?: Exclude<LayoutTag, 'span' | 'form'>;
   /** Maximum width of the centered content column. Supports responsive breakpoint objects. */
   size?: ContainerVariants['size'];
   /** Minimum horizontal padding applied on each side. Supports responsive breakpoint objects. */
@@ -96,6 +102,7 @@ export interface ContainerProps extends ElementProps<HTMLDivElement> {
 }
 
 export function Container({
+  as: Component = 'div',
   size = 'lg',
   padding = 'md',
   className,
@@ -105,10 +112,14 @@ export function Container({
 }: ContainerProps): React.JSX.Element {
   const classes = containerRecipe({ size, padding });
 
-  return (
-    <div ref={ref} className={cx(classes, className)} {...props}>
-      {children}
-    </div>
+  return React.createElement(
+    Component,
+    {
+      ref,
+      className: cx(classes, className),
+      ...props,
+    },
+    children,
   );
 }
 

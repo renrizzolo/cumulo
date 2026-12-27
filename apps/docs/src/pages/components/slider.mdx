@@ -109,7 +109,7 @@ Sliders support `sm`, `md` (default), and `lg` sizes.
 
 ## States and error integration
 
-Sliders support default, error, and disabled states. Inside `<Field.Root isInvalid>`, error styling and `aria-invalid` wire automatically.
+Sliders support default, error, and disabled states. Inside `<Field.Root invalid>`, error styling and `aria-invalid` wire automatically.
 
 <ComponentPreview title="Slider states">
   <VStack gap="lg" style={{ width: '100%', maxWidth: '400px' }}>
@@ -118,7 +118,7 @@ Sliders support default, error, and disabled states. Inside `<Field.Root isInval
       <Field.Slider defaultValue={50} />
     </Field.Root>
 
-    <Field.Root isInvalid>
+    <Field.Root invalid>
       <Field.Label>Processing capacity</Field.Label>
       <Field.Slider defaultValue={95} />
       <Field.Error>Set capacity to 90% or lower.</Field.Error>

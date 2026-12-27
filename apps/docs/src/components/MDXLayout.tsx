@@ -127,7 +127,7 @@ export default function MDXLayout({
       {isFullWidth ? (
         children
       ) : (
-        <Flow className={styles.className} space="xl">
+        <Flow className={styles.className} gap="xl">
           {body}
           {docFilePath ? (
             <HStack align="center">

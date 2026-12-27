@@ -3,7 +3,7 @@ import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
-import { flexStyles, paddingStyles } from '../layout.js';
+import { flexStyles, paddingStyles, type LayoutTag } from '../layout.js';
 
 export const panelContract = createThemeContract(
   {
@@ -16,6 +16,7 @@ const panelRecipe = recipe(
   {
     layer: 'components',
     extend: [flexStyles, paddingStyles],
+    responsiveVariants: ['direction', 'padding', 'divider'],
     base: {
       display: 'flex',
       boxSizing: 'border-box',
@@ -50,76 +51,91 @@ const panelRecipe = recipe(
           scrollbarColor: `${vars.surface.border} transparent`,
         },
       },
-      overflow: {
+      scroll: {
         x: { overflowX: 'auto', overflowY: 'clip' },
         y: { overflowY: 'auto', overflowX: 'clip' },
         both: { overflow: 'auto' },
       },
       divider: {
-        true: { borderWidth: 1 },
-        false: {},
-        all: { borderWidth: 1 },
-        top: { borderTopWidth: 1 },
+        true: {
+          borderWidth: 1,
+          borderColor: panelContract.dividerColor,
+          borderStyle: 'solid',
+        },
+        false: {
+          borderWidth: 0,
+        },
+        all: {
+          borderWidth: 1,
+          borderColor: panelContract.dividerColor,
+          borderStyle: 'solid',
+        },
+        top: {
+          borderTopWidth: 1,
+          borderTopColor: panelContract.dividerColor,
+          borderTopStyle: 'solid',
+        },
         bottom: {
           borderBottomWidth: 1,
           borderBottomColor: panelContract.dividerColor,
           borderBottomStyle: 'solid',
         },
-        left: { borderLeftWidth: 1 },
-        right: { borderRightWidth: 1 },
-        x: { borderLeftWidth: 1, borderRightWidth: 1 },
-        y: { borderTopWidth: 1, borderBottomWidth: 1 },
-      },
-      dividerTop: {
-        true: { borderTopWidth: 1 },
-      },
-      dividerBottom: {
-        true: { borderBottomWidth: 1 },
-      },
-      dividerLeft: {
-        true: { borderLeftWidth: 1 },
-      },
-      dividerRight: {
-        true: { borderRightWidth: 1 },
-      },
-    },
-    compoundVariants: [
-      {
-        variants: { divider: true },
-        style: {
-          borderColor: panelContract.dividerColor,
-          borderStyle: 'solid',
+        left: {
+          borderLeftWidth: 1,
+          borderLeftColor: panelContract.dividerColor,
+          borderLeftStyle: 'solid',
         },
-      },
-      {
-        variants: { dividerTop: true },
-        style: {
+        right: {
+          borderRightWidth: 1,
+          borderRightColor: panelContract.dividerColor,
+          borderRightStyle: 'solid',
+        },
+        x: {
+          borderLeftWidth: 1,
+          borderLeftColor: panelContract.dividerColor,
+          borderLeftStyle: 'solid',
+          borderRightWidth: 1,
+          borderRightColor: panelContract.dividerColor,
+          borderRightStyle: 'solid',
+        },
+        y: {
+          borderTopWidth: 1,
           borderTopColor: panelContract.dividerColor,
           borderTopStyle: 'solid',
-        },
-      },
-      {
-        variants: { dividerBottom: true },
-        style: {
+          borderBottomWidth: 1,
           borderBottomColor: panelContract.dividerColor,
           borderBottomStyle: 'solid',
         },
       },
-      {
-        variants: { dividerLeft: true },
-        style: {
+      dividerTop: {
+        true: {
+          borderTopWidth: 1,
+          borderTopColor: panelContract.dividerColor,
+          borderTopStyle: 'solid',
+        },
+      },
+      dividerBottom: {
+        true: {
+          borderBottomWidth: 1,
+          borderBottomColor: panelContract.dividerColor,
+          borderBottomStyle: 'solid',
+        },
+      },
+      dividerLeft: {
+        true: {
+          borderLeftWidth: 1,
           borderLeftColor: panelContract.dividerColor,
           borderLeftStyle: 'solid',
         },
       },
-      {
-        variants: { dividerRight: true },
-        style: {
+      dividerRight: {
+        true: {
+          borderRightWidth: 1,
           borderRightColor: panelContract.dividerColor,
           borderRightStyle: 'solid',
         },
       },
-    ],
+    },
     defaultVariants: {
       direction: 'column',
       scrollbar: 'none',
@@ -132,16 +148,16 @@ const panelRecipe = recipe(
 export type PanelVariants = RecipeVariants<typeof panelRecipe>;
 
 export type PanelScrollbar = NonNullable<PanelVariants['scrollbar']>;
-export type PanelOverflow = NonNullable<PanelVariants['overflow']>;
+export type PanelScroll = NonNullable<PanelVariants['scroll']>;
 export type PanelDividerSide = 'top' | 'bottom' | 'left' | 'right';
-export type PanelDividerProp = boolean | PanelDividerSide | 'x' | 'y' | 'all' | PanelDividerSide[];
-export type PanelTag = 'div' | 'header' | 'main' | 'aside' | 'footer' | 'section' | 'nav';
+export type PanelDividerProp = PanelVariants['divider'] | PanelDividerSide[];
+export type PanelTag = Exclude<LayoutTag, 'span' | 'form'>;
 
 export interface PanelProps extends ElementProps<HTMLElement> {
   /**
    * Toggles 1px border dividers along specific edge(s).
    * Can be boolean (`true` for all sides), a side string (`'bottom'`, `'top'`, `'left'`, `'right'`, `'x'`, `'y'`, `'all'`),
-   * or an array of sides (`['bottom', 'right']`).
+   * a responsive breakpoint object, or an array of sides (`['bottom', 'right']`).
    */
   divider?: PanelDividerProp;
   /**
@@ -159,9 +175,10 @@ export interface PanelProps extends ElementProps<HTMLElement> {
    * - `'both'`: scroll in both directions.
    * @default 'y'
    */
-  overflow?: PanelOverflow;
+  scroll?: PanelScroll;
   /**
-   * Flex layout direction.
+   * Flex layout direction. Supports responsive breakpoint objects.
+   * @default 'column'
    */
   direction?: PanelVariants['direction'];
   /**
@@ -173,11 +190,12 @@ export interface PanelProps extends ElementProps<HTMLElement> {
    */
   width?: PanelVariants['width'];
   /**
-   * Padding variant scale.
+   * Padding variant scale. Supports responsive breakpoint objects.
    */
   padding?: PanelVariants['padding'];
   /**
    * Semantic HTML tag.
+   * @default 'div'
    */
   as?: PanelTag;
   children?: React.ReactNode;
@@ -199,7 +217,7 @@ export function Panel({
   as: Component = 'div',
   divider,
   scrollbar = 'none',
-  overflow = 'y',
+  scroll = 'y',
   direction = 'column',
   flex,
   padding,
@@ -215,7 +233,7 @@ export function Panel({
   const classes = panelRecipe({
     direction,
     scrollbar,
-    overflow: scrollbar === 'none' ? undefined : overflow,
+    scroll: scrollbar === 'none' ? undefined : scroll,
     flex,
     padding,
     width,

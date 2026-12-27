@@ -362,7 +362,7 @@ export const catalog = defineCatalog(schema, {
 
     Flow: {
       props: z.object({
-        space: z.enum(['md', 'lg', 'xl']).nullable(),
+        gap: z.enum(['md', 'lg', 'xl']).nullable(),
       }),
       slots: ['default'],
       description:

@@ -5,6 +5,7 @@ import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { useOptionalFieldItem } from '../hooks/useField.js';
 import { fieldIntentStyles } from '../intents.js';
 
 const textareaRecipe = recipe(
@@ -98,17 +99,31 @@ export interface TextareaProps extends ElementProps<HTMLTextAreaElement> {
 export function Textarea({
   size = 'md',
   resize = 'vertical',
-  intent = 'default',
+  intent,
+  disabled,
+  required,
   className,
-  id,
+  id: providedId,
+  'aria-labelledby': ariaLabelledby,
+  'aria-describedby': ariaDescribedby,
   onChange,
   onValueChange,
   ref,
   ...props
 }: TextareaProps): React.JSX.Element {
+  const field = useOptionalFieldItem({
+    part: 'input',
+    id: providedId,
+    disabled,
+    required,
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': ariaDescribedby,
+    intent,
+  });
+
   const classes = textareaRecipe({
     variant: 'field',
-    intent,
+    intent: field.resolvedIntent,
     size,
     resize,
   });
@@ -122,11 +137,16 @@ export function Textarea({
 
   return (
     <textarea
+      {...props}
       ref={ref}
-      id={id}
+      id={field.id}
+      disabled={field.disabled}
+      required={field.required}
+      aria-labelledby={field.labelledBy}
+      aria-describedby={field.describedBy}
+      aria-invalid={props['aria-invalid'] ?? (field.hasError ? true : undefined)}
       onChange={handleChange}
       className={cx(classes, className)}
-      {...props}
     />
   );
 }

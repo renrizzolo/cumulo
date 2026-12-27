@@ -197,8 +197,7 @@ export function LandingPage(): React.JSX.Element {
               {section.items.map((item) => (
                 <Grid.Item key={item.path}>
                   <CumuloLink
-                    as={RouterLink}
-                    to={item.path}
+                    render={<RouterLink to={item.path}>{null}</RouterLink>}
                     variant="plain"
                     className={tileLinkStyle.className}
                   >

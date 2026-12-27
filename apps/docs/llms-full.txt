@@ -27,7 +27,7 @@
 <Input label="Email address" error={errors.email} value={email} />
 
 // ✅ CORRECT: Compound Field namespace
-<Field.Root isInvalid={Boolean(errors.email)}>
+<Field.Root invalid={Boolean(errors.email)}>
   <Field.Label>Email address</Field.Label>
   <Field.Input
     type="email"
@@ -132,8 +132,8 @@ import { Sidebar, SideNav, ThemeToggle, useSidebar } from '@cumulo/core';
 ```tsx
 import { Field } from '@cumulo/core';
 
-// Root coordinates isInvalid, IDs, and dynamic part registration
-<Field.Root isInvalid={false}>
+// Root coordinates invalid, IDs, and dynamic part registration
+<Field.Root invalid={false}>
   <Field.Label>Username</Field.Label>
   <Field.Input placeholder="Enter username" />
   <Field.Description>Must be 3-20 characters long.</Field.Description>

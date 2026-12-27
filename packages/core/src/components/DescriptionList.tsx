@@ -29,6 +29,7 @@ const GAP_PRESETS: Record<
 const descriptionListRecipe = recipe(
   {
     layer: 'components',
+    responsiveVariants: ['layout', 'gapX', 'gapY'],
     base: {
       display: 'grid',
       margin: 0,
@@ -105,7 +106,7 @@ const descriptionListRecipe = recipe(
         variants: { layout: 'default', responsive: true },
         style: {
           '@container': {
-            '(max-width: 420px)': {
+            [`(max-width: ${vars.breakpoint.sm})`]: {
               gridTemplateColumns: 'minmax(0, 1fr)',
               alignItems: 'start',
             },
@@ -116,7 +117,7 @@ const descriptionListRecipe = recipe(
         variants: { layout: 'horizontal', responsive: true },
         style: {
           '@container': {
-            '(max-width: 420px)': {
+            [`(max-width: ${vars.breakpoint.sm})`]: {
               gridTemplateColumns: 'minmax(0, 1fr)',
               alignItems: 'start',
             },
@@ -127,7 +128,7 @@ const descriptionListRecipe = recipe(
         variants: { layout: 'stacked-horizontal', responsive: true },
         style: {
           '@container': {
-            '(max-width: 420px)': {
+            [`(max-width: ${vars.breakpoint.sm})`]: {
               gridAutoFlow: 'row',
               gridTemplateColumns: 'minmax(0, 1fr)',
               gridTemplateRows: 'auto',
@@ -149,6 +150,7 @@ const descriptionListRecipe = recipe(
 const descriptionListItemRecipe = recipe(
   {
     layer: 'components',
+    responsiveVariants: ['orientation'],
     base: {
       display: 'flex',
       flexDirection: 'column',
@@ -187,7 +189,7 @@ const descriptionListItemRecipe = recipe(
         variants: { orientation: 'horizontal', responsive: true },
         style: {
           '@container': {
-            '(max-width: 420px)': {
+            [`(max-width: ${vars.breakpoint.sm})`]: {
               gridRow: 'auto',
               display: 'flex',
               flexDirection: 'column',
@@ -444,7 +446,7 @@ function DescriptionListItem({
   ref,
   ...props
 }: DescriptionListItemProps): React.JSX.Element {
-  const { orientation, responsive } = React.useContext(DescriptionListContext);
+  const { orientation, responsive } = React.use(DescriptionListContext);
 
   return (
     <div
@@ -490,7 +492,7 @@ function DescriptionListTerm({
   ref,
   ...props
 }: DescriptionListTermProps): React.JSX.Element {
-  const context = React.useContext(DescriptionListContext);
+  const context = React.use(DescriptionListContext);
   const size = sizeProp ?? context.size;
   const weight = weightProp ?? 'semibold';
   const iconSize = iconSizeProp ?? mapFontSizeToIconSize(size);
@@ -557,7 +559,7 @@ function DescriptionListDescription({
   ref,
   ...props
 }: DescriptionListDescriptionProps): React.JSX.Element {
-  const context = React.useContext(DescriptionListContext);
+  const context = React.use(DescriptionListContext);
   const size = sizeProp ?? context.size;
   const weight = weightProp ?? 'normal';
 

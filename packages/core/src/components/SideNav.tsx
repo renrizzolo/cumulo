@@ -5,7 +5,10 @@ import React, { use, useEffect } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { focusRing, focusRingStyles } from '../intents.js';
+import { buttonTypeProps } from './Button.js';
 import * as Collapsible from './Collapsible.js';
 import { useCollapsible } from './Collapsible.js';
 import { Icon } from './Icon.js';
@@ -238,7 +241,40 @@ const itemFallbackContainerStyle = style(
   { layer: 'components' },
 );
 
-interface SideNavItemProps extends ElementProps<HTMLElement> {
+export interface SideNavItemRenderProps extends Omit<ElementProps<HTMLElement>, 'ref'> {
+  ref?: React.RefCallback<HTMLElement>;
+  href?: string;
+  type?: 'button';
+  disabled?: boolean;
+  'data-active'?: string;
+  'data-disabled'?: string;
+}
+
+function defaultSideNavAnchorRender({
+  ref,
+  children,
+  ...rest
+}: SideNavItemRenderProps): React.JSX.Element {
+  return (
+    <a ref={ref} {...rest}>
+      {children}
+    </a>
+  );
+}
+
+function defaultSideNavButtonRender({
+  ref,
+  children,
+  ...rest
+}: SideNavItemRenderProps): React.JSX.Element {
+  return (
+    <button ref={ref} {...rest}>
+      {children}
+    </button>
+  );
+}
+
+interface SideNavItemProps extends Omit<ElementProps<HTMLElement>, 'ref'> {
   /** Leading icon element rendered before the item label. */
   icon?: React.ReactNode;
   /** Primary navigation item label. */
@@ -259,21 +295,35 @@ interface SideNavItemProps extends ElementProps<HTMLElement> {
   disabled?: boolean;
   /** Destination URL when rendering as a native anchor (`a`). */
   href?: string;
-  /** Router destination path when rendering with a router link component via `as`. */
-  to?: string;
-  /** Element or router link component to render. Defaults to `'a'` when `href` is set, `'button'` otherwise. */
-  as?: React.ElementType;
+  /**
+   * Custom render prop for polymorphic navigation items (e.g. router links):
+   * an intrinsic HTML tag name, a React element to clone with merged props,
+   * or a function `(props) => ReactElement`.
+   * Defaults to `'a'` when `href` is set, `'button'` otherwise.
+   */
+  render?: RenderProp<SideNavItemRenderProps>;
   /**
    * Tooltip display when the sidebar is collapsed:
    * - `true`: displays the item's label (or title) as a floating tooltip when collapsed.
    * - `false`: suppresses tooltip when collapsed.
    * - `React.ReactNode`: custom tooltip content.
-   * If not specified, tooltips are automatically displayed when the sidebar has `hoverBehaviour="tooltip"`.
+   * If not specified, tooltips are automatically displayed when the sidebar has `hoverBehavior="tooltip"`.
    */
   tooltip?: React.ReactNode;
   /** Custom item contents when `label` is not used. */
   children?: React.ReactNode;
+  ref?: React.Ref<HTMLElement>;
 }
+
+const SIDENAV_ITEM_BASE_WINS: readonly string[] = [
+  'aria-current',
+  'aria-disabled',
+  'data-active',
+  'data-disabled',
+  'tabIndex',
+  'disabled',
+  'href',
+];
 
 function SideNavItem({
   icon,
@@ -282,22 +332,23 @@ function SideNavItem({
   active = false,
   disabled = false,
   href,
-  to,
-  as: CustomComponent,
+  render,
   className,
   children,
   title,
   tooltip,
+  onClick,
   ref,
   ...props
 }: SideNavItemProps): React.JSX.Element {
+  const mergedRef = useMergeRefs<HTMLElement>(ref);
   const sidebar = use(SidebarContext);
   const collapsed = sidebar?.collapsed ?? false;
-  const hoverBehaviour = sidebar?.hoverBehaviour ?? 'none';
+  const hoverBehavior = sidebar?.hoverBehavior ?? 'none';
   const position = sidebar?.position ?? 'left';
 
   const showTooltip =
-    tooltip !== undefined ? Boolean(tooltip) : hoverBehaviour === 'tooltip' && collapsed;
+    tooltip !== undefined ? Boolean(tooltip) : hoverBehavior === 'tooltip' && collapsed;
 
   const tooltipContent =
     typeof tooltip === 'boolean' || tooltip === undefined ? label || title : tooltip;
@@ -326,9 +377,8 @@ function SideNavItem({
     </>
   );
 
-  const Component = CustomComponent || (href || to ? 'a' : 'button');
-  const isNativeElement = typeof Component === 'string';
-  const isButton = Component === 'button';
+  const isDefaultAnchor = render === undefined && href !== undefined;
+  const isDefaultButton = render === undefined && href === undefined;
 
   const handleClick = (event: React.MouseEvent<HTMLElement>): void => {
     if (disabled) {
@@ -336,29 +386,40 @@ function SideNavItem({
       event.stopPropagation();
       return;
     }
-    props.onClick?.(event);
+    onClick?.(event);
   };
 
-  const itemElement = React.createElement(
-    Component,
-    {
-      ...props,
-      ref,
-      href: disabled ? undefined : href || (isNativeElement ? to : undefined),
-      ...(isNativeElement ? {} : { to: disabled ? undefined : to }),
-      type: isButton ? 'button' : undefined,
-      disabled: isButton ? disabled : undefined,
-      tabIndex: disabled && !isButton ? -1 : props.tabIndex,
-      'data-active': active ? 'true' : 'false',
-      'data-disabled': disabled ? 'true' : undefined,
-      'aria-current': active ? 'page' : undefined,
-      'aria-disabled': disabled || undefined,
-      title: resolvedTitle,
-      onClick: handleClick,
-      className: cx(sideNavItemRecipe(), className),
-    },
-    content,
-  );
+  const hrefAttrs: { href?: string } = disabled
+    ? { href: undefined }
+    : href !== undefined
+      ? { href }
+      : {};
+  const buttonAttrs: { type?: 'button'; disabled?: boolean } = isDefaultButton
+    ? { type: 'button', disabled }
+    : buttonTypeProps(render);
+  const renderProps: SideNavItemRenderProps = {
+    ...props,
+    ref: mergedRef,
+    ...hrefAttrs,
+    ...buttonAttrs,
+    tabIndex: disabled && !isDefaultButton ? -1 : props.tabIndex,
+    'data-active': active ? 'true' : 'false',
+    'data-disabled': disabled ? 'true' : undefined,
+    'aria-current': active ? 'page' : undefined,
+    'aria-disabled': disabled || undefined,
+    title: resolvedTitle,
+    onClick: handleClick,
+    className: cx(sideNavItemRecipe(), className),
+    children: content,
+  };
+
+  const itemElement = useRender({
+    render,
+    props: renderProps,
+    eventHandlerOrder: disabled ? 'base-first' : 'element-first',
+    baseWins: disabled ? SIDENAV_ITEM_BASE_WINS : ['aria-current', 'data-active'],
+    defaultRender: isDefaultAnchor ? defaultSideNavAnchorRender : defaultSideNavButtonRender,
+  });
 
   if (showTooltip && tooltipContent) {
     return (
@@ -636,7 +697,7 @@ function SideNavGroupTrigger({
   const { open, onOpenToggle, disabled, contentId, triggerId, registerPart } = useCollapsible();
   const sidebar = use(SidebarContext);
   const collapsed = sidebar?.collapsed ?? false;
-  const hoverBehaviour = sidebar?.hoverBehaviour ?? 'none';
+  const hoverBehavior = sidebar?.hoverBehavior ?? 'none';
   const position = sidebar?.position ?? 'left';
   const id = providedId || triggerId;
 
@@ -653,7 +714,7 @@ function SideNavGroupTrigger({
     }
   };
 
-  const showTooltip = hoverBehaviour === 'tooltip' && collapsed;
+  const showTooltip = hoverBehavior === 'tooltip' && collapsed;
 
   const triggerContent = (
     <>
@@ -729,7 +790,7 @@ function SideNavGroupContent({
 
 SideNavGroupContent.displayName = 'SideNav.GroupContent';
 
-interface SideNavGroupProps extends ElementProps<HTMLDivElement> {
+interface SideNavGroupProps extends Omit<ElementProps<HTMLDivElement>, 'title'> {
   /** Section heading label for the navigation group. */
   title?: React.ReactNode;
   /**

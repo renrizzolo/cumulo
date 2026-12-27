@@ -109,7 +109,7 @@ function CollapsibleRoot({
   );
 
   return (
-    <CollapsibleContext.Provider value={contextValue}>
+    <CollapsibleContext value={contextValue}>
       <VStack
         ref={ref}
         id={id}
@@ -120,7 +120,7 @@ function CollapsibleRoot({
       >
         {children}
       </VStack>
-    </CollapsibleContext.Provider>
+    </CollapsibleContext>
   );
 }
 

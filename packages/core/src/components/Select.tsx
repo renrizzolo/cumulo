@@ -6,6 +6,7 @@ import React, { useCallback } from 'react';
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
+import { useOptionalFieldItem } from '../hooks/useField.js';
 import {
   useValueGroup,
   notifyStringValue,
@@ -292,15 +293,29 @@ function SelectRoot<T extends string = string>({
   onValueChange,
   onChange,
   variant = 'field',
-  intent = 'default',
+  intent,
   size = 'md',
   placeholder,
   disabled,
+  required,
+  id: providedId,
+  'aria-labelledby': ariaLabelledby,
+  'aria-describedby': ariaDescribedby,
   className,
   children,
   ref,
   ...props
 }: SelectProps<T>): React.JSX.Element {
+  const field = useOptionalFieldItem({
+    part: 'input',
+    id: providedId,
+    disabled,
+    required,
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': ariaDescribedby,
+    intent: intent === 'error' ? 'error' : undefined,
+  });
+
   const valueController = useValueGroup<T>({
     value: controlledValue,
     defaultValue: defaultValue && defaultValue !== '' ? defaultValue : undefined,
@@ -317,9 +332,12 @@ function SelectRoot<T extends string = string>({
     [onChange, valueController],
   );
 
+  const resolvedIntent = field.hasError ? 'error' : (intent ?? 'default');
+  const resolvedDisabled = field.disabled ?? false;
+
   const classes = selectRecipe({
     variant,
-    intent,
+    intent: resolvedIntent,
     size: size === 'inherit' ? 'inherit' : size,
   });
 
@@ -331,18 +349,22 @@ function SelectRoot<T extends string = string>({
   return (
     <div
       data-select-wrapper="true"
-      data-disabled={disabled ? 'true' : undefined}
+      data-disabled={resolvedDisabled ? 'true' : undefined}
       className={selectWrapperStyle.className}
     >
       <select
+        {...props}
         ref={ref}
+        id={field.id}
         value={controlledValue}
         defaultValue={resolvedDefaultValue}
-        disabled={disabled}
+        disabled={resolvedDisabled}
+        required={field.required}
         onChange={handleChange}
-        aria-invalid={props['aria-invalid'] ?? (intent === 'error' ? true : undefined)}
+        aria-labelledby={field.labelledBy}
+        aria-describedby={field.describedBy}
+        aria-invalid={props['aria-invalid'] ?? (field.hasError ? true : undefined)}
         className={cx(classes, className)}
-        {...props}
       >
         {placeholder !== undefined ? (
           <option value="" disabled>
@@ -388,7 +410,7 @@ function SelectOptGroup({ children, ref, ...props }: SelectOptGroupProps): React
   );
 }
 
-SelectRoot.displayName = 'Select';
+SelectRoot.displayName = 'Select.Root';
 SelectOption.displayName = 'Select.Option';
 SelectOptGroup.displayName = 'Select.OptGroup';
 

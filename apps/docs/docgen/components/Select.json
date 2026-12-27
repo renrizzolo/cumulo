@@ -45,7 +45,7 @@
     },
     "intent": {
       "defaultValue": {
-        "value": "default"
+        "value": "'default'"
       },
       "description": "Visual validation intent of the select control.",
       "name": "intent",

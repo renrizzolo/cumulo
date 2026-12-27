@@ -253,7 +253,7 @@ import { Text } from '@cumulo/core/components/Text';
 
 export function GeneratedView() {
   return (
-    <Flow space="sm">
+    <Flow gap="sm">
       <Text type="body">First child</Text>
       <Text type="body">Second {'{'}child{'}'} {'<'}b{'>'}</Text>
     </Flow>

@@ -183,7 +183,7 @@ describe('Slider Component', () => {
 
   it('inherits invalid error state when nested in an invalid Field.Root', () => {
     render(
-      <Field.Root id="threshold-field" isInvalid>
+      <Field.Root id="threshold-field" invalid>
         <Field.Label>Threshold</Field.Label>
         <Field.Slider defaultValue={30} />
         <Field.Error>Threshold cannot be lower than 50</Field.Error>

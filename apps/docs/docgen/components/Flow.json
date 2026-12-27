@@ -89,28 +89,12 @@
       },
       "shortPropTypeName": "string | function"
     },
-    "ref": {
-      "defaultValue": null,
-      "description": "",
-      "name": "ref",
-      "declarations": [
-        {
-          "fileName": "cumulo/packages/core/src/ElementProps.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "Ref<HTMLElement> | undefined"
-      },
-      "shortPropTypeName": null
-    },
-    "space": {
+    "gap": {
       "defaultValue": {
         "value": "'lg'"
       },
       "description": "Vertical rhythm spacing between sibling elements. Supports responsive breakpoint objects.",
-      "name": "space",
+      "name": "gap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Flow.tsx",
         "name": "FlowProps"
@@ -145,6 +129,22 @@
         }
       },
       "shortPropTypeName": "ResponsiveValue"
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLElement> | undefined"
+      },
+      "shortPropTypeName": null
     }
   }
 }

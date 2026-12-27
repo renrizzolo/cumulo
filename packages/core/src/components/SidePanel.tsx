@@ -622,7 +622,7 @@ const sidePanelTitleGroupStyle = style(
 );
 
 interface SidePanelHeaderProps
-  extends ElementProps<HTMLDivElement>, Pick<HeaderProps, 'title' | 'description'> {
+  extends Omit<ElementProps<HTMLDivElement>, 'title'>, Pick<HeaderProps, 'title' | 'description'> {
   /** Draws a 1px bottom border separating header from body. @default true */
   bordered?: SidePanelHeaderVariants['bordered'];
   /** Padding scale for the header. @default 'sm' */

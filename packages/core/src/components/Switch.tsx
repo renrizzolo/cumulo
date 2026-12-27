@@ -7,6 +7,7 @@ import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { FORCED_COLORS_MEDIA, forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import { useControllableState } from '../hooks/useControllableState.js';
+import { useOptionalFieldItem } from '../hooks/useField.js';
 import { focusRing, controlIntent, controlInput } from '../intents.js';
 
 const switchContract = createThemeContract({
@@ -71,7 +72,6 @@ export const switchRecipe = recipe(
             width: vars.size.xs,
             height: `calc(${switchContract.track.padding} * 2 + ${switchContract.thumb.size} + ${switchContract.track.borderWidth} * 2)`,
             padding: vars.spacing['3xs'],
-            borderWidth: '1px',
           },
           thumb: {
             size: `calc(${vars.size['4xs']} - 2px)`,
@@ -82,7 +82,6 @@ export const switchRecipe = recipe(
             width: vars.size.sm,
             height: `calc(${switchContract.track.padding} * 2 + ${switchContract.thumb.size} + ${switchContract.track.borderWidth} * 2)`,
             padding: vars.spacing['3xs'],
-            borderWidth: '1px',
           },
           thumb: {
             size: vars.size['4xs'],
@@ -93,7 +92,6 @@ export const switchRecipe = recipe(
             width: vars.size.md,
             height: `calc(${switchContract.track.padding} * 2 + ${switchContract.thumb.size} + ${switchContract.track.borderWidth} * 2)`,
             padding: vars.spacing['3xs'],
-            borderWidth: '1px',
           },
           thumb: {
             size: vars.size['3xs'],
@@ -178,16 +176,29 @@ export interface SwitchProps extends ElementProps<HTMLInputElement> {
 export function Switch({
   checked: controlledChecked,
   defaultChecked = false,
-  intent = 'default',
+  intent,
   size = 'md',
-  disabled = false,
+  disabled,
+  required,
   className,
-  id,
+  id: providedId,
+  'aria-labelledby': ariaLabelledby,
+  'aria-describedby': ariaDescribedby,
   onChange,
   onCheckedChange,
   ref,
   ...props
 }: SwitchProps): React.JSX.Element {
+  const field = useOptionalFieldItem({
+    part: 'input',
+    id: providedId,
+    disabled,
+    required,
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': ariaDescribedby,
+    intent,
+  });
+
   const [isChecked, setIsChecked] = useControllableState({
     value: controlledChecked,
     defaultValue: defaultChecked,
@@ -202,10 +213,12 @@ export function Switch({
     [onChange, setIsChecked],
   );
 
+  const resolvedDisabled = field.disabled ?? false;
+
   const classes = switchRecipe({
     checked: isChecked,
-    disabled,
-    intent,
+    disabled: resolvedDisabled,
+    intent: field.resolvedIntent,
     size,
   });
 
@@ -220,13 +233,16 @@ export function Switch({
         ref={ref}
         type="checkbox"
         role="switch"
-        id={id}
+        id={field.id}
         checked={isChecked}
-        disabled={disabled}
+        disabled={resolvedDisabled}
+        required={field.required}
         onChange={handleChange}
         className={controlInput.className}
         aria-checked={isChecked}
-        aria-invalid={props['aria-invalid'] ?? (intent === 'error' ? true : undefined)}
+        aria-labelledby={field.labelledBy}
+        aria-describedby={field.describedBy}
+        aria-invalid={props['aria-invalid'] ?? (field.hasError ? true : undefined)}
       />
       <span className={thumbClasses} aria-hidden="true" />
     </span>

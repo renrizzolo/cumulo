@@ -87,16 +87,15 @@ export function Link({
   if (internalRoute && (!target || target === '_self')) {
     return (
       <CumuloLink
-        as={RouterLink}
-        to={internalRoute.to}
-        hash={internalRoute.hash}
-        search={internalRoute.search}
+        render={
+          <RouterLink to={internalRoute.to} hash={internalRoute.hash} search={internalRoute.search}>
+            {children}
+          </RouterLink>
+        }
         target={target}
         rel={rel}
         {...props}
-      >
-        {children}
-      </CumuloLink>
+      />
     );
   }
 

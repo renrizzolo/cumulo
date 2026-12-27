@@ -1,7 +1,7 @@
 'use client';
 
 import { recipe, cx, style, type RecipeVariants } from '@cumulo/css';
-import React, { createContext, useContext, useMemo } from 'react';
+import React, { createContext, use, useMemo } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
@@ -64,7 +64,7 @@ interface ListContextValue {
 const ListContext = createContext<ListContextValue | null>(null);
 
 const useList = (): ListContextValue => {
-  const context = useContext(ListContext);
+  const context = use(ListContext);
   return context ?? { variant: 'plain' };
 };
 
@@ -282,7 +282,7 @@ function ListRoot({
   const defaultTag = variant === 'ordered' ? 'ol' : 'ul';
 
   return (
-    <ListContext.Provider value={contextValue}>
+    <ListContext value={contextValue}>
       {React.createElement(
         defaultTag,
         {
@@ -293,7 +293,7 @@ function ListRoot({
         },
         children,
       )}
-    </ListContext.Provider>
+    </ListContext>
   );
 }
 

@@ -244,7 +244,7 @@ export default function Layout({
       <body className={bodyStyle.className}>
         <AppProvider>
           <MobileNavProvider>
-            <Sidebar.Provider hoverBehaviour="expand" hoverLeaveDelay={150}>
+            <Sidebar.Provider hoverBehavior="expand" hoverLeaveDelay={150}>
               {!isHomePage ? (
                 <Sidebar.HoverZone
                   className={

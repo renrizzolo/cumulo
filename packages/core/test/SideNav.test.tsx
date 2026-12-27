@@ -15,7 +15,7 @@ const mockSidebarContext: SidebarContextValue = {
   setCollapsed: vi.fn(),
   toggleCollapsed: vi.fn(),
   position: 'left',
-  hoverBehaviour: 'none',
+  hoverBehavior: 'none',
   variant: 'docked',
   hoverTargetProps: {
     onPointerEnter: vi.fn(),
@@ -45,7 +45,7 @@ describe('SideNav component', () => {
 
   it('renders title tooltip attribute on item when sidebar is collapsed', () => {
     render(
-      <Sidebar.Root variant="docked" position="left" hoverBehaviour="none" defaultCollapsed>
+      <Sidebar.Root variant="docked" position="left" hoverBehavior="none" defaultCollapsed>
         <SideNav.Root>
           <SideNav.Item icon={<span data-testid="icon">icon</span>} label="Collapsed Nav Item" />
         </SideNav.Root>
@@ -56,9 +56,9 @@ describe('SideNav component', () => {
     expect(item).toHaveAttribute('title', 'Collapsed Nav Item');
   });
 
-  it('renders floating tooltip when hoverBehaviour="tooltip"', () => {
+  it('renders floating tooltip when hoverBehavior="tooltip"', () => {
     render(
-      <Sidebar.Root variant="docked" position="left" defaultCollapsed hoverBehaviour="tooltip">
+      <Sidebar.Root variant="docked" position="left" defaultCollapsed hoverBehavior="tooltip">
         <SideNav.Root>
           <SideNav.Item label="Item with Auto Tooltip" />
         </SideNav.Root>

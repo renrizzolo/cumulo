@@ -75,7 +75,7 @@ const CASES: Record<string, Spec> = {
   Grid3: build('Grid', { columns: 3 }, kids),
   Grid2: build('Grid', {}, kids),
   Grid1: build('Grid', { columns: 1 }, kids),
-  Flow: build('Flow', { space: 'sm' }, kids),
+  Flow: build('Flow', { gap: 'sm' }, kids),
   Divider: build('Divider', { orientation: 'vertical' }),
   DividerDefault: build('Divider', {}),
   Tabs: build(

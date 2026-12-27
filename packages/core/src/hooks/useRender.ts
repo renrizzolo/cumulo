@@ -19,7 +19,7 @@ interface MergeableProps {
 
 export type RenderProp<Props extends object = Record<string, unknown>> =
   | keyof React.JSX.IntrinsicElements
-  | React.ReactElement<Record<string, unknown>>
+  | React.ReactElement
   | ((props: Props) => React.ReactElement);
 
 export interface MergeRenderPropsOptions {

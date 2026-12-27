@@ -358,7 +358,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
     }
 
     case 'Flow':
-      return container('Flow', { space: strUnless(p.space, 'lg') }, renderChildren(rc, element));
+      return container('Flow', { gap: strUnless(p.gap, 'lg') }, renderChildren(rc, element));
 
     case 'Divider':
       return h('Divider', {

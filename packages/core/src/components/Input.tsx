@@ -1,8 +1,11 @@
+'use client';
+
 import { recipe, style, cx, type RecipeVariants } from '@cumulo/css';
 import React from 'react';
 
 import { vars } from '../contract.js';
 import { ElementProps } from '../ElementProps.js';
+import { useOptionalFieldItem } from '../hooks/useField.js';
 import { fieldIntentStyles, sizes } from '../intents.js';
 
 const inputRecipe = recipe(
@@ -121,11 +124,16 @@ export interface InputProps extends ElementProps<HTMLInputElement> {
 }
 
 export function Input({
-  intent = 'default',
+  intent,
   size = 'md',
+  disabled,
+  required,
   leading,
   trailing,
   className,
+  id: providedId,
+  'aria-labelledby': ariaLabelledby,
+  'aria-describedby': ariaDescribedby,
   type = 'text',
   value,
   onChange,
@@ -134,9 +142,19 @@ export function Input({
   ref,
   ...props
 }: InputProps): React.JSX.Element {
+  const field = useOptionalFieldItem({
+    part: 'input',
+    id: providedId,
+    disabled,
+    required,
+    'aria-labelledby': ariaLabelledby,
+    'aria-describedby': ariaDescribedby,
+    intent,
+  });
+
   const classes = inputRecipe({
     variant: 'field',
-    intent,
+    intent: field.resolvedIntent,
     size: size === 'inherit' ? 'inherit' : size,
   });
 
@@ -147,16 +165,24 @@ export function Input({
       }
     : onChange;
 
+  const ariaInvalid = props['aria-invalid'] ?? (field.hasError ? true : undefined);
+
   if (!leading && !trailing) {
     return (
       <input
+        {...props}
         ref={ref}
+        id={field.id}
+        disabled={field.disabled}
+        required={field.required}
+        aria-labelledby={field.labelledBy}
+        aria-describedby={field.describedBy}
+        aria-invalid={ariaInvalid}
         type={type}
         value={value}
         onChange={handleChange}
         placeholder={placeholder}
         className={cx(classes, className)}
-        {...props}
       />
     );
   }
@@ -165,13 +191,19 @@ export function Input({
     <div data-input-wrapper="true" className={cx(classes, className)}>
       {leading ? <span className={adornmentSlotStyle.className}>{leading}</span> : null}
       <input
+        {...props}
         ref={ref}
+        id={field.id}
+        disabled={field.disabled}
+        required={field.required}
+        aria-labelledby={field.labelledBy}
+        aria-describedby={field.describedBy}
+        aria-invalid={ariaInvalid}
         type={type}
         value={value}
         onChange={handleChange}
         placeholder={placeholder}
         className={innerInputStyle.className}
-        {...props}
       />
       {trailing ? <span className={adornmentSlotStyle.className}>{trailing}</span> : null}
     </div>

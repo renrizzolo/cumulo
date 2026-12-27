@@ -3,6 +3,43 @@
   "path": "../../packages/core/src/components/Sidebar.tsx",
   "fileName": "Sidebar.tsx",
   "props": {
+    "as": {
+      "defaultValue": {
+        "value": "'div'"
+      },
+      "description": "Semantic HTML element tag to render.",
+      "name": "as",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "name": "SidebarRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "name": "SidebarRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "SidebarTag | undefined",
+        "value": [
+          {
+            "value": "\"aside\""
+          },
+          {
+            "value": "\"div\""
+          },
+          {
+            "value": "\"section\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
     "bordered": {
       "defaultValue": {
         "value": "true"
@@ -175,12 +212,12 @@
       },
       "shortPropTypeName": null
     },
-    "hoverBehaviour": {
+    "hoverBehavior": {
       "defaultValue": {
         "value": "'none'"
       },
       "description": "Strategy for showing items on hover when collapsed:\n- `'expand'`: Expand the sidebar to full width on hover.\n- `'tooltip'`: Keeps sidebar collapsed and displays floating tooltips adjacent to items.\n- `'none'`: No hover tooltips.",
-      "name": "hoverBehaviour",
+      "name": "hoverBehavior",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
         "name": "SidebarHoverOptions"
@@ -387,15 +424,19 @@
       "defaultValue": null,
       "description": "",
       "name": "ref",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+        "name": "SidebarRootProps"
+      },
       "declarations": [
         {
-          "fileName": "cumulo/packages/core/src/ElementProps.ts",
-          "name": "TypeLiteral"
+          "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
+          "name": "SidebarRootProps"
         }
       ],
       "required": false,
       "type": {
-        "name": "Ref<HTMLDivElement> | undefined"
+        "name": "Ref<HTMLElement> | undefined"
       },
       "shortPropTypeName": null
     },
@@ -581,12 +622,12 @@
           },
           "shortPropTypeName": null
         },
-        "hoverBehaviour": {
+        "hoverBehavior": {
           "defaultValue": {
             "value": "none"
           },
           "description": "Strategy for showing items on hover when collapsed:\n- `'expand'`: Expand the sidebar to full width on hover.\n- `'tooltip'`: Keeps sidebar collapsed and displays floating tooltips adjacent to items.\n- `'none'`: No hover tooltips.",
-          "name": "hoverBehaviour",
+          "name": "hoverBehavior",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
             "name": "SidebarHoverOptions"
@@ -873,7 +914,7 @@
           "defaultValue": {
             "value": "false"
           },
-          "description": "When `true` and `hoverBehaviour=\"expand\"` is enabled on the sidebar, hovering this toggle\nbutton while collapsed triggers the sidebar hover flyout.",
+          "description": "When `true` and `hoverBehavior=\"expand\"` is enabled on the sidebar, hovering this toggle\nbutton while collapsed triggers the sidebar hover flyout.",
           "name": "expandOnHover",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -1430,7 +1471,7 @@
           "defaultValue": {
             "value": "sm"
           },
-          "description": "Padding variant scale.",
+          "description": "Padding variant scale. Supports responsive breakpoint objects.",
           "name": "padding",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Panel.tsx",
@@ -1444,36 +1485,32 @@
           ],
           "required": false,
           "type": {
-            "name": "enum",
-            "raw": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
-            "value": [
-              {
-                "value": "\"2xl\""
-              },
-              {
-                "value": "\"lg\""
-              },
-              {
-                "value": "\"md\""
-              },
-              {
-                "value": "\"none\""
-              },
-              {
-                "value": "\"sm\""
-              },
-              {
-                "value": "\"xl\""
-              },
-              {
-                "value": "\"xs\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
+            "name": "ResponsiveValue<\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\", DefaultBreakpointKey> | undefined",
+            "expanded": {
+              "kind": "mapped-union",
+              "alias": "ResponsiveValue",
+              "values": [
+                "\"2xl\"",
+                "\"lg\"",
+                "\"md\"",
+                "\"none\"",
+                "\"sm\"",
+                "\"xl\"",
+                "\"xs\""
+              ],
+              "valueType": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\"",
+              "keys": [
+                "initial",
+                "sm",
+                "md",
+                "lg",
+                "xl",
+                "2xl"
+              ],
+              "formatted": "{\n  initial?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  sm?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  md?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  lg?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  xl?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n  \"2xl\"?: \"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\";\n}"
+            }
           },
-          "shortPropTypeName": null
+          "shortPropTypeName": "ResponsiveValue"
         },
         "ref": {
           "defaultValue": null,
@@ -1592,7 +1629,7 @@
         },
         "flex": {
           "defaultValue": null,
-          "description": "Whether the content wrapper expands to fill available vertical space (`flex: 1`).",
+          "description": "Flex distribution variant matching `Stack` and `Panel`.",
           "name": "flex",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Sidebar.tsx",
@@ -1606,7 +1643,25 @@
           ],
           "required": false,
           "type": {
-            "name": "\"true\" | boolean | undefined"
+            "name": "enum",
+            "raw": "\"auto\" | \"initial\" | \"none\" | 1 | undefined",
+            "value": [
+              {
+                "value": "\"auto\""
+              },
+              {
+                "value": "\"initial\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "1"
+              },
+              {
+                "value": "undefined"
+              }
+            ]
           },
           "shortPropTypeName": null
         },

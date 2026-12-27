@@ -2,13 +2,14 @@ import { recipe, cx, type RecipeVariants } from '@cumulo/css';
 import React from 'react';
 
 import { vars } from '../contract.js';
-import { overflowStyles, paddingStyles, radiusStyles } from '../layout.js';
+import { overflowStyles, paddingStyles, radiusStyles, type LayoutTag } from '../layout.js';
 import { Stack, type StackProps } from './Stack.js';
 
 const surfaceRecipe = recipe(
   {
     layer: 'components',
     extend: [overflowStyles, paddingStyles, radiusStyles],
+    responsiveVariants: ['padding'],
     base: {
       backgroundColor: vars.surface.bg.DEFAULT,
       backgroundImage: vars.surface.bg.image,
@@ -47,7 +48,7 @@ const surfaceRecipe = recipe(
       },
     },
     defaultVariants: {
-      level: 0,
+      level: 1,
       bordered: true,
       variant: 'default',
       radius: 'xl',
@@ -59,15 +60,7 @@ const surfaceRecipe = recipe(
 export type SurfaceVariants = RecipeVariants<typeof surfaceRecipe>;
 export type SurfaceLevel = NonNullable<SurfaceVariants['level']>;
 
-export type SurfaceTag =
-  | 'div'
-  | 'section'
-  | 'article'
-  | 'header'
-  | 'footer'
-  | 'nav'
-  | 'aside'
-  | 'main';
+export type SurfaceTag = Exclude<LayoutTag, 'span' | 'form'>;
 
 export interface SurfaceProps extends Omit<StackProps, 'as'> {
   /**
@@ -90,7 +83,7 @@ export interface SurfaceProps extends Omit<StackProps, 'as'> {
    * @default 'default'
    */
   variant?: SurfaceVariants['variant'];
-  /** Inner padding token. */
+  /** Inner padding token. Supports responsive breakpoint objects. */
   padding?: SurfaceVariants['padding'];
   /**
    * Border radius token.

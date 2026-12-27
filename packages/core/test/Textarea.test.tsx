@@ -67,7 +67,7 @@ describe('Textarea Component', () => {
 
   it('integrates seamlessly with Field compound component and registers ids', () => {
     render(
-      <Field.Root isInvalid>
+      <Field.Root invalid>
         <Field.Label>Comments</Field.Label>
         <Field.Textarea />
         <Field.Description>Max 500 characters</Field.Description>

@@ -102,7 +102,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
     <Sidebar.Root
       variant="docked"
       position="left"
-      hoverBehaviour="tooltip"
+      hoverBehavior="tooltip"
       defaultCollapsed={false}
       width="240px"
     >
@@ -149,7 +149,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
 
 <ComponentPreview frame title="Floating sidebar variant">
   <HStack width="full" align="stretch" gap="sm" style={{ minHeight: '260px' }}>
-    <Sidebar.Root variant="floating" position="left" hoverBehaviour="expand" width="220px">
+    <Sidebar.Root variant="floating" position="left" hoverBehavior="expand" width="220px">
       <Panel padding="sm" divider="bottom">
         <Sidebar.Header
           title={
@@ -197,7 +197,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
         variant="inset"
         level={1}
         position="left"
-        hoverBehaviour="none"
+        hoverBehavior="none"
         width="220px"
         collapsedWidth="33px"
       >
@@ -250,7 +250,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
 </ComponentPreview>
 
 <ComponentPreview frame title="Toggle outside of sidebar">
-  <Sidebar.Provider defaultCollapsed hoverBehaviour="expand">
+  <Sidebar.Provider defaultCollapsed hoverBehavior="expand">
     <HStack width="full" align="stretch" gap="sm" style={{ minHeight: '260px' }}>
       <Sidebar.Root variant="docked" position="left" width="220px">
         <Panel padding="sm" divider="bottom">
@@ -309,7 +309,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
       variant="docked"
       position="left"
       defaultCollapsed
-      hoverBehaviour="expand"
+      hoverBehavior="expand"
       width="220px"
     >
       <Panel padding="sm" divider="bottom">
@@ -359,7 +359,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
       variant="docked"
       position="left"
       defaultCollapsed
-      hoverBehaviour="expand"
+      hoverBehavior="expand"
       width="220px"
     >
       <Panel padding="sm" divider="bottom">
@@ -394,7 +394,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
   </HStack>
 </ComponentPreview>
 
-<ComponentPreview frame title="variant: docked, position: right, hoverBehaviour: tooltip">
+<ComponentPreview frame title="variant: docked, position: right, hoverBehavior: tooltip">
   <HStack width="full" style={{ minHeight: '260px', alignItems: 'stretch', position: 'relative' }}>
     <Panel flex={1} padding="md">
       <Text as="div" size="sm">
@@ -406,7 +406,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
       position="right"
       type="push"
       defaultCollapsed
-      hoverBehaviour="tooltip"
+      hoverBehavior="tooltip"
       width="220px"
     >
       <Panel padding="sm" divider="bottom">
@@ -452,7 +452,7 @@ import { useSidebar } from '@cumulo/core/components/Sidebar';
 Use `hoverLeaveDelay` on `<Sidebar.Provider>` so moving between the trigger zone and the expanded sidebar does not drop hover state.
 
 <ComponentPreview frame title="Zero-width sidebar with HoverZone gutter">
-  <Sidebar.Provider defaultCollapsed hoverBehaviour="expand" hoverLeaveDelay={150}>
+  <Sidebar.Provider defaultCollapsed hoverBehavior="expand" hoverLeaveDelay={150}>
     <HStack width="full" align="stretch" gap="none" style={{ minHeight: '260px' }}>
       <Sidebar.HoverZone
         variant="gutter"
@@ -606,8 +606,8 @@ const customSidebar = style(
       behavior: (
         <>
           Moves focus through <Code>Sidebar.Toggle</Code> and interactive items inside the sidebar
-          (when <Code>{'hoverBehaviour="expand"'}</Code>, focusing inside a collapsed sidebar
-          expands it).
+          (when <Code>{'hoverBehavior="expand"'}</Code>, focusing inside a collapsed sidebar expands
+          it).
         </>
       ),
     },

@@ -15,8 +15,10 @@ import {
   type SkipLinkTargetProps,
 } from '../hooks/useAppFrame.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { focusRing, focusRingStyles } from '../intents.js';
 import { borderBottomStyles, translucentStyles } from '../layout.js';
+import { buttonTypeProps } from './Button.js';
 import { Divider, type DividerProps } from './Divider.js';
 import { HStack } from './Stack.js';
 import type { SurfaceLevel } from './Surface.js';
@@ -369,19 +371,49 @@ const topNavBrandStyle = style(
   { prefix: 'top-nav-brand', layer: 'components' },
 );
 
-interface TopNavLinkProps {
-  /** Renders an anchor element when provided. */
+export interface TopNavBrandRenderProps extends Omit<ElementProps<HTMLElement>, 'ref'> {
+  ref?: React.RefCallback<HTMLElement>;
   href?: string;
-  /** Route destination when using a router link via `as`. */
-  to?: string;
-  /** Custom element or router Link component. */
-  as?: React.ElementType;
+  'data-part'?: string;
 }
 
-interface TopNavBrandProps extends ElementProps<HTMLElement>, TopNavLinkProps {
+function defaultTopNavBrandAnchorRender({
+  ref,
+  children,
+  ...rest
+}: TopNavBrandRenderProps): React.JSX.Element {
+  return (
+    <a ref={ref} {...rest}>
+      {children}
+    </a>
+  );
+}
+
+function defaultTopNavBrandDivRender({
+  ref,
+  children,
+  ...rest
+}: TopNavBrandRenderProps): React.JSX.Element {
+  return (
+    <div ref={ref} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+interface TopNavBrandProps extends Omit<ElementProps<HTMLElement>, 'ref'> {
+  /** Renders an anchor element when provided. */
+  href?: string;
+  /**
+   * Custom render prop for polymorphic brand links (e.g. router links):
+   * an intrinsic HTML tag name, a React element to clone with merged props,
+   * or a function `(props) => ReactElement`.
+   */
+  render?: RenderProp<TopNavBrandRenderProps>;
   /** Optional leading icon or logo mark. */
   icon?: React.ReactNode;
   children?: React.ReactNode;
+  ref?: React.Ref<HTMLElement>;
 }
 
 /**
@@ -390,33 +422,35 @@ interface TopNavBrandProps extends ElementProps<HTMLElement>, TopNavLinkProps {
 function TopNavBrand({
   icon,
   href,
-  to,
-  as: CustomComponent,
+  render,
   className,
   children,
   ref,
   ...props
 }: TopNavBrandProps): React.JSX.Element {
-  const Component = CustomComponent ?? (href || to ? 'a' : 'div');
-  const isInteractive = Component === 'a' || CustomComponent !== undefined;
-  const resolvedHref = CustomComponent ? href : (href ?? to);
-  const resolvedTo = CustomComponent ? to : undefined;
+  const mergedRef = useMergeRefs<HTMLElement>(ref);
+  const isInteractive = href !== undefined || render !== undefined;
+  const hrefAttrs: { href?: string } = href !== undefined ? { href } : {};
+  const renderProps: TopNavBrandRenderProps = {
+    ...props,
+    ref: mergedRef,
+    ...hrefAttrs,
+    'data-part': 'top-nav-brand',
+    className: cx(topNavBrandStyle.className, isInteractive && focusRing(), className),
+    children: (
+      <>
+        {icon}
+        {children}
+      </>
+    ),
+  };
 
-  return React.createElement(
-    Component,
-    {
-      ref,
-      href: resolvedHref,
-      to: resolvedTo,
-      'data-part': 'top-nav-brand',
-      className: cx(topNavBrandStyle.className, isInteractive && focusRing(), className),
-      ...props,
-    },
-    <>
-      {icon}
-      {children}
-    </>,
-  );
+  return useRender({
+    render,
+    props: renderProps,
+    defaultRender:
+      href !== undefined ? defaultTopNavBrandAnchorRender : defaultTopNavBrandDivRender,
+  });
 }
 
 TopNavBrand.displayName = 'TopNav.Brand';
@@ -516,7 +550,49 @@ const topNavItemStyle = style(
   { prefix: 'top-nav-item', layer: 'components' },
 );
 
-interface TopNavItemProps extends ElementProps<HTMLElement>, TopNavLinkProps {
+export interface TopNavItemRenderProps extends Omit<ElementProps<HTMLElement>, 'ref'> {
+  ref?: React.RefCallback<HTMLElement>;
+  href?: string;
+  type?: 'button';
+  disabled?: boolean;
+  'data-part'?: string;
+  'data-active'?: string;
+  'data-disabled'?: string;
+}
+
+function defaultTopNavItemAnchorRender({
+  ref,
+  children,
+  ...rest
+}: TopNavItemRenderProps): React.JSX.Element {
+  return (
+    <a ref={ref} {...rest}>
+      {children}
+    </a>
+  );
+}
+
+function defaultTopNavItemButtonRender({
+  ref,
+  children,
+  ...rest
+}: TopNavItemRenderProps): React.JSX.Element {
+  return (
+    <button ref={ref} {...rest}>
+      {children}
+    </button>
+  );
+}
+
+interface TopNavItemProps extends Omit<ElementProps<HTMLElement>, 'ref'> {
+  /** Renders an anchor element when provided. */
+  href?: string;
+  /**
+   * Custom render prop for polymorphic navigation items (e.g. router links):
+   * an intrinsic HTML tag name, a React element to clone with merged props,
+   * or a function `(props) => ReactElement`.
+   */
+  render?: RenderProp<TopNavItemRenderProps>;
   /** Leading icon element. */
   icon?: React.ReactNode;
   /** Visible item label (alternative to passing `children`). */
@@ -528,7 +604,18 @@ interface TopNavItemProps extends ElementProps<HTMLElement>, TopNavLinkProps {
   /** Disables interaction on this item. */
   disabled?: boolean;
   children?: React.ReactNode;
+  ref?: React.Ref<HTMLElement>;
 }
+
+const TOPNAV_ITEM_BASE_WINS: readonly string[] = [
+  'aria-current',
+  'aria-disabled',
+  'data-active',
+  'data-disabled',
+  'tabIndex',
+  'disabled',
+  'href',
+];
 
 /**
  * Interactive horizontal navigation link or action button for `TopNav.Nav`.
@@ -540,8 +627,7 @@ function TopNavItem({
   active = false,
   disabled = false,
   href,
-  to,
-  as: CustomComponent,
+  render,
   onClick,
   tabIndex,
   className,
@@ -549,10 +635,9 @@ function TopNavItem({
   ref,
   ...props
 }: TopNavItemProps): React.JSX.Element {
-  const Component = CustomComponent ?? (href || to ? 'a' : 'button');
-  const isButton = Component === 'button';
-  const resolvedHref = disabled ? undefined : CustomComponent ? href : (href ?? to);
-  const resolvedTo = !disabled && CustomComponent ? to : undefined;
+  const mergedRef = useMergeRefs<HTMLElement>(ref);
+  const isDefaultAnchor = render === undefined && href !== undefined;
+  const isDefaultButton = render === undefined && href === undefined;
 
   const handleClick = useCallback(
     (event: React.MouseEvent<HTMLElement>): void => {
@@ -574,26 +659,37 @@ function TopNavItem({
     </>
   );
 
-  return React.createElement(
-    Component,
-    {
-      ref,
-      href: resolvedHref,
-      to: resolvedTo,
-      type: isButton ? 'button' : undefined,
-      disabled: isButton ? disabled : undefined,
-      tabIndex: disabled && !isButton ? -1 : tabIndex,
-      onClick: disabled || onClick ? handleClick : undefined,
-      'data-part': 'top-nav-item',
-      'data-active': active ? 'true' : 'false',
-      'data-disabled': disabled ? 'true' : undefined,
-      'aria-current': active ? 'page' : undefined,
-      'aria-disabled': disabled || undefined,
-      className: cx(topNavItemStyle.className, className),
-      ...props,
-    },
-    content,
-  );
+  const hrefAttrs: { href?: string } = disabled
+    ? { href: undefined }
+    : href !== undefined
+      ? { href }
+      : {};
+  const buttonAttrs: { type?: 'button'; disabled?: boolean } = isDefaultButton
+    ? { type: 'button', disabled }
+    : buttonTypeProps(render);
+  const renderProps: TopNavItemRenderProps = {
+    ...props,
+    ref: mergedRef,
+    ...hrefAttrs,
+    ...buttonAttrs,
+    tabIndex: disabled && !isDefaultButton ? -1 : tabIndex,
+    onClick: disabled || onClick ? handleClick : undefined,
+    'data-part': 'top-nav-item',
+    'data-active': active ? 'true' : 'false',
+    'data-disabled': disabled ? 'true' : undefined,
+    'aria-current': active ? 'page' : undefined,
+    'aria-disabled': disabled || undefined,
+    className: cx(topNavItemStyle.className, className),
+    children: content,
+  };
+
+  return useRender({
+    render,
+    props: renderProps,
+    eventHandlerOrder: disabled ? 'base-first' : 'element-first',
+    baseWins: disabled ? TOPNAV_ITEM_BASE_WINS : ['aria-current', 'data-active'],
+    defaultRender: isDefaultAnchor ? defaultTopNavItemAnchorRender : defaultTopNavItemButtonRender,
+  });
 }
 
 TopNavItem.displayName = 'TopNav.Item';

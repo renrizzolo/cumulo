@@ -79,9 +79,9 @@ describe('Field accessibility', () => {
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('propagates isInvalid from Field.Root to input even without Field.Error', () => {
+  it('propagates invalid from Field.Root to input even without Field.Error', () => {
     render(
-      <Field.Root isInvalid>
+      <Field.Root invalid>
         <Field.Label>Username</Field.Label>
         <Field.Input placeholder="Username" />
       </Field.Root>,
@@ -134,12 +134,12 @@ describe('Field accessibility', () => {
     expect(desc.id).toBe('custom-desc-id');
     expect(err.id).toBe('custom-err-id');
     expect(input).toHaveAttribute('aria-labelledby', 'custom-label-id');
-    expect(input).toHaveAttribute('aria-describedby', 'custom-desc-id');
+    expect(input).toHaveAttribute('aria-describedby', 'custom-desc-id custom-err-id');
   });
 
   it('allows explicit aria-invalid override on Field.Input', () => {
     render(
-      <Field.Root isInvalid={true}>
+      <Field.Root invalid={true}>
         <Field.Label>Username</Field.Label>
         <Field.Input placeholder="Username" aria-invalid={false} />
       </Field.Root>,

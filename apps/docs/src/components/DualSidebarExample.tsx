@@ -29,7 +29,7 @@ export function DualSidebarExample(): React.JSX.Element {
       <Sidebar.Root
         variant="docked"
         defaultCollapsed
-        hoverBehaviour="tooltip"
+        hoverBehavior="tooltip"
         width="var(--theme-size-lg)"
         collapsedWidth="var(--theme-size-lg)"
         onPointerEnter={() => setIsHovered(true)}
@@ -75,7 +75,7 @@ export function DualSidebarExample(): React.JSX.Element {
 
       {/* Tier 2: Secondary Contextual Sidebar (Overlay or Push depending on Pin state) */}
       <Sidebar.Root
-        hoverBehaviour="expand"
+        hoverBehavior="expand"
         type={isPinned ? 'push' : 'overlay'}
         variant="docked"
         collapsed={isPinned ? false : !isHovered}

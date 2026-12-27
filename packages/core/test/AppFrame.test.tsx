@@ -165,7 +165,7 @@ describe('AppFrame component', () => {
         <TopNav.Root data-testid="top-nav">
           <TopNav.Start sideNavToggle={<Sidebar.Toggle />} />
         </TopNav.Root>
-        <Sidebar.Root variant="docked" position="left" hoverBehaviour="none" data-testid="sidebar">
+        <Sidebar.Root variant="docked" position="left" hoverBehavior="none" data-testid="sidebar">
           <Panel divider="bottom" data-testid="sidebar-header">
             <Sidebar.Toggle />
           </Panel>

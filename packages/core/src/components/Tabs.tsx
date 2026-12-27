@@ -3,7 +3,7 @@
 import { recipe, cx, type RecipeVariants } from '@cumulo/css';
 import React, {
   createContext,
-  useContext,
+  use,
   useCallback,
   useId,
   useMemo,
@@ -41,7 +41,7 @@ export interface TabsContextValue<T extends string = string> extends ValueGroupC
 const TabsContext = createContext<TabsContextValue | null>(null);
 
 export const useTabs = (): TabsContextValue => {
-  const context = useContext(TabsContext);
+  const context = use(TabsContext);
   if (!context) {
     throw new Error('useTabs must be used within a Tabs.Root');
   }
@@ -110,7 +110,7 @@ function TabsRoot<T extends string = string>({
   const isVertical = orientation === 'vertical';
 
   return (
-    <TabsContext.Provider value={contextValue}>
+    <TabsContext value={contextValue}>
       <Stack
         ref={ref}
         id={id}
@@ -123,7 +123,7 @@ function TabsRoot<T extends string = string>({
       >
         {children}
       </Stack>
-    </TabsContext.Provider>
+    </TabsContext>
   );
 }
 
@@ -229,7 +229,7 @@ function TabsList({
   return (
     <Panel
       scrollbar="thin"
-      overflow={orientation === 'vertical' ? 'y' : 'x'}
+      scroll={orientation === 'vertical' ? 'y' : 'x'}
       direction={orientation === 'vertical' ? 'column' : 'row'}
       ref={mergedRef}
       role="tablist"

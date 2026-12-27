@@ -192,6 +192,28 @@
       },
       "shortPropTypeName": "ResponsiveValue"
     },
+    "disabled": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Disables child controls inside this field.",
+      "name": "disabled",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Field.tsx",
+        "name": "FieldProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Field.tsx",
+          "name": "FieldProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
     "flex": {
       "defaultValue": null,
       "description": "Flex item growth/shrink shorthand.",
@@ -299,10 +321,10 @@
       },
       "shortPropTypeName": "Union"
     },
-    "isInvalid": {
+    "invalid": {
       "defaultValue": null,
       "description": "Marks the field as invalid, propagating `aria-invalid` and error intent to child controls. Inferred automatically when `Field.Error` is mounted.",
-      "name": "isInvalid",
+      "name": "invalid",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Field.tsx",
         "name": "FieldProps"
@@ -376,6 +398,28 @@
       "required": false,
       "type": {
         "name": "Ref<HTMLElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "required": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Marks child controls inside this field as required and renders a visual indicator on `Field.Label`.",
+      "name": "required",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Field.tsx",
+        "name": "FieldProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Field.tsx",
+          "name": "FieldProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
       },
       "shortPropTypeName": null
     },
@@ -2699,125 +2743,18 @@
     "Group": {
       "name": "Field.Group",
       "props": {
-        "align": {
-          "defaultValue": {
-            "value": "stretch"
-          },
-          "description": "Cross-axis alignment (`align-items`). Supports responsive breakpoint objects.",
-          "name": "align",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-            "name": "StackProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-              "name": "StackProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "ResponsiveValue<\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\", DefaultBreakpointKey> | undefined",
-            "expanded": {
-              "kind": "mapped-union",
-              "alias": "ResponsiveValue",
-              "values": [
-                "\"baseline\"",
-                "\"center\"",
-                "\"end\"",
-                "\"start\"",
-                "\"stretch\""
-              ],
-              "valueType": "\"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\"",
-              "keys": [
-                "initial",
-                "sm",
-                "md",
-                "lg",
-                "xl",
-                "2xl"
-              ],
-              "formatted": "{\n  initial?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  sm?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  md?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  lg?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  xl?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n  \"2xl\"?: \"baseline\" | \"center\" | \"end\" | \"start\" | \"stretch\";\n}"
-            }
-          },
-          "shortPropTypeName": "ResponsiveValue"
-        },
-        "as": {
-          "defaultValue": {
-            "value": "'div'"
-          },
-          "description": "HTML element tag to render.",
-          "name": "as",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-            "name": "StackProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-              "name": "StackProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "enum",
-            "raw": "StackTag | undefined",
-            "value": [
-              {
-                "value": "\"article\""
-              },
-              {
-                "value": "\"aside\""
-              },
-              {
-                "value": "\"div\""
-              },
-              {
-                "value": "\"footer\""
-              },
-              {
-                "value": "\"form\""
-              },
-              {
-                "value": "\"header\""
-              },
-              {
-                "value": "\"main\""
-              },
-              {
-                "value": "\"nav\""
-              },
-              {
-                "value": "\"ol\""
-              },
-              {
-                "value": "\"section\""
-              },
-              {
-                "value": "\"span\""
-              },
-              {
-                "value": "\"ul\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
-          },
-          "shortPropTypeName": null
-        },
         "children": {
           "defaultValue": null,
-          "description": "Stack contents.",
+          "description": "Field group contents (typically `<Field.Label>` / `<legend>` and field controls).",
           "name": "children",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-            "name": "StackProps"
+            "fileName": "cumulo/packages/core/src/components/Field.tsx",
+            "name": "FieldGroupProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-              "name": "StackProps"
+              "fileName": "cumulo/packages/core/src/components/Field.tsx",
+              "name": "FieldGroupProps"
             }
           ],
           "required": false,
@@ -2850,16 +2787,16 @@
           "defaultValue": {
             "value": "column"
           },
-          "description": "Flex direction. Supports responsive breakpoint objects.",
+          "description": "Layout direction of grouped fields.",
           "name": "direction",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-            "name": "StackProps"
+            "fileName": "cumulo/packages/core/src/components/Field.tsx",
+            "name": "FieldGroupProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-              "name": "StackProps"
+              "fileName": "cumulo/packages/core/src/components/Field.tsx",
+              "name": "FieldGroupProps"
             }
           ],
           "required": false,
@@ -2888,58 +2825,20 @@
           },
           "shortPropTypeName": "ResponsiveValue"
         },
-        "flex": {
-          "defaultValue": null,
-          "description": "Flex item growth/shrink shorthand.",
-          "name": "flex",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-            "name": "StackProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-              "name": "StackProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "enum",
-            "raw": "\"auto\" | \"initial\" | \"none\" | 1 | undefined",
-            "value": [
-              {
-                "value": "\"auto\""
-              },
-              {
-                "value": "\"initial\""
-              },
-              {
-                "value": "\"none\""
-              },
-              {
-                "value": "1"
-              },
-              {
-                "value": "undefined"
-              }
-            ]
-          },
-          "shortPropTypeName": null
-        },
         "gap": {
           "defaultValue": {
             "value": "md"
           },
-          "description": "Spacing between child elements using layout spacing tokens. Supports responsive breakpoint objects.",
+          "description": "Gap scale between grouped fields.",
           "name": "gap",
           "parent": {
-            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-            "name": "StackProps"
+            "fileName": "cumulo/packages/core/src/components/Field.tsx",
+            "name": "FieldGroupProps"
           },
           "declarations": [
             {
-              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-              "name": "StackProps"
+              "fileName": "cumulo/packages/core/src/components/Field.tsx",
+              "name": "FieldGroupProps"
             }
           ],
           "required": false,
@@ -2973,72 +2872,6 @@
           },
           "shortPropTypeName": "ResponsiveValue"
         },
-        "inline": {
-          "defaultValue": {
-            "value": "false"
-          },
-          "description": "Renders as `inline-flex` instead of `flex` when true.",
-          "name": "inline",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-            "name": "StackProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-              "name": "StackProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "\"false\" | \"true\" | boolean | undefined"
-          },
-          "shortPropTypeName": "Union"
-        },
-        "justify": {
-          "defaultValue": {
-            "value": "'start'"
-          },
-          "description": "Main-axis alignment (`justify-content`). Supports responsive breakpoint objects.",
-          "name": "justify",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-            "name": "StackProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-              "name": "StackProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "ResponsiveValue<\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\", DefaultBreakpointKey> | undefined",
-            "expanded": {
-              "kind": "mapped-union",
-              "alias": "ResponsiveValue",
-              "values": [
-                "\"around\"",
-                "\"between\"",
-                "\"center\"",
-                "\"end\"",
-                "\"evenly\"",
-                "\"start\""
-              ],
-              "valueType": "\"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\"",
-              "keys": [
-                "initial",
-                "sm",
-                "md",
-                "lg",
-                "xl",
-                "2xl"
-              ],
-              "formatted": "{\n  initial?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  sm?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  md?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  lg?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  xl?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n  \"2xl\"?: \"around\" | \"between\" | \"center\" | \"end\" | \"evenly\" | \"start\";\n}"
-            }
-          },
-          "shortPropTypeName": "ResponsiveValue"
-        },
         "ref": {
           "defaultValue": null,
           "description": "",
@@ -3051,85 +2884,11 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLElement> | undefined"
+            "name": "Ref<HTMLFieldSetElement> | undefined"
           },
           "shortPropTypeName": null
-        },
-        "width": {
-          "defaultValue": null,
-          "description": "Container width preset.",
-          "name": "width",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-            "name": "StackProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-              "name": "StackProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "enum",
-            "raw": "\"full\" | undefined",
-            "value": [
-              {
-                "value": "\"full\""
-              },
-              {
-                "value": "undefined"
-              }
-            ]
-          },
-          "shortPropTypeName": null
-        },
-        "wrap": {
-          "defaultValue": {
-            "value": "'nowrap'"
-          },
-          "description": "Flex wrapping behavior. Supports responsive breakpoint objects.",
-          "name": "wrap",
-          "parent": {
-            "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-            "name": "StackProps"
-          },
-          "declarations": [
-            {
-              "fileName": "cumulo/packages/core/src/components/Stack.tsx",
-              "name": "StackProps"
-            }
-          ],
-          "required": false,
-          "type": {
-            "name": "ResponsiveValue<\"nowrap\" | \"wrap\" | \"wrap-reverse\", DefaultBreakpointKey> | undefined",
-            "expanded": {
-              "kind": "mapped-union",
-              "alias": "ResponsiveValue",
-              "values": [
-                "\"nowrap\"",
-                "\"wrap\"",
-                "\"wrap-reverse\""
-              ],
-              "valueType": "\"nowrap\" | \"wrap\" | \"wrap-reverse\"",
-              "keys": [
-                "initial",
-                "sm",
-                "md",
-                "lg",
-                "xl",
-                "2xl"
-              ],
-              "formatted": "{\n  initial?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  sm?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  md?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  lg?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  xl?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n  \"2xl\"?: \"nowrap\" | \"wrap\" | \"wrap-reverse\";\n}"
-            }
-          },
-          "shortPropTypeName": "ResponsiveValue"
         }
       }
-    },
-    "Context": {
-      "name": "Field.Context",
-      "props": {}
     }
   }
 }

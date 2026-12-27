@@ -45,7 +45,7 @@ const kbdRecipe = recipe(
       },
     },
     defaultVariants: {
-      size: 'xs',
+      size: 'sm',
     },
   },
   'kbd',

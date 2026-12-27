@@ -30,9 +30,9 @@ describe('Flow Component', () => {
     expect(el.tagName).toBe('ARTICLE');
   });
 
-  it('renders with space variant without crashing', () => {
+  it('renders with gap variant without crashing', () => {
     render(
-      <Flow space="xl">
+      <Flow gap="xl">
         <p>Spaced paragraph</p>
       </Flow>,
     );

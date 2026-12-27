@@ -70,7 +70,12 @@ export {
   type AvatarGroupContextValue,
 } from './components/Avatar.js';
 export { Kbd, type KbdProps, type KbdVariants } from './components/Kbd.js';
-export { Link, type LinkProps, type LinkBaseProps, type LinkVariants } from './components/Link.js';
+export {
+  Link,
+  type LinkProps,
+  type LinkRenderProps,
+  type LinkVariants,
+} from './components/Link.js';
 export * as Alert from './components/Alert.js';
 export {
   useAlert,
@@ -141,6 +146,7 @@ export { Code, type CodeProps, type CodeVariants } from './components/Code.js';
 export { Divider, type DividerProps, type DividerVariants } from './components/Divider.js';
 
 export * as Table from './components/Table.js';
+export { tableContract } from './components/Table.js';
 export * as List from './components/List.js';
 export {
   type ListRootProps,
@@ -239,7 +245,12 @@ export {
 
 // Field
 export * as Field from './components/Field.js';
-export { FieldContext, useField, type FieldContextValue } from './components/Field.js';
+export {
+  FieldContext,
+  useField,
+  useOptionalField,
+  type FieldContextValue,
+} from './components/Field.js';
 
 export { Label, type LabelProps } from './components/Label.js';
 export { Header, type HeaderProps } from './components/Header.js';

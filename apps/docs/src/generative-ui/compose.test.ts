@@ -435,7 +435,7 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
         },
         prose: {
           type: 'Flow',
-          props: { space: 'md' },
+          props: { gap: 'md' },
           children: ['prose-text'],
         },
         'prose-text': {

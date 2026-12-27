@@ -3,6 +3,7 @@ import React from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import type { LayoutTag } from '../layout.js';
 
 const flowRecipe = recipe(
   {
@@ -17,16 +18,16 @@ const flowRecipe = recipe(
         },
       },
     },
-    responsiveVariants: ['space'],
+    responsiveVariants: ['gap'],
     variants: {
-      space: {
+      gap: {
         md: { '--flow-space': '1.25em' },
         lg: { '--flow-space': '1.5em' },
         xl: { '--flow-space': '1.75em' },
       },
     },
     defaultVariants: {
-      space: 'lg',
+      gap: 'lg',
     },
   },
   'flow',
@@ -39,26 +40,26 @@ export interface FlowProps extends ElementProps<HTMLElement> {
    * HTML element tag to render.
    * @default 'div'
    */
-  as?: 'div' | 'article' | 'section' | 'main' | 'aside' | 'form';
+  as?: Extract<LayoutTag, 'div' | 'article' | 'section' | 'main' | 'aside' | 'form'>;
   /**
    * Vertical rhythm spacing between sibling elements. Supports responsive breakpoint objects.
    * @default 'lg'
    */
-  space?: FlowVariants['space'];
+  gap?: FlowVariants['gap'];
   /** Flow contents. */
   children?: React.ReactNode;
 }
 
 export function Flow({
   as: Component = 'div',
-  space,
+  gap,
   className,
   children,
   ref,
   ...props
 }: FlowProps): React.JSX.Element {
   const classes = flowRecipe({
-    space,
+    gap,
   });
 
   return React.createElement(

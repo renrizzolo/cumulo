@@ -44,9 +44,7 @@
       "shortPropTypeName": null
     },
     "intent": {
-      "defaultValue": {
-        "value": "default"
-      },
+      "defaultValue": null,
       "description": "Visual intent. Defaults to 'default'.",
       "name": "intent",
       "parent": {

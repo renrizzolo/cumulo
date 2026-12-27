@@ -44,7 +44,7 @@ describe('Sidebar component', () => {
   it('renders in expanded state by default and toggles via Sidebar.Toggle in uncontrolled mode', async () => {
     const user = userEvent.setup();
     render(
-      <Sidebar.Root variant="docked" position="left" hoverBehaviour="none" data-testid="sidebar">
+      <Sidebar.Root variant="docked" position="left" hoverBehavior="none" data-testid="sidebar">
         <Sidebar.Toggle />
         <div>Sidebar Content</div>
       </Sidebar.Root>,
@@ -73,7 +73,7 @@ describe('Sidebar component', () => {
         <Sidebar.Root
           variant="docked"
           position="left"
-          hoverBehaviour="none"
+          hoverBehavior="none"
           collapsed={collapsed}
           onCollapsedChange={(next) => {
             handleCollapsedChange(next);
@@ -103,7 +103,7 @@ describe('Sidebar component', () => {
     it('supports SidebarProvider wrapping an external Sidebar.Toggle and SidebarRoot', async () => {
       const user = userEvent.setup();
       render(
-        <Sidebar.Provider position="left" hoverBehaviour="expand">
+        <Sidebar.Provider position="left" hoverBehavior="expand">
           <header>
             <Sidebar.Toggle data-testid="external-toggle" />
           </header>
@@ -129,7 +129,7 @@ describe('Sidebar component', () => {
     it('does not suppress hover when collapsed via an external toggle, expanding on the very first enter', async () => {
       const user = userEvent.setup();
       render(
-        <Sidebar.Provider position="left" hoverBehaviour="expand">
+        <Sidebar.Provider position="left" hoverBehavior="expand">
           <header>
             <Sidebar.Toggle data-testid="external-toggle" />
           </header>
@@ -161,7 +161,7 @@ describe('Sidebar component', () => {
     it('suppresses hover when collapsed while pointer is inside the sidebar, keeping it closed until re-entered', async () => {
       const user = userEvent.setup();
       render(
-        <Sidebar.Provider position="left" hoverBehaviour="expand">
+        <Sidebar.Provider position="left" hoverBehavior="expand">
           <Sidebar.Root variant="docked" data-testid="sidebar-root">
             <Sidebar.Toggle data-testid="internal-toggle" />
             <div>Sidebar content</div>
@@ -194,7 +194,7 @@ describe('Sidebar component', () => {
     it('handles focus and blur, suppressing focus-within expansion until focus re-enters', async () => {
       const user = userEvent.setup();
       render(
-        <Sidebar.Provider position="left" hoverBehaviour="expand">
+        <Sidebar.Provider position="left" hoverBehavior="expand">
           <Sidebar.Root variant="docked" data-testid="sidebar-root">
             <Sidebar.Toggle data-testid="internal-toggle" />
             <div>Sidebar content</div>
@@ -227,7 +227,7 @@ describe('Sidebar component', () => {
       const user = userEvent.setup();
 
       render(
-        <Sidebar.Provider position="left" hoverBehaviour="expand">
+        <Sidebar.Provider position="left" hoverBehavior="expand">
           <Sidebar.Root variant="docked" data-testid="sidebar-root">
             <NavItemCloseTest />
           </Sidebar.Root>
@@ -245,16 +245,16 @@ describe('Sidebar component', () => {
       expect(root).toHaveAttribute('data-visually-collapsed', 'true');
     });
 
-    it('throws a descriptive error when useSidebar is used outside of SidebarProvider or Sidebar', () => {
+    it('throws a descriptive error when useSidebar is used outside of Sidebar.Provider or Sidebar.Root', () => {
       expect(() => render(<TestSidebarConsumer />)).toThrowError(
-        'useSidebar must be used within a SidebarProvider or Sidebar',
+        'useSidebar must be used within a Sidebar.Provider or Sidebar.Root',
       );
     });
 
     it('isolates context when a bare Sidebar is rendered inside an outer SidebarProvider', async () => {
       const user = userEvent.setup();
       render(
-        <Sidebar.Provider position="left" hoverBehaviour="expand">
+        <Sidebar.Provider position="left" hoverBehavior="expand">
           <Sidebar.Root variant="docked" data-testid="outer-root">
             <Sidebar.Toggle data-testid="outer-toggle" />
           </Sidebar.Root>
@@ -262,7 +262,7 @@ describe('Sidebar component', () => {
             <Sidebar.Root
               variant="docked"
               position="left"
-              hoverBehaviour="none"
+              hoverBehavior="none"
               data-testid="inner-sidebar"
             >
               <Sidebar.Toggle data-testid="inner-toggle" />
@@ -294,7 +294,7 @@ describe('Sidebar component', () => {
   describe('visuallyCollapsed state distinction', () => {
     it('distinguishes between toggled collapsed and visual collapsed state during hover expansion', () => {
       render(
-        <Sidebar.Provider hoverBehaviour="expand" defaultCollapsed>
+        <Sidebar.Provider hoverBehavior="expand" defaultCollapsed>
           <VisualStateConsumer />
           <Sidebar.Root data-testid="sidebar-root">
             <Sidebar.Toggle data-testid="toggle-btn" />
@@ -330,7 +330,7 @@ describe('Sidebar component', () => {
 
     it('distinguishes between toggled collapsed and visual collapsed state during keyboard focus', () => {
       render(
-        <Sidebar.Provider hoverBehaviour="expand" defaultCollapsed>
+        <Sidebar.Provider hoverBehavior="expand" defaultCollapsed>
           <VisualStateConsumer />
           <Sidebar.Root data-testid="sidebar-root">
             <Sidebar.Toggle data-testid="toggle-btn" />
@@ -367,7 +367,7 @@ describe('Sidebar component', () => {
     it('keeps visuallyCollapsed as false when explicitly expanded even when unhovered', async () => {
       const user = userEvent.setup();
       render(
-        <Sidebar.Provider hoverBehaviour="expand" defaultCollapsed={false}>
+        <Sidebar.Provider hoverBehavior="expand" defaultCollapsed={false}>
           <VisualStateConsumer />
           <Sidebar.Root data-testid="sidebar-root">
             <Sidebar.Toggle data-testid="toggle-btn" />
@@ -418,7 +418,7 @@ describe('Sidebar component', () => {
           <Sidebar.Content data-testid="content-fade" collapseBehavior="fade">
             <div>Fade content</div>
           </Sidebar.Content>
-          <Sidebar.Content data-testid="content-collapse" collapseBehavior="collapse" flex>
+          <Sidebar.Content data-testid="content-collapse" collapseBehavior="collapse" flex={1}>
             <div>Collapse content</div>
           </Sidebar.Content>
         </Sidebar.Root>,
@@ -433,7 +433,7 @@ describe('Sidebar component', () => {
   describe('Sidebar.HoverZone and hover propagation', () => {
     it('renders Sidebar.HoverZone and expands sidebar on hover', () => {
       render(
-        <Sidebar.Provider hoverBehaviour="expand" defaultCollapsed>
+        <Sidebar.Provider hoverBehavior="expand" defaultCollapsed>
           <Sidebar.HoverZone data-testid="hover-zone" width="24px" />
           <Sidebar.Root data-testid="sidebar-root">
             <div>Sidebar content</div>
@@ -461,7 +461,7 @@ describe('Sidebar component', () => {
 
     it('supports hover propagation via hoverTargetProps on custom external elements', () => {
       render(
-        <Sidebar.Provider hoverBehaviour="expand" defaultCollapsed>
+        <Sidebar.Provider hoverBehavior="expand" defaultCollapsed>
           <CustomGutter />
           <Sidebar.Root data-testid="sidebar-root">
             <div>Sidebar content</div>
@@ -487,7 +487,7 @@ describe('Sidebar component', () => {
       vi.useFakeTimers();
 
       render(
-        <Sidebar.Provider hoverBehaviour="expand" defaultCollapsed hoverLeaveDelay={150}>
+        <Sidebar.Provider hoverBehavior="expand" defaultCollapsed hoverLeaveDelay={150}>
           <Sidebar.HoverZone data-testid="hover-zone" />
           <Sidebar.Root data-testid="sidebar-root">
             <div>Sidebar content</div>
@@ -530,9 +530,9 @@ describe('Sidebar component', () => {
       vi.useRealTimers();
     });
 
-    it('does not trigger hover expansion when hoverBehaviour is not expand', () => {
+    it('does not trigger hover expansion when hoverBehavior is not expand', () => {
       render(
-        <Sidebar.Provider hoverBehaviour="none" defaultCollapsed>
+        <Sidebar.Provider hoverBehavior="none" defaultCollapsed>
           <Sidebar.HoverZone data-testid="hover-zone" />
           <Sidebar.Root data-testid="sidebar-root">
             <div>Sidebar content</div>
@@ -550,7 +550,7 @@ describe('Sidebar component', () => {
     it('keeps sidebar closed when clicking toggle inside sidebar even with hoverLeaveDelay and HoverZone present', async () => {
       vi.useFakeTimers();
       render(
-        <Sidebar.Provider hoverBehaviour="expand" defaultCollapsed={false} hoverLeaveDelay={150}>
+        <Sidebar.Provider hoverBehavior="expand" defaultCollapsed={false} hoverLeaveDelay={150}>
           <Sidebar.HoverZone data-testid="hover-zone" />
           <Sidebar.Root data-testid="sidebar-root">
             <Sidebar.Toggle data-testid="toggle-btn" />
@@ -601,7 +601,7 @@ describe('Sidebar component', () => {
 
     it('pins sidebar open on toggle click when sidebar was temporarily opened via hover on defaultCollapsed', () => {
       render(
-        <Sidebar.Provider hoverBehaviour="expand" defaultCollapsed={true}>
+        <Sidebar.Provider hoverBehavior="expand" defaultCollapsed={true}>
           <Sidebar.HoverZone data-testid="hover-zone" />
           <Sidebar.Root data-testid="sidebar-root">
             <Sidebar.Toggle data-testid="toggle-btn" />

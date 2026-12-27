@@ -100,9 +100,13 @@ export function DocHeader({
                 </Icon>
               </Button>
 
-              <TopNav.Brand as={Link} to="/">
-                <Logo size="lg" />
-              </TopNav.Brand>
+              <TopNav.Brand
+                render={
+                  <Link to="/">
+                    <Logo size="lg" />
+                  </Link>
+                }
+              />
             </HStack>
 
             {/* Desktop Sidebar Toggle & Brand (when collapsed) */}
@@ -110,23 +114,32 @@ export function DocHeader({
               {sidebar.visuallyCollapsed ? (
                 <>
                   <SidebarNavToggle />
-                  <TopNav.Brand as={Link} to="/" className={headerBrandLinkStyle.className}>
-                    <Logo />
-                  </TopNav.Brand>
+                  <TopNav.Brand
+                    render={
+                      <Link to="/">
+                        <Logo />
+                      </Link>
+                    }
+                    className={headerBrandLinkStyle.className}
+                  />
                 </>
               ) : null}
             </HStack>
           </>
         ) : (
           <HStack align="center" gap="md">
-            <TopNav.Brand as={Link} to="/">
-              <Logo />
-            </TopNav.Brand>
+            <TopNav.Brand
+              render={
+                <Link to="/">
+                  <Logo />
+                </Link>
+              }
+            />
             <TopNav.Nav aria-label="Primary navigation" className={landingNavStyle.className}>
-              <TopNav.Item as={Link} to="/overview" label="Docs" />
-              <TopNav.Item as={Link} to="/bundlers" label="Bundling" />
-              <TopNav.Item as={Link} to="/tokens" label="Tokens" />
-              <TopNav.Item as={Link} to="/theme-builder" label="Theme Builder" />
+              <TopNav.Item render={<Link to="/overview">Docs</Link>} />
+              <TopNav.Item render={<Link to="/bundlers">Bundling</Link>} />
+              <TopNav.Item render={<Link to="/tokens">Tokens</Link>} />
+              <TopNav.Item render={<Link to="/theme-builder">Theme Builder</Link>} />
             </TopNav.Nav>
           </HStack>
         )}
