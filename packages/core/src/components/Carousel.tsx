@@ -119,6 +119,61 @@ function hasMeasurableLayout(track: HTMLElement, orientation: CarouselOrientatio
   return orientation === 'vertical' ? rect.height > 0 : rect.width > 0;
 }
 
+function getDefaultSnapCount(slideCount: number, slidesPerView: CarouselSlidesPerView): number {
+  if (slideCount <= 0) return 0;
+  if (slidesPerView === 'auto') return slideCount;
+  return Math.max(1, slideCount - slidesPerView + 1);
+}
+
+function getMaxScroll(track: HTMLElement, orientation: CarouselOrientation): number {
+  return orientation === 'vertical'
+    ? Math.max(0, track.scrollHeight - track.clientHeight)
+    : Math.max(0, track.scrollWidth - track.clientWidth);
+}
+
+function getClampedSlideStop(
+  track: HTMLElement,
+  slide: HTMLElement,
+  orientation: CarouselOrientation,
+  maxScroll: number,
+  isRtl: boolean,
+): number {
+  const current = getScrollPos(track, orientation);
+  const delta = getSlideDistanceFromViewport(track, slide, orientation);
+  let target = current + delta;
+  if (maxScroll > 0) {
+    target =
+      orientation === 'horizontal' && isRtl
+        ? Math.max(-maxScroll, Math.min(0, target))
+        : Math.max(0, Math.min(maxScroll, target));
+  }
+  return target;
+}
+
+function measureSnapStops(
+  track: HTMLElement,
+  slides: readonly HTMLElement[],
+  orientation: CarouselOrientation,
+): number[] | null {
+  if (slides.length === 0) return null;
+  const clientSize = orientation === 'vertical' ? track.clientHeight : track.clientWidth;
+  if (clientSize <= 0) return null;
+
+  const maxScroll = getMaxScroll(track, orientation);
+  if (maxScroll <= 1.5) return [0];
+
+  const isRtl = orientation === 'horizontal' && isRtlElement(track);
+  const stops: number[] = [];
+  for (const slide of slides) {
+    const stop = getClampedSlideStop(track, slide, orientation, maxScroll, isRtl);
+    const prev = stops.at(-1);
+    if (prev === undefined || Math.abs(stop) > Math.abs(prev) + 1.5) {
+      stops.push(stop);
+    }
+  }
+  return stops.length > 0 ? stops : [0];
+}
+
 /* -------------------------------------------------------------------------------------------------
  * Context
  * -----------------------------------------------------------------------------------------------*/
@@ -131,6 +186,7 @@ export interface CarouselContextValue {
   gap: CarouselGap;
   activeIndex: number;
   slideCount: number;
+  snapCount: number;
   slides: readonly HTMLElement[];
   viewportRef: React.RefObject<HTMLDivElement | null>;
   prevRef: React.RefObject<HTMLElement | null>;
@@ -561,7 +617,10 @@ function CarouselRoot({
   const slideSetRef = useRef<Set<HTMLElement>>(new Set());
   const [slides, setSlides] = useState<HTMLElement[]>([]);
   const slideCount = slides.length;
-  const effectiveLoop = loop && slideCount >= 2;
+  const [measuredSnapCount, setMeasuredSnapCount] = useState<number | null>(null);
+  const snapCount =
+    slideCount === 0 ? 0 : (measuredSnapCount ?? getDefaultSnapCount(slideCount, slidesPerView));
+  const effectiveLoop = loop && snapCount >= 2;
 
   const [rawActiveIndex, setRawActiveIndex] = useControllableState({
     value: controlledActiveIndex,
@@ -569,12 +628,14 @@ function CarouselRoot({
     onChange: onActiveIndexChange,
   });
 
-  const activeIndex = clampIndex(rawActiveIndex, slideCount);
+  const activeIndex = clampIndex(rawActiveIndex, snapCount);
   const activeIndexRef = useRef(activeIndex);
   const slidesRef = useRef(slides);
   const slideCountRef = useRef(slideCount);
+  const snapCountRef = useRef(snapCount);
   const effectiveLoopRef = useRef(effectiveLoop);
   const orientationRef = useRef(orientation);
+  const slidesPerViewRef = useRef(slidesPerView);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const prevRef = useRef<HTMLElement | null>(null);
@@ -595,9 +656,36 @@ function CarouselRoot({
     activeIndexRef.current = activeIndex;
     slidesRef.current = slides;
     slideCountRef.current = slideCount;
+    snapCountRef.current = snapCount;
     effectiveLoopRef.current = effectiveLoop;
     orientationRef.current = orientation;
-  }, [activeIndex, slides, slideCount, effectiveLoop, orientation]);
+    slidesPerViewRef.current = slidesPerView;
+  }, [activeIndex, slides, slideCount, snapCount, effectiveLoop, orientation, slidesPerView]);
+
+  useIsomorphicLayoutEffect(() => {
+    const track = viewportRef.current;
+    if (!track) {
+      setMeasuredSnapCount(null);
+      return;
+    }
+
+    const update = () => {
+      const stops = measureSnapStops(track, slides, orientation);
+      setMeasuredSnapCount(stops ? stops.length : null);
+    };
+
+    update();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(track);
+    for (const slide of slides) {
+      observer.observe(slide);
+    }
+    return () => {
+      observer.disconnect();
+    };
+  }, [slides, orientation, slidesPerView, gap]);
 
   const clearSettleTimer = useCallback(() => {
     if (settleTimerRef.current !== null) {
@@ -641,8 +729,8 @@ function CarouselRoot({
   );
 
   // Redirect focus to the opposite control when a focused Prev/Next button becomes disabled.
-  const isPrevDisabled = slideCount <= 1 || (!effectiveLoop && activeIndex <= 0);
-  const isNextDisabled = slideCount <= 1 || (!effectiveLoop && activeIndex >= slideCount - 1);
+  const isPrevDisabled = snapCount <= 1 || (!effectiveLoop && activeIndex <= 0);
+  const isNextDisabled = snapCount <= 1 || (!effectiveLoop && activeIndex >= snapCount - 1);
 
   useEffect(() => {
     const target = pendingFocusRedirectRef.current;
@@ -660,16 +748,25 @@ function CarouselRoot({
     const track = viewportRef.current;
     const list = slidesRef.current;
     if (!track || list.length === 0) return activeIndexRef.current;
-    if (!hasMeasurableLayout(track, orientationRef.current)) {
+    const axis = orientationRef.current;
+    if (!hasMeasurableLayout(track, axis)) {
       return pendingTargetRef.current ?? activeIndexRef.current;
     }
 
+    const maxScroll = getMaxScroll(track, axis);
+    const current = getScrollPos(track, axis);
+    const isRtl = axis === 'horizontal' && isRtlElement(track);
+    const stopLimit = Math.min(list.length, Math.max(1, snapCountRef.current));
+
     let nearestIndex = 0;
     let nearestDistance = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < list.length; i += 1) {
+    for (let i = 0; i < stopLimit; i += 1) {
       const slide = list[i];
       if (!slide) continue;
-      const dist = Math.abs(getSlideDistanceFromViewport(track, slide, orientationRef.current));
+      const dist =
+        maxScroll > 0
+          ? Math.abs(current - getClampedSlideStop(track, slide, axis, maxScroll, isRtl))
+          : Math.abs(getSlideDistanceFromViewport(track, slide, axis));
       if (dist < nearestDistance) {
         nearestDistance = dist;
         nearestIndex = i;
@@ -688,20 +785,9 @@ function CarouselRoot({
     if (!hasMeasurableLayout(track, axis)) return false;
 
     const current = getScrollPos(track, axis);
-    const delta = getSlideDistanceFromViewport(track, slide, axis);
-    const maxScroll =
-      axis === 'vertical'
-        ? Math.max(0, track.scrollHeight - track.clientHeight)
-        : Math.max(0, track.scrollWidth - track.clientWidth);
-
-    let target = current + delta;
-    if (maxScroll > 0) {
-      if (axis === 'horizontal' && isRtlElement(track)) {
-        target = Math.max(-maxScroll, Math.min(0, target));
-      } else {
-        target = Math.max(0, Math.min(maxScroll, target));
-      }
-    }
+    const maxScroll = getMaxScroll(track, axis);
+    const isRtl = axis === 'horizontal' && isRtlElement(track);
+    const target = getClampedSlideStop(track, slide, axis, maxScroll, isRtl);
 
     if (Math.abs(target - current) <= 0.5) return false;
 
@@ -740,7 +826,7 @@ function CarouselRoot({
   const scrollToSlide = useCallback(
     (rawIndex: number) => {
       clearSettleTimer();
-      const count = slideCountRef.current;
+      const count = snapCountRef.current;
       if (count === 0) return;
 
       const targetIndex = clampIndex(rawIndex, count);
@@ -763,7 +849,7 @@ function CarouselRoot({
 
   const stepBy = useCallback(
     (direction: 'prev' | 'next') => {
-      const count = slideCountRef.current;
+      const count = snapCountRef.current;
       if (count <= 1) return;
 
       const baseIndex = pendingTargetRef.current ?? getNearestSlideIndex();
@@ -793,6 +879,7 @@ function CarouselRoot({
     clearSettleTimer();
     const track = viewportRef.current;
     const count = slideCountRef.current;
+    const totalStops = snapCountRef.current;
     if (count === 0) return;
 
     const axis = orientationRef.current;
@@ -827,7 +914,20 @@ function CarouselRoot({
 
     if (hasUserNavigatedRef.current && settledIndex !== settledIndexRef.current) {
       settledIndexRef.current = settledIndex;
-      setAnnouncement(`Slide ${settledIndex + 1} of ${count}`);
+      const currentSlidesPerView = slidesPerViewRef.current;
+      if (
+        totalStops < count &&
+        typeof currentSlidesPerView === 'number' &&
+        currentSlidesPerView > 1
+      ) {
+        setAnnouncement(
+          `Slides ${settledIndex + 1}–${Math.min(count, settledIndex + currentSlidesPerView)} of ${count}`,
+        );
+      } else if (totalStops < count) {
+        setAnnouncement(`Slide ${settledIndex + 1} of ${totalStops}`);
+      } else {
+        setAnnouncement(`Slide ${settledIndex + 1} of ${count}`);
+      }
     } else {
       settledIndexRef.current = settledIndex;
     }
@@ -883,6 +983,7 @@ function CarouselRoot({
       gap,
       activeIndex,
       slideCount,
+      snapCount,
       slides,
       viewportRef,
       prevRef,
@@ -907,6 +1008,7 @@ function CarouselRoot({
       gap,
       activeIndex,
       slideCount,
+      snapCount,
       slides,
       isPrevDisabled,
       isNextDisabled,
@@ -1212,7 +1314,7 @@ function CarouselNext({
     orientation,
     effectiveLoop,
     activeIndex,
-    slideCount,
+    snapCount,
     isNextDisabled,
     nextRef,
     goToNext,
@@ -1226,7 +1328,7 @@ function CarouselNext({
       onClick?.(event);
       if (event.defaultPrevented || isDisabled) return;
 
-      const willDisableNext = !effectiveLoop && activeIndex === slideCount - 2;
+      const willDisableNext = !effectiveLoop && activeIndex === snapCount - 2;
       if (willDisableNext && document.activeElement === nextRef.current) {
         requestFocusRedirect('prev');
       }
@@ -1240,7 +1342,7 @@ function CarouselNext({
       nextRef,
       onClick,
       requestFocusRedirect,
-      slideCount,
+      snapCount,
     ],
   );
 
@@ -1285,7 +1387,7 @@ function CarouselIndicators({
   'aria-label': ariaLabel,
   ...props
 }: CarouselIndicatorsProps): React.JSX.Element {
-  const { orientation, activeIndex, slideCount, scrollToSlide } = useCarousel();
+  const { orientation, activeIndex, snapCount, scrollToSlide } = useCarousel();
 
   return (
     <nav
@@ -1295,7 +1397,7 @@ function CarouselIndicators({
       data-orientation={orientation}
       className={cx(carouselIndicatorsRecipe({ orientation }), className)}
     >
-      {Array.from({ length: slideCount }, (_, index) => {
+      {Array.from({ length: snapCount }, (_, index) => {
         const isCurrent = index === activeIndex;
         return (
           <button

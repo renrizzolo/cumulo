@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -646,5 +646,299 @@ describe('Carousel wrap-around scrolling (measurable layout)', () => {
 
     expect(plainWheel.defaultPrevented).toBe(false);
     expect(mock.scrollBySpy).not.toHaveBeenCalled();
+  });
+});
+
+function withResizeObserverMock(run: (trigger: () => void) => void): void {
+  const OriginalResizeObserver = globalThis.ResizeObserver;
+  const callbacks = new Set<ResizeObserverCallback>();
+  const dummyObserver: ResizeObserver = {
+    observe: () => {},
+    unobserve: () => {},
+    disconnect: () => {},
+  };
+
+  class MockResizeObserver implements ResizeObserver {
+    private readonly callback: ResizeObserverCallback;
+    constructor(callback: ResizeObserverCallback) {
+      this.callback = callback;
+      callbacks.add(callback);
+    }
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {
+      callbacks.delete(this.callback);
+    }
+  }
+
+  globalThis.ResizeObserver = MockResizeObserver;
+  try {
+    run(() => {
+      const snapshot = Array.from(callbacks);
+      act(() => {
+        for (const cb of snapshot) {
+          cb([], dummyObserver);
+        }
+      });
+    });
+  } finally {
+    globalThis.ResizeObserver = OriginalResizeObserver;
+  }
+}
+
+function setupVariableWidthTrackMock(
+  viewport: HTMLDivElement,
+  slides: readonly Element[],
+  viewportWidth: number,
+  slideOffsets: readonly number[],
+  slideWidths: readonly number[],
+) {
+  const lastIndex = slideOffsets.length - 1;
+  const totalWidth =
+    lastIndex >= 0 ? (slideOffsets[lastIndex] ?? 0) + (slideWidths[lastIndex] ?? 0) : 0;
+  const maxScroll = Math.max(0, totalWidth - viewportWidth);
+  let scrollPos = 0;
+
+  const scrollToSpy = vi.fn((_options?: ScrollToOptions | number) => {});
+
+  Object.defineProperty(viewport, 'scrollLeft', {
+    configurable: true,
+    get: () => scrollPos,
+    set: (value: number) => {
+      scrollPos = value;
+    },
+  });
+  Object.defineProperty(viewport, 'scrollWidth', {
+    configurable: true,
+    get: () => totalWidth,
+  });
+  Object.defineProperty(viewport, 'clientWidth', {
+    configurable: true,
+    get: () => viewportWidth,
+  });
+  Object.defineProperty(viewport, 'scrollTo', {
+    configurable: true,
+    value: scrollToSpy,
+  });
+
+  vi.spyOn(viewport, 'getBoundingClientRect').mockImplementation(() =>
+    makeRect(0, 0, viewportWidth, SLIDE_HEIGHT),
+  );
+
+  slides.forEach((slide, domIndex) => {
+    const offset = slideOffsets[domIndex] ?? 0;
+    const width = slideWidths[domIndex] ?? SLIDE_WIDTH;
+    vi.spyOn(slide, 'getBoundingClientRect').mockImplementation(() =>
+      makeRect(offset - scrollPos, 0, width, SLIDE_HEIGHT),
+    );
+  });
+
+  return {
+    maxScroll,
+    setScrollPos: (value: number) => {
+      scrollPos = value;
+    },
+    scrollToSpy,
+  };
+}
+
+describe('Carousel multi-slide snap stops', () => {
+  it('renders only reachable indicators and disables Next at the last stop in finite multi-slide mode', async () => {
+    const user = userEvent.setup();
+    render(
+      <Carousel.Root aria-label="Multi-slide gallery" slidesPerView={2} loop={false}>
+        <Carousel.Prev />
+        <Carousel.Next />
+        <Carousel.Viewport>
+          <Carousel.Slide>Slide One</Carousel.Slide>
+          <Carousel.Slide>Slide Two</Carousel.Slide>
+          <Carousel.Slide>Slide Three</Carousel.Slide>
+          <Carousel.Slide>Slide Four</Carousel.Slide>
+        </Carousel.Viewport>
+        <Carousel.Indicators />
+      </Carousel.Root>,
+    );
+
+    const viewport = screen.getByRole('group', { name: 'Slides' });
+    const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+    expect(slides).toHaveLength(4);
+    expect(slides[0]).toHaveAttribute('aria-label', '1 of 4');
+    expect(slides[3]).toHaveAttribute('aria-label', '4 of 4');
+
+    const dots = screen.getAllByRole('button', { name: /^Go to slide / });
+    expect(dots).toHaveLength(3);
+
+    const prevButton = screen.getByRole('button', { name: 'Previous slide' });
+    const nextButton = screen.getByRole('button', { name: 'Next slide' });
+    const status = screen.getByRole('status');
+
+    expect(prevButton).toBeDisabled();
+    expect(nextButton).not.toBeDisabled();
+
+    await user.click(nextButton);
+    expect(dots[1]).toHaveAttribute('aria-current', 'true');
+    await waitFor(() => {
+      expect(status).toHaveTextContent('Slides 2–3 of 4');
+    });
+
+    await user.click(nextButton);
+    expect(dots[2]).toHaveAttribute('aria-current', 'true');
+    expect(nextButton).toBeDisabled();
+    expect(prevButton).not.toBeDisabled();
+    expect(document.activeElement).toBe(prevButton);
+    await waitFor(() => {
+      expect(status).toHaveTextContent('Slides 3–4 of 4');
+    });
+
+    // Clicking disabled Next cannot advance past stop index 2.
+    fireEvent.click(nextButton);
+    expect(dots[2]).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('wraps looping multi-slide carousel cleanly between 0 and snapCount - 1', () => {
+    withScrollEnd(() => {
+      withResizeObserverMock((triggerResize) => {
+        render(
+          <Carousel.Root aria-label="Looping multi-slide gallery" slidesPerView={2} loop>
+            <Carousel.Prev />
+            <Carousel.Next />
+            <Carousel.Viewport>
+              <Carousel.Slide>Slide One</Carousel.Slide>
+              <Carousel.Slide>Slide Two</Carousel.Slide>
+              <Carousel.Slide>Slide Three</Carousel.Slide>
+              <Carousel.Slide>Slide Four</Carousel.Slide>
+            </Carousel.Viewport>
+            <Carousel.Indicators />
+          </Carousel.Root>,
+        );
+
+        const viewport = screen.getByRole('group', { name: 'Slides' });
+        if (!(viewport instanceof HTMLDivElement)) {
+          throw new Error('Expected viewport to be an HTMLDivElement');
+        }
+        const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+        const mock = setupVariableWidthTrackMock(
+          viewport,
+          slides,
+          SLIDE_WIDTH * 2,
+          [0, SLIDE_WIDTH, SLIDE_WIDTH * 2, SLIDE_WIDTH * 3],
+          [SLIDE_WIDTH, SLIDE_WIDTH, SLIDE_WIDTH, SLIDE_WIDTH],
+        );
+        triggerResize();
+
+        const dots = screen.getAllByRole('button', { name: /^Go to slide / });
+        expect(dots).toHaveLength(3);
+
+        const prevButton = screen.getByRole('button', { name: 'Previous slide' });
+        const nextButton = screen.getByRole('button', { name: 'Next slide' });
+
+        // Prev at index 0 wraps to last reachable stop (index 2 -> maxScroll).
+        fireEvent.click(prevButton);
+        expect(mock.scrollToSpy).toHaveBeenLastCalledWith(
+          expect.objectContaining({ left: mock.maxScroll }),
+        );
+        expect(dots[2]).toHaveAttribute('aria-current', 'true');
+
+        mock.setScrollPos(mock.maxScroll);
+        fireEvent(viewport, new Event('scrollend'));
+        expect(screen.getByRole('status')).toHaveTextContent('Slides 3–4 of 4');
+
+        // Next at index 2 wraps directly back to 0.
+        fireEvent.click(nextButton);
+        expect(mock.scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }));
+        expect(dots[0]).toHaveAttribute('aria-current', 'true');
+      });
+    });
+  });
+
+  it('collapses trailing auto-width stops that clamp to maxScroll', () => {
+    withScrollEnd(() => {
+      withResizeObserverMock((triggerResize) => {
+        render(
+          <Carousel.Root aria-label="Auto-width gallery" slidesPerView="auto" loop={false}>
+            <Carousel.Prev />
+            <Carousel.Next />
+            <Carousel.Viewport>
+              <Carousel.Slide>Slide One</Carousel.Slide>
+              <Carousel.Slide>Slide Two</Carousel.Slide>
+              <Carousel.Slide>Slide Three</Carousel.Slide>
+              <Carousel.Slide>Slide Four</Carousel.Slide>
+            </Carousel.Viewport>
+            <Carousel.Indicators />
+          </Carousel.Root>,
+        );
+
+        const viewport = screen.getByRole('group', { name: 'Slides' });
+        if (!(viewport instanceof HTMLDivElement)) {
+          throw new Error('Expected viewport to be an HTMLDivElement');
+        }
+        const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+        // Total width = 1000, viewport = 500 -> maxScroll = 500.
+        // Clamped stops: [0, 250, 500, 500] -> 3 distinct stops.
+        const mock = setupVariableWidthTrackMock(
+          viewport,
+          slides,
+          500,
+          [0, 250, 500, 750],
+          [250, 250, 250, 250],
+        );
+        triggerResize();
+
+        const dots = screen.getAllByRole('button', { name: /^Go to slide / });
+        expect(dots).toHaveLength(3);
+
+        const nextButton = screen.getByRole('button', { name: 'Next slide' });
+        fireEvent.click(nextButton);
+        mock.setScrollPos(250);
+        fireEvent(viewport, new Event('scrollend'));
+        expect(screen.getByRole('status')).toHaveTextContent('Slide 2 of 3');
+
+        fireEvent.click(nextButton);
+        expect(mock.scrollToSpy).toHaveBeenLastCalledWith(
+          expect.objectContaining({ left: mock.maxScroll }),
+        );
+        mock.setScrollPos(mock.maxScroll);
+        fireEvent(viewport, new Event('scrollend'));
+        expect(dots[2]).toHaveAttribute('aria-current', 'true');
+        expect(nextButton).toBeDisabled();
+        expect(screen.getByRole('status')).toHaveTextContent('Slide 3 of 3');
+      });
+    });
+  });
+
+  it('renders a single indicator and disables both controls when all slides fit without overflow', () => {
+    withResizeObserverMock((triggerResize) => {
+      render(
+        <Carousel.Root aria-label="Fitting gallery" slidesPerView={2} loop>
+          <Carousel.Prev />
+          <Carousel.Next />
+          <Carousel.Viewport>
+            <Carousel.Slide>Slide One</Carousel.Slide>
+            <Carousel.Slide>Slide Two</Carousel.Slide>
+          </Carousel.Viewport>
+          <Carousel.Indicators />
+        </Carousel.Root>,
+      );
+
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+      setupVariableWidthTrackMock(
+        viewport,
+        slides,
+        SLIDE_WIDTH * 2,
+        [0, SLIDE_WIDTH],
+        [SLIDE_WIDTH, SLIDE_WIDTH],
+      );
+      triggerResize();
+
+      const dots = screen.getAllByRole('button', { name: /^Go to slide / });
+      expect(dots).toHaveLength(1);
+      expect(dots[0]).toHaveAttribute('aria-current', 'true');
+      expect(screen.getByRole('button', { name: 'Previous slide' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Next slide' })).toBeDisabled();
+    });
   });
 });
