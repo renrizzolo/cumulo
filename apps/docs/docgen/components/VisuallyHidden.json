@@ -1,0 +1,66 @@
+{
+  "name": "VisuallyHidden",
+  "description": "Visually hides content while keeping it accessible to screen readers and assistive technologies.",
+  "path": "../../packages/core/src/components/VisuallyHidden.tsx",
+  "fileName": "VisuallyHidden.tsx",
+  "props": {
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "focusable": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "When true, reveals the content visually while focused or active (useful for skip links).",
+      "name": "focusable",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/VisuallyHidden.tsx",
+        "name": "VisuallyHiddenProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/VisuallyHidden.tsx",
+          "name": "VisuallyHiddenProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLSpanElement> | undefined"
+      },
+      "shortPropTypeName": null
+    }
+  }
+}

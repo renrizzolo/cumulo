@@ -107,6 +107,30 @@ export const vars = {
     /** cubic-bezier(0.72, 0.08, 0.05, 0.9) */
     snap: 'var(--theme-ease-snap)',
   },
+  z: {
+    /** 1 */
+    base: 'var(--theme-z-base)',
+    /** 15 */
+    sticky: 'var(--theme-z-sticky)',
+    /** 20 */
+    splitter: 'var(--theme-z-splitter)',
+    /** 25 */
+    nav: 'var(--theme-z-nav)',
+    /** 30 */
+    banner: 'var(--theme-z-banner)',
+    /** 40 */
+    overlay: 'var(--theme-z-overlay)',
+    /** 50 */
+    popover: 'var(--theme-z-popover)',
+    skip: {
+      /** 100 */
+      link: 'var(--theme-z-skip-link)',
+    },
+  },
+  disabled: {
+    /** 0.5 */
+    opacity: 'var(--theme-disabled-opacity)',
+  },
   font: {
     /** system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif */
     sans: 'var(--theme-font-sans)',
@@ -185,6 +209,10 @@ export const vars = {
   },
   /** light-dark(#0f172a, #f8fafc) */
   fg: 'var(--theme-fg)',
+  inverse: {
+    /** light-dark(#ffffff, #030712) */
+    fg: 'var(--theme-inverse-fg)',
+  },
   /** var(--theme-grey-700) */
   muted: 'var(--theme-muted)',
   /** light-dark(var(--theme-grey-500), var(--theme-grey-600)) */
@@ -436,11 +464,11 @@ export const vars = {
     DEFAULT: 'var(--theme-primary)',
     /** var(--theme-primary-700) */
     hover: 'var(--theme-primary-hover)',
-    /** light-dark(var(--theme-primary-300), var(--theme-primary-400)) */
+    /** light-dark(var(--theme-primary-600), var(--theme-primary-500)) */
     focus: 'var(--theme-primary-focus)',
     /** var(--theme-primary-200) */
     border: 'var(--theme-primary-border)',
-    /** #ffffff */
+    /** var(--theme-inverse-fg) */
     fg: 'var(--theme-primary-fg)',
     /** var(--theme-primary-50) */
     subtle: 'var(--theme-primary-subtle)',
@@ -470,7 +498,7 @@ export const vars = {
     bg: 'var(--theme-success-bg)',
     /** var(--theme-success-700) */
     hover: 'var(--theme-success-hover)',
-    /** #ffffff */
+    /** var(--theme-inverse-fg) */
     fg: 'var(--theme-success-fg)',
     secondary: {
       bg: {
@@ -510,7 +538,7 @@ export const vars = {
     bg: 'var(--theme-warning-bg)',
     /** var(--theme-warning-700) */
     hover: 'var(--theme-warning-hover)',
-    /** #ffffff */
+    /** var(--theme-inverse-fg) */
     fg: 'var(--theme-warning-fg)',
     secondary: {
       bg: {
@@ -550,9 +578,9 @@ export const vars = {
     bg: 'var(--theme-error-bg)',
     /** var(--theme-error-700) */
     hover: 'var(--theme-error-hover)',
-    /** #ffffff */
+    /** var(--theme-inverse-fg) */
     fg: 'var(--theme-error-fg)',
-    /** light-dark(var(--theme-error-300), var(--theme-error-400)) */
+    /** light-dark(var(--theme-error-600), var(--theme-error-500)) */
     focus: 'var(--theme-error-focus)',
     secondary: {
       bg: {
@@ -561,7 +589,7 @@ export const vars = {
         /** light-dark(var(--theme-error-100), var(--theme-error-200)) */
         hover: 'var(--theme-error-secondary-bg-hover)',
       },
-      /** var(--theme-error-600) */
+      /** var(--theme-error-700) */
       fg: 'var(--theme-error-secondary-fg)',
       /** light-dark(var(--theme-error-200), var(--theme-error-300)) */
       border: 'var(--theme-error-secondary-border)',
@@ -592,7 +620,7 @@ export const vars = {
     bg: 'var(--theme-info-bg)',
     /** var(--theme-info-700) */
     hover: 'var(--theme-info-hover)',
-    /** #ffffff */
+    /** var(--theme-inverse-fg) */
     fg: 'var(--theme-info-fg)',
     secondary: {
       bg: {
@@ -633,31 +661,41 @@ export const vars = {
     primary: {
       /** var(--theme-surface-primary) */
       DEFAULT: 'var(--surface-primary)',
-      /** light-dark(var(--theme-primary-100), var(--theme-primary-200)) */
-      hover: 'var(--surface-primary-hover)',
       /** var(--theme-fg) */
       fg: 'var(--surface-primary-fg)',
       /** var(--theme-primary-border) */
       border: 'var(--surface-primary-border)',
+      /** light-dark(var(--theme-primary-100), var(--theme-primary-200)) */
+      hover: 'var(--surface-primary-hover)',
     },
     stroke: {
       /** var(--theme-surface-stroke-width) */
       width: 'var(--surface-stroke-width)',
     },
     bg: {
+      /** none */
+      image: 'var(--surface-bg-image)',
       /** var(--theme-bg-0) */
       DEFAULT: 'var(--surface-bg)',
       /** var(--theme-bg-1) */
       x1: 'var(--surface-bg-x1)',
       /** var(--theme-bg-2) */
       x2: 'var(--surface-bg-x2)',
-      /** none */
-      image: 'var(--surface-bg-image)',
     },
     /** var(--theme-fg) */
     fg: 'var(--surface-fg)',
     /** var(--theme-muted) */
     muted: 'var(--surface-muted)',
+    secondary: {
+      /** var(--theme-fg) */
+      fg: 'var(--surface-secondary-fg)',
+      /** var(--surface-control-border) */
+      border: 'var(--surface-secondary-border)',
+      /** var(--theme-secondary-0) */
+      DEFAULT: 'var(--surface-secondary)',
+      /** var(--theme-secondary-1) */
+      hover: 'var(--surface-secondary-hover)',
+    },
     /** var(--theme-subtle) */
     subtle: 'var(--surface-subtle)',
     /** var(--theme-border) */
@@ -665,16 +703,6 @@ export const vars = {
     control: {
       /** var(--theme-control-border) */
       border: 'var(--surface-control-border)',
-    },
-    secondary: {
-      /** var(--theme-secondary-0) */
-      DEFAULT: 'var(--surface-secondary)',
-      /** var(--theme-secondary-1) */
-      hover: 'var(--surface-secondary-hover)',
-      /** var(--theme-fg) */
-      fg: 'var(--surface-secondary-fg)',
-      /** var(--surface-control-border) */
-      border: 'var(--surface-secondary-border)',
     },
     /** none */
     shadow: 'var(--surface-shadow)',

@@ -62,7 +62,7 @@ const sidebarRecipe = recipe(
       flexDirection: 'column',
       boxSizing: 'border-box',
       flexShrink: 0,
-      zIndex: 10,
+      zIndex: `calc(${vars.z.sticky} - 5)`,
       backgroundColor: vars.surface.bg.DEFAULT,
       color: vars.surface.fg,
       ...sidebarContract.$set({
@@ -88,6 +88,13 @@ const sidebarRecipe = recipe(
         },
       },
       selectors: {
+        '& *': {
+          '@media': {
+            '(prefers-reduced-motion: reduce)': {
+              transition: 'none',
+            },
+          },
+        },
         '&[data-resizable="true"]:not([data-visually-collapsed="true"])': {
           overflow: 'visible',
         },
@@ -100,7 +107,7 @@ const sidebarRecipe = recipe(
           }),
         },
         '&[data-collapsed="true"]:not([data-visually-collapsed="true"])': {
-          zIndex: 40,
+          zIndex: vars.z.overlay,
         },
         '&[data-visually-collapsed="true"][data-zero-collapsed-width="true"]': {
           borderRightColor: 'transparent',
@@ -115,7 +122,7 @@ const sidebarRecipe = recipe(
             width: '16px',
             left: 0,
             cursor: 'pointer',
-            zIndex: 50,
+            zIndex: vars.z.popover,
           },
         '[data-app-frame="true"] > &': {
           ...sidebarInternalContract.$set({
@@ -165,7 +172,7 @@ const sidebarRecipe = recipe(
           position: 'absolute',
           top: 0,
           bottom: 0,
-          zIndex: 40,
+          zIndex: vars.z.overlay,
           boxShadow: vars.shadow['2'],
         },
       },
@@ -1308,7 +1315,7 @@ const sidebarHoverZoneRecipe = recipe(
     layer: 'components',
     base: {
       boxSizing: 'border-box',
-      zIndex: 35,
+      zIndex: `calc(${vars.z.overlay} - 5)`,
     },
     variants: {
       variant: {

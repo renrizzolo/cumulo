@@ -46,7 +46,9 @@ export type TokenCategory =
   | 'shadow'
   | 'transition'
   | 'control'
-  | 'field';
+  | 'field'
+  | 'z'
+  | 'disabled';
 
 export interface TokenTableProps {
   category?: TokenCategory;
@@ -692,6 +694,64 @@ const PREDEFINED_TOKENS: Record<string, TokenItem[]> = {
       variable: 'var(--theme-field-shadow)',
       value: 'none',
       description: 'Optional inset or resting shadow on form fields',
+    },
+  ],
+  z: [
+    {
+      name: 'vars.z.base',
+      variable: 'var(--theme-z-base)',
+      value: '1',
+      description: 'Local stacking offset inside controls and groups',
+    },
+    {
+      name: 'vars.z.sticky',
+      variable: 'var(--theme-z-sticky)',
+      value: '15',
+      description: 'Sticky headers and resting side panels',
+    },
+    {
+      name: 'vars.z.splitter',
+      variable: 'var(--theme-z-splitter)',
+      value: '20',
+      description: 'Panel resize splitter handles',
+    },
+    {
+      name: 'vars.z.nav',
+      variable: 'var(--theme-z-nav)',
+      value: '25',
+      description: 'Top navigation bar',
+    },
+    {
+      name: 'vars.z.banner',
+      variable: 'var(--theme-z-banner)',
+      value: '30',
+      description: 'App frame announcement banners',
+    },
+    {
+      name: 'vars.z.overlay',
+      variable: 'var(--theme-z-overlay)',
+      value: '40',
+      description: 'Overlay sidebars and side panels',
+    },
+    {
+      name: 'vars.z.popover',
+      variable: 'var(--theme-z-popover)',
+      value: '50',
+      description: 'Anchored menus and popovers',
+    },
+    {
+      name: 'vars.z.skip.link',
+      variable: 'var(--theme-z-skip-link)',
+      value: '100',
+      description: 'Keyboard skip-link navigation overlay',
+    },
+  ],
+  disabled: [
+    {
+      name: 'vars.disabled.opacity',
+      variable: 'var(--theme-disabled-opacity)',
+      value: '0.5',
+      description: 'Shared opacity applied to disabled controls and items',
     },
   ],
 };

@@ -21,6 +21,11 @@ export const checkboxRecipe = recipe(
       borderWidth: vars.control.border.width,
       backgroundColor: vars.surface.bg.DEFAULT,
       transition: `all ${vars.duration.fast} ${vars.ease.default}`,
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          transition: 'none',
+        },
+      },
       selectors: {
         '&:has(input:hover)': {
           borderColor: vars.primary['600'],

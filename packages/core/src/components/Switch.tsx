@@ -1,10 +1,12 @@
 'use client';
 
 import { recipe, cx, type RecipeVariants, createThemeContract, createTheme } from '@cumulo/css';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { FORCED_COLORS_MEDIA, forcedColors, forcedColorsPresets } from '../forcedColors.js';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { focusRing, controlIntent, controlInput } from '../intents.js';
 
 const switchContract = createThemeContract({
@@ -47,10 +49,19 @@ export const switchRecipe = recipe(
       borderWidth: switchContract.track.borderWidth,
       transition: `background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}`,
       padding: switchContract.track.padding,
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          transition: 'none',
+        },
+        [FORCED_COLORS_MEDIA]: {
+          borderColor: 'ButtonText',
+        },
+      },
       selectors: {
         '&:has(input:hover)': {
           backgroundColor: vars.surface.secondary.hover,
         },
+        '&:has(input:checked)': forcedColors(forcedColorsPresets.checkedSurface),
       },
     },
     variants: {
@@ -105,17 +116,25 @@ const switchThumbRecipe = recipe(
       width: switchContract.thumb.size,
       height: switchContract.thumb.size,
       borderRadius: vars.radius.full,
-      backgroundColor: vars.primary.fg,
       transition: `transform ${vars.duration.fast} ${vars.ease.default}, background-color ${vars.duration.fast} ${vars.ease.default}`,
       pointerEvents: 'none',
       flexShrink: 0,
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          transition: 'none',
+        },
+        [FORCED_COLORS_MEDIA]: forcedColorsPresets.solidThumb,
+      },
     },
     variants: {
       checked: {
         true: {
+          backgroundColor: vars.primary.fg,
           transform: `translateX(calc(${switchContract.track.width} - (${switchContract.track.padding} * 2) - (${switchContract.thumb.size}) - (${switchContract.track.borderWidth} * 2)))`,
+          ...forcedColors(forcedColorsPresets.checkedThumb),
         },
         false: {
+          backgroundColor: vars.surface.fg,
           transform: 'translateX(0)',
         },
       },
@@ -164,20 +183,18 @@ export function Switch({
   ref,
   ...props
 }: SwitchProps): React.JSX.Element {
-  const [uncontrolledChecked, setUncontrolledChecked] = useState(defaultChecked);
-  const isControlled = controlledChecked !== undefined;
-  const isChecked = isControlled ? controlledChecked : uncontrolledChecked;
+  const [isChecked, setIsChecked] = useControllableState({
+    value: controlledChecked,
+    defaultValue: defaultChecked,
+    onChange: onCheckedChange,
+  });
 
   const handleChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      const nextChecked = event.target.checked;
-      if (!isControlled) {
-        setUncontrolledChecked(nextChecked);
-      }
       onChange?.(event);
-      onCheckedChange?.(nextChecked);
+      setIsChecked(event.target.checked);
     },
-    [isControlled, onChange, onCheckedChange],
+    [onChange, setIsChecked],
   );
 
   const classes = switchRecipe({

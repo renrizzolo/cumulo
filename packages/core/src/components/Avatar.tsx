@@ -136,7 +136,7 @@ const avatarBadgeRecipe = recipe(
       borderStyle: 'solid',
       borderColor: vars.bg['0'],
       pointerEvents: 'none',
-      zIndex: 1,
+      zIndex: vars.z.base,
     },
     variants: {
       status: {

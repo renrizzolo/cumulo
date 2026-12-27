@@ -54,7 +54,7 @@ const sidePanelRecipe = recipe(
       position: 'relative',
       backgroundColor: vars.surface.bg.DEFAULT,
       color: vars.surface.fg,
-      zIndex: 15,
+      zIndex: vars.z.sticky,
       overflow: 'hidden',
       ...sidePanelContract.$set({
         width: '320px',
@@ -120,7 +120,7 @@ const sidePanelRecipe = recipe(
             top: appFrameContract.bannerHeight,
           }),
           gridArea: 'aside',
-          zIndex: 28,
+          zIndex: `calc(${vars.z.banner} - 2)`,
         },
         '[data-app-frame="true"][data-contained="true"] > &': {
           position: 'relative',
@@ -131,10 +131,10 @@ const sidePanelRecipe = recipe(
         },
         '[data-app-frame="true"] > &[data-type="overlay"]': {
           minWidth: 0,
-          zIndex: 35,
+          zIndex: `calc(${vars.z.overlay} - 5)`,
         },
         '[data-app-frame="true"] > &[data-type="overlay"][data-slot="aside"]': {
-          zIndex: 38,
+          zIndex: `calc(${vars.z.overlay} - 2)`,
         },
         '[data-app-frame="true"] > &[data-type="overlay"][data-position="right"]:not([data-state="closed"])':
           {
@@ -153,7 +153,7 @@ const sidePanelRecipe = recipe(
           position: 'absolute',
           top: 0,
           bottom: 0,
-          zIndex: 35,
+          zIndex: `calc(${vars.z.overlay} - 5)`,
           boxShadow: vars.shadow['2'],
         },
       },

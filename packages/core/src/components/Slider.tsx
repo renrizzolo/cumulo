@@ -8,10 +8,12 @@ import {
   createThemeContract,
   createTheme,
 } from '@cumulo/css';
-import React, { useCallback, useState, useRef } from 'react';
+import React, { useCallback, useRef } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { FORCED_COLORS_MEDIA, forcedColors, forcedColorsPresets } from '../forcedColors.js';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 
 const sliderContract = createThemeContract({
@@ -68,7 +70,7 @@ export const sliderRecipe = recipe(
     variants: {
       disabled: {
         true: {
-          opacity: 0.5,
+          opacity: vars.disabled.opacity,
           cursor: 'not-allowed',
           pointerEvents: 'none',
         },
@@ -123,6 +125,7 @@ const trackStyle = style(
     borderRadius: vars.radius.full,
     backgroundColor: vars.surface.secondary.DEFAULT,
     overflow: 'hidden',
+    ...forcedColors(forcedColorsPresets.trackBorder),
   },
   { prefix: 'slider-track', layer: 'components' },
 );
@@ -138,6 +141,9 @@ export const sliderRangeRecipe = recipe(
       height: '100%',
       borderRadius: vars.radius.full,
       backgroundColor: vars.primary.DEFAULT,
+      '@media': {
+        [FORCED_COLORS_MEDIA]: forcedColorsPresets.highlightFill,
+      },
       selectors: {
         '[data-slider-root]:has(input:hover:not(:disabled)) &': {
           backgroundColor: vars.primary.hover,
@@ -184,6 +190,12 @@ export const sliderThumbRecipe = recipe(
       pointerEvents: 'none',
       boxSizing: 'border-box',
       transition: `transform ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}, background-color ${vars.duration.fast} ${vars.ease.default}`,
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          transition: 'none',
+        },
+        [FORCED_COLORS_MEDIA]: forcedColorsPresets.controlThumb,
+      },
       selectors: {
         '[data-slider-root]:has(input:hover:not(:disabled)) &': {
           borderColor: vars.primary.hover,
@@ -192,6 +204,7 @@ export const sliderThumbRecipe = recipe(
           borderColor: vars.primary.DEFAULT,
           boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}`,
           outlineStyle: 'solid',
+          ...forcedColors(forcedColorsPresets.focusOutlineColor),
         },
       },
     },
@@ -229,7 +242,7 @@ const inputStyle = style(
     margin: 0,
     padding: 0,
     cursor: 'pointer',
-    zIndex: 1,
+    zIndex: vars.z.base,
     appearance: 'none',
     WebkitAppearance: 'none',
     ':disabled': {
@@ -292,9 +305,11 @@ export function Slider({
   ref,
   ...props
 }: SliderProps): React.JSX.Element {
-  const [uncontrolledValue, setUncontrolledValue] = useState<number>(defaultValue ?? min);
-  const isControlled = value !== undefined;
-  const currentValue = isControlled ? value : uncontrolledValue;
+  const [currentValue, setCurrentValue] = useControllableState<number>({
+    value,
+    defaultValue: defaultValue ?? min,
+    onChange: onValueChange,
+  });
 
   const minVal = min;
   const maxVal = max;
@@ -308,14 +323,10 @@ export function Slider({
 
   const handleChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
-      const nextValue = Number(event.target.value);
-      if (!isControlled) {
-        setUncontrolledValue(nextValue);
-      }
       onChange?.(event);
-      onValueChange?.(nextValue);
+      setCurrentValue(Number(event.target.value));
     },
-    [isControlled, onChange, onValueChange],
+    [onChange, setCurrentValue],
   );
 
   const rootClasses = sliderRecipe({

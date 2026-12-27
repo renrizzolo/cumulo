@@ -4,7 +4,6 @@ import { recipe, style, cx } from '@cumulo/css';
 import React, {
   createContext,
   use,
-  useState,
   useCallback,
   useId,
   useMemo,
@@ -15,6 +14,7 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
 import { useRender, type RenderProp } from '../hooks/useRender.js';
@@ -77,9 +77,11 @@ function CollapsibleRoot({
   ref,
   ...props
 }: CollapsibleProps): React.JSX.Element {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const isControlled = controlledOpen !== undefined;
-  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const [open, setOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: defaultOpen,
+    onChange: onOpenChange,
+  });
 
   const generatedId = useId();
   const id = providedId || generatedId;
@@ -90,12 +92,8 @@ function CollapsibleRoot({
 
   const onOpenToggle = useCallback(() => {
     if (disabled) return;
-    const nextOpen = !open;
-    if (!isControlled) {
-      setUncontrolledOpen(nextOpen);
-    }
-    onOpenChange?.(nextOpen);
-  }, [disabled, isControlled, onOpenChange, open]);
+    setOpen(!open);
+  }, [disabled, open, setOpen]);
 
   const contextValue = useMemo(
     (): CollapsibleContextValue => ({
@@ -240,6 +238,11 @@ const collapsibleContentRecipe = recipe(
       visibility: 'hidden',
       overflow: 'clip',
       overflowClipMargin: '6px',
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          transition: 'none',
+        },
+      },
     },
     variants: {
       open: {

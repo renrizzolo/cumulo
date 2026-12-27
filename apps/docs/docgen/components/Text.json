@@ -20,10 +20,13 @@
       "required": false,
       "type": {
         "name": "enum",
-        "raw": "\"center\" | \"justify\" | \"left\" | \"right\" | undefined",
+        "raw": "\"center\" | \"end\" | \"justify\" | \"left\" | \"right\" | \"start\" | undefined",
         "value": [
           {
             "value": "\"center\""
+          },
+          {
+            "value": "\"end\""
           },
           {
             "value": "\"justify\""
@@ -33,6 +36,9 @@
           },
           {
             "value": "\"right\""
+          },
+          {
+            "value": "\"start\""
           },
           {
             "value": "undefined"
@@ -156,13 +162,16 @@
       "required": false,
       "type": {
         "name": "enum",
-        "raw": "\"default\" | \"error\" | \"inherit\" | \"muted\" | \"primary\" | \"subtle\" | \"success\" | \"warning\" | undefined",
+        "raw": "\"default\" | \"error\" | \"info\" | \"inherit\" | \"muted\" | \"primary\" | \"subtle\" | \"success\" | \"warning\" | undefined",
         "value": [
           {
             "value": "\"default\""
           },
           {
             "value": "\"error\""
+          },
+          {
+            "value": "\"info\""
           },
           {
             "value": "\"inherit\""

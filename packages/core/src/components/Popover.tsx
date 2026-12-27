@@ -4,7 +4,6 @@ import { recipe, cx, type RecipeVariants } from '@cumulo/css';
 import React, {
   createContext,
   useContext,
-  useState,
   useCallback,
   useId,
   useMemo,
@@ -16,6 +15,8 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
+import { useControllableState } from '../hooks/useControllableState.js';
 import {
   useDismissible,
   handlePopoverToggleEvent,
@@ -94,9 +95,11 @@ function PopoverRoot({
   id: providedId,
   children,
 }: PopoverProps): React.JSX.Element {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const isControlled = controlledOpen !== undefined;
-  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const [open, setOpenState] = useControllableState({
+    value: controlledOpen,
+    defaultValue: defaultOpen,
+    onChange: onOpenChange,
+  });
 
   const generatedId = useId();
   const id = providedId || generatedId;
@@ -118,38 +121,26 @@ function PopoverRoot({
   const setOpen = useCallback(
     (nextOpen: boolean) => {
       clearTimer();
-      if (!isControlled) {
-        setUncontrolledOpen(nextOpen);
-      }
-      onOpenChange?.(nextOpen);
+      setOpenState(nextOpen);
     },
-    [clearTimer, isControlled, onOpenChange],
+    [clearTimer, setOpenState],
   );
 
   const show = useCallback(() => {
     clearTimer();
     if (delay > 0) {
       timerRef.current = setTimeout(() => {
-        if (!isControlled) {
-          setUncontrolledOpen(true);
-        }
-        onOpenChange?.(true);
+        setOpenState(true);
       }, delay);
     } else {
-      if (!isControlled) {
-        setUncontrolledOpen(true);
-      }
-      onOpenChange?.(true);
+      setOpenState(true);
     }
-  }, [clearTimer, delay, isControlled, onOpenChange]);
+  }, [clearTimer, delay, setOpenState]);
 
   const hide = useCallback(() => {
     clearTimer();
-    if (!isControlled) {
-      setUncontrolledOpen(false);
-    }
-    onOpenChange?.(false);
-  }, [clearTimer, isControlled, onOpenChange]);
+    setOpenState(false);
+  }, [clearTimer, setOpenState]);
 
   const close = useCallback(() => {
     hide();
@@ -409,7 +400,7 @@ const popoverRecipe = recipe(
           color: vars.surface.fg,
           boxShadow: vars.shadow['2'],
           padding: vars.spacing.md,
-          zIndex: 50,
+          zIndex: vars.z.popover,
           maxWidth: '90vw',
         },
         tooltip: {
@@ -428,7 +419,7 @@ const popoverRecipe = recipe(
           whiteSpace: 'nowrap',
           pointerEvents: 'none',
           maxWidth: 'max-content',
-          zIndex: 1000,
+          ...forcedColors(forcedColorsPresets.trackBorder),
         },
       },
       placement: {

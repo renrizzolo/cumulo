@@ -14,6 +14,7 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import {
   computeAvailableSlotMaxWidth,
   extractCssVarName,
@@ -42,7 +43,7 @@ const panelSplitterRecipe = recipe(
       position: 'absolute',
       top: 0,
       bottom: 0,
-      zIndex: 20,
+      zIndex: vars.z.splitter,
       padding: 0,
       margin: 0,
       border: 'none',
@@ -68,12 +69,21 @@ const panelSplitterRecipe = recipe(
         transition: `background-color ${vars.duration.fast} ${vars.ease.default}, width ${vars.duration.fast} ${vars.ease.default}`,
       },
       selectors: {
+        '&::after': {
+          '@media': {
+            '(prefers-reduced-motion: reduce)': {
+              transition: 'none',
+            },
+          },
+        },
         '&:hover::after': {
           backgroundColor: panelSplitterContract.lineColor,
         },
+        '&:focus-visible': forcedColors(forcedColorsPresets.highlightOutline),
         '&:focus-visible::after': {
           backgroundColor: panelSplitterContract.lineColor,
           width: '3px',
+          ...forcedColors({ backgroundColor: 'Highlight' }),
         },
         '&[data-resizing="true"]::after': {
           backgroundColor: panelSplitterContract.lineColor,

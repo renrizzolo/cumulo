@@ -1,10 +1,11 @@
 import { recipe, style } from '@cumulo/css';
 
 import { vars } from './contract.js';
+import { forcedColors, forcedColorsPresets } from './forcedColors.js';
 
 export type BaseVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
 export type Intent = 'primary' | 'success' | 'warning' | 'error' | 'info';
-export type ComponentSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type ComponentSize = '2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
 type SecondaryIntent = Exclude<Intent, 'primary'>;
 
@@ -335,8 +336,6 @@ export const staticIntentStyles = recipe(
   'static-intent',
 );
 
-export const baseIntentStyles = staticIntentStyles;
-
 /**
  * Interactive intent styles with hover (success, warning, error, info).
  */
@@ -383,9 +382,6 @@ export const interactiveIntentStyles = recipe(
   'interactive-intent',
 );
 
-export const allIntentStyles = interactiveIntentStyles;
-export const buttonIntentStyles = interactiveIntentStyles;
-
 /**
  * Shared focus ring style and recipe for interactive components.
  * Uses `outline` + `outlineOffset` so custom control `boxShadow` tokens are preserved on focus.
@@ -398,6 +394,10 @@ export const focusRingStyles = {
   },
   ':has(:focus-visible)': {
     outlineStyle: 'solid',
+  },
+  selectors: {
+    '&:focus-visible': forcedColors(forcedColorsPresets.focusOutlineColor),
+    '&:has(:focus-visible)': forcedColors(forcedColorsPresets.focusOutlineColor),
   },
 } as const;
 
@@ -508,7 +508,7 @@ export const controlIntent = recipe(
       },
       disabled: {
         true: {
-          opacity: 0.5,
+          opacity: vars.disabled.opacity,
           cursor: 'not-allowed',
           pointerEvents: 'none',
         },
@@ -575,7 +575,7 @@ export const visuallyHidden = style(
     padding: 0,
     margin: '-1px',
     overflow: 'hidden',
-    clip: 'rect(0, 0, 0, 0)',
+    clipPath: 'inset(50%)',
     whiteSpace: 'nowrap',
     border: 0,
     opacity: 0,
@@ -590,14 +590,24 @@ export const visuallyHidden = style(
 export const controlInput = style(
   {
     position: 'absolute',
-    inset: 0,
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
     width: '100%',
     height: '100%',
+    minWidth: '24px',
+    minHeight: '24px',
     opacity: 0,
     margin: 0,
     padding: 0,
     cursor: 'inherit',
-    zIndex: 1,
+    zIndex: vars.z.base,
+    '@media': {
+      '(pointer: coarse)': {
+        minWidth: '44px',
+        minHeight: '44px',
+      },
+    },
   },
   { prefix: 'control-input', layer: 'components' },
 );

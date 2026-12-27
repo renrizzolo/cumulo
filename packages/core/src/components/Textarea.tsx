@@ -26,7 +26,7 @@ const textareaRecipe = recipe(
         color: vars.surface.subtle,
       },
       ':disabled': {
-        opacity: 0.5,
+        opacity: vars.disabled.opacity,
         cursor: 'not-allowed',
       },
     },

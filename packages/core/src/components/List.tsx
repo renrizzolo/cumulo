@@ -5,6 +5,7 @@ import React, { createContext, useContext, useMemo } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import { iconSlotStyle } from '../icons.js';
 import { gapStyles, type GapVariant } from '../layout.js';
 import { textBase } from '../typography.js';
@@ -133,6 +134,7 @@ const bulletDotStyle = style(
     height: vars.spacing['2xs'],
     borderRadius: vars.radius.full,
     backgroundColor: 'currentColor',
+    ...forcedColors(forcedColorsPresets.canvasDot),
   },
   { layer: 'components' },
 );

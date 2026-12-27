@@ -5,6 +5,7 @@ import React, { useCallback } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import {
   useValueGroup,
   notifyStringValue,
@@ -38,7 +39,7 @@ const selectRecipe = recipe(
         cursor: 'pointer',
         transition: `all ${vars.duration.fast} ${vars.ease.default}`,
         ':disabled': {
-          opacity: 0.5,
+          opacity: vars.disabled.opacity,
           cursor: 'not-allowed',
         },
         selectors: {
@@ -88,13 +89,14 @@ const selectRecipe = recipe(
             color: vars.surface.fg,
             outline: 'none',
           },
+          '& option:focus-visible': forcedColors(forcedColorsPresets.highlightOutline),
           '& option:checked': {
             backgroundColor: vars.surface.secondary.DEFAULT,
             color: vars.surface.fg,
             fontWeight: vars.font.weight.semibold,
           },
           '& option:disabled': {
-            opacity: 0.5,
+            opacity: vars.disabled.opacity,
             cursor: 'not-allowed',
           },
           '& option::checkmark': {
@@ -224,7 +226,7 @@ const chevronContainerStyle = style(
         color: vars.surface.fg,
       },
       '[data-select-wrapper="true"][data-disabled="true"] &': {
-        opacity: 0.5,
+        opacity: vars.disabled.opacity,
       },
     },
     '@media': {

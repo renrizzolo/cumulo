@@ -344,11 +344,16 @@ const skipLinksNavStyle = style(
     position: 'fixed',
     top: vars.spacing.xs,
     insetInlineStart: vars.spacing.xs,
-    zIndex: 100,
+    zIndex: vars.z.skip.link,
     opacity: 0,
     pointerEvents: 'none',
     transform: 'translateY(-120%)',
     transition: `opacity ${vars.duration.fast} ${vars.ease.default}, transform ${vars.duration.fast} ${vars.ease.default}`,
+    '@media': {
+      '(prefers-reduced-motion: reduce)': {
+        transition: 'none',
+      },
+    },
     ':focus-within': {
       opacity: 1,
       pointerEvents: 'auto',
@@ -404,7 +409,7 @@ const appFrameBannerStyle = style(
     gridArea: 'banner',
     position: 'sticky',
     top: 0,
-    zIndex: 30,
+    zIndex: vars.z.banner,
     width: '100%',
     boxSizing: 'border-box',
     ':focus': {
@@ -580,7 +585,7 @@ const appFrameStickyHeaderRecipe = recipe(
     base: {
       position: 'sticky',
       top: appFrameContract.topOffset,
-      zIndex: 15,
+      zIndex: vars.z.sticky,
       width: '100%',
       boxSizing: 'border-box',
       backgroundColor: vars.surface.bg.DEFAULT,

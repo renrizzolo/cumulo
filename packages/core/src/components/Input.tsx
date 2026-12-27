@@ -26,12 +26,12 @@ const inputRecipe = recipe(
         color: vars.surface.subtle,
       },
       ':disabled': {
-        opacity: 0.5,
+        opacity: vars.disabled.opacity,
         cursor: 'not-allowed',
       },
       selectors: {
         '&:has(> input:disabled)': {
-          opacity: 0.5,
+          opacity: vars.disabled.opacity,
           cursor: 'not-allowed',
         },
       },

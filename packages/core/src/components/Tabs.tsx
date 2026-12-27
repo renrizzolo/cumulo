@@ -14,6 +14,7 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import {
   useValueGroup,
   createTypedCompound,
@@ -236,7 +237,7 @@ const tabsTriggerRecipe = recipe(
         color: vars.surface.fg,
       },
       ':disabled': {
-        opacity: 0.5,
+        opacity: vars.disabled.opacity,
         cursor: 'not-allowed',
       },
     },
@@ -306,6 +307,7 @@ const tabsTriggerRecipe = recipe(
           color: vars.surface.fg,
           backgroundColor: vars.surface.bg.DEFAULT,
           boxShadow: vars.shadow['0'],
+          ...forcedColors(forcedColorsPresets.highlightOutline),
         },
       },
       {
@@ -314,6 +316,7 @@ const tabsTriggerRecipe = recipe(
           color: vars.surface.fg,
           backgroundColor: vars.surface.secondary.DEFAULT,
           boxShadow: vars.shadow['0'],
+          ...forcedColors(forcedColorsPresets.highlightOutline),
         },
       },
       {

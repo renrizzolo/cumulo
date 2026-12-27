@@ -12,6 +12,7 @@ import React, { createContext, useContext, useCallback, useState, useRef } from 
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { FORCED_COLORS_MEDIA, forcedColorsPresets } from '../forcedColors.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import type { ValueGroupContextBase } from '../hooks/useValueGroup.js';
 import { focusRing, controlIntent, controlInput } from '../intents.js';
@@ -42,6 +43,11 @@ export const radioRecipe = recipe(
       borderWidth: vars.control.border.width,
       backgroundColor: vars.surface.bg.DEFAULT,
       transition: `all ${vars.duration.fast} ${vars.ease.default}`,
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          transition: 'none',
+        },
+      },
       selectors: {
         '&:has(input:hover)': {
           borderColor: vars.primary['600'],
@@ -86,6 +92,12 @@ const dotStyle = style(
     display: 'block',
     pointerEvents: 'none',
     transition: `transform ${vars.duration.fast} ${vars.ease.default}`,
+    '@media': {
+      '(prefers-reduced-motion: reduce)': {
+        transition: 'none',
+      },
+      [FORCED_COLORS_MEDIA]: forcedColorsPresets.highlightDot,
+    },
   },
   { prefix: 'radio-dot', layer: 'components' },
 );

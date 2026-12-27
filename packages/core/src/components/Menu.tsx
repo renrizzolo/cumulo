@@ -4,7 +4,6 @@ import { recipe, style, cx, type RecipeVariants } from '@cumulo/css';
 import React, {
   createContext,
   useContext,
-  useState,
   useCallback,
   useId,
   useMemo,
@@ -15,6 +14,7 @@ import React, {
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { useControllableState } from '../hooks/useControllableState.js';
 import {
   useDismissible,
   handlePopoverToggleEvent,
@@ -87,24 +87,16 @@ function MenuRoot({
   level = 0,
   children,
 }: MenuRootProps): React.JSX.Element {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const isControlled = controlledOpen !== undefined;
-  const open = isControlled ? controlledOpen : uncontrolledOpen;
+  const [open, setOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: defaultOpen,
+    onChange: onOpenChange,
+  });
 
   const generatedId = useId();
   const id = providedId || generatedId;
   const menuRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
-
-  const setOpen = useCallback(
-    (nextOpen: boolean) => {
-      if (!isControlled) {
-        setUncontrolledOpen(nextOpen);
-      }
-      onOpenChange?.(nextOpen);
-    },
-    [isControlled, onOpenChange],
-  );
 
   const close = useCallback(() => {
     const wasFocusedInside = menuRef.current?.contains(document.activeElement);
@@ -259,7 +251,7 @@ export const menuContentRecipe = recipe(
         backgroundColor: vars.surface.bg.DEFAULT,
         color: vars.surface.fg,
         boxShadow: vars.shadow['2'],
-        zIndex: 50,
+        zIndex: vars.z.popover,
         selectors: {
           '&:popover-open': {
             display: 'flex',
@@ -450,7 +442,7 @@ export const menuItemRecipe = recipe(
         backgroundColor: vars.surface.secondary.DEFAULT,
       },
       ':disabled': {
-        opacity: 0.5,
+        opacity: vars.disabled.opacity,
         cursor: 'not-allowed',
         pointerEvents: 'none',
       },

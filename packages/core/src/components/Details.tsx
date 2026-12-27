@@ -1,10 +1,11 @@
 'use client';
 
 import { cx, recipe, style, type RecipeVariants } from '@cumulo/css';
-import React, { useCallback, useState, type ReactNode, type ToggleEvent } from 'react';
+import React, { useCallback, type ReactNode, type ToggleEvent } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing } from '../intents.js';
 import { flexStyles, paddingStyles, radiusStyles } from '../layout.js';
@@ -290,20 +291,18 @@ export function Details({
   ref,
   ...props
 }: DetailsProps): React.JSX.Element {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen);
-  const isControlled = controlledOpen !== undefined;
-  const isOpen = isControlled ? controlledOpen : uncontrolledOpen;
+  const [isOpen, setIsOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: defaultOpen,
+    onChange: onOpenChange,
+  });
 
   const handleToggle = useCallback(
     (event: ToggleEvent<HTMLDetailsElement>) => {
-      const nextOpen = event.currentTarget.open;
-      if (!isControlled) {
-        setUncontrolledOpen(nextOpen);
-      }
-      onOpenChange?.(nextOpen);
+      setIsOpen(event.currentTarget.open);
       onToggle?.(event);
     },
-    [isControlled, onOpenChange, onToggle],
+    [onToggle, setIsOpen],
   );
 
   const resolvedRadius = radius ?? (variant === 'ghost' ? 'none' : 'md');
