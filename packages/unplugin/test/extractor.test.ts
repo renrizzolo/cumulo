@@ -559,4 +559,24 @@ export function getMdQuery(): string {
       });
     }
   });
+
+  it('throws when onExtractionError is "error" and module evaluation fails', async () => {
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cumulo-broken-eval-'));
+    const filePath = path.join(tempDir, 'BrokenEval.tsx');
+    const broken = `
+      import { style } from '@cumulo/css';
+      throw new Error('intentional eval boom');
+      export const x = style({ color: 'red' });
+    `;
+    fs.writeFileSync(filePath, broken, 'utf-8');
+    try {
+      await expect(extractAndRewrite(broken, filePath, undefined, 'error')).rejects.toThrow(
+        /intentional eval boom/,
+      );
+    } finally {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    }
+  });
 });

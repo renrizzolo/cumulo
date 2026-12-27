@@ -1,28 +1,54 @@
-import { useCallback, type MutableRefObject, type Ref } from 'react';
+import { useCallback, type Ref } from 'react';
 
-export type PossibleRef<T> = Ref<T> | MutableRefObject<T | null> | null | undefined;
+export type PossibleRef<T> = Ref<T> | null | undefined;
+
+type RefCleanup = () => void;
 
 /**
- * Safely assigns a DOM element or component instance to a React ref.
- * Supports callback refs, object refs, and null/undefined.
+ * Safely assigns a DOM element or component instance to a React 19 ref.
+ * Supports callback refs (including cleanup return values), object refs, and null/undefined.
  */
-export function assignRef<T>(ref: PossibleRef<T>, value: T | null): void {
+export function assignRef<T>(ref: PossibleRef<T>, value: T | null): RefCleanup | void {
   if (ref == null) return;
 
   if (typeof ref === 'function') {
-    ref(value);
-  } else if (typeof ref === 'object' && 'current' in ref) {
-    (ref as MutableRefObject<T | null>).current = value;
+    const cleanup = ref(value);
+    return typeof cleanup === 'function' ? cleanup : undefined;
+  }
+
+  if (typeof ref === 'object' && 'current' in ref) {
+    ref.current = value;
   }
 }
 
 /**
- * Merges multiple React refs into a single ref callback function.
+ * Merges multiple React 19 refs into a single ref callback function.
+ * If any callback ref returns a cleanup function, the merged ref returns a combined cleanup.
  */
-export function mergeRefs<T>(...refs: PossibleRef<T>[]): (node: T | null) => void {
-  return (node: T | null) => {
+export function mergeRefs<T>(...refs: PossibleRef<T>[]): (node: T | null) => RefCleanup | void {
+  return (node: T | null): RefCleanup | void => {
+    const cleanups: Array<RefCleanup | undefined> = [];
+    let hasCleanup = false;
     for (const ref of refs) {
-      assignRef(ref, node);
+      const cleanup = assignRef(ref, node);
+      if (typeof cleanup === 'function') {
+        hasCleanup = true;
+        cleanups.push(cleanup);
+      } else {
+        cleanups.push(undefined);
+      }
+    }
+    if (hasCleanup && node !== null) {
+      return (): void => {
+        for (let i = 0; i < refs.length; i++) {
+          const cleanup = cleanups[i];
+          if (cleanup) {
+            cleanup();
+          } else {
+            assignRef(refs[i], null);
+          }
+        }
+      };
     }
   };
 }
@@ -37,7 +63,7 @@ export function mergeRefs<T>(...refs: PossibleRef<T>[]): (node: T | null) => voi
  * return <div ref={mergedRef} />;
  * ```
  */
-export function useMergeRefs<T>(...refs: PossibleRef<T>[]): (node: T | null) => void {
-  // eslint-disable-next-line react-hooks/exhaustive-deps, react/use-memo
+export function useMergeRefs<T>(...refs: PossibleRef<T>[]): (node: T | null) => RefCleanup | void {
+  // oxlint-disable-next-line react-hooks/exhaustive-deps, react/use-memo
   return useCallback(mergeRefs(...refs), refs);
 }

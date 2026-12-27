@@ -1,0 +1,61 @@
+import Layout from '../../components/MDXLayout.tsx';
+import * as RadioGroup from '@cumulo/core/components/RadioGroup';
+import { Label } from '@cumulo/core/components/Label';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+import radioGroupDoc from '../../../docgen/components/RadioGroup.json';
+export default Layout;
+
+# RadioGroup
+
+Coordinates mutually exclusive radio selections with shared `name`, orientation, size, disabled, and validation intent propagation.
+
+```tsx
+import * as RadioGroup from '@cumulo/core/components/RadioGroup';
+```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>RadioGroup</Code> (or <Code>RadioGroup.create&lt;T&gt;()</Code>) when users must
+          select exactly one option from a small visible set.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>RadioGroup</Code> for multi-select options or long lists. Use{' '}
+          <Link href="/components/checkbox">Checkbox</Link> or{' '}
+          <Link href="/components/select">Select</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Examples
+
+<ComponentPreview title="Vertical and horizontal RadioGroup">
+  <VStack gap="lg">
+    <RadioGroup.Root defaultValue="standard" aria-label="Shipping speed">
+      <HStack gap="sm" align="center">
+        <RadioGroup.Item id="rg-std" value="standard" />
+        <Label htmlFor="rg-std">Standard (3–5 days)</Label>
+      </HStack>
+      <HStack gap="sm" align="center">
+        <RadioGroup.Item id="rg-exp" value="express" />
+        <Label htmlFor="rg-exp">Express (next day)</Label>
+      </HStack>
+    </RadioGroup.Root>
+  </VStack>
+</ComponentPreview>
+
+## Component API
+
+<PropsTable data={radioGroupDoc} />

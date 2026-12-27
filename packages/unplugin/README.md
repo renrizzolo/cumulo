@@ -161,7 +161,7 @@ cumulo({
 - `include`: `(string | RegExp)[]` — Custom file patterns to process.
 - `exclude`: `(string | RegExp)[]` — File patterns to exclude.
 - `virtualModuleId`: `string` — Custom virtual CSS module identifier (default: `'.cumulo.css'`).
-- `injectStyles`: `boolean` — Whether to inject styles automatically in development (default: `true`).
+- `onExtractionError`: `'error' | 'warn'` — Controls whether extraction errors fail the build (default `'error'` in production, `'warn'` in dev/watch).
 - `theme`: `{ css: string; out: string; includeCustomVars?: boolean; baseCss?: string }` — Auto-regenerates a standalone `vars.ts` contract on build/watch and derives `--theme-breakpoint-*` queries when `breakpoints` is omitted.
 - `breakpoints`: `BreakpointMap` — Ordered global breakpoint map (`'768px'`, `@media ...`, or `@container ...`) registered before evaluating recipes.
 - `pruneResponsive`: `boolean` — Prunes provably unused responsive `.rv-*` CSS rules and empty at-rule blocks in production builds (default: `true`, skipped in dev/HMR).

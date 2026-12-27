@@ -2,26 +2,7 @@ import type { ResponsiveRuleEntry } from '@cumulo/css';
 import { parseSync } from 'oxc-parser';
 
 import type { CumuloResponsiveSafelist } from '../types.js';
-
-interface AstNode {
-  type: string;
-  start: number;
-  end: number;
-  [key: string]: unknown;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function isAstNode(value: unknown): value is AstNode {
-  return (
-    isRecord(value) &&
-    typeof value.type === 'string' &&
-    typeof value.start === 'number' &&
-    typeof value.end === 'number'
-  );
-}
+import { isAstNode, isRecord, type AstNode } from './ast.js';
 
 function getPropertyKeyName(prop: AstNode): string | undefined {
   if (prop.computed === true) {

@@ -96,12 +96,24 @@ export default defineConfig({
   resolve: {
     alias: [
       {
+        find: /^@cumulo\/css\/runtime$/,
+        replacement: path.resolve(__dirname, './packages/css/src/runtime.ts'),
+      },
+      {
+        find: /^@cumulo\/css\/inject$/,
+        replacement: path.resolve(__dirname, './packages/css/src/inject.ts'),
+      },
+      {
         find: /^@cumulo\/css$/,
         replacement: path.resolve(__dirname, './packages/css/src/index.ts'),
       },
       {
         find: /^@cumulo\/core$/,
         replacement: path.resolve(__dirname, './packages/core/src/index.ts'),
+      },
+      {
+        find: /^@cumulo\/core\/(.+)$/,
+        replacement: path.resolve(__dirname, './packages/core/src/$1'),
       },
     ],
   },

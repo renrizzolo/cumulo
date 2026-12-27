@@ -1,9 +1,6 @@
 import { Badge } from '@cumulo/core/components/Badge';
-import { Button } from '@cumulo/core/components/Button';
 import { Code } from '@cumulo/core/components/Code';
-import * as Popover from '@cumulo/core/components/Popover';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
-import { Surface } from '@cumulo/core/components/Surface';
 import * as Table from '@cumulo/core/components/Table';
 import * as Tabs from '@cumulo/core/components/Tabs';
 import { Text } from '@cumulo/core/components/Text';
@@ -19,6 +16,7 @@ import type {
 import React from 'react';
 
 import { highlightTypeTokens, type HighlightedTypeToken } from '../highlighter';
+import { TypeDetailPopover } from './TypeDetailPopover';
 
 export type {
   DocgenData,
@@ -38,19 +36,6 @@ const typeCodeInlineStyle = style(
     fontFamily: vars.font.mono,
   },
   'props-table-type-code-inline',
-);
-
-const typePreStyle = style(
-  {
-    margin: 0,
-    fontFamily: vars.font.mono,
-    fontSize: vars.font.size.xs,
-    lineHeight: vars.line.height.relaxed,
-    overflowX: 'auto',
-    whiteSpace: 'pre',
-    userSelect: 'text',
-  },
-  'props-table-type-pre',
 );
 
 function cleanDisplayType(raw: string): string {
@@ -74,40 +59,6 @@ function renderHighlightedTokens(lines: HighlightedTypeToken[][]): React.ReactNo
       ))}
     </React.Fragment>
   ));
-}
-
-function TypeDetailPopover({
-  labelTokens,
-  title,
-  highlighted,
-  ariaLabel,
-}: {
-  labelTokens: HighlightedTypeToken[][];
-  title: string;
-  highlighted: HighlightedTypeToken[][];
-  ariaLabel: string;
-}): React.JSX.Element {
-  return (
-    <Popover.Root level={1}>
-      <Popover.Trigger render={<Button variant="outline" size="2xs" aria-label={ariaLabel} />}>
-        <code className={typeCodeInlineStyle.className}>
-          {renderHighlightedTokens(labelTokens)}
-        </code>
-      </Popover.Trigger>
-      <Popover.Content placement="top" size="auto">
-        <VStack gap="sm">
-          <Text as="span" type="label" size="xs">
-            {title}
-          </Text>
-          <Surface level={0} padding="xs" radius="md">
-            <pre className={typePreStyle.className}>
-              <code>{renderHighlightedTokens(highlighted)}</code>
-            </pre>
-          </Surface>
-        </VStack>
-      </Popover.Content>
-    </Popover.Root>
-  );
 }
 
 async function formatTypeValue(type: DocgenPropType): Promise<React.ReactNode> {

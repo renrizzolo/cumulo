@@ -1,5 +1,7 @@
 import { parseSync } from 'oxc-parser';
 
+import { isAstNode, isRecord, type AstNode } from './ast.js';
+
 export type RewritableApiKind =
   | 'style'
   | 'create'
@@ -24,13 +26,6 @@ const RUNTIME_REDIRECTABLE_APIS = new Set<string>(['cx', 'createThemeContract', 
 export interface RecordedCall {
   count: number;
   value: unknown;
-}
-
-interface AstNode {
-  type: string;
-  start: number;
-  end: number;
-  [key: string]: unknown;
 }
 
 interface CallSite {
@@ -75,19 +70,6 @@ export interface RewritePlan {
   instrumentedSource: string;
   callCount: number;
   applyRewrites(recorded: ReadonlyMap<number, RecordedCall>): string | null;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function isAstNode(value: unknown): value is AstNode {
-  return (
-    isRecord(value) &&
-    typeof value.type === 'string' &&
-    typeof value.start === 'number' &&
-    typeof value.end === 'number'
-  );
 }
 
 function isRewritableApi(name: string): name is RewritableApiKind {

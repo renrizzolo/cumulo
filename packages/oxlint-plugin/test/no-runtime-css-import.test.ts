@@ -31,10 +31,24 @@ ruleTester.run('no-runtime-css-import', noRuntimeCssImportRule, {
   ],
   invalid: [
     {
-      name: 'flags value import from @cumulo/css/runtime',
+      name: 'flags and autofixes public helper imports from @cumulo/css/runtime',
       code: `
-        import { createThemeContract } from '@cumulo/css/runtime';
+        import { createThemeContract, cx } from '@cumulo/css/runtime';
         export const c = createThemeContract({ top: null }, 'c');
+        export const cls = cx('a', 'b');
+      `,
+      output: `
+        import { createThemeContract, cx } from '@cumulo/css';
+        export const c = createThemeContract({ top: null }, 'c');
+        export const cls = cx('a', 'b');
+      `,
+      errors: [{ messageId: 'noRuntimeImport' }],
+    },
+    {
+      name: 'flags internal runtime helper import without unsafe autofix',
+      code: `
+        import { runtimeStyle } from '@cumulo/css/runtime';
+        export const s = runtimeStyle('btn-abc');
       `,
       errors: [{ messageId: 'noRuntimeImport' }],
     },

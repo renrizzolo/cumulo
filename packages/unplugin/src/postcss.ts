@@ -44,11 +44,35 @@ export interface PostcssPlugin {
   Once(root: PostcssRoot, helpers: { result: PostcssResult }): Promise<void>;
 }
 
+function matchesExcludePattern(filePath: string, pattern: string): boolean {
+  const normalized = filePath.replace(/\\/g, '/');
+  const normPattern = pattern.replace(/\\/g, '/').replace(/\/+$/, '');
+  if (!normPattern) return false;
+  if (/[*?[\]{}]/.test(normPattern)) {
+    return path.matchesGlob(normalized, normPattern);
+  }
+  const escaped = normPattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|/)${escaped}(?:/|$)`).test(normalized);
+}
+
 function cumuloPostcss(options: CumuloPostcssOptions = {}): PostcssPlugin {
   return {
     postcssPlugin: 'cumulo-postcss',
     async Once(root: PostcssRoot, helpers: { result: PostcssResult }): Promise<void> {
+      const cumuloNodes: PostcssNode[] = [];
+      root.walk((node: PostcssNode): void => {
+        if (node.type === 'atrule' && node.name === 'cumulo') {
+          cumuloNodes.push(node);
+        }
+      });
+
+      if (cumuloNodes.length === 0) {
+        return;
+      }
+
       const cwd = process.cwd();
+      const onExtractionError =
+        options.onExtractionError ?? (process.env.NODE_ENV === 'production' ? 'error' : 'warn');
       let activeBreakpoints: BreakpointMap | undefined = options.breakpoints;
 
       if (options.theme) {
@@ -73,10 +97,8 @@ function cumuloPostcss(options: CumuloPostcssOptions = {}): PostcssPlugin {
 
       const excludePatterns = options.exclude ?? ['node_modules', '.next', 'dist', '.git'];
 
-      const shouldExclude = (filePath: string): boolean => {
-        const normalized = filePath.replace(/\\/g, '/');
-        return excludePatterns.some((p) => normalized.includes(p));
-      };
+      const shouldExclude = (filePath: string): boolean =>
+        excludePatterns.some((p) => matchesExcludePattern(filePath, p));
 
       const matchedFiles: string[] = [];
 
@@ -138,6 +160,15 @@ function cumuloPostcss(options: CumuloPostcssOptions = {}): PostcssPlugin {
           }),
         ),
       );
+
+      for (const extracted of extractedResults) {
+        if (extracted.warning) {
+          if (onExtractionError === 'error') {
+            throw new Error(`[cumulo-postcss] ${extracted.warning}`);
+          }
+          console.warn(`[cumulo-postcss] ${extracted.warning}`);
+        }
+      }
 
       const extractedBaseRules = new Set<string>();
       const responsiveRuleMap = new Map<string, ResponsiveRuleEntry>();
@@ -215,6 +246,10 @@ function cumuloPostcss(options: CumuloPostcssOptions = {}): PostcssPlugin {
         combinedParts.push(responsiveCss);
       }
 
+      for (const node of cumuloNodes) {
+        node.remove();
+      }
+
       if (combinedParts.length === 0) {
         return;
       }
@@ -223,16 +258,6 @@ function cumuloPostcss(options: CumuloPostcssOptions = {}): PostcssPlugin {
       if (combinedCss.includes('@layer ') && !combinedCss.startsWith(LAYER_ORDER_STATEMENT)) {
         combinedCss = `${LAYER_ORDER_STATEMENT}\n${combinedCss}`;
       }
-
-      root.walk((node: PostcssNode): void => {
-        if (node.type === 'atrule') {
-          const name = typeof node.name === 'string' ? node.name : '';
-          const params = typeof node.params === 'string' ? node.params : '';
-          if (name === 'cumulo' || (name === 'import' && params.includes('@cumulo'))) {
-            node.remove();
-          }
-        }
-      });
 
       root.append(combinedCss);
     },

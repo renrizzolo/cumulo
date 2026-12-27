@@ -205,14 +205,25 @@ export function createThemeStore(options: ThemeStoreOptions = {}): ThemeStore {
   }
 
   let mediaQueryList: MediaQueryList | null = null;
-  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+
+  function attachMediaListener(): void {
+    if (mediaQueryList) return;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
     try {
-      mediaQueryList = window.matchMedia('(prefers-color-scheme: dark)');
-      if (mediaQueryList && typeof mediaQueryList.addEventListener === 'function') {
-        mediaQueryList.addEventListener('change', handleMediaChange);
+      const mql = window.matchMedia('(prefers-color-scheme: dark)');
+      if (mql && typeof mql.addEventListener === 'function') {
+        mql.addEventListener('change', handleMediaChange);
+        mediaQueryList = mql;
       }
     } catch {
       // matchMedia failed or unsupported
+    }
+  }
+
+  function detachMediaListener(): void {
+    if (mediaQueryList && typeof mediaQueryList.removeEventListener === 'function') {
+      mediaQueryList.removeEventListener('change', handleMediaChange);
+      mediaQueryList = null;
     }
   }
 
@@ -310,9 +321,15 @@ export function createThemeStore(options: ThemeStoreOptions = {}): ThemeStore {
       }
     },
     subscribe(listener: () => void): () => void {
+      if (listeners.size === 0) {
+        attachMediaListener();
+      }
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
+        if (listeners.size === 0) {
+          detachMediaListener();
+        }
       };
     },
     destroy(): void {
@@ -324,10 +341,7 @@ export function createThemeStore(options: ThemeStoreOptions = {}): ThemeStore {
           document.documentElement.removeAttribute(THEME_SWITCHING_ATTR);
         }
       }
-      if (mediaQueryList && typeof mediaQueryList.removeEventListener === 'function') {
-        mediaQueryList.removeEventListener('change', handleMediaChange);
-        mediaQueryList = null;
-      }
+      detachMediaListener();
     },
   };
 }

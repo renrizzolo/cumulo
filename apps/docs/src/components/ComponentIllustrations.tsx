@@ -237,6 +237,55 @@ const ILLUSTRATIONS: Record<ComponentRoutePath, () => React.JSX.Element> = {
     </SvgFrame>
   ),
 
+  '/components/header': (): React.JSX.Element => (
+    <SvgFrame>
+      <rect x="44" y="46" width="88" height="10" rx="5" fill={C.fg} opacity="0.78" />
+      <rect x="44" y="64" width="112" height="6" rx="3" fill={C.line} />
+      <rect x="44" y="76" width="80" height="6" rx="3" fill={C.lineSoft} />
+      <rect
+        x="156"
+        y="50"
+        width="40"
+        height="20"
+        rx="6"
+        fill={C.accentSoft}
+        stroke={C.accentBorder}
+        strokeWidth="1.25"
+      />
+      <line x1="44" y1="98" x2="196" y2="98" stroke={C.border} strokeWidth="1.25" />
+    </SvgFrame>
+  ),
+
+  '/components/label': (): React.JSX.Element => (
+    <SvgFrame>
+      <rect x="52" y="44" width="64" height="8" rx="4" fill={C.fg} opacity="0.78" />
+      <circle cx="123" cy="46" r="3" fill={C.accent} />
+      <rect
+        x="52"
+        y="62"
+        width="136"
+        height="30"
+        rx="7"
+        fill={C.card}
+        stroke={C.border}
+        strokeWidth="1.5"
+      />
+      <rect x="64" y="74" width="68" height="6" rx="3" fill={C.lineSoft} />
+    </SvgFrame>
+  ),
+
+  '/components/radio-group': (): React.JSX.Element => (
+    <SvgFrame>
+      <circle cx="66" cy="46" r="8" fill={C.accentSoft} stroke={C.accent} strokeWidth="1.5" />
+      <circle cx="66" cy="46" r="3.5" fill={C.accent} />
+      <rect x="84" y="43" width="90" height="6" rx="3" fill={C.line} />
+      <circle cx="66" cy="74" r="8" fill={C.card} stroke={C.border} strokeWidth="1.5" />
+      <rect x="84" y="71" width="76" height="6" rx="3" fill={C.lineSoft} />
+      <circle cx="66" cy="102" r="8" fill={C.card} stroke={C.border} strokeWidth="1.5" />
+      <rect x="84" y="99" width="84" height="6" rx="3" fill={C.lineSoft} />
+    </SvgFrame>
+  ),
+
   '/components/flow': (): React.JSX.Element => (
     <SvgFrame>
       <rect x="60" y="28" width="84" height="10" rx="5" fill={C.fg} opacity="0.7" />
