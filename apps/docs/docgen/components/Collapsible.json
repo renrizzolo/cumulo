@@ -655,7 +655,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLElement> | undefined"
+            "name": "Ref<HTMLDivElement> | undefined"
           },
           "shortPropTypeName": null
         },

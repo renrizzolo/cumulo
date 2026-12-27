@@ -33,7 +33,8 @@ describe('Button loading state', () => {
     );
 
     const button = screen.getByRole('button', { name: 'Save Changes' });
-    expect(button).toBeDisabled();
+    expect(button).not.toBeDisabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toHaveAttribute('aria-busy', 'true');
 
     await user.click(button);
@@ -131,6 +132,17 @@ describe('Alert Component', () => {
     );
 
     expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    rerender(
+      <Alert.Root intent="info" live="off">
+        <Alert.Content>
+          <Alert.Title>Static notice</Alert.Title>
+        </Alert.Content>
+      </Alert.Root>,
+    );
+
+    const region = screen.getByRole('region', { name: 'Static notice' });
+    expect(region).toHaveAttribute('aria-live', 'off');
   });
 });
 
@@ -150,7 +162,7 @@ describe('Grid, Spinner, Kbd, and Link primitives', () => {
 
     expect(screen.getByRole('status', { name: 'Fetching data' })).toBeInTheDocument();
     expect(screen.getByText('⌘K').tagName).toBe('KBD');
-    const link = screen.getByRole('link', { name: 'External Docs' });
+    const link = screen.getByRole('link', { name: 'External Docs (opens in new tab)' });
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });

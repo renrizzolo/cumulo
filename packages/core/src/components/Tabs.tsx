@@ -8,13 +8,14 @@ import React, {
   useId,
   useMemo,
   type ReactNode,
-  type KeyboardEvent,
   type MouseEvent,
 } from 'react';
 
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
+import { useFocus } from '../hooks/useFocus.js';
+import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import {
   useValueGroup,
   createTypedCompound,
@@ -22,17 +23,19 @@ import {
   type ValueItemProps,
   type ValueGroupContextBase,
 } from '../hooks/useValueGroup.js';
-import { focusRing } from '../intents.js';
+import { focusRing, focusRingStyles } from '../intents.js';
 import { Panel } from './Panel.js';
 import { Stack } from './Stack.js';
 
 type TabsOrientation = 'horizontal' | 'vertical';
 type TabsVariant = 'line' | 'pill' | 'bordered';
+type TabsActivationMode = 'automatic' | 'manual';
 
 export interface TabsContextValue<T extends string = string> extends ValueGroupContextBase<T> {
   id: string;
   orientation: TabsOrientation;
   variant: TabsVariant;
+  activationMode: TabsActivationMode;
 }
 
 const TabsContext = createContext<TabsContextValue | null>(null);
@@ -61,6 +64,11 @@ interface TabsProps<T extends string = string>
    * @default 'line'
    */
   variant?: TabsVariant;
+  /**
+   * Whether arrow keys automatically activate tabs or only move focus until Enter/Space is pressed.
+   * @default 'automatic'
+   */
+  activationMode?: TabsActivationMode;
   /** `Tabs.List` and `Tabs.Content` subcomponents. */
   children?: ReactNode;
 }
@@ -71,6 +79,7 @@ function TabsRoot<T extends string = string>({
   onValueChange,
   orientation = 'horizontal',
   variant = 'line',
+  activationMode = 'automatic',
   id: providedId,
   className,
   children,
@@ -93,8 +102,9 @@ function TabsRoot<T extends string = string>({
       setValue,
       orientation,
       variant,
+      activationMode,
     }),
-    [id, value, setValue, orientation, variant],
+    [id, value, setValue, orientation, variant, activationMode],
   );
 
   const isVertical = orientation === 'vertical';
@@ -169,9 +179,9 @@ const tabsListRecipe = recipe(
       {
         variants: { variant: 'line', orientation: 'vertical' },
         style: {
-          borderLeftWidth: 1,
-          borderLeftStyle: 'solid',
-          borderLeftColor: vars.surface.border,
+          borderInlineStartWidth: 1,
+          borderInlineStartStyle: 'solid',
+          borderInlineStartColor: vars.surface.border,
         },
       },
     ],
@@ -189,15 +199,39 @@ function TabsList({
   ref,
   ...props
 }: ElementProps<HTMLDivElement>): React.JSX.Element {
-  const { orientation, variant } = useTabs();
+  const { orientation, variant, activationMode } = useTabs();
   const classes = tabsListRecipe({ orientation, variant });
+  const handleNavigate = useCallback(
+    (item: HTMLElement) => {
+      if (activationMode !== 'automatic') return;
+      if (
+        item instanceof HTMLButtonElement &&
+        item.getAttribute('role') === 'tab' &&
+        !item.disabled &&
+        item.getAttribute('aria-selected') !== 'true'
+      ) {
+        item.click();
+      }
+    },
+    [activationMode],
+  );
+
+  const focusRef = useFocus<HTMLDivElement>({
+    type: 'navigation',
+    navigation: orientation,
+    itemSelector: '[role="tab"]:not([disabled])',
+    rovingTabIndex: true,
+    loop: true,
+    onNavigate: handleNavigate,
+  });
+  const mergedRef = useMergeRefs(ref, focusRef);
 
   return (
     <Panel
       scrollbar="thin"
       overflow={orientation === 'vertical' ? 'y' : 'x'}
       direction={orientation === 'vertical' ? 'column' : 'row'}
-      ref={ref}
+      ref={mergedRef}
       role="tablist"
       divider={false}
       aria-orientation={orientation}
@@ -288,15 +322,15 @@ const tabsTriggerRecipe = recipe(
         style: {
           width: '100%',
           justifyContent: 'flex-start',
-          borderLeftWidth: 2,
-          borderLeftStyle: 'solid',
-          borderLeftColor: 'transparent',
+          borderInlineStartWidth: 2,
+          borderInlineStartStyle: 'solid',
+          borderInlineStartColor: 'transparent',
         },
       },
       {
         variants: { variant: 'line', orientation: 'vertical', selected: true },
         style: {
-          borderLeftColor: vars.primary['600'],
+          borderInlineStartColor: vars.primary['600'],
           color: vars.primary['600'],
         },
       },
@@ -374,53 +408,6 @@ function TabsTrigger<T extends string = string>({
     [disabled, onClick, setValue, tabValue],
   );
 
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLButtonElement>) => {
-      onKeyDown?.(event);
-      if (event.defaultPrevented || disabled) return;
-
-      const target = event.currentTarget;
-      const tablist = target.closest('[role="tablist"]');
-      if (!tablist) return;
-
-      const tabs = Array.from(
-        tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]:not([disabled])'),
-      );
-      const currentIndex = tabs.indexOf(target);
-      if (currentIndex === -1) return;
-
-      let nextIndex = currentIndex;
-
-      if (orientation === 'horizontal') {
-        if (event.key === 'ArrowRight') {
-          nextIndex = (currentIndex + 1) % tabs.length;
-        } else if (event.key === 'ArrowLeft') {
-          nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-        }
-      } else {
-        if (event.key === 'ArrowDown') {
-          nextIndex = (currentIndex + 1) % tabs.length;
-        } else if (event.key === 'ArrowUp') {
-          nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-        }
-      }
-
-      if (event.key === 'Home') {
-        nextIndex = 0;
-      } else if (event.key === 'End') {
-        nextIndex = tabs.length - 1;
-      }
-
-      if (nextIndex !== currentIndex) {
-        event.preventDefault();
-        const nextTab = tabs[nextIndex];
-        nextTab?.focus();
-        nextTab?.click();
-      }
-    },
-    [disabled, onKeyDown, orientation],
-  );
-
   const classes = tabsTriggerRecipe({
     variant,
     orientation,
@@ -435,10 +422,10 @@ function TabsTrigger<T extends string = string>({
       type="button"
       aria-selected={isSelected}
       aria-controls={panelId}
-      tabIndex={isSelected ? 0 : -1}
+      tabIndex={isSelected ? 0 : value === undefined ? undefined : -1}
       disabled={disabled}
       onClick={handleClick}
-      onKeyDown={handleKeyDown}
+      onKeyDown={onKeyDown}
       className={cx(classes, className)}
       {...props}
     >
@@ -454,9 +441,7 @@ function TabsTrigger<T extends string = string>({
 const tabsContentRecipe = recipe(
   {
     layer: 'components',
-    base: {
-      outline: 'none',
-    },
+    base: focusRingStyles,
     variants: {
       orientation: {
         horizontal: {

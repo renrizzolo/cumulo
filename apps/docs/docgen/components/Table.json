@@ -114,6 +114,28 @@
         ]
       },
       "shortPropTypeName": null
+    },
+    "wrapperLabel": {
+      "defaultValue": {
+        "value": "Scrollable table"
+      },
+      "description": "Accessible label for the scrollable table wrapper region.",
+      "name": "wrapperLabel",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Table.tsx",
+        "name": "TableProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Table.tsx",
+          "name": "TableProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": null
     }
   },
   "subcomponents": {
@@ -160,6 +182,47 @@
     },
     "Body": {
       "name": "Table.Body",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLTableSectionElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Footer": {
+      "name": "Table.Footer",
       "props": {
         "className": {
           "defaultValue": null,
@@ -276,6 +339,81 @@
           "required": false,
           "type": {
             "name": "Ref<HTMLTableCellElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "scope": {
+          "defaultValue": {
+            "value": "col"
+          },
+          "description": "Cell association scope (`'col'`, `'row'`, `'colgroup'`, `'rowgroup'`).",
+          "name": "scope",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Table.tsx",
+            "name": "TableHeadProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Table.tsx",
+              "name": "TableHeadProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"col\" | \"colgroup\" | \"row\" | \"rowgroup\" | undefined",
+            "value": [
+              {
+                "value": "\"col\""
+              },
+              {
+                "value": "\"colgroup\""
+              },
+              {
+                "value": "\"row\""
+              },
+              {
+                "value": "\"rowgroup\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "sortDirection": {
+          "defaultValue": null,
+          "description": "Sort direction exposed via `aria-sort` for sortable column headers.",
+          "name": "sortDirection",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Table.tsx",
+            "name": "TableHeadProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Table.tsx",
+              "name": "TableHeadProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"ascending\" | \"descending\" | \"none\" | undefined",
+            "value": [
+              {
+                "value": "\"ascending\""
+              },
+              {
+                "value": "\"descending\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
           },
           "shortPropTypeName": null
         }

@@ -218,7 +218,7 @@ function CollapsibleTrigger({
  * CollapsibleContent
  * -----------------------------------------------------------------------------------------------*/
 
-interface CollapsibleContentProps extends ElementProps<HTMLElement> {
+interface CollapsibleContentProps extends ElementProps<HTMLDivElement> {
   /** Collapsible panel contents. */
   children?: ReactNode;
   /** Optional class name applied to the inner grid-row wrapper element. */
@@ -286,7 +286,7 @@ function CollapsibleContent({
   'aria-labelledby': ariaLabelledby,
   ...props
 }: CollapsibleContentProps): React.JSX.Element {
-  const { open, contentId, triggerId, registerPart } = useCollapsible();
+  const { open, contentId, registerPart } = useCollapsible();
   const id = providedId || contentId;
 
   useEffect(() => {
@@ -296,16 +296,16 @@ function CollapsibleContent({
   }, [providedId, registerPart]);
 
   return (
-    <section
+    <div
       ref={ref}
       id={id}
-      aria-labelledby={ariaLabelledby || triggerId}
+      aria-labelledby={ariaLabelledby}
       data-state={open ? 'open' : 'closed'}
       className={cx(collapsibleContentRecipe({ open, width }), className)}
       {...props}
     >
       <div className={cx(collapsibleInnerStyle.className, innerClassName)}>{children}</div>
-    </section>
+    </div>
   );
 }
 

@@ -5,6 +5,7 @@ import { vars } from '../contract.js';
 import { type ElementProps } from '../ElementProps.js';
 import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { interactiveIntentStyles, sizes, focusRing } from '../intents.js';
+import { ButtonLoading } from './button/ButtonLoading.js';
 import { Spinner } from './Spinner.js';
 
 const buttonTiming = `${vars.duration.fast} ${vars.ease.default}`;
@@ -55,6 +56,11 @@ export const buttonRecipe = recipe(
               transform: 'none',
             },
           },
+        },
+        '&[aria-disabled="true"]': {
+          opacity: vars.disabled.opacity,
+          cursor: 'not-allowed',
+          transform: 'none',
         },
       },
     },
@@ -220,7 +226,7 @@ export function Button({
   width,
   shape,
   disabled,
-  loading = false,
+  loading,
   icon,
   iconPosition = 'start',
   className,
@@ -229,20 +235,33 @@ export function Button({
   ...props
 }: ButtonProps): React.JSX.Element {
   const classes = buttonRecipe({ variant, intent, size, width, shape });
-  const isDisabled = disabled || loading;
   const resolvedIcon = loading ? <Spinner size="inherit" aria-hidden="true" /> : icon;
 
-  return (
-    <button
-      ref={ref}
-      disabled={isDisabled}
-      aria-busy={loading ? true : undefined}
-      className={cx(classes, className)}
-      {...props}
-    >
+  const content = (
+    <>
       {resolvedIcon && iconPosition === 'start' ? resolvedIcon : null}
       {children}
       {resolvedIcon && iconPosition === 'end' ? resolvedIcon : null}
+    </>
+  );
+
+  if (loading !== undefined) {
+    return (
+      <ButtonLoading
+        ref={ref}
+        loading={loading}
+        disabled={disabled}
+        className={cx(classes, className)}
+        {...props}
+      >
+        {content}
+      </ButtonLoading>
+    );
+  }
+
+  return (
+    <button ref={ref} className={cx(classes, className)} disabled={disabled} {...props}>
+      {content}
     </button>
   );
 }

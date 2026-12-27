@@ -8,7 +8,13 @@ import { usePopover, type PopoverContextValue } from './Popover.js';
 
 export type TooltipContextValue = PopoverContextValue;
 
-export const useTooltip = usePopover;
+export function useTooltip(): TooltipContextValue {
+  try {
+    return usePopover();
+  } catch {
+    throw new Error('useTooltip must be used within a Tooltip.Root');
+  }
+}
 
 /* -------------------------------------------------------------------------------------------------
  * TooltipRoot

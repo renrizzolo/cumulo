@@ -348,7 +348,11 @@ export function PanelSplitter({
       onResizeStart?.({ initialWidth: width });
     },
     onDragMove: (state) => {
-      const signedDelta = isEndEdge ? state.deltaX : -state.deltaX;
+      const isRtl =
+        splitterElRef.current !== null &&
+        getComputedStyle(splitterElRef.current).direction === 'rtl';
+      const effectiveIsEndEdge = isRtl ? !isEndEdge : isEndEdge;
+      const signedDelta = effectiveIsEndEdge ? state.deltaX : -state.deltaX;
       const clamped = clampWidth(
         startWidthRef.current + signedDelta,
         minWidth,
@@ -450,10 +454,15 @@ export function PanelSplitter({
       const deltaAmount = event.shiftKey ? step * 3 : step;
       let nextTarget: number | null = null;
 
+      const isRtl =
+        splitterElRef.current !== null &&
+        getComputedStyle(splitterElRef.current).direction === 'rtl';
+      const effectiveIsEndEdge = isRtl ? !isEndEdge : isEndEdge;
+
       if (event.key === 'ArrowRight') {
-        nextTarget = width + (isEndEdge ? deltaAmount : -deltaAmount);
+        nextTarget = width + (effectiveIsEndEdge ? deltaAmount : -deltaAmount);
       } else if (event.key === 'ArrowLeft') {
-        nextTarget = width + (isEndEdge ? -deltaAmount : deltaAmount);
+        nextTarget = width + (effectiveIsEndEdge ? -deltaAmount : deltaAmount);
       } else if (event.key === 'Home') {
         nextTarget = minWidth;
       } else if (event.key === 'End') {

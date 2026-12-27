@@ -132,6 +132,11 @@ const switchThumbRecipe = recipe(
           backgroundColor: vars.primary.fg,
           transform: `translateX(calc(${switchContract.track.width} - (${switchContract.track.padding} * 2) - (${switchContract.thumb.size}) - (${switchContract.track.borderWidth} * 2)))`,
           ...forcedColors(forcedColorsPresets.checkedThumb),
+          selectors: {
+            '&:dir(rtl)': {
+              transform: `translateX(calc(-1 * (${switchContract.track.width} - (${switchContract.track.padding} * 2) - (${switchContract.thumb.size}) - (${switchContract.track.borderWidth} * 2))))`,
+            },
+          },
         },
         false: {
           backgroundColor: vars.surface.fg,
@@ -211,6 +216,7 @@ export function Switch({
   return (
     <span className={cx(switchTheme.className, classes, className)}>
       <input
+        {...props}
         ref={ref}
         type="checkbox"
         role="switch"
@@ -220,8 +226,7 @@ export function Switch({
         onChange={handleChange}
         className={controlInput.className}
         aria-checked={isChecked}
-        aria-invalid={intent === 'error' ? true : undefined}
-        {...props}
+        aria-invalid={props['aria-invalid'] ?? (intent === 'error' ? true : undefined)}
       />
       <span className={thumbClasses} aria-hidden="true" />
     </span>

@@ -45,7 +45,7 @@ const appFrameRecipe = recipe(
     layer: 'components',
     base: {
       display: 'grid',
-      gridTemplateRows: 'auto auto minmax(0, 1fr)',
+      gridTemplateRows: 'auto auto minmax(0, 1fr) auto',
       gridTemplateColumns: 'auto minmax(0, 1fr) auto auto',
       width: '100%',
       boxSizing: 'border-box',
@@ -80,6 +80,7 @@ const appFrameRecipe = recipe(
             "banner banner banner banner"
             "top-nav top-nav top-nav aside"
             "sidebar main panel aside"
+            "footer footer footer footer"
           `,
         },
         sidebar: {
@@ -87,6 +88,7 @@ const appFrameRecipe = recipe(
             "banner banner banner banner"
             "sidebar top-nav top-nav aside"
             "sidebar main panel aside"
+            "footer footer footer footer"
           `,
         },
       },
@@ -654,10 +656,88 @@ function AppFrameStickyHeader({
 
 AppFrameStickyHeader.displayName = 'AppFrame.StickyHeader';
 
+/* -------------------------------------------------------------------------------------------------
+ * AppFrame.Footer
+ * -----------------------------------------------------------------------------------------------*/
+
+const appFrameFooterRecipe = recipe(
+  {
+    layer: 'components',
+    extend: [paddingStyles],
+    base: {
+      gridArea: 'footer',
+      width: '100%',
+      boxSizing: 'border-box',
+      backgroundColor: vars.surface.bg.DEFAULT,
+      color: vars.surface.fg,
+      ':focus': {
+        outline: 'none',
+      },
+    },
+    variants: {
+      bordered: {
+        true: {
+          borderTopWidth: 1,
+          borderTopStyle: 'solid',
+          borderTopColor: vars.surface.border,
+        },
+        false: {},
+      },
+    },
+    defaultVariants: {
+      bordered: true,
+      padding: 'md',
+    },
+  },
+  'app-frame-footer',
+);
+
+type AppFrameFooterVariants = RecipeVariants<typeof appFrameFooterRecipe>;
+
+interface AppFrameFooterProps extends ElementProps<HTMLElement> {
+  /**
+   * Draws a 1px top border separating the footer from main content.
+   * @default true
+   */
+  bordered?: AppFrameFooterVariants['bordered'];
+  /**
+   * Padding scale for the footer.
+   * @default 'md'
+   */
+  padding?: AppFrameFooterVariants['padding'];
+  children?: React.ReactNode;
+}
+
+/**
+ * Full-width semantic `<footer>` landmark positioned at the bottom row of `AppFrame.Root`.
+ */
+function AppFrameFooter({
+  bordered = true,
+  padding = 'md',
+  className,
+  children,
+  ref,
+  ...props
+}: AppFrameFooterProps): React.JSX.Element {
+  return (
+    <footer
+      ref={ref}
+      data-part="app-frame-footer"
+      className={cx(appFrameFooterRecipe({ bordered, padding }), className)}
+      {...props}
+    >
+      {children}
+    </footer>
+  );
+}
+
+AppFrameFooter.displayName = 'AppFrame.Footer';
+
 export {
   AppFrameContext,
   appFrameContract,
   AppFrameBanner as Banner,
+  AppFrameFooter as Footer,
   AppFrameMain as Main,
   AppFrameRoot as Root,
   AppFrameStickyHeader as StickyHeader,
@@ -672,6 +752,8 @@ export type {
   AppFrameLayout,
   AppFrameSlot,
   AppFrameBannerProps as BannerProps,
+  AppFrameFooterProps as FooterProps,
+  AppFrameFooterVariants as FooterVariants,
   AppFrameMainProps as MainProps,
   AppFrameProps as RootProps,
   AppFrameVariants as RootVariants,

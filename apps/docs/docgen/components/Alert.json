@@ -66,6 +66,41 @@
       },
       "shortPropTypeName": null
     },
+    "live": {
+      "defaultValue": null,
+      "description": "Controls live region announcement urgency (`'off'`, `'polite'`, `'assertive'`).\nOverrides the implicit live behavior derived from `role`.",
+      "name": "live",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Alert.tsx",
+        "name": "AlertRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Alert.tsx",
+          "name": "AlertRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "enum",
+        "raw": "\"assertive\" | \"off\" | \"polite\" | undefined",
+        "value": [
+          {
+            "value": "\"assertive\""
+          },
+          {
+            "value": "\"off\""
+          },
+          {
+            "value": "\"polite\""
+          },
+          {
+            "value": "undefined"
+          }
+        ]
+      },
+      "shortPropTypeName": null
+    },
     "ref": {
       "defaultValue": null,
       "description": "",

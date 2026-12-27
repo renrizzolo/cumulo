@@ -20,7 +20,9 @@ describe('Collapsible component', () => {
     );
 
     const trigger = screen.getByRole('button', { name: 'Toggle Panel' });
-    const content = screen.getByRole('region');
+    const contentId = trigger.getAttribute('aria-controls');
+    const content = contentId ? document.getElementById(contentId) : null;
+    if (!content) throw new Error('Expected collapsible content element');
 
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveAttribute('data-state', 'closed');
@@ -39,7 +41,9 @@ describe('Collapsible component', () => {
     );
 
     const trigger = screen.getByRole('button', { name: 'Toggle' });
-    const content = screen.getByRole('region');
+    const contentId = trigger.getAttribute('aria-controls');
+    const content = contentId ? document.getElementById(contentId) : null;
+    if (!content) throw new Error('Expected collapsible content element');
 
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(content).toHaveAttribute('data-state', 'closed');
@@ -95,7 +99,9 @@ describe('Collapsible component', () => {
     );
 
     const trigger = screen.getByRole('button', { name: 'Disabled Toggle' });
-    const content = screen.getByRole('region');
+    const contentId = trigger.getAttribute('aria-controls');
+    const content = contentId ? document.getElementById(contentId) : null;
+    if (!content) throw new Error('Expected collapsible content element');
 
     expect(trigger).toBeDisabled();
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -135,12 +141,13 @@ describe('Collapsible component', () => {
     );
 
     const trigger = screen.getByRole('button', { name: 'Trigger' });
-    const content = screen.getByRole('region');
+    const content = document.getElementById('custom-content');
+    if (!content) throw new Error('Expected collapsible content element');
 
     expect(trigger).toHaveAttribute('id', 'custom-trigger');
     expect(trigger).toHaveAttribute('aria-controls', 'custom-content');
     expect(content).toHaveAttribute('id', 'custom-content');
-    expect(content).toHaveAttribute('aria-labelledby', 'custom-trigger');
+    expect(content).not.toHaveAttribute('aria-labelledby');
   });
 
   it('keeps root disabled authoritative when using a custom render element', () => {

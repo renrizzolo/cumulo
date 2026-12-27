@@ -435,7 +435,7 @@ const topNavNavStyle = style(
 interface TopNavNavProps extends ElementProps<HTMLElement> {
   /**
    * Accessible label for the navigation landmark.
-   * @default 'Primary navigation'
+   * @default 'Primary'
    */
   'aria-label'?: string;
   children?: React.ReactNode;
@@ -445,7 +445,7 @@ interface TopNavNavProps extends ElementProps<HTMLElement> {
  * Horizontal `<nav>` container for `TopNav.Item` links and buttons.
  */
 function TopNavNav({
-  'aria-label': ariaLabel = 'Primary navigation',
+  'aria-label': ariaLabel = 'Primary',
   className,
   children,
   ref,

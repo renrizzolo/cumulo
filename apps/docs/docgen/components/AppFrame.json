@@ -424,6 +424,119 @@
         }
       }
     },
+    "Footer": {
+      "name": "AppFrame.Footer",
+      "description": "Full-width semantic `<footer>` landmark positioned at the bottom row of `AppFrame.Root`.",
+      "props": {
+        "bordered": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "Draws a 1px top border separating the footer from main content.",
+          "name": "bordered",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameFooterProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameFooterProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "\"false\" | \"true\" | boolean | undefined"
+          },
+          "shortPropTypeName": "Union"
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "padding": {
+          "defaultValue": {
+            "value": "md"
+          },
+          "description": "Padding scale for the footer.",
+          "name": "padding",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+            "name": "AppFrameFooterProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/AppFrame.tsx",
+              "name": "AppFrameFooterProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"2xl\" | \"lg\" | \"md\" | \"none\" | \"sm\" | \"xl\" | \"xs\" | undefined",
+            "value": [
+              {
+                "value": "\"2xl\""
+              },
+              {
+                "value": "\"lg\""
+              },
+              {
+                "value": "\"md\""
+              },
+              {
+                "value": "\"none\""
+              },
+              {
+                "value": "\"sm\""
+              },
+              {
+                "value": "\"xl\""
+              },
+              {
+                "value": "\"xs\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
     "Main": {
       "name": "AppFrame.Main",
       "description": "Primary flexible content region in `AppFrame.Root`. Flows naturally so page-level scrolling\nand `position: sticky` descendants (such as `AppFrame.StickyHeader`) work seamlessly.",

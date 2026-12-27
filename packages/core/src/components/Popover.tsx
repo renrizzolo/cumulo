@@ -25,12 +25,15 @@ import {
 } from '../hooks/useDismissible.js';
 import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
 import { mergeAnchorNames, mergeIdRefs, useRender, type RenderProp } from '../hooks/useRender.js';
 import { popoverTransition } from '../transitions.js';
 import { Button, type ButtonProps, buttonTypeProps } from './Button.js';
+import { Heading, type HeadingProps } from './Heading.js';
 import type { SurfaceLevel } from './Surface.js';
 
 export type PopoverLevel = SurfaceLevel | 'inherit';
+export type PopoverPart = 'title';
 
 export interface PopoverContextValue {
   id: string;
@@ -39,10 +42,16 @@ export interface PopoverContextValue {
   setOpen: (open: boolean) => void;
   show: () => void;
   hide: () => void;
+  scheduleClose: () => void;
+  cancelClose: () => void;
   toggle: () => void;
   close: () => void;
   popoverRef: React.RefObject<HTMLElement | null>;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
+  hoverTriggerRef: React.RefObject<boolean>;
+  titleId: string;
+  registerPart: (part: PopoverPart, id: string) => () => void;
+  getPartId: (part: PopoverPart) => string | undefined;
 }
 
 const PopoverContext = createContext<PopoverContextValue | null>(null);
@@ -106,6 +115,9 @@ function PopoverRoot({
   const popoverRef = useRef<HTMLElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { registerPart, getPartId, parts } = usePartsRegistry<PopoverPart>();
+  const titleId = parts.title || `${id}-title`;
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -114,19 +126,31 @@ function PopoverRoot({
     }
   }, []);
 
+  const cancelClose = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
   useEffect(() => {
-    return clearTimer;
-  }, [clearTimer]);
+    return () => {
+      clearTimer();
+      cancelClose();
+    };
+  }, [cancelClose, clearTimer]);
 
   const setOpen = useCallback(
     (nextOpen: boolean) => {
       clearTimer();
+      cancelClose();
       setOpenState(nextOpen);
     },
-    [clearTimer, setOpenState],
+    [cancelClose, clearTimer, setOpenState],
   );
 
   const show = useCallback(() => {
+    cancelClose();
     clearTimer();
     if (delay > 0) {
       timerRef.current = setTimeout(() => {
@@ -135,12 +159,22 @@ function PopoverRoot({
     } else {
       setOpenState(true);
     }
-  }, [clearTimer, delay, setOpenState]);
+  }, [cancelClose, clearTimer, delay, setOpenState]);
 
   const hide = useCallback(() => {
+    cancelClose();
     clearTimer();
     setOpenState(false);
-  }, [clearTimer, setOpenState]);
+  }, [cancelClose, clearTimer, setOpenState]);
+
+  const scheduleClose = useCallback(() => {
+    clearTimer();
+    cancelClose();
+    closeTimerRef.current = setTimeout(() => {
+      setOpenState(false);
+      closeTimerRef.current = null;
+    }, 150);
+  }, [cancelClose, clearTimer, setOpenState]);
 
   const close = useCallback(() => {
     hide();
@@ -148,8 +182,11 @@ function PopoverRoot({
 
   const toggle = useCallback(() => {
     clearTimer();
+    cancelClose();
     setOpen(!open);
-  }, [clearTimer, open, setOpen]);
+  }, [cancelClose, clearTimer, open, setOpen]);
+
+  const hoverTriggerRef = useRef(false);
 
   const contextValue = useMemo(
     (): PopoverContextValue => ({
@@ -159,12 +196,32 @@ function PopoverRoot({
       setOpen,
       show,
       hide,
+      scheduleClose,
+      cancelClose,
       toggle,
       close,
       popoverRef,
       triggerRef,
+      hoverTriggerRef,
+      titleId,
+      registerPart,
+      getPartId,
     }),
-    [id, open, level, setOpen, show, hide, toggle, close],
+    [
+      id,
+      open,
+      level,
+      setOpen,
+      show,
+      hide,
+      scheduleClose,
+      cancelClose,
+      toggle,
+      close,
+      titleId,
+      registerPart,
+      getPartId,
+    ],
   );
 
   return <PopoverContext.Provider value={contextValue}>{children}</PopoverContext.Provider>;
@@ -228,7 +285,19 @@ function PopoverTrigger({
   'aria-describedby': ariaDescribedByProp,
   ...props
 }: PopoverTriggerProps): React.JSX.Element {
-  const { id, open, close, toggle, show, hide, popoverRef, triggerRef } = usePopover();
+  const {
+    id,
+    open,
+    close,
+    toggle,
+    show,
+    hide,
+    scheduleClose,
+    cancelClose,
+    popoverRef,
+    triggerRef,
+    hoverTriggerRef,
+  } = usePopover();
 
   const anchorName = useMemo(() => `--popover-${id}`, [id]);
   const anchorStyle = useMemo(
@@ -244,29 +313,32 @@ function PopoverTrigger({
     (event: MouseEvent<HTMLElement>) => {
       onClick?.(event);
       if (event.defaultPrevented || trigger === 'hover') return;
+      hoverTriggerRef.current = false;
       togglePopoverFromTrigger(popoverRef.current, event.currentTarget, toggle);
     },
-    [onClick, popoverRef, toggle, trigger],
+    [hoverTriggerRef, onClick, popoverRef, toggle, trigger],
   );
 
   const handlePointerEnter = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
       onPointerEnter?.(event);
       if (trigger === 'hover' && !event.defaultPrevented) {
+        hoverTriggerRef.current = true;
+        cancelClose();
         show();
       }
     },
-    [onPointerEnter, show, trigger],
+    [cancelClose, hoverTriggerRef, onPointerEnter, show, trigger],
   );
 
   const handlePointerLeave = useCallback(
     (event: React.PointerEvent<HTMLElement>) => {
       onPointerLeave?.(event);
       if (trigger === 'hover' && !event.defaultPrevented) {
-        hide();
+        scheduleClose();
       }
     },
-    [onPointerLeave, hide, trigger],
+    [onPointerLeave, scheduleClose, trigger],
   );
 
   const handleFocus = useCallback(
@@ -368,10 +440,7 @@ const popoverRecipe = recipe(
       popoverTransition,
       {
         position: 'fixed',
-        positionArea: 'bottom span-right',
         positionTryFallbacks: 'flip-block, flip-inline, flip-block flip-inline',
-        margin: 0,
-        inset: 'auto',
         boxSizing: 'border-box',
         outline: 'none',
         selectors: {
@@ -380,9 +449,10 @@ const popoverRecipe = recipe(
           },
         },
         '@supports': {
-          'not (position-anchor: --a)': {
-            inset: 0,
-            margin: 'auto',
+          '(position-area: block-end)': {
+            positionArea: 'block-end span-inline-end',
+            inset: 'auto',
+            margin: 0,
           },
         },
       },
@@ -417,67 +487,98 @@ const popoverRecipe = recipe(
           fontWeight: vars.font.weight.medium,
           fontFamily: vars.font.sans,
           whiteSpace: 'nowrap',
-          pointerEvents: 'none',
           maxWidth: 'max-content',
           ...forcedColors(forcedColorsPresets.trackBorder),
         },
       },
       placement: {
         bottom: {
-          positionArea: 'bottom center',
-          marginBlockStart: vars.spacing.xs,
-          marginBlockEnd: 0,
-          marginInlineStart: 0,
-          marginInlineEnd: 0,
+          positionArea: 'block-end center',
+          '@supports': {
+            '(position-area: block-end)': {
+              marginBlockStart: vars.spacing.xs,
+              marginBlockEnd: 0,
+              marginInlineStart: 0,
+              marginInlineEnd: 0,
+            },
+          },
         },
         'bottom-start': {
-          positionArea: 'bottom span-right',
-          marginBlockStart: vars.spacing.xs,
-          marginBlockEnd: 0,
-          marginInlineStart: 0,
-          marginInlineEnd: 0,
+          positionArea: 'block-end span-inline-end',
+          '@supports': {
+            '(position-area: block-end)': {
+              marginBlockStart: vars.spacing.xs,
+              marginBlockEnd: 0,
+              marginInlineStart: 0,
+              marginInlineEnd: 0,
+            },
+          },
         },
         'bottom-end': {
-          positionArea: 'bottom span-left',
-          marginBlockStart: vars.spacing.xs,
-          marginBlockEnd: 0,
-          marginInlineStart: 0,
-          marginInlineEnd: 0,
+          positionArea: 'block-end span-inline-start',
+          '@supports': {
+            '(position-area: block-end)': {
+              marginBlockStart: vars.spacing.xs,
+              marginBlockEnd: 0,
+              marginInlineStart: 0,
+              marginInlineEnd: 0,
+            },
+          },
         },
         top: {
-          positionArea: 'top center',
-          marginBlockStart: 0,
-          marginBlockEnd: vars.spacing.xs,
-          marginInlineStart: 0,
-          marginInlineEnd: 0,
+          positionArea: 'block-start center',
+          '@supports': {
+            '(position-area: block-end)': {
+              marginBlockStart: 0,
+              marginBlockEnd: vars.spacing.xs,
+              marginInlineStart: 0,
+              marginInlineEnd: 0,
+            },
+          },
         },
         'top-start': {
-          positionArea: 'top span-right',
-          marginBlockStart: 0,
-          marginBlockEnd: vars.spacing.xs,
-          marginInlineStart: 0,
-          marginInlineEnd: 0,
+          positionArea: 'block-start span-inline-end',
+          '@supports': {
+            '(position-area: block-end)': {
+              marginBlockStart: 0,
+              marginBlockEnd: vars.spacing.xs,
+              marginInlineStart: 0,
+              marginInlineEnd: 0,
+            },
+          },
         },
         'top-end': {
-          positionArea: 'top span-left',
-          marginBlockStart: 0,
-          marginBlockEnd: vars.spacing.xs,
-          marginInlineStart: 0,
-          marginInlineEnd: 0,
+          positionArea: 'block-start span-inline-start',
+          '@supports': {
+            '(position-area: block-end)': {
+              marginBlockStart: 0,
+              marginBlockEnd: vars.spacing.xs,
+              marginInlineStart: 0,
+              marginInlineEnd: 0,
+            },
+          },
         },
         left: {
-          positionArea: 'left center',
-          marginBlockStart: 0,
-          marginBlockEnd: 0,
-          marginInlineStart: 0,
-          marginInlineEnd: vars.spacing.xs,
+          positionArea: 'inline-start center',
+          '@supports': {
+            '(position-area: block-end)': {
+              marginBlockStart: 0,
+              marginBlockEnd: 0,
+              marginInlineStart: 0,
+              marginInlineEnd: vars.spacing.xs,
+            },
+          },
         },
         right: {
-          positionArea: 'right center',
-          marginBlockStart: 0,
-          marginBlockEnd: 0,
-          marginInlineStart: vars.spacing.xs,
-          marginInlineEnd: 0,
+          positionArea: 'inline-end center',
+          '@supports': {
+            '(position-area: block-end)': {
+              marginBlockStart: 0,
+              marginBlockEnd: 0,
+              marginInlineStart: vars.spacing.xs,
+              marginInlineEnd: 0,
+            },
+          },
         },
       },
       size: {
@@ -576,6 +677,8 @@ function PopoverContent({
   style,
   children,
   onToggle,
+  onPointerEnter,
+  onPointerLeave,
   ref,
   ...props
 }: PopoverContentProps): React.JSX.Element {
@@ -585,11 +688,16 @@ function PopoverContent({
     level: contextLevel,
     close,
     setOpen,
+    scheduleClose,
+    cancelClose,
     popoverRef,
     triggerRef,
+    hoverTriggerRef,
+    getPartId,
   } = usePopover();
   const id = providedId || rootId;
   const isTooltip = variant === 'tooltip';
+  const registeredTitleId = !isTooltip ? getPartId('title') : undefined;
 
   const resolvedLevel = isTooltip ? undefined : (levelProp ?? contextLevel ?? 0);
   const surfaceClass =
@@ -622,6 +730,26 @@ function PopoverContent({
     [onToggle, resolvedPopover, setOpen],
   );
 
+  const handlePointerEnter = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      onPointerEnter?.(event);
+      if (isTooltip || hoverTriggerRef.current) {
+        cancelClose();
+      }
+    },
+    [cancelClose, hoverTriggerRef, isTooltip, onPointerEnter],
+  );
+
+  const handlePointerLeave = useCallback(
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      onPointerLeave?.(event);
+      if (isTooltip || hoverTriggerRef.current) {
+        scheduleClose();
+      }
+    },
+    [hoverTriggerRef, isTooltip, onPointerLeave, scheduleClose],
+  );
+
   const handleTabOut = useCallback(() => {
     close();
     safeHidePopover(popoverRef.current);
@@ -642,11 +770,11 @@ function PopoverContent({
 
   const dismissibleRef = useDismissible({
     onDismiss: () => {
-      if (isTooltip) return;
       close();
       safeHidePopover(popoverRef.current);
     },
     dismissOnClickOutside: !isTooltip,
+    dismissOnEscape: true,
     ignoreRefs,
     open,
   });
@@ -661,11 +789,14 @@ function PopoverContent({
       id={id}
       tabIndex={tabIndex ?? -1}
       onToggle={handleToggle}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
       data-state={open ? 'open' : 'closed'}
       data-level={resolvedLevel}
       {...props}
       role={resolvedRole}
-      aria-modal={resolvedRole === 'dialog' ? true : undefined}
+      aria-labelledby={props['aria-labelledby'] ?? registeredTitleId}
+      aria-modal={resolvedRole === 'alertdialog' ? true : undefined}
       popover={resolvedPopover}
       className={cx(classes, surfaceClass, className)}
       style={anchorStyle}
@@ -676,13 +807,43 @@ function PopoverContent({
 }
 
 /* -------------------------------------------------------------------------------------------------
+ * PopoverTitle
+ * -----------------------------------------------------------------------------------------------*/
+
+interface PopoverTitleProps extends HeadingProps {
+  children?: ReactNode;
+}
+
+function PopoverTitle({
+  id: providedId,
+  as = 'h2',
+  size = 'md',
+  weight = 'semibold',
+  children,
+  ...props
+}: PopoverTitleProps): React.JSX.Element {
+  const { titleId, registerPart } = usePopover();
+  const id = providedId || titleId;
+
+  useEffect(() => {
+    return registerPart('title', id);
+  }, [id, registerPart]);
+
+  return (
+    <Heading id={id} as={as} size={size} weight={weight} {...props}>
+      {children}
+    </Heading>
+  );
+}
+
+/* -------------------------------------------------------------------------------------------------
  * PopoverClose
  * -----------------------------------------------------------------------------------------------*/
 
 interface PopoverCloseProps extends ButtonProps {
   /**
-   * Accessible label for screen readers.
-   * @default 'Close popover'
+   * Accessible label for screen readers. Omit when visible text children are provided
+   * so the accessible name matches the visible label (WCAG 2.5.3).
    */
   'aria-label'?: string;
 }
@@ -692,7 +853,7 @@ function PopoverClose({
   children = 'Close',
   variant = 'ghost',
   size = 'sm',
-  'aria-label': ariaLabel = 'Close popover',
+  'aria-label': ariaLabel,
   ...props
 }: PopoverCloseProps): React.JSX.Element {
   const { close, popoverRef, id } = usePopover();
@@ -728,12 +889,14 @@ function PopoverClose({
 PopoverRoot.displayName = 'Popover.Root';
 PopoverTrigger.displayName = 'Popover.Trigger';
 PopoverContent.displayName = 'Popover.Content';
+PopoverTitle.displayName = 'Popover.Title';
 PopoverClose.displayName = 'Popover.Close';
 
 export {
   PopoverRoot as Root,
   PopoverTrigger as Trigger,
   PopoverContent as Content,
+  PopoverTitle as Title,
   PopoverClose as Close,
 };
 
@@ -742,6 +905,7 @@ export type {
   PopoverProps as RootProps,
   PopoverTriggerProps as TriggerProps,
   PopoverContentProps as ContentProps,
+  PopoverTitleProps as TitleProps,
   PopoverCloseProps as CloseProps,
   PopoverVariants as ContentVariants,
   PopoverLevel as Level,

@@ -92,13 +92,14 @@ export function togglePopoverFromTrigger(
 export function useDismissible<T extends HTMLElement = HTMLDivElement>(props: {
   onDismiss: () => void;
   dismissOnClickOutside: boolean;
+  dismissOnEscape?: boolean;
   ignoreRefs?: ReadonlyArray<React.RefObject<HTMLElement | null>>;
   open?: boolean;
 }): React.RefObject<T | null> {
   const ref = useRef<T | null>(null);
   const id = useId();
 
-  const { onDismiss, ignoreRefs, open } = props;
+  const { onDismiss, ignoreRefs, open, dismissOnClickOutside, dismissOnEscape = true } = props;
 
   // Sync native HTML popover API show/hide when open is controlled
   useEffect(() => {
@@ -117,11 +118,10 @@ export function useDismissible<T extends HTMLElement = HTMLDivElement>(props: {
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) {
+      if (!dismissOnEscape || event.defaultPrevented) {
         return;
       }
-      const isFocusedWithin = ref.current?.contains(document.activeElement);
-      if (!isTopLayer(id) || !isFocusedWithin) {
+      if (!isTopLayer(id)) {
         return;
       }
 
@@ -133,13 +133,12 @@ export function useDismissible<T extends HTMLElement = HTMLDivElement>(props: {
       }
     };
 
-    const handleClickOutside = (event: MouseEvent) => {
-      if (!props.dismissOnClickOutside || event.defaultPrevented) {
+    const handleClickOutside = (event: Event) => {
+      if (!dismissOnClickOutside || event.defaultPrevented) {
         return;
       }
 
-      const isFocusedWithin = ref.current?.contains(document.activeElement);
-      if (!isTopLayer(id) || !isFocusedWithin) {
+      if (!isTopLayer(id)) {
         return;
       }
 
@@ -158,17 +157,16 @@ export function useDismissible<T extends HTMLElement = HTMLDivElement>(props: {
 
     addLayer(id, onDismiss);
 
+    const outsideEvent = typeof PointerEvent !== 'undefined' ? 'pointerdown' : 'mousedown';
     document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('pointerdown', handleClickOutside);
+    document.addEventListener(outsideEvent, handleClickOutside);
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('pointerdown', handleClickOutside);
+      document.removeEventListener(outsideEvent, handleClickOutside);
       removeLayer(id);
     };
-  }, [id, ignoreRefs, onDismiss, props.dismissOnClickOutside, open]);
+  }, [id, ignoreRefs, onDismiss, dismissOnClickOutside, dismissOnEscape, open]);
 
   return ref;
 }
