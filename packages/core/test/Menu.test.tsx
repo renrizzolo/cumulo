@@ -910,5 +910,107 @@ describe('Menu Component', () => {
       expect(sub2Content).toHaveAttribute('data-state', 'closed');
       expect(rootContent).toHaveAttribute('data-state', 'closed');
     });
+
+    it('keeps root Menu.Content open when a secondary submenu closes via toggle event', () => {
+      const onRootOpenChange = vi.fn();
+
+      render(
+        <Menu.Root defaultOpen onOpenChange={onRootOpenChange}>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger data-testid="sub-trigger">Share</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Copy link</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const rootContent = screen.getByTestId('root-content');
+      const subContent = screen.getByTestId('sub-content');
+
+      dispatchToggle(subContent, 'closed');
+
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+      expect(rootContent).toHaveAttribute('data-state', 'open');
+      expect(onRootOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps secondary and root menus open when a tertiary submenu closes via toggle event', () => {
+      const onRootOpenChange = vi.fn();
+      const onSecondaryOpenChange = vi.fn();
+
+      render(
+        <Menu.Root defaultOpen onOpenChange={onRootOpenChange}>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub defaultOpen onOpenChange={onSecondaryOpenChange}>
+              <Menu.SubTrigger>Export</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-2-content">
+                <Menu.Sub defaultOpen>
+                  <Menu.SubTrigger>Image</Menu.SubTrigger>
+                  <Menu.SubContent data-testid="sub-3-content">
+                    <Menu.Item>PNG</Menu.Item>
+                  </Menu.SubContent>
+                </Menu.Sub>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const rootContent = screen.getByTestId('root-content');
+      const sub2Content = screen.getByTestId('sub-2-content');
+      const sub3Content = screen.getByTestId('sub-3-content');
+
+      dispatchToggle(sub3Content, 'closed');
+
+      expect(sub3Content).toHaveAttribute('data-state', 'closed');
+      expect(sub2Content).toHaveAttribute('data-state', 'open');
+      expect(rootContent).toHaveAttribute('data-state', 'open');
+      expect(onSecondaryOpenChange).not.toHaveBeenCalled();
+      expect(onRootOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('keeps root menu open when switching from Sub A to Sub B with toggle events', async () => {
+      const user = userEvent.setup();
+      const onRootOpenChange = vi.fn();
+
+      render(
+        <Menu.Root defaultOpen onOpenChange={onRootOpenChange}>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger data-testid="sub-a-trigger">Share</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-a-content">
+                <Menu.Item>Email</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+            <Menu.Sub>
+              <Menu.SubTrigger data-testid="sub-b-trigger">Move to</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-b-content">
+                <Menu.Item>Archive</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const rootContent = screen.getByTestId('root-content');
+      const subAContent = screen.getByTestId('sub-a-content');
+      const subBTrigger = screen.getByTestId('sub-b-trigger');
+      const subBContent = screen.getByTestId('sub-b-content');
+
+      await user.click(subBTrigger);
+      dispatchToggle(subAContent, 'closed');
+      dispatchToggle(subBContent, 'open');
+
+      expect(rootContent).toHaveAttribute('data-state', 'open');
+      expect(subAContent).toHaveAttribute('data-state', 'closed');
+      expect(subBContent).toHaveAttribute('data-state', 'open');
+      expect(onRootOpenChange).not.toHaveBeenCalled();
+    });
   });
 });

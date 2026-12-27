@@ -49,6 +49,7 @@ export function handlePopoverToggleEvent(
   setOpen: (open: boolean) => void,
   onToggle?: React.ToggleEventHandler<HTMLDivElement>,
 ): void {
+  if (e.target !== e.currentTarget) return;
   onToggle?.(e);
   if (e.newState) {
     setOpen(e.newState === 'open');
