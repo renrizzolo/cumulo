@@ -1,5 +1,97 @@
 # @cumulo/core
 
+## 0.2.0-alpha.7
+
+### Minor Changes
+
+- 8c62178: Fix accessibility, focus management, overlay semantics, and RTL support across core hooks and components:
+
+  - `useDismissible`: stack-aware Escape and outside-click dismissal even when focus is outside the layer, deduplicated pointer listener, and `dismissOnEscape` option.
+  - `useFocus`: fixed inverted caret guard for text inputs, RTL horizontal arrow reversal, complete `FOCUSABLE_SELECTOR` with `[inert]` and `fieldset[disabled]` filtering, optional `typeahead`, and unmount timer cleanup.
+  - `Popover` / `Tooltip`: WCAG 1.4.13 hover-intent bridge (150ms grace period), Escape dismissal on tooltips, logical CSS Anchor Positioning with `@supports` guard, `aria-modal` restricted to `alertdialog`, WCAG 2.5.3 Label-in-Name fix on `Popover.Close`, and new `Popover.Title` auto-wiring `aria-labelledby`.
+  - `Menu`: `aria-labelledby` linked to trigger, `ArrowUp` focuses last item, `typeahead: true`, `Menu.Group`→`Menu.Label` labeling, and new `Menu.CheckboxItem`, `Menu.RadioGroup`, `Menu.RadioItem`.
+  - `Tabs`: unified `useFocus` roving tabindex with RTL support, `activationMode: 'automatic' | 'manual'`, fixed unreachable tablist when `value` is undefined, focus-visible ring on `Tabs.Panel`, logical borders.
+  - `Sidebar` / `SideNav` / `SidePanel` / `TopNav` / `AppFrame`: `inert` on collapsed hidden sidebar regions, `aria-controls` on `Sidebar.Toggle`, mobile overlay focus trap & outside-click dismiss, slot-specific default labels and logical borders on `SidePanel`, owned attributes placed after prop spreads, disabled `SideNav.Item` hardening, shortened default nav labels (`'Primary'`, `'Sidebar'`), and new `AppFrame.Footer` landmark.
+  - `Button` / `ButtonGroup` / `ThemeToggle` / `Link` / `Icon` / `Alert` / `Avatar` / `Table` / `Collapsible`: focusable `loading` buttons via `aria-disabled` + `aria-busy`, conditional `aria-pressed` in `ButtonGroup`, WCAG 2.5.3 Label-in-Name fixes in `ThemeToggle`, external link announcement in `Link`, `aria-labelledby` check in `Icon`, `live` prop and region `aria-labelledby` in `Alert`, `Avatar.Badge` moved outside `role="img"`, `Table.Footer` and `sortDirection` (`aria-sort`), focusable scroll region wrapper, `Collapsible` non-landmark `<div>`, and `Dialog` focus-visible ring.
+  - RTL controls: `:dir(rtl)` transforms in `Switch` and `Slider`, logical `insetInlineStart` in `Slider` and `Select`, and RTL-aware drag/keyboard sign inversion in `PanelSplitter`.
+
+- 083fea7: Improve accessibility foundations across tokens and components:
+
+  - Fix semantic text color tokens (`error`, `success`, `warning`, `info`, `subtle`) and add logical `start`/`end` alignments in typography.
+  - Fix dark-mode solid intent foreground contrast via `--theme-inverse-fg` (`vars.inverse.fg`), strengthen focus-ring contrast (WCAG 1.4.3 & 1.4.11), and add `vars.z.*` and `vars.disabled.opacity` tokens.
+  - Add shared `forced-colors: active` (WHCM) helper/presets (`forcedColors.ts`) and `prefers-reduced-motion: reduce` support across custom controls, overlays, and navigation primitives, and expand form control hit targets to at least 24×24px (44×44px on coarse pointers; `PanelSplitter` remains at `8px` to avoid blocking panel scrollbars).
+  - Add `VisuallyHidden`, `LiveAnnouncerProvider` / `useAnnounce` / `useOptionalAnnounce`, and `useControllableState` (adopted across `Dialog`, `Menu`, `Popover`, `Collapsible`, `Details`, `Switch`, and `Slider`).
+  - Remove redundant `baseIntentStyles`, `allIntentStyles`, and `buttonIntentStyles` aliases from `intents.ts`.
+
+- a20da03: Standardize component APIs, standalone form field wiring, `render` prop polymorphism, and `ElementProps` typing across `@cumulo/core`.
+
+  ### Breaking Changes
+  - **`Field.Root`**: Renamed `isInvalid` to `invalid`. Added `disabled` and `required` context propagation.
+  - **`Flow`**: Renamed `space` to `gap`.
+  - **`Panel`**: Renamed `overflow` to `scroll`. Added responsive support for `direction`, `padding`, and `divider`.
+  - **`Sidebar.Root` / `Sidebar.Provider`**: Renamed `hoverBehaviour` to `hoverBehavior`. Updated `useSidebar()` error message to `'useSidebar must be used within a Sidebar.Provider or Sidebar.Root'`.
+  - **`Sidebar.Content`**: Replaced boolean `flex` prop with `flexStyles` (`1 | 'auto' | 'initial' | 'none'`).
+  - **`AppFrame.Root`**: Renamed `sidebarHoverBehaviour` to `sidebarHoverBehavior`.
+  - **Polymorphic `render` prop**: Replaced `as` / `to` polymorphism on `Link`, `SideNav.Item`, `TopNav.Brand`, `TopNav.Item`, and `Menu.Item` with `render?: RenderProp<...>` via `useRender`.
+  - **Dead subpath exports removed**: Removed `./tokens/*`, `./field/*`, and `./reset` from `@cumulo/core/package.json`.
+  - **Canonical `displayName`**: Updated `Card.Root`, `Grid.Root`, and `Select.Root` display names to include `.Root`.
+
+  ### Features & Fixes
+  - **Standalone field auto-wiring**: Extracted `useField` / `useOptionalField` / `useOptionalFieldItem` (`hooks/useField.ts`) so standalone `Input`, `Textarea`, `Checkbox`, `Switch`, `Slider`, `Radio`, `RadioGroup`, `Select.Root`, and `Label` automatically connect IDs, `aria-labelledby`, `aria-describedby` (merged via `mergeIdRefs`), `aria-invalid`, `disabled`, and `required` (with `*` indicator on `Label`) inside `<Field.Root>`.
+  - **`Field.Error` & `Field.Group`**: Added `aria-live="polite"` to `Field.Error` and changed `Field.Group` to render a semantic `<fieldset>`.
+  - **Visible `Panel` dividers**: Fixed invisible borders on `divider="all" | "top" | "left" | "right" | "x" | "y"`.
+  - **Polymorphic layout tags**: Added `as` prop to `Container` and `Sidebar.Root`; reused shared `LayoutTag` / `LandmarkTag` types.
+  - **Responsive layout variants**: Added responsive variants to `Surface` (`padding`), `Divider` (`orientation`, `spacing`), and `DescriptionList` (`layout`, `gapX`, `gapY`, `orientation`).
+  - **Completed `ElementProps<T>`**: Added missing HTML element attribute maps and essential native attributes (`rel`, `title`, `lang`, `inputMode`, `enterKeyHint`, etc.) while removing unconditional `defaultChecked`/`defaultValue` from non-form elements.
+  - **Exports & React 19 cleanup**: Exported `tableContract` and `useOptionalField`; migrated remaining `useContext`/`<Context.Provider>` usages to React 19 `use()`/`<Context value>`.
+  - **Fixes**: Aligned `Kbd`/`Code`/`Surface` recipe `defaultVariants`, removed hardcoded `borderWidth` on `Switch` size variants, and added `Button` `width: 'square', size: '2xs'` compound variant.
+
+- 89080a5: Improve developer experience across RSC boundaries, hooks, CLI, bundler plugins, PostCSS, oxlint autofixes, and documentation tooling.
+
+  ### `@cumulo/core`
+  - **Button & ButtonAnchor split**: Extracted `ButtonAnchor` into `ButtonAnchor.tsx` (`'use client'`) alongside `Button.tsx` (`'use client'`) so `render={<Button />}` crosses RSC boundaries safely without Server Component lazy chunks (and re-exporting `ButtonAnchor` + types from `Button.tsx`).
+  - **`useMergeRefs` modernization**: Dropped deprecated `MutableRefObject` and `as` cast, added React 19 ref callback cleanup support, and exported `useMergeRefs`, `mergeRefs`, `assignRef`, and `PossibleRef` from the root entry.
+  - **`useTheme` enhancements**: Added optional `UseThemeOptions` (`themeStorageKey`, `modeStorageKey`, `defaultTheme`, `defaultMode`) with per-key cached stores, and made the `matchMedia` listener lazy/reference-counted.
+  - **CLI improvements**: Explicitly invoked `runCli()` in `bin/cumulo.mjs`, removed the stray `"core"` bin alias, switched version output to read `package.json` dynamically, enabled `strict: true` in `parseArgs`, added `-w`/`--watch` debounced regeneration, replaced regex CSS parsing with a scope-aware `extractCssVarDeclarations()` parser supporting omitted trailing semicolons and nested parentheses, and always extracted `--theme-breakpoint-*` / `--breakpoint-*` even when `--include-custom` is false.
+  - **Internal decomposition**: Split `Sidebar.tsx` internal styles and context into `sidebar/SidebarStyles.ts` and `sidebar/SidebarContext.tsx` (zero barrel files; public API unchanged).
+
+  ### `@cumulo/unplugin`
+  - **PostCSS fixes**: Early-returns immediately when no `@cumulo` at-rule is present, removes only `@cumulo` (never `@import '@cumulo/core/theme.css'`), exports named `cumulo`, replaces substring exclude matching with path-segment/glob matching, and honors `onExtractionError`.
+  - **Plugin reliability**: Added `onExtractionError?: 'error' | 'warn'` (default `'error'` in production builds, `'warn'` in dev/watch), removed dead `injectStyles`, scoped `cssMap` per plugin instance, handled Vite query suffixes cleanly, returned valid empty sourcemap mappings, forwarded options & transitive dependencies in `parcel.ts`, and extracted shared AST helpers into `src/core/ast.ts`.
+
+  ### `@cumulo/parcel-plugin`
+  - Added `onExtractionError` config support and split `src/lib.rs` into `config.rs`, `protocol.rs`, `worker.rs`, and `filter.rs` submodules.
+
+  ### `@cumulo/oxlint-plugin`
+  - Added safe autofix to `no-runtime-css-import` for public runtime helpers (`cx`, `createThemeContract`, `assignVars`).
+
+- 3ac2435: Add `ButtonAnchor` and the `--theme-line-height-body` token (`vars.line.height.body`).
+
+  **Behavior change:** `body { line-height }` now uses `--theme-line-height-body`, which defaults to `var(--theme-line-height-relaxed)` (`1.65`). Previously it was a hardcoded `1.5`. Override `--theme-line-height-body` in your theme to restore the old value (e.g. `--theme-line-height-body: 1.5;`).
+
+  **Breaking (alpha):** `Popover.Trigger`, `Tooltip.Trigger`, `Menu.Trigger`, `Dialog.Trigger`, and `Collapsible.Trigger` now share a `render` prop (an intrinsic tag name, an element to clone, or `(props) => element`). The forwarded `ButtonProps` and `as` props are removed, so props like `variant`, `size`, `disabled`, or `type` are no longer accepted directly on triggers.
+
+  ```tsx
+  // Before
+  <Dialog.Trigger variant="secondary" size="sm">Open</Dialog.Trigger>
+  <Tooltip.Trigger as="span">...</Tooltip.Trigger>
+
+  // After
+  <Dialog.Trigger render={<Button variant="secondary" size="sm" />}>Open</Dialog.Trigger>
+  <Tooltip.Trigger render="span">...</Tooltip.Trigger>
+  ```
+
+  Trigger accessibility props (`aria-expanded`, `aria-haspopup`, `aria-controls`, `popoverTarget`, ...) are owned by the trigger and cannot be overridden by the render element. When using `render="span"`/`"div"` on a click-mode `Popover.Trigger`, add `role="button"` and `tabIndex={0}` yourself.
+
+### Patch Changes
+
+- 1cac562: Improve active `SideNav.Item` text contrast from `vars.primary['600']` to `vars.primary['700']` so active items on `vars.surface.secondary.DEFAULT` meet WCAG 2.2 AA (≥ 4.5:1) across themes in dark mode.
+- 1da0dde: Position `PanelSplitter` `edge="end"` and `edge="start"` hit areas on the scrollbar-free side of panel borders (aligned with the border via `::after`) so adjacent vertical scrollbars in `Sidebar.Body`, `AppFrame.Main`, and `SidePanel.Body` remain unobstructed and clickable in both LTR and RTL.
+- fe5b8dd: Update packages
+- Updated dependencies [a3d1032]
+- Updated dependencies [fe5b8dd]
+  - @cumulo/css@0.2.0-alpha.5
+
 ## 0.2.0-alpha.6
 
 ### Minor Changes

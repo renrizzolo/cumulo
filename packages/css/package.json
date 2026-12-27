@@ -1,6 +1,6 @@
 {
   "name": "@cumulo/css",
-  "version": "0.2.0-alpha.4",
+  "version": "0.2.0-alpha.5",
   "description": "Lightweight, zero-dependency type-safe CSS framework inspired by StyleX and Vanilla Extract",
   "license": "MIT",
   "repository": {
