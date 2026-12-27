@@ -6,6 +6,15 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import * as Menu from '../src/components/Menu.js';
 
+function dispatchToggle(element: HTMLElement, newState: 'open' | 'closed'): void {
+  fireEvent(
+    element,
+    Object.assign(new Event('toggle'), {
+      newState,
+    }),
+  );
+}
+
 describe('Menu Component', () => {
   let showPopoverMock: ReturnType<typeof vi.fn<() => void>>;
   let popoverStyle: HTMLStyleElement;
@@ -294,6 +303,8 @@ describe('Menu Component', () => {
       expect(subTrigger).toHaveAttribute('aria-haspopup', 'menu');
       expect(subTrigger).toHaveAttribute('aria-expanded', 'false');
       expect(subTrigger).toHaveAttribute('aria-controls', 'share-sub');
+      expect(subTrigger).toHaveAttribute('popovertarget', 'share-sub');
+      expect(subTrigger).toHaveAttribute('popovertargetaction', 'toggle');
       expect(subTrigger).toHaveAttribute('data-state', 'closed');
 
       expect(subContent).toHaveAttribute('role', 'menu');
@@ -303,11 +314,13 @@ describe('Menu Component', () => {
       expect(subContent).toHaveAttribute('data-state', 'closed');
 
       await user.click(subTrigger);
+      dispatchToggle(subContent, 'open');
       expect(subTrigger).toHaveAttribute('aria-expanded', 'true');
       expect(subTrigger).toHaveAttribute('data-state', 'open');
       expect(subContent).toHaveAttribute('data-state', 'open');
 
       await user.click(subTrigger);
+      dispatchToggle(subContent, 'closed');
       expect(subTrigger).toHaveAttribute('aria-expanded', 'false');
       expect(subContent).toHaveAttribute('data-state', 'closed');
     });
@@ -395,10 +408,12 @@ describe('Menu Component', () => {
       const subBContent = screen.getByTestId('sub-b-content');
 
       await user.click(subATrigger);
+      dispatchToggle(subAContent, 'open');
       expect(subAContent).toHaveAttribute('data-state', 'open');
       expect(subBContent).toHaveAttribute('data-state', 'closed');
 
       await user.click(subBTrigger);
+      dispatchToggle(subBContent, 'open');
       expect(subAContent).toHaveAttribute('data-state', 'closed');
       expect(subBContent).toHaveAttribute('data-state', 'open');
     });
@@ -523,6 +538,7 @@ describe('Menu Component', () => {
 
       expect(subContent).toHaveAttribute('data-state', 'closed');
       fireEvent.click(subTrigger);
+      dispatchToggle(subContent, 'open');
       expect(onOpenChange).toHaveBeenCalledWith(true);
       // Controlled state remains closed until parent updates prop
       expect(subContent).toHaveAttribute('data-state', 'closed');
@@ -682,6 +698,217 @@ describe('Menu Component', () => {
         vi.advanceTimersByTime(200);
       });
       expect(onSubOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('allows clicking a root Menu.Item on the first click while a submenu is open', async () => {
+      const user = userEvent.setup();
+      const onRootSelect = vi.fn();
+
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Item data-testid="root-item" onSelect={onRootSelect}>
+              Rename
+            </Menu.Item>
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger data-testid="sub-trigger">Share</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Copy link</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      expect(screen.getByTestId('sub-content')).toHaveAttribute('data-state', 'open');
+
+      await user.click(screen.getByTestId('root-item'));
+
+      expect(onRootSelect).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('sub-content')).toHaveAttribute('data-state', 'closed');
+      expect(screen.getByTestId('root-content')).toHaveAttribute('data-state', 'closed');
+    });
+
+    it('closes active submenu when activating an ancestor Menu.Item with closeOnSelect={false}', async () => {
+      const user = userEvent.setup();
+      const onRootSelect = vi.fn();
+
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Item data-testid="root-item" closeOnSelect={false} onSelect={onRootSelect}>
+              Pin item
+            </Menu.Item>
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger>Share</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Copy link</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      await user.click(screen.getByTestId('root-item'));
+
+      expect(onRootSelect).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('sub-content')).toHaveAttribute('data-state', 'closed');
+      expect(screen.getByTestId('root-content')).toHaveAttribute('data-state', 'open');
+    });
+
+    it('supports opening tertiary submenus via click and interacting with secondary items', async () => {
+      const user = userEvent.setup();
+      const onTertiarySelect = vi.fn();
+      const onSecondarySelect = vi.fn();
+
+      const { rerender } = render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub>
+              <Menu.SubTrigger data-testid="sub-2-trigger">Export</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-2-content">
+                <Menu.Item data-testid="sub-2-item" onSelect={onSecondarySelect}>
+                  Quick export
+                </Menu.Item>
+                <Menu.Sub>
+                  <Menu.SubTrigger data-testid="sub-3-trigger">Image</Menu.SubTrigger>
+                  <Menu.SubContent data-testid="sub-3-content">
+                    <Menu.Item data-testid="sub-3-item" onSelect={onTertiarySelect}>
+                      PNG
+                    </Menu.Item>
+                  </Menu.SubContent>
+                </Menu.Sub>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      await user.click(screen.getByTestId('sub-2-trigger'));
+      dispatchToggle(screen.getByTestId('sub-2-content'), 'open');
+      expect(screen.getByTestId('sub-2-content')).toHaveAttribute('data-state', 'open');
+
+      await user.click(screen.getByTestId('sub-3-trigger'));
+      dispatchToggle(screen.getByTestId('sub-3-content'), 'open');
+      expect(screen.getByTestId('sub-3-content')).toHaveAttribute('data-state', 'open');
+      expect(screen.getByTestId('sub-2-content')).toHaveAttribute('data-state', 'open');
+
+      await user.click(screen.getByTestId('sub-3-item'));
+      expect(onTertiarySelect).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('root-content')).toHaveAttribute('data-state', 'closed');
+
+      rerender(
+        <Menu.Root key="second" defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger data-testid="sub-2-trigger">Export</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-2-content">
+                <Menu.Item data-testid="sub-2-item" onSelect={onSecondarySelect}>
+                  Quick export
+                </Menu.Item>
+                <Menu.Sub defaultOpen>
+                  <Menu.SubTrigger data-testid="sub-3-trigger">Image</Menu.SubTrigger>
+                  <Menu.SubContent data-testid="sub-3-content">
+                    <Menu.Item data-testid="sub-3-item" onSelect={onTertiarySelect}>
+                      PNG
+                    </Menu.Item>
+                  </Menu.SubContent>
+                </Menu.Sub>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      await user.click(screen.getByTestId('sub-2-item'));
+      expect(onSecondarySelect).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('sub-3-content')).toHaveAttribute('data-state', 'closed');
+      expect(screen.getByTestId('sub-2-content')).toHaveAttribute('data-state', 'closed');
+      expect(screen.getByTestId('root-content')).toHaveAttribute('data-state', 'closed');
+    });
+
+    it('does not schedule-close submenus on touch pointerleave events', () => {
+      vi.useFakeTimers();
+
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content>
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger data-testid="sub-trigger">Share</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Email</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const subTrigger = screen.getByTestId('sub-trigger');
+      const subContent = screen.getByTestId('sub-content');
+
+      fireEvent.pointerLeave(subTrigger, { pointerType: 'touch' });
+      fireEvent.pointerLeave(subContent, { pointerType: 'touch' });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      expect(subContent).toHaveAttribute('data-state', 'open');
+    });
+
+    it('closes the entire menu stack when clicking outside all menus, while Escape closes only the innermost submenu', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <div>
+          <button type="button" data-testid="outside">
+            Outside
+          </button>
+          <Menu.Root defaultOpen>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Content data-testid="root-content">
+              <Menu.Sub defaultOpen>
+                <Menu.SubTrigger data-testid="sub-2-trigger">Export</Menu.SubTrigger>
+                <Menu.SubContent data-testid="sub-2-content">
+                  <Menu.Sub defaultOpen>
+                    <Menu.SubTrigger data-testid="sub-3-trigger">Image</Menu.SubTrigger>
+                    <Menu.SubContent data-testid="sub-3-content">
+                      <Menu.Item data-testid="sub-3-item">PNG</Menu.Item>
+                    </Menu.SubContent>
+                  </Menu.Sub>
+                </Menu.SubContent>
+              </Menu.Sub>
+            </Menu.Content>
+          </Menu.Root>
+        </div>,
+      );
+
+      const rootContent = screen.getByTestId('root-content');
+      const sub2Content = screen.getByTestId('sub-2-content');
+      const sub3Content = screen.getByTestId('sub-3-content');
+      const sub3Trigger = screen.getByTestId('sub-3-trigger');
+
+      // Escape closes only the innermost submenu and restores focus to its trigger.
+      screen.getByTestId('sub-3-item').focus();
+      fireEvent.keyDown(sub3Content, { key: 'Escape' });
+      expect(sub3Content).toHaveAttribute('data-state', 'closed');
+      expect(sub2Content).toHaveAttribute('data-state', 'open');
+      expect(rootContent).toHaveAttribute('data-state', 'open');
+      expect(document.activeElement).toBe(sub3Trigger);
+
+      // Re-open tertiary submenu and click completely outside all menus.
+      await user.click(sub3Trigger);
+      dispatchToggle(sub3Content, 'open');
+      expect(sub3Content).toHaveAttribute('data-state', 'open');
+
+      await user.click(screen.getByTestId('outside'));
+      expect(sub3Content).toHaveAttribute('data-state', 'closed');
+      expect(sub2Content).toHaveAttribute('data-state', 'closed');
+      expect(rootContent).toHaveAttribute('data-state', 'closed');
     });
   });
 });
