@@ -259,3 +259,266 @@ describe('Carousel', () => {
     }
   });
 });
+
+const SLIDE_WIDTH = 600;
+
+function getVisualOrder(currentRaw: string, count: number): number[] {
+  const domOrder = Array.from({ length: count }, (_, i) => i);
+  if (count < 3 || !currentRaw || currentRaw === 'initial') {
+    return domOrder;
+  }
+  const current = Number(currentRaw);
+  const parkLast = current <= 1;
+  const parkFirst = current >= count - 2;
+  const head: number[] = [];
+  const middle: number[] = [];
+  const tail: number[] = [];
+  for (const idx of domOrder) {
+    if (idx === count - 1 && parkLast) {
+      head.push(idx);
+    } else if (idx === 0 && parkFirst) {
+      tail.push(idx);
+    } else {
+      middle.push(idx);
+    }
+  }
+  return [...head, ...middle, ...tail];
+}
+
+function makeRect(left: number, width: number): DOMRect {
+  return {
+    x: left,
+    y: 0,
+    left,
+    top: 0,
+    right: left + width,
+    bottom: 200,
+    width,
+    height: 200,
+    toJSON: () => ({}),
+  };
+}
+
+function setupLoopingCarouselMock(viewport: HTMLDivElement, slides: readonly Element[]) {
+  let scrollLeft = 0;
+  const scrollBySpy = vi.fn((_options?: ScrollToOptions | number) => {});
+
+  Object.defineProperty(viewport, 'scrollLeft', {
+    configurable: true,
+    get: () => scrollLeft,
+    set: (value: number) => {
+      scrollLeft = value;
+    },
+  });
+
+  Object.defineProperty(viewport, 'scrollBy', {
+    configurable: true,
+    value: scrollBySpy,
+  });
+
+  vi.spyOn(viewport, 'getBoundingClientRect').mockImplementation(() => makeRect(0, SLIDE_WIDTH));
+
+  slides.forEach((slide, domIndex) => {
+    vi.spyOn(slide, 'getBoundingClientRect').mockImplementation(() => {
+      const order = getVisualOrder(
+        viewport.style.getPropertyValue('--carousel-current'),
+        slides.length,
+      );
+      const visualIndex = order.indexOf(domIndex);
+      return makeRect(visualIndex * SLIDE_WIDTH - scrollLeft, SLIDE_WIDTH);
+    });
+  });
+
+  return {
+    getScrollLeft: () => scrollLeft,
+    setScrollLeft: (value: number) => {
+      scrollLeft = value;
+    },
+    scrollBySpy,
+  };
+}
+
+function renderFourSlideLoopingCarousel() {
+  return render(
+    <Carousel.Root aria-label="Looping gallery" loop>
+      <Carousel.Prev />
+      <Carousel.Next />
+      <Carousel.Viewport>
+        <Carousel.Slide>Slide One</Carousel.Slide>
+        <Carousel.Slide>Slide Two</Carousel.Slide>
+        <Carousel.Slide>Slide Three</Carousel.Slide>
+        <Carousel.Slide>Slide Four</Carousel.Slide>
+      </Carousel.Viewport>
+      <Carousel.Indicators />
+    </Carousel.Root>,
+  );
+}
+
+describe('Carousel looping indicators (measurable layout)', () => {
+  it('ignores stale scrollend at origin, settles on Slide 2, and keeps Next responsive', () => {
+    const originalHasScrollEnd = 'onscrollend' in window;
+    if (!originalHasScrollEnd) {
+      Object.defineProperty(window, 'onscrollend', {
+        value: null,
+        configurable: true,
+      });
+    }
+
+    try {
+      renderFourSlideLoopingCarousel();
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+      const mock = setupLoopingCarouselMock(viewport, slides);
+
+      // Simulate mount state: slide 3 parked before slide 0, so slide 0 rests at 600px.
+      viewport.style.setProperty('--carousel-current', '0');
+      mock.setScrollLeft(SLIDE_WIDTH);
+
+      const dot2 = screen.getByRole('button', { name: 'Go to slide 2' });
+      const nextButton = screen.getByRole('button', { name: 'Next slide' });
+      const status = screen.getByRole('status');
+
+      fireEvent.click(dot2);
+      // Unparked to DOM order, anchored on slide 0 -> scrollLeft jumped to 0, then scrolled +600 to slide 1.
+      expect(viewport.style.getPropertyValue('--carousel-current')).toBe('initial');
+      expect(mock.getScrollLeft()).toBe(0);
+      expect(mock.scrollBySpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ left: SLIDE_WIDTH }),
+      );
+
+      // Stale scrollend fired at origin (0px) must be ignored.
+      fireEvent(viewport, new Event('scrollend'));
+      expect(viewport.style.getPropertyValue('--carousel-current')).toBe('initial');
+      expect(status).toHaveTextContent('');
+
+      // Real scrollend arrives at Slide 2 (600px in DOM order) — must NOT be dropped.
+      mock.setScrollLeft(SLIDE_WIDTH);
+      fireEvent(viewport, new Event('scrollend'));
+
+      expect(dot2).toHaveAttribute('aria-current', 'true');
+      expect(viewport.style.getPropertyValue('--carousel-current')).toBe('1');
+      expect(status).toHaveTextContent('Slide 2 of 4');
+      // Re-parked with slide 3 before slide 0 -> slide 1 compensated to 1200px.
+      expect(mock.getScrollLeft()).toBe(SLIDE_WIDTH * 2);
+
+      // Next remains responsive and targets Slide 3 (+600px from 1200px).
+      mock.scrollBySpy.mockClear();
+      fireEvent.click(nextButton);
+      expect(mock.scrollBySpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ left: SLIDE_WIDTH }),
+      );
+      expect(screen.getByRole('button', { name: 'Go to slide 3' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+    } finally {
+      if (!originalHasScrollEnd) {
+        Reflect.deleteProperty(window, 'onscrollend');
+      }
+    }
+  });
+
+  it('does not re-park early when tapping Indicator 4 from Slide 1 and settles cleanly at Slide 4', () => {
+    const originalHasScrollEnd = 'onscrollend' in window;
+    if (!originalHasScrollEnd) {
+      Object.defineProperty(window, 'onscrollend', {
+        value: null,
+        configurable: true,
+      });
+    }
+
+    try {
+      renderFourSlideLoopingCarousel();
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+      const mock = setupLoopingCarouselMock(viewport, slides);
+
+      // Start on Slide 0 parked at 600px.
+      viewport.style.setProperty('--carousel-current', '0');
+      mock.setScrollLeft(SLIDE_WIDTH);
+
+      const dot4 = screen.getByRole('button', { name: 'Go to slide 4' });
+      const status = screen.getByRole('status');
+
+      fireEvent.click(dot4);
+      expect(viewport.style.getPropertyValue('--carousel-current')).toBe('initial');
+      expect(mock.getScrollLeft()).toBe(0);
+      expect(mock.scrollBySpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ left: SLIDE_WIDTH * 3 }),
+      );
+
+      // Stale scrollend from compensating jump to 0 must NOT re-park early.
+      fireEvent(viewport, new Event('scrollend'));
+      expect(viewport.style.getPropertyValue('--carousel-current')).toBe('initial');
+      expect(status).toHaveTextContent('');
+
+      // Real scrollend arrives at Slide 4 (1800px in DOM order).
+      mock.setScrollLeft(SLIDE_WIDTH * 3);
+      fireEvent(viewport, new Event('scrollend'));
+
+      expect(dot4).toHaveAttribute('aria-current', 'true');
+      expect(viewport.style.getPropertyValue('--carousel-current')).toBe('3');
+      expect(status).toHaveTextContent('Slide 4 of 4');
+      // Re-parked with slide 0 at end -> visual order [1, 2, 3, 0], slide 3 compensated to 1200px.
+      expect(mock.getScrollLeft()).toBe(SLIDE_WIDTH * 2);
+    } finally {
+      if (!originalHasScrollEnd) {
+        Reflect.deleteProperty(window, 'onscrollend');
+      }
+    }
+  });
+
+  it('clears overflow lock immediately when tapping an indicator after a locked settle', () => {
+    const originalHasScrollEnd = 'onscrollend' in window;
+    if (!originalHasScrollEnd) {
+      Object.defineProperty(window, 'onscrollend', {
+        value: null,
+        configurable: true,
+      });
+    }
+
+    const pendingRafs: FrameRequestCallback[] = [];
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      pendingRafs.push(cb);
+      return pendingRafs.length;
+    });
+    const cancelRafSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+
+    try {
+      renderFourSlideLoopingCarousel();
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+      const mock = setupLoopingCarouselMock(viewport, slides);
+
+      // Start on Slide 0 parked ('start', slide 3 at 0, slide 0 at 600).
+      viewport.style.setProperty('--carousel-current', '0');
+      mock.setScrollLeft(SLIDE_WIDTH);
+
+      // Navigate Prev to Slide 3 (0px) and settle -> parking switches 'start' -> 'end' with lockOverflow: true.
+      fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
+      mock.setScrollLeft(0);
+      fireEvent(viewport, new Event('scrollend'));
+      expect(viewport.style.overflowX).toBe('hidden');
+
+      // Before the 2-rAF overflow restore completes, tap Indicator 2 -> must clear overflow lock immediately.
+      fireEvent.click(screen.getByRole('button', { name: 'Go to slide 2' }));
+      expect(viewport.style.overflowX).toBe('');
+      expect(viewport.style.overflowY).toBe('');
+    } finally {
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+      if (!originalHasScrollEnd) {
+        Reflect.deleteProperty(window, 'onscrollend');
+      }
+    }
+  });
+});

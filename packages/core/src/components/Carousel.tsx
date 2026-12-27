@@ -632,11 +632,13 @@ function CarouselRoot({
   const requestedFromScrollPosRef = useRef<number | null>(null);
   const settledIndexRef = useRef<number>(activeIndex);
   const hasUserNavigatedRef = useRef(false);
+  const isCompensatingScrollRef = useRef(false);
   const unparkedForMarkerRef = useRef(false);
   const queuedStepRef = useRef<'prev' | 'next' | null>(null);
   const pendingFocusRedirectRef = useRef<'prev' | 'next' | null>(null);
 
   const scrollRafRef = useRef<number | null>(null);
+  const compensatingScrollRafRef = useRef<number | null>(null);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overflowRestoreRaf1Ref = useRef<number | null>(null);
   const overflowRestoreRaf2Ref = useRef<number | null>(null);
@@ -663,6 +665,13 @@ function CarouselRoot({
     }
   }, []);
 
+  const clearOverflowLock = useCallback(() => {
+    const track = viewportRef.current;
+    if (!track) return;
+    track.style.overflowX = '';
+    track.style.overflowY = '';
+  }, []);
+
   const clearSettleTimer = useCallback(() => {
     if (settleTimerRef.current !== null) {
       clearTimeout(settleTimerRef.current);
@@ -675,10 +684,14 @@ function CarouselRoot({
       if (scrollRafRef.current !== null) {
         cancelAnimationFrame(scrollRafRef.current);
       }
+      if (compensatingScrollRafRef.current !== null) {
+        cancelAnimationFrame(compensatingScrollRafRef.current);
+      }
       clearSettleTimer();
       cancelOverflowRestore();
+      clearOverflowLock();
     };
-  }, [cancelOverflowRestore, clearSettleTimer]);
+  }, [cancelOverflowRestore, clearOverflowLock, clearSettleTimer]);
 
   const syncSlides = useCallback(() => {
     const ordered = Array.from(slideSetRef.current).toSorted(compareDomOrder);
@@ -746,6 +759,9 @@ function CarouselRoot({
         } else {
           track.style.overflowX = 'hidden';
         }
+      } else {
+        track.style.overflowX = '';
+        track.style.overflowY = '';
       }
 
       track.style.setProperty(CURRENT_VAR_NAME, nextRaw);
@@ -754,7 +770,15 @@ function CarouselRoot({
         const afterOffset = getSlideOffsetFromTrackStart(track, anchorSlide, axis);
         const delta = afterOffset - beforeOffset;
         if (Math.abs(delta) > 0.5) {
+          isCompensatingScrollRef.current = true;
           setScrollPosInstant(track, axis, getScrollPos(track, axis) + delta);
+          if (compensatingScrollRafRef.current !== null) {
+            cancelAnimationFrame(compensatingScrollRafRef.current);
+          }
+          compensatingScrollRafRef.current = requestAnimationFrame(() => {
+            compensatingScrollRafRef.current = null;
+            isCompensatingScrollRef.current = false;
+          });
         }
       }
 
@@ -894,19 +918,25 @@ function CarouselRoot({
 
   const scrollToSlide = useCallback(
     (rawIndex: number, options?: { fromIndicator?: boolean }) => {
+      clearSettleTimer();
       const count = slideCountRef.current;
       if (count === 0) return;
 
       const targetIndex = clampIndex(rawIndex, count);
       const fromIndicator = options?.fromIndicator ?? false;
       const track = viewportRef.current;
-      const currentPos = track ? getScrollPos(track, orientationRef.current) : null;
+      const axis = orientationRef.current;
 
       if (fromIndicator && effectiveLoopRef.current && targetIndex !== activeIndexRef.current) {
         unparkedForMarkerRef.current = true;
-        applyParking('initial', activeIndexRef.current, { lockOverflow: false });
+        const anchorIndex =
+          track && hasMeasurableLayout(track, axis)
+            ? getNearestSlideIndex()
+            : activeIndexRef.current;
+        applyParking('initial', anchorIndex, { lockOverflow: false });
       }
 
+      const currentPos = track ? getScrollPos(track, axis) : null;
       hasUserNavigatedRef.current = true;
       pendingTargetRef.current = targetIndex;
       requestedFromScrollPosRef.current = currentPos;
@@ -917,7 +947,14 @@ function CarouselRoot({
         scheduleFallbackSettle();
       }
     },
-    [applyParking, performScrollToSlide, scheduleFallbackSettle, setRawActiveIndex],
+    [
+      applyParking,
+      clearSettleTimer,
+      getNearestSlideIndex,
+      performScrollToSlide,
+      scheduleFallbackSettle,
+      setRawActiveIndex,
+    ],
   );
 
   const stepBy = useCallback(
@@ -960,7 +997,9 @@ function CarouselRoot({
     const count = slideCountRef.current;
     if (count === 0) return;
 
-    const currentPos = track ? getScrollPos(track, orientationRef.current) : null;
+    const axis = orientationRef.current;
+    const measurable = track !== null && hasMeasurableLayout(track, axis);
+    const currentPos = track ? getScrollPos(track, axis) : null;
     const originPos = requestedFromScrollPosRef.current;
     const pending = pendingTargetRef.current;
 
@@ -970,14 +1009,17 @@ function CarouselRoot({
       originPos !== null &&
       currentPos !== null &&
       Math.abs(currentPos - originPos) <= 0.5 &&
-      pending !== settledIndexRef.current &&
-      track &&
-      hasMeasurableLayout(track, orientationRef.current)
+      measurable &&
+      getNearestSlideIndex() !== pending
     ) {
       return;
     }
 
-    const settledIndex = pending !== null ? pending : getNearestSlideIndex();
+    const settledIndex = measurable
+      ? getNearestSlideIndex()
+      : pending !== null
+        ? pending
+        : getNearestSlideIndex();
     pendingTargetRef.current = null;
     requestedFromScrollPosRef.current = null;
 
@@ -1013,6 +1055,9 @@ function CarouselRoot({
   }, [settle]);
 
   const handleScroll = useCallback(() => {
+    if (isCompensatingScrollRef.current && pendingTargetRef.current === null) {
+      return;
+    }
     // Skip live marker tracking while a click/key has a pending target so smooth scrolls stay fluid.
     if (pendingTargetRef.current === null) {
       hasUserNavigatedRef.current = true;
