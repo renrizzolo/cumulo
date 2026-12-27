@@ -1,17 +1,18 @@
-import { camelToKebab } from './create.js';
+import { serializeProperties } from './create.js';
 import { hash } from './hash.js';
 import { attachMeta } from './meta.js';
 import { runtimeKeyframes } from './runtime.js';
 import { sheet } from './sheet.js';
-import type { CSSProperties } from './types.js';
+import type { StyleProperties } from './types.js';
 
 export type KeyframeSteps = {
-  [step: string]: CSSProperties;
+  [step: string]: StyleProperties;
 };
 
 export interface KeyframeAnimation {
   name: string;
-  css: string;
+  /** Compiled `@keyframes` CSS; omitted in `@cumulo/css/runtime` lookups. */
+  css?: string;
   toString(): string;
 }
 
@@ -22,13 +23,7 @@ export function keyframes(steps: KeyframeSteps, prefix = 'k'): KeyframeAnimation
   const stepEntries: string[] = [];
 
   for (const [step, props] of Object.entries(steps)) {
-    const decls: string[] = [];
-    for (const [prop, val] of Object.entries(props)) {
-      if (val !== undefined && val !== null) {
-        decls.push(`${camelToKebab(prop)}:${val};`);
-      }
-    }
-    stepEntries.push(`${step}{${decls.join('')}}`);
+    stepEntries.push(`${step}{${serializeProperties(props)}}`);
   }
 
   const stepsBody = stepEntries.join('');
