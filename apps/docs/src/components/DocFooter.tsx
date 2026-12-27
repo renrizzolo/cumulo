@@ -1,7 +1,8 @@
 'use client';
 
 import { Badge } from '@cumulo/core/components/Badge';
-import { Button, ButtonAnchor } from '@cumulo/core/components/Button';
+import { Button } from '@cumulo/core/components/Button';
+import { ButtonAnchor } from '@cumulo/core/components/ButtonAnchor';
 import * as Card from '@cumulo/core/components/Card';
 import { Container } from '@cumulo/core/components/Container';
 import * as Field from '@cumulo/core/components/Field';

@@ -1,8 +1,9 @@
+'use client';
+
 import { cx } from '@cumulo/css';
-import React from 'react';
+import React, { useCallback } from 'react';
 
 import { type ElementProps } from '../ElementProps.js';
-import { ButtonLoading } from './button/ButtonLoading.js';
 import { buttonRecipe, type ButtonBaseProps, type ButtonVariants } from './button/buttonRecipe.js';
 import { Spinner } from './Spinner.js';
 
@@ -17,42 +18,71 @@ export function Button({
   width,
   shape,
   disabled,
-  loading,
+  loading = false,
   icon,
   iconPosition = 'start',
   className,
   children,
+  onClick,
+  onKeyDown,
+  onAuxClick,
   ref,
   ...props
 }: ButtonProps): React.JSX.Element {
   const classes = buttonRecipe({ variant, intent, size, width, shape });
   const resolvedIcon = loading ? <Spinner size="inherit" aria-hidden="true" /> : icon;
 
-  const content = (
-    <>
+  const handleClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>): void => {
+      if (loading) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      onClick?.(event);
+    },
+    [loading, onClick],
+  );
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>): void => {
+      if (loading && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      onKeyDown?.(event);
+    },
+    [loading, onKeyDown],
+  );
+
+  const handleAuxClick = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>): void => {
+      if (loading) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      onAuxClick?.(event);
+    },
+    [loading, onAuxClick],
+  );
+
+  return (
+    <button
+      ref={ref}
+      {...props}
+      className={cx(classes, className)}
+      disabled={disabled}
+      aria-disabled={loading && !disabled ? true : props['aria-disabled']}
+      aria-busy={loading ? true : props['aria-busy']}
+      onClick={loading || onClick ? handleClick : undefined}
+      onKeyDown={loading || onKeyDown ? handleKeyDown : undefined}
+      onAuxClick={loading || onAuxClick ? handleAuxClick : undefined}
+    >
       {resolvedIcon && iconPosition === 'start' ? resolvedIcon : null}
       {children}
       {resolvedIcon && iconPosition === 'end' ? resolvedIcon : null}
-    </>
-  );
-
-  if (loading !== undefined) {
-    return (
-      <ButtonLoading
-        ref={ref}
-        loading={loading}
-        disabled={disabled}
-        className={cx(classes, className)}
-        {...props}
-      >
-        {content}
-      </ButtonLoading>
-    );
-  }
-
-  return (
-    <button ref={ref} className={cx(classes, className)} disabled={disabled} {...props}>
-      {content}
     </button>
   );
 }

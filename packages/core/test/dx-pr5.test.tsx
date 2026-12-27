@@ -36,22 +36,21 @@ afterEach(() => {
 });
 
 describe('PR 5: DX, RSC boundary, hooks, and CLI', () => {
-  it('keeps Button as a Server Component while ButtonAnchor is a Client Component', () => {
+  it('marks both Button and ButtonAnchor as Client Components so render={<Button />} crosses RSC boundaries cleanly', () => {
     const buttonSource = fs.readFileSync(buttonPath, 'utf-8');
     const anchorSource = fs.readFileSync(buttonAnchorPath, 'utf-8');
 
-    expect(buttonSource.trimStart().startsWith("'use client'")).toBe(false);
-    expect(buttonSource.trimStart().startsWith('"use client"')).toBe(false);
+    expect(buttonSource.trimStart().startsWith("'use client'")).toBe(true);
     expect(anchorSource.trimStart().startsWith("'use client'")).toBe(true);
 
     render(
       <>
-        <Button type="button">Server Button</Button>
+        <Button type="button">Client Button</Button>
         <ButtonAnchor href="/docs">Client Anchor</ButtonAnchor>
       </>,
     );
 
-    expect(screen.getByRole('button', { name: 'Server Button' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Client Button' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Client Anchor' })).toHaveAttribute('href', '/docs');
   });
 

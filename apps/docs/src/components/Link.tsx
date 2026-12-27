@@ -1,3 +1,5 @@
+'use client';
+
 import { Link as CumuloLink } from '@cumulo/core/components/Link';
 import { Link as RouterLink } from '@renr/parcel-rsc-router';
 

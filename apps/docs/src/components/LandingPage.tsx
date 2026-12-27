@@ -1,5 +1,5 @@
 import { Bleed } from '@cumulo/core/components/Bleed';
-import { ButtonAnchor } from '@cumulo/core/components/Button';
+import { ButtonAnchor } from '@cumulo/core/components/ButtonAnchor';
 import * as Card from '@cumulo/core/components/Card';
 import { Container } from '@cumulo/core/components/Container';
 import { Divider } from '@cumulo/core/components/Divider';

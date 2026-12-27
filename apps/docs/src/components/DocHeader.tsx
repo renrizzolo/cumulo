@@ -1,6 +1,7 @@
 'use client';
 
-import { Button, ButtonAnchor } from '@cumulo/core/components/Button';
+import { Button } from '@cumulo/core/components/Button';
+import { ButtonAnchor } from '@cumulo/core/components/ButtonAnchor';
 import { Icon } from '@cumulo/core/components/Icon';
 import { useSidebar } from '@cumulo/core/components/Sidebar';
 import { HStack } from '@cumulo/core/components/Stack';
