@@ -5,7 +5,10 @@ import React, {
   createContext,
   use,
   useCallback,
+  useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -21,6 +24,7 @@ import { iconSlotStyle, renderIcon } from '../icons.js';
 import { staticIntentStyles } from '../intents.js';
 import { textBaseStyles } from '../typography.js';
 
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 const EMPTY_VALUES: string[] = [];
 
 const tagGroupRecipe = recipe(
@@ -95,6 +99,7 @@ const tagRecipe = recipe(
         yellow: {
           backgroundColor: vars.yellow.bg,
           color: vars.yellow.fg,
+          borderColor: 'transparent',
           selectors: {
             '&[data-selected="true"]': {
               borderColor: 'currentColor',
@@ -104,6 +109,7 @@ const tagRecipe = recipe(
         blue: {
           backgroundColor: vars.blue.bg,
           color: vars.blue.fg,
+          borderColor: 'transparent',
           selectors: {
             '&[data-selected="true"]': {
               borderColor: 'currentColor',
@@ -113,6 +119,7 @@ const tagRecipe = recipe(
         green: {
           backgroundColor: vars.green.bg,
           color: vars.green.fg,
+          borderColor: 'transparent',
           selectors: {
             '&[data-selected="true"]': {
               borderColor: 'currentColor',
@@ -122,6 +129,7 @@ const tagRecipe = recipe(
         beige: {
           backgroundColor: vars.beige.bg,
           color: vars.beige.fg,
+          borderColor: 'transparent',
           selectors: {
             '&[data-selected="true"]': {
               borderColor: 'currentColor',
@@ -131,6 +139,7 @@ const tagRecipe = recipe(
         pink: {
           backgroundColor: vars.pink.bg,
           color: vars.pink.fg,
+          borderColor: 'transparent',
           selectors: {
             '&[data-selected="true"]': {
               borderColor: 'currentColor',
@@ -140,6 +149,7 @@ const tagRecipe = recipe(
         purple: {
           backgroundColor: vars.purple.bg,
           color: vars.purple.fg,
+          borderColor: 'transparent',
           selectors: {
             '&[data-selected="true"]': {
               borderColor: 'currentColor',
@@ -149,6 +159,7 @@ const tagRecipe = recipe(
         sky: {
           backgroundColor: vars.sky.bg,
           color: vars.sky.fg,
+          borderColor: 'transparent',
           selectors: {
             '&[data-selected="true"]': {
               borderColor: 'currentColor',
@@ -158,6 +169,12 @@ const tagRecipe = recipe(
       },
     },
     compoundVariants: [
+      {
+        variants: { selected: true, intent: 'primary', variant: 'primary' },
+        style: {
+          boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.primary.DEFAULT}`,
+        },
+      },
       {
         variants: { selected: true, intent: 'primary', variant: 'secondary' },
         style: {
@@ -172,6 +189,12 @@ const tagRecipe = recipe(
           backgroundColor: vars.primary.DEFAULT,
           color: vars.primary.fg,
           borderColor: vars.primary.DEFAULT,
+        },
+      },
+      {
+        variants: { selected: true, intent: 'success', variant: 'primary' },
+        style: {
+          boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.success.bg}`,
         },
       },
       {
@@ -191,6 +214,12 @@ const tagRecipe = recipe(
         },
       },
       {
+        variants: { selected: true, intent: 'warning', variant: 'primary' },
+        style: {
+          boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.warning.bg}`,
+        },
+      },
+      {
         variants: { selected: true, intent: 'warning', variant: 'secondary' },
         style: {
           backgroundColor: vars.warning.bg,
@@ -207,6 +236,12 @@ const tagRecipe = recipe(
         },
       },
       {
+        variants: { selected: true, intent: 'error', variant: 'primary' },
+        style: {
+          boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.error.bg}`,
+        },
+      },
+      {
         variants: { selected: true, intent: 'error', variant: 'secondary' },
         style: {
           backgroundColor: vars.error.bg,
@@ -220,6 +255,12 @@ const tagRecipe = recipe(
           backgroundColor: vars.error.bg,
           color: vars.error.fg,
           borderColor: vars.error.bg,
+        },
+      },
+      {
+        variants: { selected: true, intent: 'info', variant: 'primary' },
+        style: {
+          boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.info.bg}`,
         },
       },
       {
@@ -253,6 +294,8 @@ const tagContentRecipe = recipe(
   {
     layer: 'components',
     base: {
+      position: 'relative',
+      zIndex: vars.z.base,
       display: 'inline-flex',
       alignItems: 'center',
       height: '100%',
@@ -272,6 +315,7 @@ const tagContentRecipe = recipe(
           cursor: 'pointer',
           outline: `2px none ${vars.primary.focus}`,
           outlineOffset: '1px',
+          transition: `background-color ${vars.duration.fast} ${vars.ease.default}`,
           ':focus-visible': {
             outlineStyle: 'solid',
           },
@@ -279,6 +323,9 @@ const tagContentRecipe = recipe(
             cursor: 'not-allowed',
           },
           selectors: {
+            '&:hover:not(:disabled)': {
+              backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)',
+            },
             '&:focus-visible': forcedColors(forcedColorsPresets.focusOutlineColor),
           },
         },
@@ -607,13 +654,100 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
     [disabled, isSingle, isMultiple, singleValue, setSingleValue, multipleValue, setMultipleValue],
   );
 
+  const groupContainerRef = useRef<HTMLDivElement>(null);
+  const pendingFocusTargetRef = useRef<HTMLButtonElement | null>(null);
+
   const notifyRemove = useCallback(
     (itemValue: string): void => {
       if (disabled) return;
+      const container = groupContainerRef.current;
+      const activeEl = document.activeElement;
+      if (container && activeEl instanceof HTMLElement && container.contains(activeEl)) {
+        const currentTag = activeEl.closest('[data-tag-item]');
+        const buttons = Array.from(
+          container.querySelectorAll<HTMLButtonElement>('button:not([disabled])'),
+        );
+        const currentIdx = buttons.findIndex((btn) =>
+          currentTag ? currentTag.contains(btn) : btn === activeEl,
+        );
+        if (currentIdx !== -1) {
+          const nextBtn = buttons.find(
+            (btn, idx) => idx > currentIdx && (!currentTag || !currentTag.contains(btn)),
+          );
+          const prevBtn = buttons
+            .slice(0, currentIdx)
+            .toReversed()
+            .find((btn) => !currentTag || !currentTag.contains(btn));
+          pendingFocusTargetRef.current = nextBtn ?? prevBtn ?? null;
+        }
+      }
+
+      if (isSingle && singleValue === itemValue) {
+        setSingleValue('');
+      } else if (isMultiple && multipleValue.includes(itemValue)) {
+        setMultipleValue(multipleValue.filter((entry) => entry !== itemValue));
+      }
+
       onRemove?.(itemValue);
     },
-    [disabled, onRemove],
+    [
+      disabled,
+      isSingle,
+      singleValue,
+      setSingleValue,
+      isMultiple,
+      multipleValue,
+      setMultipleValue,
+      onRemove,
+    ],
   );
+
+  useIsomorphicLayoutEffect(() => {
+    const container = groupContainerRef.current;
+    if (!container) return;
+
+    const buttons = Array.from(
+      container.querySelectorAll<HTMLButtonElement>('button:not([disabled])'),
+    );
+    const pendingTarget = pendingFocusTargetRef.current;
+    pendingFocusTargetRef.current = null;
+
+    if (buttons.length === 0) return;
+
+    const activeEl = document.activeElement;
+    const activeIsInGroup = activeEl instanceof HTMLButtonElement && buttons.includes(activeEl);
+
+    if (
+      pendingTarget &&
+      pendingTarget.isConnected &&
+      !pendingTarget.disabled &&
+      buttons.includes(pendingTarget) &&
+      !activeIsInGroup &&
+      (activeEl === document.body || activeEl === null)
+    ) {
+      buttons.forEach((btn) => {
+        btn.tabIndex = btn === pendingTarget ? 0 : -1;
+      });
+      pendingTarget.focus();
+      return;
+    }
+
+    if (activeIsInGroup) {
+      buttons.forEach((btn) => {
+        btn.tabIndex = btn === activeEl ? 0 : -1;
+      });
+      return;
+    }
+
+    const tabbable = buttons.filter((btn) => btn.tabIndex === 0);
+    if (tabbable.length !== 1) {
+      const explicitAnchor = tabbable.find((btn) => btn.getAttribute('tabindex') === '0');
+      const anchor = explicitAnchor ?? tabbable[0] ?? buttons[0];
+      buttons.forEach((btn) => {
+        btn.tabIndex = btn === anchor ? 0 : -1;
+      });
+    }
+  }, [children, disabled]);
 
   const contextValue = useMemo(
     (): TagGroupContextValue => ({
@@ -636,7 +770,7 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
     rovingTabIndex: true,
   });
 
-  const mergedRef = useMergeRefs(ref, focusRef);
+  const mergedRef = useMergeRefs(ref, focusRef, groupContainerRef);
   const groupClasses = tagGroupRecipe({ gap });
 
   return (
@@ -749,6 +883,11 @@ function TagItem({
 
   const handleToggle = (): void => {
     if (isDisabled) return;
+    if (isGroupSelectable && controlledSelected === undefined) {
+      group.toggleValue(value);
+      onSelectedChange?.(!isSelected);
+      return;
+    }
     if (isGroupSelectable) {
       group.toggleValue(value);
     }

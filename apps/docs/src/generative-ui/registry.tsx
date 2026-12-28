@@ -1030,14 +1030,18 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           );
         });
 
+        const isBound = Boolean(bindings?.value);
+
         if (selectionMode === 'multiple') {
+          const multipleVal = Array.isArray(boundValue) ? boundValue : undefined;
           return (
             <Tag.Group
               aria-label={ariaLabel}
               selectionMode="multiple"
               size={size}
               variant={variant}
-              value={Array.isArray(boundValue) ? boundValue : undefined}
+              value={isBound ? (multipleVal ?? []) : undefined}
+              defaultValue={!isBound ? multipleVal : undefined}
               onValueChange={(next) => {
                 setBoundValue(next);
                 emit('change');
@@ -1050,13 +1054,15 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
         }
 
         if (selectionMode === 'single') {
+          const singleVal = typeof boundValue === 'string' ? boundValue : undefined;
           return (
             <Tag.Group
               aria-label={ariaLabel}
               selectionMode="single"
               size={size}
               variant={variant}
-              value={typeof boundValue === 'string' ? boundValue : undefined}
+              value={isBound ? (singleVal ?? '') : undefined}
+              defaultValue={!isBound ? singleVal : undefined}
               onValueChange={(next) => {
                 setBoundValue(next);
                 emit('change');

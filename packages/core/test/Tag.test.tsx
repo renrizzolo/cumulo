@@ -18,6 +18,27 @@ function OrphanTagConsumer(): React.JSX.Element {
   return <span />;
 }
 
+function DynamicTags(): React.JSX.Element {
+  const [items, setItems] = React.useState(['alpha', 'beta', 'gamma']);
+  return (
+    <>
+      <Tag.Group
+        aria-label="Dynamic tags"
+        onRemove={(removed) => setItems((prev) => prev.filter((item) => item !== removed))}
+      >
+        {items.map((item) => (
+          <Tag.Item key={item} value={item} removable>
+            {item}
+          </Tag.Item>
+        ))}
+      </Tag.Group>
+      <button type="button" onClick={() => setItems((prev) => [...prev, 'delta'])}>
+        Add delta
+      </button>
+    </>
+  );
+}
+
 describe('Tag and TagGroup', () => {
   it('renders a standalone static Tag.Item with optional icon', () => {
     render(<Tag.Item icon={<svg data-testid="tag-icon" />}>TypeScript</Tag.Item>);
@@ -353,6 +374,103 @@ describe('Tag and TagGroup', () => {
 
     await user.keyboard('{Home}');
     expect(js).toHaveFocus();
+  });
+
+  it('restores roving tabIndex and moves focus when removing or adding tags', async () => {
+    const user = userEvent.setup();
+
+    render(<DynamicTags />);
+
+    const removeAlpha = screen.getByRole('button', { name: 'Remove alpha' });
+    const removeBeta = screen.getByRole('button', { name: 'Remove beta' });
+    const removeGamma = screen.getByRole('button', { name: 'Remove gamma' });
+
+    expect(removeAlpha).toHaveAttribute('tabindex', '0');
+    expect(removeBeta).toHaveAttribute('tabindex', '-1');
+    expect(removeGamma).toHaveAttribute('tabindex', '-1');
+
+    // Removing the first focused tag moves focus and tabindex="0" to the next tag
+    removeAlpha.focus();
+    await user.keyboard('{Backspace}');
+    expect(screen.queryByRole('button', { name: 'Remove alpha' })).not.toBeInTheDocument();
+    expect(removeBeta).toHaveFocus();
+    expect(removeBeta).toHaveAttribute('tabindex', '0');
+    expect(removeGamma).toHaveAttribute('tabindex', '-1');
+
+    // Arrow navigation across remove buttons in selectionMode="none"
+    await user.keyboard('{ArrowRight}');
+    expect(removeGamma).toHaveFocus();
+    expect(removeGamma).toHaveAttribute('tabindex', '0');
+    expect(removeBeta).toHaveAttribute('tabindex', '-1');
+
+    // Removing the last focused tag moves focus and tabindex="0" to the previous tag
+    await user.keyboard('{Delete}');
+    expect(screen.queryByRole('button', { name: 'Remove gamma' })).not.toBeInTheDocument();
+    expect(removeBeta).toHaveFocus();
+    expect(removeBeta).toHaveAttribute('tabindex', '0');
+
+    // Appending a new tag keeps exactly one tabIndex="0" button in the group
+    await user.click(screen.getByRole('button', { name: 'Add delta' }));
+    const removeDelta = screen.getByRole('button', { name: 'Remove delta' });
+    expect(removeBeta).toHaveAttribute('tabindex', '0');
+    expect(removeDelta).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('prunes removed tags from uncontrolled Tag.Group selection state', async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn<(value: string[]) => void>();
+
+    function RemovableSelectableTags(): React.JSX.Element {
+      const [items, setItems] = React.useState(['react', 'vue', 'svelte']);
+      return (
+        <Tag.Group
+          aria-label="Frameworks"
+          selectionMode="multiple"
+          defaultValue={['react']}
+          onValueChange={onValueChange}
+          onRemove={(removed) => setItems((prev) => prev.filter((item) => item !== removed))}
+        >
+          {items.map((item) => (
+            <Tag.Item key={item} value={item} removable>
+              {item}
+            </Tag.Item>
+          ))}
+        </Tag.Group>
+      );
+    }
+
+    render(<RemovableSelectableTags />);
+
+    await user.click(screen.getByRole('button', { name: 'Remove react' }));
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+
+    await user.click(screen.getByRole('button', { name: 'vue' }));
+    expect(onValueChange).toHaveBeenLastCalledWith(['vue']);
+  });
+
+  it('invokes Tag.Item onSelectedChange on deselect inside a selectable Tag.Group', async () => {
+    const user = userEvent.setup();
+    const onItemSelectedChange = vi.fn<(selected: boolean) => void>();
+
+    render(
+      <Tag.Group selectionMode="single" defaultValue="ui" aria-label="Topics">
+        <Tag.Item value="ui" onSelectedChange={onItemSelectedChange}>
+          UI
+        </Tag.Item>
+        <Tag.Item value="api">API</Tag.Item>
+      </Tag.Group>,
+    );
+
+    const ui = screen.getByRole('button', { name: 'UI' });
+    expect(ui).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(ui);
+    expect(ui).toHaveAttribute('aria-pressed', 'false');
+    expect(onItemSelectedChange).toHaveBeenCalledWith(false);
+
+    await user.click(ui);
+    expect(ui).toHaveAttribute('aria-pressed', 'true');
+    expect(onItemSelectedChange).toHaveBeenLastCalledWith(true);
   });
 
   it('throws when useTagGroup is called outside Tag.Group', () => {

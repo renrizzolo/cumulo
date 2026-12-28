@@ -1,15 +1,14 @@
 import Layout from '../../components/MDXLayout.tsx';
-import {
-  RemovableTagsExample,
-  SelectableTagsExample,
-} from '../../components/examples/TagInteractiveExamples.tsx';
+import { RemovableTagsExample } from '../../components/examples/RemovableTagsExample.tsx';
+import { SelectableTagsExample } from '../../components/examples/SelectableTagsExample.tsx';
 import { readSourceFile } from '../../utils/readSourceFile.ts';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import * as Tag from '@cumulo/core/components/Tag';
 import tagDoc from '../../../docgen/components/Tag.json';
 export default Layout;
 export { RemovableTagsExample, SelectableTagsExample };
-export const tagInteractiveCode = readSourceFile('components/examples/TagInteractiveExamples.tsx');
+export const removableTagsCode = readSourceFile('components/examples/RemovableTagsExample.tsx');
+export const selectableTagsCode = readSourceFile('components/examples/SelectableTagsExample.tsx');
 
 # Tag & TagGroup
 
@@ -77,7 +76,7 @@ import * as Tag from '@cumulo/core/components/Tag';
 
 Use `removable` and `onRemove` to let users dismiss tags by clicking the remove button or pressing `Backspace` / `Delete` while focused.
 
-<ComponentPreview title="Removable tags" code={tagInteractiveCode}>
+<ComponentPreview title="Removable tags" code={removableTagsCode}>
   <RemovableTagsExample />
 </ComponentPreview>
 
@@ -85,7 +84,7 @@ Use `removable` and `onRemove` to let users dismiss tags by clicking the remove 
 
 Set `selectionMode="single"` or `selectionMode="multiple"` on `Tag.Group` to coordinate toggleable filter chips with `aria-pressed` semantics and horizontal arrow-key navigation.
 
-<ComponentPreview title="Single and multiple selection">
+<ComponentPreview title="Single and multiple selection" code={selectableTagsCode}>
   <SelectableTagsExample />
 </ComponentPreview>
 
