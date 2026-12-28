@@ -1,6 +1,6 @@
 'use client';
 
-import { createThemeContract, cx, recipe, style, type RecipeVariants } from '@cumulo/css';
+import { createThemeContract, cx, recipe, type RecipeVariants } from '@cumulo/css';
 import React, {
   createContext,
   use,
@@ -453,44 +453,48 @@ const carouselSlideRecipe = recipe(
   'carousel-slide',
 );
 
-const carouselControlStyle = style(
+const carouselControlRecipe = recipe(
   {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    minWidth: vars.size.xs,
-    minHeight: vars.size.xs,
-    width: carouselContract.controlSize,
-    height: carouselContract.controlSize,
-    padding: 0,
-    borderRadius: vars.radius.full,
-    borderWidth: vars.surface.stroke.width,
-    borderStyle: 'solid',
-    borderColor: vars.surface.border,
-    backgroundColor: vars.surface.bg.DEFAULT,
-    color: vars.surface.fg,
-    cursor: 'pointer',
-    touchAction: 'manipulation',
-    boxShadow: vars.shadow['0'],
-    transition: `background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}, opacity ${vars.duration.fast} ${vars.ease.default}`,
-    selectors: {
-      '&:hover:not(:disabled):not([aria-disabled="true"])': {
-        backgroundColor: vars.surface.secondary.DEFAULT,
+    layer: 'components',
+    extend: [focusRing],
+    base: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+      minWidth: vars.size.xs,
+      minHeight: vars.size.xs,
+      width: carouselContract.controlSize,
+      height: carouselContract.controlSize,
+      padding: 0,
+      borderRadius: vars.radius.full,
+      borderWidth: vars.surface.stroke.width,
+      borderStyle: 'solid',
+      borderColor: vars.surface.border,
+      backgroundColor: vars.surface.bg.DEFAULT,
+      color: vars.surface.fg,
+      cursor: 'pointer',
+      touchAction: 'manipulation',
+      boxShadow: vars.shadow['0'],
+      transition: `background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}, opacity ${vars.duration.fast} ${vars.ease.default}`,
+      selectors: {
+        '&:hover:not(:disabled):not([aria-disabled="true"])': {
+          backgroundColor: vars.surface.secondary.DEFAULT,
+        },
+        '&:disabled, &[aria-disabled="true"]': {
+          opacity: vars.disabled.opacity,
+          cursor: 'not-allowed',
+          boxShadow: 'none',
+        },
       },
-      '&:disabled, &[aria-disabled="true"]': {
-        opacity: vars.disabled.opacity,
-        cursor: 'not-allowed',
-        boxShadow: 'none',
-      },
+      ...forcedColors({
+        borderColor: 'ButtonText',
+        backgroundColor: 'ButtonFace',
+        color: 'ButtonText',
+      }),
     },
-    ...forcedColors({
-      borderColor: 'ButtonText',
-      backgroundColor: 'ButtonFace',
-      color: 'ButtonText',
-    }),
   },
-  { prefix: 'carousel-control', layer: 'components' },
+  'carousel-control',
 );
 
 const chevronRotateRecipe = recipe(
@@ -540,49 +544,53 @@ const carouselIndicatorsRecipe = recipe(
   'carousel-indicators',
 );
 
-const carouselIndicatorDotStyle = style(
+const carouselIndicatorDotRecipe = recipe(
   {
-    position: 'relative',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: vars.size.xs,
-    minHeight: vars.size.xs,
-    padding: 0,
-    border: 'none',
-    backgroundColor: 'transparent',
-    backgroundClip: 'padding-box',
-    borderRadius: vars.radius.full,
-    cursor: 'pointer',
-    touchAction: 'manipulation',
-    color: vars.surface.fg,
-    selectors: {
-      '&::before': {
-        content: '""',
-        display: 'block',
-        width: vars.spacing.xs,
-        height: vars.spacing.xs,
-        borderRadius: vars.radius.full,
-        backgroundColor: vars.surface.subtle,
-        transition: `width ${vars.duration.fast} ${vars.ease.default}, height ${vars.duration.fast} ${vars.ease.default}, background-color ${vars.duration.fast} ${vars.ease.default}`,
-        ...forcedColors(forcedColorsPresets.canvasDot),
-      },
-      '&:hover::before': {
-        backgroundColor: vars.surface.muted,
-      },
-      '&[aria-current="true"]::before': {
-        width: vars.size['2xs'],
-        height: vars.spacing.xs,
-        backgroundColor: vars.primary['600'],
-        ...forcedColors(forcedColorsPresets.highlightFill),
-      },
-      '&[data-orientation="vertical"][aria-current="true"]::before': {
-        width: vars.spacing.xs,
-        height: vars.size['2xs'],
+    layer: 'components',
+    extend: [focusRing],
+    base: {
+      position: 'relative',
+      display: 'inline-flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: vars.size.xs,
+      minHeight: vars.size.xs,
+      padding: 0,
+      border: 'none',
+      backgroundColor: 'transparent',
+      backgroundClip: 'padding-box',
+      borderRadius: vars.radius.full,
+      cursor: 'pointer',
+      touchAction: 'manipulation',
+      color: vars.surface.fg,
+      selectors: {
+        '&::before': {
+          content: '""',
+          display: 'block',
+          width: vars.spacing.xs,
+          height: vars.spacing.xs,
+          borderRadius: vars.radius.full,
+          backgroundColor: vars.surface.subtle,
+          transition: `width ${vars.duration.fast} ${vars.ease.default}, height ${vars.duration.fast} ${vars.ease.default}, background-color ${vars.duration.fast} ${vars.ease.default}`,
+          ...forcedColors(forcedColorsPresets.canvasDot),
+        },
+        '&:hover::before': {
+          backgroundColor: vars.surface.muted,
+        },
+        '&[aria-current="true"]::before': {
+          width: vars.size['2xs'],
+          height: vars.spacing.xs,
+          backgroundColor: vars.primary['600'],
+          ...forcedColors(forcedColorsPresets.highlightFill),
+        },
+        '&[data-orientation="vertical"][aria-current="true"]::before': {
+          width: vars.spacing.xs,
+          height: vars.size['2xs'],
+        },
       },
     },
   },
-  { prefix: 'carousel-indicator', layer: 'components' },
+  'carousel-indicator',
 );
 
 function DefaultChevronRightIcon(): React.JSX.Element {
@@ -1519,7 +1527,7 @@ function CarouselControl({
     'aria-label': ariaLabel ?? (isPrev ? labels.previousSlide : labels.nextSlide),
     onClick: handleClick,
     onKeyDown: handleKeyDown,
-    className: cx(focusRing(), carouselControlStyle.className, className),
+    className: cx(carouselControlRecipe(), className),
     children: children ?? defaultIcon,
   };
 
@@ -1574,7 +1582,7 @@ function CarouselIndicators({
             aria-label={labels.indicatorLabel(index, snapCount)}
             aria-current={isCurrent ? 'true' : undefined}
             data-orientation={orientation}
-            className={cx(focusRing(), carouselIndicatorDotStyle.className)}
+            className={carouselIndicatorDotRecipe()}
             onClick={() => {
               clearFocusRedirect();
               scrollToSlide(index);
