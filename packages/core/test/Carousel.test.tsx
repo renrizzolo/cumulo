@@ -6,6 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import * as Carousel from '../src/components/Carousel.js';
 
+function getSlides(): HTMLElement[] {
+  return screen
+    .getAllByRole('group')
+    .filter((el) => el.getAttribute('aria-roledescription') === 'slide');
+}
+
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
@@ -66,7 +72,7 @@ describe('Carousel', () => {
     const viewport = screen.getByRole('group', { name: 'Slides' });
     expect(viewport).toHaveAttribute('tabindex', '0');
 
-    const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+    const slides = getSlides();
     expect(slides).toHaveLength(3);
     expect(slides[0]).toHaveAttribute('aria-roledescription', 'slide');
     expect(slides[0]).toHaveAttribute('aria-label', '1 of 3');
@@ -201,11 +207,12 @@ describe('Carousel', () => {
 
     const region = screen.getByRole('region', { name: 'Featured items' });
     const viewport = screen.getByRole('group', { name: 'Slides' });
-    const indicatorsNav = screen.getByRole('navigation', { name: 'Choose a slide' });
+    const indicatorsGroup = screen.getByRole('group', { name: 'Choose a slide' });
 
+    expect(screen.queryByRole('navigation')).toBeNull();
     expect(region).toHaveAttribute('data-orientation', 'vertical');
     expect(viewport).toHaveAttribute('data-orientation', 'vertical');
-    expect(indicatorsNav).toHaveAttribute('data-orientation', 'vertical');
+    expect(indicatorsGroup).toHaveAttribute('data-orientation', 'vertical');
   });
 
   it('loops with 2 slides and disables controls when only 1 slide is present', async () => {
@@ -418,7 +425,7 @@ describe('Carousel wrap-around scrolling (measurable layout)', () => {
       if (!(viewport instanceof HTMLDivElement)) {
         throw new Error('Expected viewport to be an HTMLDivElement');
       }
-      const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+      const slides = getSlides();
       const mock = setupTrackMock(viewport, slides, 'vertical');
 
       const nextButton = screen.getByRole('button', { name: 'Next slide' });
@@ -476,7 +483,7 @@ describe('Carousel wrap-around scrolling (measurable layout)', () => {
       if (!(viewport instanceof HTMLDivElement)) {
         throw new Error('Expected viewport to be an HTMLDivElement');
       }
-      const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+      const slides = getSlides();
       const mock = setupTrackMock(viewport, slides, 'horizontal');
 
       const prevButton = screen.getByRole('button', { name: 'Previous slide' });
@@ -507,7 +514,7 @@ describe('Carousel wrap-around scrolling (measurable layout)', () => {
       if (!(viewport instanceof HTMLDivElement)) {
         throw new Error('Expected viewport to be an HTMLDivElement');
       }
-      const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+      const slides = getSlides();
       const mock = setupTrackMock(viewport, slides, 'horizontal');
 
       const dot3 = screen.getByRole('button', { name: 'Go to slide 3' });
@@ -538,7 +545,7 @@ describe('Carousel wrap-around scrolling (measurable layout)', () => {
       if (!(viewport instanceof HTMLDivElement)) {
         throw new Error('Expected viewport to be an HTMLDivElement');
       }
-      const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+      const slides = getSlides();
       const mock = setupTrackMock(viewport, slides, 'horizontal');
 
       const nextButton = screen.getByRole('button', { name: 'Next slide' });
@@ -574,78 +581,39 @@ describe('Carousel wrap-around scrolling (measurable layout)', () => {
   });
 
   it('hands off immediately to manual wheel/swipe during an in-flight programmatic scroll', () => {
-    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      cb(0);
-      return 1;
+    withScrollEnd(() => {
+      renderFourSlideLoopingCarousel('horizontal');
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = getSlides();
+      const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+      // Start programmatic scroll toward Slide 4.
+      fireEvent.click(screen.getByRole('button', { name: 'Go to slide 4' }));
+      expect(screen.getByRole('button', { name: 'Go to slide 4' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+
+      // User interrupts with a manual wheel swipe to Slide 2; index updates once scroll settles.
+      fireEvent.wheel(viewport);
+      mock.setScrollPos(SLIDE_WIDTH);
+      fireEvent.scroll(viewport);
+
+      expect(screen.getByRole('button', { name: 'Go to slide 4' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+
+      fireEvent(viewport, new Event('scrollend'));
+      expect(screen.getByRole('button', { name: 'Go to slide 2' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+      expect(screen.getByRole('status')).toHaveTextContent('Slide 2 of 4');
     });
-
-    try {
-      withScrollEnd(() => {
-        renderFourSlideLoopingCarousel('horizontal');
-        const viewport = screen.getByRole('group', { name: 'Slides' });
-        if (!(viewport instanceof HTMLDivElement)) {
-          throw new Error('Expected viewport to be an HTMLDivElement');
-        }
-        const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
-        const mock = setupTrackMock(viewport, slides, 'horizontal');
-
-        // Start programmatic scroll toward Slide 4.
-        fireEvent.click(screen.getByRole('button', { name: 'Go to slide 4' }));
-        expect(screen.getByRole('button', { name: 'Go to slide 4' })).toHaveAttribute(
-          'aria-current',
-          'true',
-        );
-
-        // User interrupts with a manual wheel swipe to Slide 2.
-        fireEvent.wheel(viewport);
-        mock.setScrollPos(SLIDE_WIDTH);
-        fireEvent.scroll(viewport);
-
-        expect(screen.getByRole('button', { name: 'Go to slide 2' })).toHaveAttribute(
-          'aria-current',
-          'true',
-        );
-
-        fireEvent(viewport, new Event('scrollend'));
-        expect(screen.getByRole('status')).toHaveTextContent('Slide 2 of 4');
-      });
-    } finally {
-      rafSpy.mockRestore();
-    }
-  });
-
-  it('maps Shift + wheel to horizontal scrolling on horizontal viewports', () => {
-    renderFourSlideLoopingCarousel('horizontal');
-    const viewport = screen.getByRole('group', { name: 'Slides' });
-    if (!(viewport instanceof HTMLDivElement)) {
-      throw new Error('Expected viewport to be an HTMLDivElement');
-    }
-    const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
-    const mock = setupTrackMock(viewport, slides, 'horizontal');
-
-    const shiftWheel = new WheelEvent('wheel', {
-      deltaY: 120,
-      deltaX: 0,
-      shiftKey: true,
-      cancelable: true,
-    });
-    viewport.dispatchEvent(shiftWheel);
-
-    expect(shiftWheel.defaultPrevented).toBe(true);
-    expect(mock.scrollBySpy).toHaveBeenCalledWith({ left: 120, behavior: 'auto' });
-
-    // Without Shift, native vertical page scrolling is left untouched.
-    mock.scrollBySpy.mockClear();
-    const plainWheel = new WheelEvent('wheel', {
-      deltaY: 120,
-      deltaX: 0,
-      shiftKey: false,
-      cancelable: true,
-    });
-    viewport.dispatchEvent(plainWheel);
-
-    expect(plainWheel.defaultPrevented).toBe(false);
-    expect(mock.scrollBySpy).not.toHaveBeenCalled();
   });
 });
 
@@ -759,8 +727,7 @@ describe('Carousel multi-slide snap stops', () => {
       </Carousel.Root>,
     );
 
-    const viewport = screen.getByRole('group', { name: 'Slides' });
-    const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+    const slides = getSlides();
     expect(slides).toHaveLength(4);
     expect(slides[0]).toHaveAttribute('aria-label', '1 of 4');
     expect(slides[3]).toHaveAttribute('aria-label', '4 of 4');
@@ -816,7 +783,7 @@ describe('Carousel multi-slide snap stops', () => {
         if (!(viewport instanceof HTMLDivElement)) {
           throw new Error('Expected viewport to be an HTMLDivElement');
         }
-        const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+        const slides = getSlides();
         const mock = setupVariableWidthTrackMock(
           viewport,
           slides,
@@ -872,7 +839,7 @@ describe('Carousel multi-slide snap stops', () => {
         if (!(viewport instanceof HTMLDivElement)) {
           throw new Error('Expected viewport to be an HTMLDivElement');
         }
-        const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+        const slides = getSlides();
         // Total width = 1000, viewport = 500 -> maxScroll = 500.
         // Clamped stops: [0, 250, 500, 500] -> 3 distinct stops.
         const mock = setupVariableWidthTrackMock(
@@ -924,7 +891,7 @@ describe('Carousel multi-slide snap stops', () => {
       if (!(viewport instanceof HTMLDivElement)) {
         throw new Error('Expected viewport to be an HTMLDivElement');
       }
-      const slides = screen.getAllByRole('group').filter((el) => el !== viewport);
+      const slides = getSlides();
       setupVariableWidthTrackMock(
         viewport,
         slides,
@@ -940,5 +907,478 @@ describe('Carousel multi-slide snap stops', () => {
       expect(screen.getByRole('button', { name: 'Previous slide' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Next slide' })).toBeDisabled();
     });
+  });
+});
+
+function CarouselContextProbe({
+  onContext,
+}: {
+  onContext: (value: Carousel.CarouselContextValue) => void;
+}) {
+  const ctx = Carousel.useCarousel();
+  onContext(ctx);
+  return null;
+}
+
+function ControlledSyncView() {
+  const [index, setIndex] = useState(0);
+  return (
+    <div>
+      <button type="button" onClick={() => setIndex(2)}>
+        Jump to 3
+      </button>
+      <button type="button" onClick={() => setIndex(1)}>
+        Jump to 2
+      </button>
+      <Carousel.Root
+        aria-label="Controlled sync gallery"
+        activeIndex={index}
+        onActiveIndexChange={setIndex}
+        loop={false}
+      >
+        <Carousel.Prev />
+        <Carousel.Next />
+        <Carousel.Viewport>
+          <Carousel.Slide>Slide One</Carousel.Slide>
+          <Carousel.Slide>Slide Two</Carousel.Slide>
+          <Carousel.Slide>Slide Three</Carousel.Slide>
+        </Carousel.Viewport>
+        <Carousel.Indicators />
+      </Carousel.Root>
+    </div>
+  );
+}
+
+describe('Carousel review fixes', () => {
+  it('scrolls instantly to defaultActiveIndex once layout becomes measurable without announcing', () => {
+    withScrollEnd(() => {
+      withResizeObserverMock((triggerResize) => {
+        render(
+          <Carousel.Root aria-label="Initial offset gallery" defaultActiveIndex={2}>
+            <Carousel.Prev />
+            <Carousel.Next />
+            <Carousel.Viewport>
+              <Carousel.Slide>Slide One</Carousel.Slide>
+              <Carousel.Slide>Slide Two</Carousel.Slide>
+              <Carousel.Slide>Slide Three</Carousel.Slide>
+              <Carousel.Slide>Slide Four</Carousel.Slide>
+            </Carousel.Viewport>
+            <Carousel.Indicators />
+          </Carousel.Root>,
+        );
+
+        const viewport = screen.getByRole('group', { name: 'Slides' });
+        if (!(viewport instanceof HTMLDivElement)) {
+          throw new Error('Expected viewport to be an HTMLDivElement');
+        }
+        const slides = getSlides();
+        const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+        triggerResize();
+
+        expect(mock.scrollToSpy).toHaveBeenCalledWith({
+          left: SLIDE_WIDTH * 2,
+          behavior: 'instant',
+        });
+        expect(screen.getByRole('button', { name: 'Go to slide 3' })).toHaveAttribute(
+          'aria-current',
+          'true',
+        );
+        expect(screen.getByRole('status')).toHaveTextContent('');
+      });
+    });
+  });
+
+  it('scrolls when controlled activeIndex changes externally and avoids double-scrolling on Next', () => {
+    withScrollEnd(() => {
+      withResizeObserverMock((triggerResize) => {
+        render(<ControlledSyncView />);
+
+        const viewport = screen.getByRole('group', { name: 'Slides' });
+        if (!(viewport instanceof HTMLDivElement)) {
+          throw new Error('Expected viewport to be an HTMLDivElement');
+        }
+        const slides = getSlides();
+        const mock = setupTrackMock(viewport, slides, 'horizontal');
+        triggerResize();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Jump to 3' }));
+        expect(mock.scrollToSpy).toHaveBeenLastCalledWith(
+          expect.objectContaining({ left: SLIDE_WIDTH * 2 }),
+        );
+        mock.setScrollPos(SLIDE_WIDTH * 2);
+        fireEvent(viewport, new Event('scrollend'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Jump to 2' }));
+        expect(mock.scrollToSpy).toHaveBeenLastCalledWith(
+          expect.objectContaining({ left: SLIDE_WIDTH }),
+        );
+        mock.setScrollPos(SLIDE_WIDTH);
+        fireEvent(viewport, new Event('scrollend'));
+
+        // Clicking Next from index 1 -> 2 should trigger exactly one scrollTo call.
+        mock.scrollToSpy.mockClear();
+        fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+        expect(mock.scrollToSpy).toHaveBeenCalledTimes(1);
+        expect(mock.scrollToSpy).toHaveBeenCalledWith(
+          expect.objectContaining({ left: SLIDE_WIDTH * 2 }),
+        );
+      });
+    });
+  });
+
+  it('defaults root accessible name to Carousel and omits it when aria-labelledby is set', () => {
+    const { rerender } = render(
+      <Carousel.Root>
+        <Carousel.Viewport>
+          <Carousel.Slide>Only</Carousel.Slide>
+        </Carousel.Viewport>
+      </Carousel.Root>,
+    );
+
+    expect(screen.getByRole('region', { name: 'Carousel' })).toHaveAttribute(
+      'aria-roledescription',
+      'carousel',
+    );
+
+    rerender(
+      <div>
+        <h2 id="featured-heading">Featured releases</h2>
+        <Carousel.Root aria-labelledby="featured-heading">
+          <Carousel.Viewport>
+            <Carousel.Slide>Only</Carousel.Slide>
+          </Carousel.Viewport>
+        </Carousel.Root>
+      </div>,
+    );
+
+    const labelledRegion = screen.getByRole('region', { name: 'Featured releases' });
+    expect(labelledRegion).not.toHaveAttribute('aria-label');
+  });
+
+  it('exposes only the curated public API from useCarousel', () => {
+    let captured: Carousel.CarouselContextValue | null = null;
+    render(
+      <Carousel.Root aria-label="Hook surface gallery">
+        <CarouselContextProbe
+          onContext={(value) => {
+            captured = value;
+          }}
+        />
+        <Carousel.Viewport>
+          <Carousel.Slide>One</Carousel.Slide>
+          <Carousel.Slide>Two</Carousel.Slide>
+        </Carousel.Viewport>
+      </Carousel.Root>,
+    );
+
+    expect(captured).not.toBeNull();
+    if (!captured) {
+      throw new Error('Expected useCarousel context to be captured');
+    }
+    expect(Object.keys(captured).toSorted()).toEqual([
+      'activeIndex',
+      'goToNext',
+      'goToPrev',
+      'isNextDisabled',
+      'isPrevDisabled',
+      'orientation',
+      'scrollToSlide',
+      'slideCount',
+      'snapCount',
+    ]);
+  });
+
+  it('protects disabled semantics and labels when using custom render props on Prev/Next', () => {
+    const childPrevClick = vi.fn();
+    const childAnchorClick = vi.fn();
+    const childSpanClick = vi.fn();
+
+    render(
+      <Carousel.Root aria-label="Custom render gallery" loop={false} defaultActiveIndex={0}>
+        <Carousel.Prev
+          render={<button type="button" onClick={childPrevClick} aria-label="Ignored label" />}
+        />
+        <Carousel.Prev
+          render={<a href="#prev" aria-label="Ignored anchor" onClick={childAnchorClick} />}
+        />
+        <Carousel.Prev
+          render={
+            <span
+              // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+              role="button"
+              aria-label="Ignored span"
+              tabIndex={0}
+              onClick={childSpanClick}
+              onKeyDown={() => {}}
+            />
+          }
+        />
+        <Carousel.Viewport>
+          <Carousel.Slide>One</Carousel.Slide>
+          <Carousel.Slide>Two</Carousel.Slide>
+        </Carousel.Viewport>
+        <Carousel.Next />
+      </Carousel.Root>,
+    );
+
+    const prevControls = screen.getAllByRole('button', { name: 'Previous slide' });
+    const nativePrev = prevControls.find((el) => el.tagName === 'BUTTON');
+    if (!(nativePrev instanceof HTMLButtonElement)) {
+      throw new Error('Expected native button control to be rendered');
+    }
+    expect(nativePrev).toBeDisabled();
+    fireEvent.click(nativePrev);
+    expect(childPrevClick).not.toHaveBeenCalled();
+
+    const anchorPrev = screen.getByRole('link', { name: 'Previous slide' });
+    expect(anchorPrev).not.toHaveAttribute('disabled');
+    expect(anchorPrev).toHaveAttribute('aria-disabled', 'true');
+    expect(anchorPrev).toHaveAttribute('aria-label', 'Previous slide');
+    expect(anchorPrev).toHaveAttribute('tabindex', '-1');
+    fireEvent.click(anchorPrev);
+    expect(childAnchorClick).not.toHaveBeenCalled();
+
+    const spanPrev = prevControls.find((el) => el.tagName === 'SPAN');
+    if (!(spanPrev instanceof HTMLSpanElement)) {
+      throw new Error('Expected custom span control to be rendered');
+    }
+    expect(spanPrev).not.toHaveAttribute('disabled');
+    expect(spanPrev).toHaveAttribute('aria-disabled', 'true');
+    expect(spanPrev).toHaveAttribute('tabindex', '-1');
+    fireEvent.click(spanPrev);
+    expect(childSpanClick).not.toHaveBeenCalled();
+  });
+
+  it('clears pending focus redirect when clicking an indicator so focus is not stolen later', () => {
+    withScrollEnd(() => {
+      render(
+        <Carousel.Root aria-label="Focus redirect gallery" loop={false} defaultActiveIndex={1}>
+          <Carousel.Prev />
+          <Carousel.Next />
+          <Carousel.Viewport>
+            <Carousel.Slide>One</Carousel.Slide>
+            <Carousel.Slide>Two</Carousel.Slide>
+            <Carousel.Slide>Three</Carousel.Slide>
+          </Carousel.Viewport>
+          <Carousel.Indicators />
+        </Carousel.Root>,
+      );
+
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      const prevButton = screen.getByRole('button', { name: 'Previous slide' });
+      const nextButton = screen.getByRole('button', { name: 'Next slide' });
+      const dot1 = screen.getByRole('button', { name: 'Go to slide 1' });
+      const dot2 = screen.getByRole('button', { name: 'Go to slide 2' });
+
+      // Queue focus redirect via Prev, then cancel it by clicking an indicator in the same batch.
+      prevButton.focus();
+      act(() => {
+        prevButton.click();
+        dot2.click();
+      });
+      fireEvent(viewport, new Event('scrollend'));
+      expect(document.activeElement).not.toBe(nextButton);
+
+      // Navigating to the start via indicator afterwards must not fire a stale redirect.
+      dot1.focus();
+      fireEvent.click(dot1);
+      fireEvent(viewport, new Event('scrollend'));
+      expect(document.activeElement).toBe(dot1);
+      expect(document.activeElement).not.toBe(nextButton);
+    });
+  });
+
+  it('calls onActiveIndexChange only once on settle during manual swipe', () => {
+    withScrollEnd(() => {
+      const onActiveIndexChange = vi.fn();
+      render(
+        <Carousel.Root aria-label="Manual swipe gallery" onActiveIndexChange={onActiveIndexChange}>
+          <Carousel.Prev />
+          <Carousel.Next />
+          <Carousel.Viewport>
+            <Carousel.Slide>One</Carousel.Slide>
+            <Carousel.Slide>Two</Carousel.Slide>
+            <Carousel.Slide>Three</Carousel.Slide>
+            <Carousel.Slide>Four</Carousel.Slide>
+          </Carousel.Viewport>
+          <Carousel.Indicators />
+        </Carousel.Root>,
+      );
+
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = getSlides();
+      const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+      fireEvent.wheel(viewport);
+      mock.setScrollPos(SLIDE_WIDTH);
+      fireEvent.scroll(viewport);
+      mock.setScrollPos(SLIDE_WIDTH * 2);
+      fireEvent.scroll(viewport);
+
+      expect(onActiveIndexChange).not.toHaveBeenCalled();
+
+      fireEvent(viewport, new Event('scrollend'));
+      expect(onActiveIndexChange).toHaveBeenCalledTimes(1);
+      expect(onActiveIndexChange).toHaveBeenCalledWith(2);
+    });
+  });
+
+  it('updates activeIndex silently on non-user scroll (e.g. browser scroll restoration)', () => {
+    withScrollEnd(() => {
+      renderFourSlideLoopingCarousel('horizontal');
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = getSlides();
+      const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+      // Simulate scroll restoration without any prior pointer/touch/wheel/key/button interaction.
+      mock.setScrollPos(SLIDE_WIDTH * 2);
+      fireEvent.scroll(viewport);
+      fireEvent(viewport, new Event('scrollend'));
+
+      expect(screen.getByRole('button', { name: 'Go to slide 3' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+      expect(screen.getByRole('status')).toHaveTextContent('');
+
+      // Keyboard scrolling interaction marks user navigation and announces on settle.
+      fireEvent.keyDown(viewport, { key: 'ArrowRight' });
+      mock.setScrollPos(SLIDE_WIDTH * 3);
+      fireEvent.scroll(viewport);
+      fireEvent(viewport, new Event('scrollend'));
+      expect(screen.getByRole('status')).toHaveTextContent('Slide 4 of 4');
+    });
+  });
+
+  it('supports custom labels and announcement formatter', () => {
+    withScrollEnd(() => {
+      render(
+        <Carousel.Root
+          labels={{
+            carousel: 'Galerie',
+            viewport: 'Diapositives',
+            previousSlide: 'Précédente',
+            nextSlide: 'Suivante',
+            indicators: 'Choisir une diapositive',
+            slideLabel: (index, total) => `${index + 1} sur ${total}`,
+            indicatorLabel: (index) => `Aller à ${index + 1}`,
+            announceSlide: ({ index, slideCount }) => `Diapositive ${index + 1} sur ${slideCount}`,
+          }}
+        >
+          <Carousel.Prev />
+          <Carousel.Next />
+          <Carousel.Viewport>
+            <Carousel.Slide>Un</Carousel.Slide>
+            <Carousel.Slide>Deux</Carousel.Slide>
+            <Carousel.Slide>Trois</Carousel.Slide>
+          </Carousel.Viewport>
+          <Carousel.Indicators />
+        </Carousel.Root>,
+      );
+
+      expect(screen.getByRole('region', { name: 'Galerie' })).toBeInTheDocument();
+      const viewport = screen.getByRole('group', { name: 'Diapositives' });
+      expect(viewport).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Choisir une diapositive' })).toBeInTheDocument();
+      expect(getSlides()[0]).toHaveAttribute('aria-label', '1 sur 3');
+      expect(screen.getByRole('button', { name: 'Aller à 2' })).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Suivante' }));
+      fireEvent(viewport, new Event('scrollend'));
+      expect(screen.getByRole('status')).toHaveTextContent('Diapositive 2 sur 3');
+    });
+  });
+
+  it('renders slide labels, indicators, and enabled controls on the initial pre-effect render', () => {
+    let firstRenderContext: Carousel.CarouselContextValue | null = null;
+    let initialPrevDisabled: boolean | null = null;
+    let initialNextDisabled: boolean | null = null;
+    let initialIndicatorCount: number | null = null;
+    const initialSlideLabels: Array<string | null> = [];
+    const initialSlideActive: Array<string | null> = [];
+
+    render(
+      <Carousel.Root aria-label="Featured" loop>
+        <CarouselContextProbe
+          onContext={(ctx) => {
+            if (firstRenderContext === null) {
+              firstRenderContext = ctx;
+            }
+          }}
+        />
+        <Carousel.Prev
+          ref={(node) => {
+            if (node && initialPrevDisabled === null) {
+              initialPrevDisabled = node.disabled;
+            }
+          }}
+        />
+        <Carousel.Next
+          ref={(node) => {
+            if (node && initialNextDisabled === null) {
+              initialNextDisabled = node.disabled;
+            }
+          }}
+        />
+        <Carousel.Viewport>
+          <Carousel.Slide
+            ref={(node) => {
+              if (node && initialSlideLabels[0] === undefined) {
+                initialSlideLabels[0] = node.getAttribute('aria-label');
+                initialSlideActive[0] = node.getAttribute('data-active');
+              }
+            }}
+          >
+            One
+          </Carousel.Slide>
+          <Carousel.Slide
+            ref={(node) => {
+              if (node && initialSlideLabels[1] === undefined) {
+                initialSlideLabels[1] = node.getAttribute('aria-label');
+                initialSlideActive[1] = node.getAttribute('data-active');
+              }
+            }}
+          >
+            Two
+          </Carousel.Slide>
+          <Carousel.Slide
+            ref={(node) => {
+              if (node && initialSlideLabels[2] === undefined) {
+                initialSlideLabels[2] = node.getAttribute('aria-label');
+                initialSlideActive[2] = node.getAttribute('data-active');
+              }
+            }}
+          >
+            Three
+          </Carousel.Slide>
+        </Carousel.Viewport>
+        <Carousel.Indicators
+          ref={(node) => {
+            if (node && initialIndicatorCount === null) {
+              initialIndicatorCount = node.querySelectorAll('button').length;
+            }
+          }}
+        />
+      </Carousel.Root>,
+    );
+
+    expect(firstRenderContext).toMatchObject({
+      slideCount: 3,
+      snapCount: 3,
+      isPrevDisabled: false,
+      isNextDisabled: false,
+    });
+    expect(initialPrevDisabled).toBe(false);
+    expect(initialNextDisabled).toBe(false);
+    expect(initialIndicatorCount).toBe(3);
+    expect(initialSlideLabels).toEqual(['1 of 3', '2 of 3', '3 of 3']);
+    expect(initialSlideActive).toEqual(['true', null, null]);
   });
 });

@@ -321,7 +321,7 @@ export const catalog = defineCatalog(schema, {
       }),
       slots: ['default'],
       description:
-        'Accessible CSS scroll-snap carousel wrapping child slide elements (each child becomes a Carousel.Slide). Supports label (accessible region name), slidesPerView (1 | 2 | 3 | "auto"), loop (default true when >= 3 slides), gap ("none" | "xs" | "sm" | "md" | "lg"), showControls (default true), and showIndicators (default true).',
+        'Accessible CSS scroll-snap carousel wrapping child slide elements (each child becomes a Carousel.Slide). Supports label (accessible region name), slidesPerView (1 | 2 | 3 | "auto"), loop (default true when >= 2 slides), gap ("none" | "xs" | "sm" | "md" | "lg"), showControls (default true), and showIndicators (default true).',
     },
 
     Header: {

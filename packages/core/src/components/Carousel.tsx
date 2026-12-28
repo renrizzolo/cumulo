@@ -6,10 +6,10 @@ import React, {
   use,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from 'react';
@@ -18,29 +18,111 @@ import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import { useControllableState } from '../hooks/useControllableState.js';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing } from '../intents.js';
-import { buttonTypeProps } from './Button.js';
+import { Button, buttonTypeProps } from './Button.js';
 import { VisuallyHidden } from './VisuallyHidden.js';
-
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export type CarouselOrientation = 'horizontal' | 'vertical';
 export type CarouselSlidesPerView = 1 | 2 | 3 | 'auto';
 export type CarouselGap = 'none' | 'xs' | 'sm' | 'md' | 'lg';
 
+export interface CarouselAnnouncementInfo {
+  /** Zero-based index of the active scroll stop. */
+  index: number;
+  /** Total number of distinct reachable scroll stops. */
+  snapCount: number;
+  /** Total number of registered slides. */
+  slideCount: number;
+  /** Number of visible slides per view. */
+  slidesPerView: CarouselSlidesPerView;
+}
+
+export interface CarouselLabels {
+  /**
+   * Default accessible name for `Carousel.Root` when neither `aria-label` nor
+   * `aria-labelledby` is provided.
+   * @default 'Carousel'
+   */
+  carousel?: string;
+  /**
+   * Default accessible name for `Carousel.Viewport`.
+   * @default 'Slides'
+   */
+  viewport?: string;
+  /**
+   * Default accessible name for `Carousel.Prev`.
+   * @default 'Previous slide'
+   */
+  previousSlide?: string;
+  /**
+   * Default accessible name for `Carousel.Next`.
+   * @default 'Next slide'
+   */
+  nextSlide?: string;
+  /**
+   * Default accessible name for `Carousel.Indicators`.
+   * @default 'Choose a slide'
+   */
+  indicators?: string;
+  /**
+   * Formatter for each slide's default `aria-label`.
+   * @default (index, total) => `${index + 1} of ${total}`
+   */
+  slideLabel?: (index: number, total: number) => string;
+  /**
+   * Formatter for each indicator button's `aria-label`.
+   * @default (index) => `Go to slide ${index + 1}`
+   */
+  indicatorLabel?: (index: number, total: number) => string;
+  /** Formatter for polite live-region announcements after navigation settles. */
+  announceSlide?: (info: CarouselAnnouncementInfo) => string;
+}
+
+type ResolvedCarouselLabels = Required<CarouselLabels>;
+
+const DEFAULT_CAROUSEL_LABELS: ResolvedCarouselLabels = {
+  carousel: 'Carousel',
+  viewport: 'Slides',
+  previousSlide: 'Previous slide',
+  nextSlide: 'Next slide',
+  indicators: 'Choose a slide',
+  slideLabel: (index, total) => `${index + 1} of ${total}`,
+  indicatorLabel: (index) => `Go to slide ${index + 1}`,
+  announceSlide: ({ index, snapCount, slideCount, slidesPerView }) => {
+    if (snapCount < slideCount && typeof slidesPerView === 'number' && slidesPerView > 1) {
+      return `Slides ${index + 1}–${Math.min(slideCount, index + slidesPerView)} of ${slideCount}`;
+    }
+    if (snapCount < slideCount) {
+      return `Slide ${index + 1} of ${snapCount}`;
+    }
+    return `Slide ${index + 1} of ${slideCount}`;
+  },
+};
+
 export const carouselContract = createThemeContract(
   {
     gap: null,
-    controlOffset: null,
     controlSize: null,
   },
   'carousel',
 );
 
 const SETTLE_DEBOUNCE_MS = 120;
+
+const VIEWPORT_SCROLL_KEYS: ReadonlySet<string> = new Set([
+  'ArrowLeft',
+  'ArrowRight',
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+]);
 
 /* -------------------------------------------------------------------------------------------------
  * Helpers
@@ -174,45 +256,72 @@ function measureSnapStops(
   return stops.length > 0 ? stops : [0];
 }
 
+function countSlideElements(children: ReactNode): number {
+  let count = 0;
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement<{ children?: ReactNode }>(child)) return;
+    if (child.type === CarouselSlide) {
+      count += 1;
+      return;
+    }
+    if (child.props.children !== undefined) {
+      count += countSlideElements(child.props.children);
+    }
+  });
+  return count;
+}
+
 /* -------------------------------------------------------------------------------------------------
  * Context
  * -----------------------------------------------------------------------------------------------*/
 
 export interface CarouselContextValue {
-  orientation: CarouselOrientation;
-  loop: boolean;
-  effectiveLoop: boolean;
-  slidesPerView: CarouselSlidesPerView;
-  gap: CarouselGap;
   activeIndex: number;
-  slideCount: number;
   snapCount: number;
-  slides: readonly HTMLElement[];
-  viewportRef: React.RefObject<HTMLDivElement | null>;
-  prevRef: React.RefObject<HTMLElement | null>;
-  nextRef: React.RefObject<HTMLElement | null>;
-  isPrevDisabled: boolean;
-  isNextDisabled: boolean;
-  registerSlide: (element: HTMLElement) => () => void;
-  getSlideIndex: (element: HTMLElement | null) => number;
+  slideCount: number;
+  orientation: CarouselOrientation;
   scrollToSlide: (index: number) => void;
   goToPrev: () => void;
   goToNext: () => void;
+  isPrevDisabled: boolean;
+  isNextDisabled: boolean;
+}
+
+interface CarouselInternalContextValue extends CarouselContextValue {
+  effectiveLoop: boolean;
+  slidesPerView: CarouselSlidesPerView;
+  labels: ResolvedCarouselLabels;
+  viewportRef: React.RefObject<HTMLDivElement | null>;
+  prevRef: React.RefObject<HTMLElement | null>;
+  nextRef: React.RefObject<HTMLElement | null>;
+  registerSlide: (element: HTMLElement) => () => void;
+  getSlideIndex: (element: HTMLElement | null) => number;
   handleScroll: () => void;
   handleScrollEnd: () => void;
   handleUserInteract: () => void;
   requestFocusRedirect: (target: 'prev' | 'next') => void;
+  clearFocusRedirect: () => void;
 }
 
-const CarouselContext = createContext<CarouselContextValue | null>(null);
+const CarouselPublicContext = createContext<CarouselContextValue | null>(null);
+const CarouselInternalContext = createContext<CarouselInternalContextValue | null>(null);
+const SlideIndexContext = createContext<number>(-1);
 
 export const useCarousel = (): CarouselContextValue => {
-  const context = use(CarouselContext);
+  const context = use(CarouselPublicContext);
   if (!context) {
     throw new Error('useCarousel must be used within a Carousel.Root');
   }
   return context;
 };
+
+function useCarouselInternal(): CarouselInternalContextValue {
+  const context = use(CarouselInternalContext);
+  if (!context) {
+    throw new Error('Carousel subcomponents must be used within a Carousel.Root');
+  }
+  return context;
+}
 
 /* -------------------------------------------------------------------------------------------------
  * Styles
@@ -229,8 +338,6 @@ const carouselRootRecipe = recipe(
       minWidth: 0,
       gap: vars.spacing.sm,
       ...carouselContract.$set({
-        gap: vars.spacing.md,
-        controlOffset: vars.spacing.sm,
         controlSize: vars.size.sm,
       }),
     },
@@ -242,14 +349,9 @@ const carouselRootRecipe = recipe(
         md: carouselContract.$set({ gap: vars.spacing.md }),
         lg: carouselContract.$set({ gap: vars.spacing.lg }),
       },
-      orientation: {
-        horizontal: {},
-        vertical: {},
-      },
     },
     defaultVariants: {
       gap: 'md',
-      orientation: 'horizontal',
     },
   },
   'carousel-root',
@@ -351,64 +453,44 @@ const carouselSlideRecipe = recipe(
   'carousel-slide',
 );
 
-const carouselControlRecipe = recipe(
+const carouselControlStyle = style(
   {
-    layer: 'components',
-    extend: [focusRing],
-    base: {
-      display: 'inline-flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
-      minWidth: '24px',
-      minHeight: '24px',
-      width: carouselContract.controlSize,
-      height: carouselContract.controlSize,
-      padding: 0,
-      borderRadius: vars.radius.full,
-      borderWidth: vars.surface.stroke.width,
-      borderStyle: 'solid',
-      borderColor: vars.surface.border,
-      backgroundColor: vars.surface.bg.DEFAULT,
-      color: vars.surface.fg,
-      cursor: 'pointer',
-      touchAction: 'manipulation',
-      boxShadow: vars.shadow['0'],
-      transition: `background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}, opacity ${vars.duration.fast} ${vars.ease.default}`,
-      ':hover': {
-        selectors: {
-          '&:not(:disabled)': {
-            backgroundColor: vars.surface.secondary.DEFAULT,
-          },
-        },
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    minWidth: vars.size.xs,
+    minHeight: vars.size.xs,
+    width: carouselContract.controlSize,
+    height: carouselContract.controlSize,
+    padding: 0,
+    borderRadius: vars.radius.full,
+    borderWidth: vars.surface.stroke.width,
+    borderStyle: 'solid',
+    borderColor: vars.surface.border,
+    backgroundColor: vars.surface.bg.DEFAULT,
+    color: vars.surface.fg,
+    cursor: 'pointer',
+    touchAction: 'manipulation',
+    boxShadow: vars.shadow['0'],
+    transition: `background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}, opacity ${vars.duration.fast} ${vars.ease.default}`,
+    selectors: {
+      '&:hover:not(:disabled):not([aria-disabled="true"])': {
+        backgroundColor: vars.surface.secondary.DEFAULT,
       },
-      ':disabled': {
+      '&:disabled, &[aria-disabled="true"]': {
         opacity: vars.disabled.opacity,
         cursor: 'not-allowed',
         boxShadow: 'none',
       },
-      ...forcedColors({
-        borderColor: 'ButtonText',
-        backgroundColor: 'ButtonFace',
-        color: 'ButtonText',
-      }),
     },
-    variants: {
-      direction: {
-        prev: {},
-        next: {},
-      },
-      orientation: {
-        horizontal: {},
-        vertical: {},
-      },
-    },
-    defaultVariants: {
-      direction: 'next',
-      orientation: 'horizontal',
-    },
+    ...forcedColors({
+      borderColor: 'ButtonText',
+      backgroundColor: 'ButtonFace',
+      color: 'ButtonText',
+    }),
   },
-  'carousel-control',
+  { prefix: 'carousel-control', layer: 'components' },
 );
 
 const chevronRotateRecipe = recipe(
@@ -421,27 +503,12 @@ const chevronRotateRecipe = recipe(
     },
     variants: {
       direction: {
-        prev: {},
+        prev: { transform: 'rotate(180deg)' },
         next: {},
       },
-      orientation: {
-        horizontal: {},
-        vertical: {},
-      },
     },
-    compoundVariants: [
-      {
-        variants: { direction: 'prev', orientation: 'horizontal' },
-        style: { transform: 'rotate(180deg)' },
-      },
-      {
-        variants: { direction: 'prev', orientation: 'vertical' },
-        style: { transform: 'rotate(180deg)' },
-      },
-    ],
     defaultVariants: {
       direction: 'next',
-      orientation: 'horizontal',
     },
   },
   'carousel-chevron',
@@ -479,8 +546,8 @@ const carouselIndicatorDotStyle = style(
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: '24px',
-    minHeight: '24px',
+    minWidth: vars.size.xs,
+    minHeight: vars.size.xs,
     padding: 0,
     border: 'none',
     backgroundColor: 'transparent',
@@ -489,18 +556,12 @@ const carouselIndicatorDotStyle = style(
     cursor: 'pointer',
     touchAction: 'manipulation',
     color: vars.surface.fg,
-    outline: 'none',
-    ':focus-visible': {
-      outline: `2px solid ${vars.primary['600']}`,
-      outlineOffset: '1px',
-      ...forcedColors(forcedColorsPresets.focusOutlineColor),
-    },
     selectors: {
       '&::before': {
         content: '""',
         display: 'block',
-        width: '8px',
-        height: '8px',
+        width: vars.spacing.xs,
+        height: vars.spacing.xs,
         borderRadius: vars.radius.full,
         backgroundColor: vars.surface.subtle,
         transition: `width ${vars.duration.fast} ${vars.ease.default}, height ${vars.duration.fast} ${vars.ease.default}, background-color ${vars.duration.fast} ${vars.ease.default}`,
@@ -510,14 +571,14 @@ const carouselIndicatorDotStyle = style(
         backgroundColor: vars.surface.muted,
       },
       '&[aria-current="true"]::before': {
-        width: '20px',
-        height: '8px',
+        width: vars.size['2xs'],
+        height: vars.spacing.xs,
         backgroundColor: vars.primary['600'],
         ...forcedColors(forcedColorsPresets.highlightFill),
       },
       '&[data-orientation="vertical"][aria-current="true"]::before': {
-        width: '8px',
-        height: '20px',
+        width: vars.spacing.xs,
+        height: vars.size['2xs'],
       },
     },
   },
@@ -570,6 +631,8 @@ export interface CarouselRootProps extends Omit<
 > {
   /**
    * Scrolling and control orientation axis.
+   * When set to `'vertical'`, give `Carousel.Viewport` (or a constrained parent container)
+   * an explicit height so the viewport can overflow and scroll.
    * @default 'horizontal'
    */
   orientation?: CarouselOrientation;
@@ -597,6 +660,8 @@ export interface CarouselRootProps extends Omit<
   defaultActiveIndex?: number;
   /** Callback fired when the active slide index changes. */
   onActiveIndexChange?: (index: number) => void;
+  /** Customizable accessible labels and live-region announcement formatters. */
+  labels?: CarouselLabels;
   /** Carousel subcomponents (`Viewport`, `Slide`, `Prev`, `Next`, `Indicators`). */
   children?: ReactNode;
 }
@@ -609,6 +674,9 @@ function CarouselRoot({
   activeIndex: controlledActiveIndex,
   defaultActiveIndex = 0,
   onActiveIndexChange,
+  labels,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledby,
   className,
   children,
   ref,
@@ -616,11 +684,20 @@ function CarouselRoot({
 }: CarouselRootProps): React.JSX.Element {
   const slideSetRef = useRef<Set<HTMLElement>>(new Set());
   const [slides, setSlides] = useState<HTMLElement[]>([]);
-  const slideCount = slides.length;
+  const initialSlideCount = useMemo((): number => countSlideElements(children), [children]);
+  const slideCount = slides.length > 0 ? slides.length : initialSlideCount;
   const [measuredSnapCount, setMeasuredSnapCount] = useState<number | null>(null);
   const snapCount =
     slideCount === 0 ? 0 : (measuredSnapCount ?? getDefaultSnapCount(slideCount, slidesPerView));
   const effectiveLoop = loop && snapCount >= 2;
+
+  const resolvedLabels = useMemo(
+    (): ResolvedCarouselLabels => ({
+      ...DEFAULT_CAROUSEL_LABELS,
+      ...labels,
+    }),
+    [labels],
+  );
 
   const [rawActiveIndex, setRawActiveIndex] = useControllableState({
     value: controlledActiveIndex,
@@ -636,6 +713,7 @@ function CarouselRoot({
   const effectiveLoopRef = useRef(effectiveLoop);
   const orientationRef = useRef(orientation);
   const slidesPerViewRef = useRef(slidesPerView);
+  const labelsRef = useRef(resolvedLabels);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const prevRef = useRef<HTMLElement | null>(null);
@@ -645,9 +723,9 @@ function CarouselRoot({
   const requestedFromScrollPosRef = useRef<number | null>(null);
   const settledIndexRef = useRef<number>(activeIndex);
   const hasUserNavigatedRef = useRef(false);
+  const hasAppliedInitialScrollRef = useRef(false);
   const pendingFocusRedirectRef = useRef<'prev' | 'next' | null>(null);
 
-  const scrollRafRef = useRef<number | null>(null);
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [announcement, setAnnouncement] = useState('');
@@ -660,32 +738,17 @@ function CarouselRoot({
     effectiveLoopRef.current = effectiveLoop;
     orientationRef.current = orientation;
     slidesPerViewRef.current = slidesPerView;
-  }, [activeIndex, slides, slideCount, snapCount, effectiveLoop, orientation, slidesPerView]);
-
-  useIsomorphicLayoutEffect(() => {
-    const track = viewportRef.current;
-    if (!track) {
-      setMeasuredSnapCount(null);
-      return;
-    }
-
-    const update = () => {
-      const stops = measureSnapStops(track, slides, orientation);
-      setMeasuredSnapCount(stops ? stops.length : null);
-    };
-
-    update();
-
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(update);
-    observer.observe(track);
-    for (const slide of slides) {
-      observer.observe(slide);
-    }
-    return () => {
-      observer.disconnect();
-    };
-  }, [slides, orientation, slidesPerView, gap]);
+    labelsRef.current = resolvedLabels;
+  }, [
+    activeIndex,
+    slides,
+    slideCount,
+    snapCount,
+    effectiveLoop,
+    orientation,
+    slidesPerView,
+    resolvedLabels,
+  ]);
 
   const clearSettleTimer = useCallback(() => {
     if (settleTimerRef.current !== null) {
@@ -696,9 +759,6 @@ function CarouselRoot({
 
   useEffect(() => {
     return () => {
-      if (scrollRafRef.current !== null) {
-        cancelAnimationFrame(scrollRafRef.current);
-      }
       clearSettleTimer();
     };
   }, [clearSettleTimer]);
@@ -735,11 +795,10 @@ function CarouselRoot({
   useEffect(() => {
     const target = pendingFocusRedirectRef.current;
     if (!target) return;
+    pendingFocusRedirectRef.current = null;
     if (target === 'next' && isPrevDisabled && !isNextDisabled) {
-      pendingFocusRedirectRef.current = null;
       nextRef.current?.focus({ preventScroll: true });
     } else if (target === 'prev' && isNextDisabled && !isPrevDisabled) {
-      pendingFocusRedirectRef.current = null;
       prevRef.current?.focus({ preventScroll: true });
     }
   }, [isPrevDisabled, isNextDisabled]);
@@ -775,32 +834,37 @@ function CarouselRoot({
     return nearestIndex;
   }, []);
 
-  const performScrollToSlide = useCallback((targetIndex: number): boolean => {
-    const track = viewportRef.current;
-    const list = slidesRef.current;
-    const slide = list[targetIndex];
-    if (!track || !slide) return false;
+  const performScrollToSlide = useCallback(
+    (targetIndex: number, behaviorOverride?: ScrollBehavior): boolean => {
+      const track = viewportRef.current;
+      const list = slidesRef.current;
+      const slide = list[targetIndex];
+      if (!track || !slide) return false;
 
-    const axis = orientationRef.current;
-    if (!hasMeasurableLayout(track, axis)) return false;
+      const axis = orientationRef.current;
+      if (!hasMeasurableLayout(track, axis)) return false;
 
-    const current = getScrollPos(track, axis);
-    const maxScroll = getMaxScroll(track, axis);
-    const isRtl = axis === 'horizontal' && isRtlElement(track);
-    const target = getClampedSlideStop(track, slide, axis, maxScroll, isRtl);
+      const current = getScrollPos(track, axis);
+      const maxScroll = getMaxScroll(track, axis);
+      const isRtl = axis === 'horizontal' && isRtlElement(track);
+      const target = getClampedSlideStop(track, slide, axis, maxScroll, isRtl);
 
-    if (Math.abs(target - current) <= 0.5) return false;
+      if (Math.abs(target - current) <= 0.5) return false;
 
-    const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth';
-    if (typeof track.scrollTo === 'function') {
-      if (axis === 'vertical') {
-        track.scrollTo({ top: target, behavior });
-      } else {
-        track.scrollTo({ left: target, behavior });
+      const behavior: ScrollBehavior =
+        behaviorOverride ?? (prefersReducedMotion() ? 'auto' : 'smooth');
+      if (typeof track.scrollTo === 'function') {
+        if (axis === 'vertical') {
+          track.scrollTo({ top: target, behavior });
+        } else {
+          track.scrollTo({ left: target, behavior });
+        }
+        return true;
       }
-      return true;
-    }
-    if (typeof track.scrollBy === 'function') {
+      if (behavior === 'instant' || typeof track.scrollBy !== 'function') {
+        setScrollPosInstant(track, axis, target);
+        return true;
+      }
       const step = target - current;
       if (axis === 'vertical') {
         track.scrollBy({ top: step, behavior });
@@ -808,10 +872,49 @@ function CarouselRoot({
         track.scrollBy({ left: step, behavior });
       }
       return true;
+    },
+    [],
+  );
+
+  useIsomorphicLayoutEffect(() => {
+    const track = viewportRef.current;
+    if (!track) {
+      setMeasuredSnapCount(null);
+      return;
     }
-    setScrollPosInstant(track, axis, target);
-    return true;
-  }, []);
+
+    const update = () => {
+      const stops = measureSnapStops(track, slides, orientation);
+      setMeasuredSnapCount(stops ? stops.length : null);
+      if (
+        !hasAppliedInitialScrollRef.current &&
+        slides.length > 0 &&
+        hasMeasurableLayout(track, orientation)
+      ) {
+        hasAppliedInitialScrollRef.current = true;
+        const nextSnapCount = stops
+          ? stops.length
+          : getDefaultSnapCount(slides.length, slidesPerView);
+        const initialTarget = clampIndex(activeIndexRef.current, nextSnapCount);
+        settledIndexRef.current = initialTarget;
+        if (initialTarget > 0) {
+          performScrollToSlide(initialTarget, 'instant');
+        }
+      }
+    };
+
+    update();
+
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(update);
+    observer.observe(track);
+    for (const slide of slides) {
+      observer.observe(slide);
+    }
+    return () => {
+      observer.disconnect();
+    };
+  }, [slides, orientation, slidesPerView, gap, performScrollToSlide]);
 
   const settleRef = useRef<() => void>(() => {});
 
@@ -822,6 +925,27 @@ function CarouselRoot({
       settleRef.current();
     }, SETTLE_DEBOUNCE_MS);
   }, [clearSettleTimer]);
+
+  useEffect(() => {
+    if (controlledActiveIndex === undefined || slides.length === 0) return;
+    const currentTarget = pendingTargetRef.current ?? settledIndexRef.current;
+    if (activeIndex === currentTarget) return;
+
+    const track = viewportRef.current;
+    const axis = orientationRef.current;
+    hasAppliedInitialScrollRef.current = true;
+    pendingTargetRef.current = activeIndex;
+    requestedFromScrollPosRef.current = track ? getScrollPos(track, axis) : null;
+
+    const didScroll = performScrollToSlide(activeIndex);
+    if (!didScroll) {
+      pendingTargetRef.current = null;
+      requestedFromScrollPosRef.current = null;
+      settledIndexRef.current = activeIndex;
+    } else if (!supportsScrollEnd()) {
+      scheduleFallbackSettle();
+    }
+  }, [activeIndex, controlledActiveIndex, slides, performScrollToSlide, scheduleFallbackSettle]);
 
   const scrollToSlide = useCallback(
     (rawIndex: number) => {
@@ -835,6 +959,7 @@ function CarouselRoot({
       const currentPos = track ? getScrollPos(track, axis) : null;
 
       hasUserNavigatedRef.current = true;
+      hasAppliedInitialScrollRef.current = true;
       pendingTargetRef.current = targetIndex;
       requestedFromScrollPosRef.current = currentPos;
       setRawActiveIndex(targetIndex);
@@ -907,6 +1032,7 @@ function CarouselRoot({
         : getNearestSlideIndex();
     pendingTargetRef.current = null;
     requestedFromScrollPosRef.current = null;
+    pendingFocusRedirectRef.current = null;
 
     if (settledIndex !== activeIndexRef.current) {
       setRawActiveIndex(settledIndex);
@@ -914,20 +1040,14 @@ function CarouselRoot({
 
     if (hasUserNavigatedRef.current && settledIndex !== settledIndexRef.current) {
       settledIndexRef.current = settledIndex;
-      const currentSlidesPerView = slidesPerViewRef.current;
-      if (
-        totalStops < count &&
-        typeof currentSlidesPerView === 'number' &&
-        currentSlidesPerView > 1
-      ) {
-        setAnnouncement(
-          `Slides ${settledIndex + 1}–${Math.min(count, settledIndex + currentSlidesPerView)} of ${count}`,
-        );
-      } else if (totalStops < count) {
-        setAnnouncement(`Slide ${settledIndex + 1} of ${totalStops}`);
-      } else {
-        setAnnouncement(`Slide ${settledIndex + 1} of ${count}`);
-      }
+      setAnnouncement(
+        labelsRef.current.announceSlide({
+          index: settledIndex,
+          snapCount: totalStops,
+          slideCount: count,
+          slidesPerView: slidesPerViewRef.current,
+        }),
+      );
     } else {
       settledIndexRef.current = settledIndex;
     }
@@ -938,109 +1058,109 @@ function CarouselRoot({
   }, [settle]);
 
   const handleScroll = useCallback(() => {
-    // Skip live marker tracking while a click/key has a pending target so smooth scrolls stay fluid.
-    if (pendingTargetRef.current === null) {
-      hasUserNavigatedRef.current = true;
-      if (scrollRafRef.current === null) {
-        scrollRafRef.current = requestAnimationFrame(() => {
-          scrollRafRef.current = null;
-          const nearest = getNearestSlideIndex();
-          if (nearest !== activeIndexRef.current) {
-            setRawActiveIndex(nearest);
-          }
-        });
-      }
-    }
-
     if (!supportsScrollEnd()) {
       scheduleFallbackSettle();
     }
-  }, [getNearestSlideIndex, scheduleFallbackSettle, setRawActiveIndex]);
+  }, [scheduleFallbackSettle]);
 
   const handleScrollEnd = useCallback(() => {
-    if (scrollRafRef.current !== null) {
-      cancelAnimationFrame(scrollRafRef.current);
-      scrollRafRef.current = null;
-    }
     settle();
   }, [settle]);
 
   const handleUserInteract = useCallback(() => {
+    hasUserNavigatedRef.current = true;
+    hasAppliedInitialScrollRef.current = true;
     pendingTargetRef.current = null;
     requestedFromScrollPosRef.current = null;
+    pendingFocusRedirectRef.current = null;
   }, []);
 
   const requestFocusRedirect = useCallback((target: 'prev' | 'next') => {
     pendingFocusRedirectRef.current = target;
   }, []);
 
-  const contextValue = useMemo(
+  const clearFocusRedirect = useCallback(() => {
+    pendingFocusRedirectRef.current = null;
+  }, []);
+
+  const publicContextValue = useMemo(
     (): CarouselContextValue => ({
+      activeIndex,
+      snapCount,
+      slideCount,
       orientation,
-      loop,
+      scrollToSlide,
+      goToPrev,
+      goToNext,
+      isPrevDisabled,
+      isNextDisabled,
+    }),
+    [
+      activeIndex,
+      snapCount,
+      slideCount,
+      orientation,
+      scrollToSlide,
+      goToPrev,
+      goToNext,
+      isPrevDisabled,
+      isNextDisabled,
+    ],
+  );
+
+  const internalContextValue = useMemo(
+    (): CarouselInternalContextValue => ({
+      ...publicContextValue,
       effectiveLoop,
       slidesPerView,
-      gap,
-      activeIndex,
-      slideCount,
-      snapCount,
-      slides,
+      labels: resolvedLabels,
       viewportRef,
       prevRef,
       nextRef,
-      isPrevDisabled,
-      isNextDisabled,
       registerSlide,
       getSlideIndex,
-      scrollToSlide,
-      goToPrev,
-      goToNext,
       handleScroll,
       handleScrollEnd,
       handleUserInteract,
       requestFocusRedirect,
+      clearFocusRedirect,
     }),
     [
-      orientation,
-      loop,
+      publicContextValue,
       effectiveLoop,
       slidesPerView,
-      gap,
-      activeIndex,
-      slideCount,
-      snapCount,
-      slides,
-      isPrevDisabled,
-      isNextDisabled,
+      resolvedLabels,
       registerSlide,
       getSlideIndex,
-      scrollToSlide,
-      goToPrev,
-      goToNext,
       handleScroll,
       handleScrollEnd,
       handleUserInteract,
       requestFocusRedirect,
+      clearFocusRedirect,
     ],
   );
 
   return (
-    <CarouselContext value={contextValue}>
-      <section
-        {...props}
-        ref={ref}
-        aria-roledescription="carousel"
-        data-orientation={orientation}
-        className={cx(carouselRootRecipe({ gap, orientation }), className)}
-      >
-        {children}
-        <VisuallyHidden>
-          <output aria-live="polite" aria-atomic="true">
-            {announcement}
-          </output>
-        </VisuallyHidden>
-      </section>
-    </CarouselContext>
+    <CarouselInternalContext value={internalContextValue}>
+      <CarouselPublicContext value={publicContextValue}>
+        <section
+          {...props}
+          ref={ref}
+          aria-roledescription="carousel"
+          aria-label={ariaLabel ?? (ariaLabelledby ? undefined : resolvedLabels.carousel)}
+          aria-labelledby={ariaLabelledby}
+          data-orientation={orientation}
+          className={cx(carouselRootRecipe({ gap }), className)}
+        >
+          {children}
+          <VisuallyHidden>
+            <output aria-live="polite" aria-atomic="true">
+              {announcement}
+            </output>
+          </VisuallyHidden>
+        </section>
+      </CarouselPublicContext>
+    </CarouselInternalContext>
   );
 }
 
@@ -1049,7 +1169,11 @@ function CarouselRoot({
  * -----------------------------------------------------------------------------------------------*/
 
 export interface CarouselViewportProps extends Omit<ElementProps<HTMLDivElement>, 'role'> {
-  /** `Carousel.Slide` items rendered inside the scrollable track. */
+  /**
+   * `Carousel.Slide` items rendered inside the scrollable track.
+   * When `Carousel.Root` uses `orientation="vertical"`, give `Carousel.Viewport`
+   * (or a constrained parent container) an explicit height so it can overflow and scroll.
+   */
   children?: ReactNode;
 }
 
@@ -1060,6 +1184,7 @@ function CarouselViewport({
   onPointerDown,
   onTouchStart,
   onWheel,
+  onKeyDown,
   ref,
   'aria-label': ariaLabel,
   ...props
@@ -1067,30 +1192,13 @@ function CarouselViewport({
   const {
     orientation,
     effectiveLoop,
+    labels,
     viewportRef,
     handleScroll,
     handleScrollEnd,
     handleUserInteract,
-  } = useCarousel();
+  } = useCarouselInternal();
   const mergedRef = useMergeRefs<HTMLDivElement>(viewportRef, ref);
-
-  useEffect(() => {
-    const node = viewportRef.current;
-    if (!node || orientation !== 'horizontal') return;
-    const onNativeWheel = (event: WheelEvent): void => {
-      if (event.defaultPrevented || !event.shiftKey || event.deltaY === 0 || event.deltaX !== 0) {
-        return;
-      }
-      event.preventDefault();
-      if (typeof node.scrollBy === 'function') {
-        node.scrollBy({ left: event.deltaY, behavior: 'auto' });
-      }
-    };
-    node.addEventListener('wheel', onNativeWheel, { passive: false });
-    return () => {
-      node.removeEventListener('wheel', onNativeWheel);
-    };
-  }, [orientation, viewportRef]);
 
   useEffect(() => {
     const node = viewportRef.current;
@@ -1136,7 +1244,33 @@ function CarouselViewport({
     [handleUserInteract, onWheel],
   );
 
+  const combinedOnKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (VIEWPORT_SCROLL_KEYS.has(event.key)) {
+        handleUserInteract();
+      }
+      onKeyDown?.(event);
+    },
+    [handleUserInteract, onKeyDown],
+  );
+
+  const indexedChildren: ReactNode[] = [];
+  let ssrSlideIndex = 0;
+  for (const child of React.Children.toArray(children)) {
+    if (React.isValidElement(child) && child.type === CarouselSlide) {
+      indexedChildren.push(
+        <SlideIndexContext key={child.key} value={ssrSlideIndex}>
+          {child}
+        </SlideIndexContext>,
+      );
+      ssrSlideIndex += 1;
+    } else {
+      indexedChildren.push(child);
+    }
+  }
+
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       {...props}
       ref={mergedRef}
@@ -1144,16 +1278,17 @@ function CarouselViewport({
       role="group"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabIndex={0}
-      aria-label={ariaLabel ?? 'Slides'}
+      aria-label={ariaLabel ?? labels.viewport}
       data-orientation={orientation}
       data-loop={effectiveLoop ? 'true' : undefined}
       onScroll={combinedOnScroll}
       onPointerDown={combinedOnPointerDown}
       onTouchStart={combinedOnTouchStart}
       onWheel={combinedOnWheel}
+      onKeyDown={combinedOnKeyDown}
       className={cx(carouselViewportRecipe({ orientation }), className)}
     >
-      {children}
+      {indexedChildren}
     </div>
   );
 }
@@ -1177,8 +1312,16 @@ function CarouselSlide({
   'aria-label': ariaLabel,
   ...props
 }: CarouselSlideProps): React.JSX.Element {
-  const { orientation, slidesPerView, slideCount, activeIndex, registerSlide, getSlideIndex } =
-    useCarousel();
+  const {
+    orientation,
+    slidesPerView,
+    slideCount,
+    activeIndex,
+    labels,
+    registerSlide,
+    getSlideIndex,
+  } = useCarouselInternal();
+  const ssrIndex = use(SlideIndexContext);
   const [slideNode, setSlideNode] = useState<HTMLDivElement | null>(null);
   const mergedRef = useMergeRefs<HTMLDivElement>(setSlideNode, ref);
 
@@ -1187,9 +1330,10 @@ function CarouselSlide({
     return registerSlide(slideNode);
   }, [registerSlide, slideNode]);
 
-  const index = getSlideIndex(slideNode);
+  const domIndex = getSlideIndex(slideNode);
+  const index = domIndex >= 0 ? domIndex : ssrIndex;
   const computedLabel =
-    ariaLabel ?? (index >= 0 && slideCount > 0 ? `${index + 1} of ${slideCount}` : undefined);
+    ariaLabel ?? (index >= 0 && slideCount > 0 ? labels.slideLabel(index, slideCount) : undefined);
   const isActive = index >= 0 && index === activeIndex;
 
   return (
@@ -1214,6 +1358,7 @@ function CarouselSlide({
 
 export interface CarouselControlRenderProps extends ElementProps<HTMLButtonElement> {
   disabled?: boolean;
+  'data-disabled'?: '';
   children?: ReactNode;
 }
 
@@ -1231,126 +1376,122 @@ export interface CarouselNextProps extends ElementProps<HTMLButtonElement> {
   children?: ReactNode;
 }
 
+const CAROUSEL_CONTROL_BASE_WINS: readonly string[] = [
+  'disabled',
+  'aria-disabled',
+  'aria-label',
+  'data-disabled',
+];
+
+const CAROUSEL_CONTROL_DISABLED_BASE_WINS: readonly string[] = [
+  ...CAROUSEL_CONTROL_BASE_WINS,
+  'tabIndex',
+];
+
+function isNativeButtonRender(render: unknown): boolean {
+  if (render === undefined || render === 'button') return true;
+  return React.isValidElement(render) && (render.type === 'button' || render.type === Button);
+}
+
+function isNonNativeIntrinsicRender(render: unknown): boolean {
+  if (typeof render === 'string') return render !== 'button';
+  return (
+    React.isValidElement(render) && typeof render.type === 'string' && render.type !== 'button'
+  );
+}
+
 function defaultControlRender(defaultProps: CarouselControlRenderProps): React.JSX.Element {
   return <button type="button" {...defaultProps} />;
 }
 
-function CarouselPrev({
-  render,
-  className,
-  children,
-  disabled: disabledProp,
-  onClick,
-  ref,
-  'aria-label': ariaLabel,
-  ...props
-}: CarouselPrevProps): React.JSX.Element {
-  const {
-    orientation,
-    effectiveLoop,
-    activeIndex,
-    isPrevDisabled,
-    prevRef,
-    goToPrev,
-    requestFocusRedirect,
-  } = useCarousel();
-  const mergedRef = useMergeRefs<HTMLElement>(prevRef, ref);
-  const isDisabled = disabledProp ?? isPrevDisabled;
-
-  const handleClick = useCallback(
-    (event: MouseEvent<HTMLButtonElement>) => {
-      onClick?.(event);
-      if (event.defaultPrevented || isDisabled) return;
-
-      const willDisablePrev = !effectiveLoop && activeIndex === 1;
-      if (willDisablePrev && document.activeElement === prevRef.current) {
-        requestFocusRedirect('next');
-      }
-      goToPrev();
-    },
-    [activeIndex, effectiveLoop, goToPrev, isDisabled, onClick, prevRef, requestFocusRedirect],
-  );
-
-  const defaultIcon = (
-    <span
-      aria-hidden="true"
-      className={cx(iconSlotStyle, chevronRotateRecipe({ direction: 'prev', orientation }))}
-    >
-      {orientation === 'vertical'
-        ? renderIcon('chevronDown', DefaultChevronDownIcon)
-        : renderIcon('chevronRight', DefaultChevronRightIcon)}
-    </span>
-  );
-
-  const renderProps: CarouselControlRenderProps = {
-    ...props,
-    ...buttonTypeProps(render),
-    ref: mergedRef,
-    disabled: isDisabled,
-    'aria-label': ariaLabel ?? 'Previous slide',
-    onClick: handleClick,
-    className: cx(carouselControlRecipe({ direction: 'prev', orientation }), className),
-    children: children ?? defaultIcon,
-  };
-
-  return useRender({
-    render,
-    props: renderProps,
-    defaultRender: defaultControlRender,
-  });
+interface CarouselControlProps extends CarouselPrevProps {
+  direction: 'prev' | 'next';
 }
 
-function CarouselNext({
+function CarouselControl({
+  direction,
   render,
   className,
   children,
   disabled: disabledProp,
   onClick,
+  onKeyDown,
+  tabIndex,
   ref,
   'aria-label': ariaLabel,
   ...props
-}: CarouselNextProps): React.JSX.Element {
+}: CarouselControlProps): React.JSX.Element {
   const {
     orientation,
     effectiveLoop,
     activeIndex,
     snapCount,
+    labels,
+    isPrevDisabled,
     isNextDisabled,
+    prevRef,
     nextRef,
+    goToPrev,
     goToNext,
     requestFocusRedirect,
-  } = useCarousel();
-  const mergedRef = useMergeRefs<HTMLElement>(nextRef, ref);
-  const isDisabled = disabledProp ?? isNextDisabled;
+    clearFocusRedirect,
+  } = useCarouselInternal();
+  const isPrev = direction === 'prev';
+  const controlRef = isPrev ? prevRef : nextRef;
+  const mergedRef = useMergeRefs<HTMLElement>(controlRef, ref);
+  const isDisabled = disabledProp ?? (isPrev ? isPrevDisabled : isNextDisabled);
+  const isNativeButton = isNativeButtonRender(render);
+  const isNonNativeIntrinsic = isNonNativeIntrinsicRender(render);
 
   const handleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
-      onClick?.(event);
-      if (event.defaultPrevented || isDisabled) return;
-
-      const willDisableNext = !effectiveLoop && activeIndex === snapCount - 2;
-      if (willDisableNext && document.activeElement === nextRef.current) {
-        requestFocusRedirect('prev');
+      if (isDisabled) {
+        event.preventDefault();
+        return;
       }
-      goToNext();
+      onClick?.(event);
+      if (event.defaultPrevented) return;
+
+      clearFocusRedirect();
+      const willDisable =
+        !effectiveLoop && (isPrev ? activeIndex === 1 : activeIndex === snapCount - 2);
+      if (willDisable && document.activeElement === controlRef.current) {
+        requestFocusRedirect(isPrev ? 'next' : 'prev');
+      }
+      if (isPrev) {
+        goToPrev();
+      } else {
+        goToNext();
+      }
     },
     [
       activeIndex,
+      clearFocusRedirect,
+      controlRef,
       effectiveLoop,
       goToNext,
+      goToPrev,
       isDisabled,
-      nextRef,
+      isPrev,
       onClick,
       requestFocusRedirect,
       snapCount,
     ],
   );
 
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>) => {
+      if (isDisabled && isNonNativeIntrinsic && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        return;
+      }
+      onKeyDown?.(event);
+    },
+    [isDisabled, isNonNativeIntrinsic, onKeyDown],
+  );
+
   const defaultIcon = (
-    <span
-      aria-hidden="true"
-      className={cx(iconSlotStyle, chevronRotateRecipe({ direction: 'next', orientation }))}
-    >
+    <span aria-hidden="true" className={cx(iconSlotStyle, chevronRotateRecipe({ direction }))}>
       {orientation === 'vertical'
         ? renderIcon('chevronDown', DefaultChevronDownIcon)
         : renderIcon('chevronRight', DefaultChevronRightIcon)}
@@ -1361,25 +1502,49 @@ function CarouselNext({
     ...props,
     ...buttonTypeProps(render),
     ref: mergedRef,
-    disabled: isDisabled,
-    'aria-label': ariaLabel ?? 'Next slide',
+    ...(isNativeButton
+      ? { disabled: isDisabled, tabIndex }
+      : isNonNativeIntrinsic
+        ? {
+            'aria-disabled': isDisabled || undefined,
+            'data-disabled': isDisabled ? '' : undefined,
+            tabIndex: isDisabled ? -1 : tabIndex,
+          }
+        : {
+            disabled: isDisabled,
+            'aria-disabled': isDisabled || undefined,
+            'data-disabled': isDisabled ? '' : undefined,
+            tabIndex,
+          }),
+    'aria-label': ariaLabel ?? (isPrev ? labels.previousSlide : labels.nextSlide),
     onClick: handleClick,
-    className: cx(carouselControlRecipe({ direction: 'next', orientation }), className),
+    onKeyDown: handleKeyDown,
+    className: cx(focusRing(), carouselControlStyle.className, className),
     children: children ?? defaultIcon,
   };
 
   return useRender({
     render,
     props: renderProps,
+    eventHandlerOrder: isDisabled ? 'base-first' : 'element-first',
+    baseWins: isDisabled ? CAROUSEL_CONTROL_DISABLED_BASE_WINS : CAROUSEL_CONTROL_BASE_WINS,
     defaultRender: defaultControlRender,
   });
+}
+
+function CarouselPrev(props: CarouselPrevProps): React.JSX.Element {
+  return <CarouselControl direction="prev" {...props} />;
+}
+
+function CarouselNext(props: CarouselNextProps): React.JSX.Element {
+  return <CarouselControl direction="next" {...props} />;
 }
 
 /* -------------------------------------------------------------------------------------------------
  * CarouselIndicators
  * -----------------------------------------------------------------------------------------------*/
 
-export type CarouselIndicatorsProps = Omit<ElementProps<HTMLElement>, 'children'>;
+export type CarouselIndicatorsProps = Omit<ElementProps<HTMLDivElement>, 'role' | 'children'>;
 
 function CarouselIndicators({
   className,
@@ -1387,13 +1552,16 @@ function CarouselIndicators({
   'aria-label': ariaLabel,
   ...props
 }: CarouselIndicatorsProps): React.JSX.Element {
-  const { orientation, activeIndex, snapCount, scrollToSlide } = useCarousel();
+  const { orientation, activeIndex, snapCount, labels, scrollToSlide, clearFocusRedirect } =
+    useCarouselInternal();
 
   return (
-    <nav
+    <div
       {...props}
       ref={ref}
-      aria-label={ariaLabel ?? 'Choose a slide'}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+      role="group"
+      aria-label={ariaLabel ?? labels.indicators}
       data-orientation={orientation}
       className={cx(carouselIndicatorsRecipe({ orientation }), className)}
     >
@@ -1403,17 +1571,18 @@ function CarouselIndicators({
           <button
             key={index}
             type="button"
-            aria-label={`Go to slide ${index + 1}`}
+            aria-label={labels.indicatorLabel(index, snapCount)}
             aria-current={isCurrent ? 'true' : undefined}
             data-orientation={orientation}
-            className={carouselIndicatorDotStyle.className}
+            className={cx(focusRing(), carouselIndicatorDotStyle.className)}
             onClick={() => {
+              clearFocusRedirect();
               scrollToSlide(index);
             }}
           />
         );
       })}
-    </nav>
+    </div>
   );
 }
 

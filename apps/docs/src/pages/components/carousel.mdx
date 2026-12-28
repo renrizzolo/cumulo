@@ -42,9 +42,10 @@ import * as Carousel from '@cumulo/core/components/Carousel';
       type: 'do',
       text: (
         <>
-          Always provide an accessible name (<Code>aria-label</Code> or <Code>aria-labelledby</Code>
-          ) on <Code>Carousel.Root</Code> so the <Code>{'<section>'}</Code> exposes an implicit{' '}
-          <Code>region</Code> landmark.
+          Provide a descriptive <Code>aria-label</Code> or <Code>aria-labelledby</Code> on{' '}
+          <Code>Carousel.Root</Code> (especially when multiple carousels appear on one page). If
+          omitted, <Code>Carousel.Root</Code> defaults to <Code>aria-label="Carousel"</Code> so the{' '}
+          <Code>{'<section>'}</Code> remains an accessible <Code>region</Code> landmark.
         </>
       ),
     },
@@ -107,7 +108,18 @@ Set `loop={false}` for finite sequences such as onboarding flows. At either end,
 
 ### Vertical orientation
 
-Set `orientation="vertical"` to scroll and snap on the block axis with `overscroll-behavior-y: contain` and vertical chevron controls.
+Set `orientation="vertical"` to scroll and snap on the block axis with `overscroll-behavior-y: contain` and vertical chevron controls. Vertical carousels require an explicit height on `Carousel.Viewport` (or a constrained parent container) so the viewport can overflow and scroll instead of expanding to fit all slides.
+
+```tsx
+const verticalViewport = style({ height: '180px' });
+
+<Carousel.Root aria-label="Vertical highlights" orientation="vertical">
+  <Carousel.Viewport className={verticalViewport.className}>
+    <Carousel.Slide>Slide 1</Carousel.Slide>
+    <Carousel.Slide>Slide 2</Carousel.Slide>
+  </Carousel.Viewport>
+</Carousel.Root>;
+```
 
 <ComponentPreview title="Vertical carousel">
   <VerticalCarouselExample />
@@ -151,15 +163,6 @@ Set `orientation="vertical"` to scroll and snap on the block axis with `overscro
         <>
           Activates the focused <Code>Carousel.Prev</Code>, <Code>Carousel.Next</Code>, or{' '}
           <Code>Carousel.Indicators</Code> dot button.
-        </>
-      ),
-    },
-    {
-      key: 'Shift + Wheel',
-      behavior: (
-        <>
-          Scrolls a horizontal <Code>Carousel.Viewport</Code> horizontally when using a vertical
-          mouse wheel.
         </>
       ),
     },

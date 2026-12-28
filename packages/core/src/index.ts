@@ -47,6 +47,8 @@ export {
   carouselContract,
   useCarousel,
   type CarouselContextValue,
+  type CarouselLabels,
+  type CarouselAnnouncementInfo,
   type CarouselOrientation,
   type CarouselSlidesPerView,
   type CarouselGap,
