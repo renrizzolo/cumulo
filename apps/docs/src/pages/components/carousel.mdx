@@ -43,9 +43,32 @@ import * as Carousel from '@cumulo/core/components/Carousel';
       text: (
         <>
           Provide a descriptive <Code>aria-label</Code> or <Code>aria-labelledby</Code> on{' '}
-          <Code>Carousel.Root</Code> (especially when multiple carousels appear on one page). If
-          omitted, <Code>Carousel.Root</Code> defaults to <Code>aria-label="Carousel"</Code> so the{' '}
-          <Code>{'<section>'}</Code> remains an accessible <Code>region</Code> landmark.
+          <Code>Carousel.Root</Code> (especially when multiple carousels appear on one page). The
+          fallback <Code>aria-label="Carousel"</Code> keeps the <Code>{'<section>'}</Code> a{' '}
+          <Code>region</Code> landmark, but combined with{' '}
+          <Code>aria-roledescription="carousel"</Code> screen readers announce it as "Carousel,
+          carousel".
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pass <Code>Carousel.Slide</Code> elements as direct children of{' '}
+          <Code>Carousel.Viewport</Code> (fragments are supported) so server-rendered slide counts,
+          indicators, and labels match hydration.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          When customizing <Code>Carousel.Prev</Code> or <Code>Carousel.Next</Code> with{' '}
+          <Code>render</Code>, pass <Code>aria-label</Code> on <Code>Carousel.Prev</Code> /{' '}
+          <Code>Carousel.Next</Code> directly — it overrides any <Code>aria-label</Code> on the{' '}
+          <Code>render</Code> element.
         </>
       ),
     },

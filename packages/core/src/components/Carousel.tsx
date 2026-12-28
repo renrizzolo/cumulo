@@ -256,19 +256,58 @@ function measureSnapStops(
   return stops.length > 0 ? stops : [0];
 }
 
-function countSlideElements(children: ReactNode): number {
+function countDirectSlides(children: ReactNode): number {
   let count = 0;
-  React.Children.forEach(children, (child) => {
-    if (!React.isValidElement<{ children?: ReactNode }>(child)) return;
+  for (const child of React.Children.toArray(children)) {
+    if (!React.isValidElement<{ children?: ReactNode }>(child)) continue;
     if (child.type === CarouselSlide) {
       count += 1;
-      return;
+    } else if (child.type === React.Fragment) {
+      count += countDirectSlides(child.props.children);
     }
-    if (child.props.children !== undefined) {
+  }
+  return count;
+}
+
+function countSlideElements(children: ReactNode): number {
+  let count = 0;
+  for (const child of React.Children.toArray(children)) {
+    if (!React.isValidElement<{ children?: ReactNode }>(child)) continue;
+    if (child.type === CarouselViewport) {
+      count += countDirectSlides(child.props.children);
+    } else if (child.props.children !== undefined) {
       count += countSlideElements(child.props.children);
     }
-  });
+  }
   return count;
+}
+
+function indexDirectSlides(children: ReactNode, counter: { count: number }): ReactNode {
+  const result: ReactNode[] = [];
+  for (const child of React.Children.toArray(children)) {
+    if (React.isValidElement<{ children?: ReactNode }>(child)) {
+      if (child.type === CarouselSlide) {
+        const index = counter.count;
+        counter.count += 1;
+        result.push(
+          <SlideIndexContext key={child.key} value={index}>
+            {child}
+          </SlideIndexContext>,
+        );
+        continue;
+      }
+      if (child.type === React.Fragment) {
+        result.push(
+          <React.Fragment key={child.key}>
+            {indexDirectSlides(child.props.children, counter)}
+          </React.Fragment>,
+        );
+        continue;
+      }
+    }
+    result.push(child);
+  }
+  return result;
 }
 
 /* -------------------------------------------------------------------------------------------------
@@ -668,7 +707,12 @@ export interface CarouselRootProps extends Omit<
   defaultActiveIndex?: number;
   /** Callback fired when the active slide index changes. */
   onActiveIndexChange?: (index: number) => void;
-  /** Customizable accessible labels and live-region announcement formatters. */
+  /**
+   * Customizable accessible labels and live-region announcement formatters.
+   * Inline objects are fine for static string overrides; hoist or memoise custom
+   * callback formatters (`slideLabel`, `indicatorLabel`, `announceSlide`) to avoid
+   * unnecessary slide re-renders.
+   */
   labels?: CarouselLabels;
   /** Carousel subcomponents (`Viewport`, `Slide`, `Prev`, `Next`, `Indicators`). */
   children?: ReactNode;
@@ -699,14 +743,39 @@ function CarouselRoot({
     slideCount === 0 ? 0 : (measuredSnapCount ?? getDefaultSnapCount(slideCount, slidesPerView));
   const effectiveLoop = loop && snapCount >= 2;
 
+  const labelCarousel = labels?.carousel;
+  const labelViewport = labels?.viewport;
+  const labelPreviousSlide = labels?.previousSlide;
+  const labelNextSlide = labels?.nextSlide;
+  const labelIndicators = labels?.indicators;
+  const labelSlide = labels?.slideLabel;
+  const labelIndicator = labels?.indicatorLabel;
+  const labelAnnounceSlide = labels?.announceSlide;
+
   const resolvedLabels = useMemo(
     (): ResolvedCarouselLabels => ({
-      ...DEFAULT_CAROUSEL_LABELS,
-      ...labels,
+      carousel: labelCarousel ?? DEFAULT_CAROUSEL_LABELS.carousel,
+      viewport: labelViewport ?? DEFAULT_CAROUSEL_LABELS.viewport,
+      previousSlide: labelPreviousSlide ?? DEFAULT_CAROUSEL_LABELS.previousSlide,
+      nextSlide: labelNextSlide ?? DEFAULT_CAROUSEL_LABELS.nextSlide,
+      indicators: labelIndicators ?? DEFAULT_CAROUSEL_LABELS.indicators,
+      slideLabel: labelSlide ?? DEFAULT_CAROUSEL_LABELS.slideLabel,
+      indicatorLabel: labelIndicator ?? DEFAULT_CAROUSEL_LABELS.indicatorLabel,
+      announceSlide: labelAnnounceSlide ?? DEFAULT_CAROUSEL_LABELS.announceSlide,
     }),
-    [labels],
+    [
+      labelCarousel,
+      labelViewport,
+      labelPreviousSlide,
+      labelNextSlide,
+      labelIndicators,
+      labelSlide,
+      labelIndicator,
+      labelAnnounceSlide,
+    ],
   );
 
+  const isControlled = controlledActiveIndex !== undefined;
   const [rawActiveIndex, setRawActiveIndex] = useControllableState({
     value: controlledActiveIndex,
     defaultValue: defaultActiveIndex,
@@ -715,6 +784,7 @@ function CarouselRoot({
 
   const activeIndex = clampIndex(rawActiveIndex, snapCount);
   const activeIndexRef = useRef(activeIndex);
+  const isControlledRef = useRef(isControlled);
   const slidesRef = useRef(slides);
   const slideCountRef = useRef(slideCount);
   const snapCountRef = useRef(snapCount);
@@ -737,9 +807,11 @@ function CarouselRoot({
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [announcement, setAnnouncement] = useState('');
+  const [controlledSyncTick, setControlledSyncTick] = useState(0);
 
   useIsomorphicLayoutEffect(() => {
     activeIndexRef.current = activeIndex;
+    isControlledRef.current = isControlled;
     slidesRef.current = slides;
     slideCountRef.current = slideCount;
     snapCountRef.current = snapCount;
@@ -749,6 +821,7 @@ function CarouselRoot({
     labelsRef.current = resolvedLabels;
   }, [
     activeIndex,
+    isControlled,
     slides,
     slideCount,
     snapCount,
@@ -935,7 +1008,9 @@ function CarouselRoot({
   }, [clearSettleTimer]);
 
   useEffect(() => {
-    if (controlledActiveIndex === undefined || slides.length === 0) return;
+    if (controlledSyncTick < 0 || controlledActiveIndex === undefined || slides.length === 0) {
+      return;
+    }
     const currentTarget = pendingTargetRef.current ?? settledIndexRef.current;
     if (activeIndex === currentTarget) return;
 
@@ -953,7 +1028,14 @@ function CarouselRoot({
     } else if (!supportsScrollEnd()) {
       scheduleFallbackSettle();
     }
-  }, [activeIndex, controlledActiveIndex, slides, performScrollToSlide, scheduleFallbackSettle]);
+  }, [
+    activeIndex,
+    controlledActiveIndex,
+    controlledSyncTick,
+    slides,
+    performScrollToSlide,
+    scheduleFallbackSettle,
+  ]);
 
   const scrollToSlide = useCallback(
     (rawIndex: number) => {
@@ -1044,6 +1126,9 @@ function CarouselRoot({
 
     if (settledIndex !== activeIndexRef.current) {
       setRawActiveIndex(settledIndex);
+      if (isControlledRef.current) {
+        setControlledSyncTick((n) => n + 1);
+      }
     }
 
     if (hasUserNavigatedRef.current && settledIndex !== settledIndexRef.current) {
@@ -1179,6 +1264,8 @@ function CarouselRoot({
 export interface CarouselViewportProps extends Omit<ElementProps<HTMLDivElement>, 'role'> {
   /**
    * `Carousel.Slide` items rendered inside the scrollable track.
+   * Place `Carousel.Slide` elements as direct children (fragments are supported) for
+   * accurate server-rendered slide counts, indicators, and labels.
    * When `Carousel.Root` uses `orientation="vertical"`, give `Carousel.Viewport`
    * (or a constrained parent container) an explicit height so it can overflow and scroll.
    */
@@ -1254,7 +1341,7 @@ function CarouselViewport({
 
   const combinedOnKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
-      if (VIEWPORT_SCROLL_KEYS.has(event.key)) {
+      if (event.target === event.currentTarget && VIEWPORT_SCROLL_KEYS.has(event.key)) {
         handleUserInteract();
       }
       onKeyDown?.(event);
@@ -1262,20 +1349,7 @@ function CarouselViewport({
     [handleUserInteract, onKeyDown],
   );
 
-  const indexedChildren: ReactNode[] = [];
-  let ssrSlideIndex = 0;
-  for (const child of React.Children.toArray(children)) {
-    if (React.isValidElement(child) && child.type === CarouselSlide) {
-      indexedChildren.push(
-        <SlideIndexContext key={child.key} value={ssrSlideIndex}>
-          {child}
-        </SlideIndexContext>,
-      );
-      ssrSlideIndex += 1;
-    } else {
-      indexedChildren.push(child);
-    }
-  }
+  const indexedChildren = indexDirectSlides(children, { count: 0 });
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
@@ -1396,12 +1470,14 @@ const CAROUSEL_CONTROL_DISABLED_BASE_WINS: readonly string[] = [
   'tabIndex',
 ];
 
-function isNativeButtonRender(render: unknown): boolean {
+function isNativeButtonRender(render: RenderProp<CarouselControlRenderProps> | undefined): boolean {
   if (render === undefined || render === 'button') return true;
   return React.isValidElement(render) && (render.type === 'button' || render.type === Button);
 }
 
-function isNonNativeIntrinsicRender(render: unknown): boolean {
+function isNonNativeIntrinsicRender(
+  render: RenderProp<CarouselControlRenderProps> | undefined,
+): boolean {
   if (typeof render === 'string') return render !== 'button';
   return (
     React.isValidElement(render) && typeof render.type === 'string' && render.type !== 'button'

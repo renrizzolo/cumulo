@@ -1381,4 +1381,195 @@ describe('Carousel review fixes', () => {
     expect(initialSlideLabels).toEqual(['1 of 3', '2 of 3', '3 of 3']);
     expect(initialSlideActive).toEqual(['true', null, null]);
   });
+
+  it('counts and indexes fragment-wrapped slides on the initial pre-effect render', () => {
+    let firstRenderContext: Carousel.CarouselContextValue | null = null;
+    let initialIndicatorCount: number | null = null;
+    const initialSlideLabels: Array<string | null> = [];
+
+    render(
+      <Carousel.Root aria-label="Fragment slides" loop>
+        <CarouselContextProbe
+          onContext={(ctx) => {
+            if (firstRenderContext === null) {
+              firstRenderContext = ctx;
+            }
+          }}
+        />
+        <Carousel.Viewport>
+          <>
+            <Carousel.Slide
+              ref={(node) => {
+                if (node && initialSlideLabels[0] === undefined) {
+                  initialSlideLabels[0] = node.getAttribute('aria-label');
+                }
+              }}
+            >
+              One
+            </Carousel.Slide>
+            <Carousel.Slide
+              ref={(node) => {
+                if (node && initialSlideLabels[1] === undefined) {
+                  initialSlideLabels[1] = node.getAttribute('aria-label');
+                }
+              }}
+            >
+              Two
+            </Carousel.Slide>
+            <Carousel.Slide
+              ref={(node) => {
+                if (node && initialSlideLabels[2] === undefined) {
+                  initialSlideLabels[2] = node.getAttribute('aria-label');
+                }
+              }}
+            >
+              Three
+            </Carousel.Slide>
+          </>
+        </Carousel.Viewport>
+        <Carousel.Indicators
+          ref={(node) => {
+            if (node && initialIndicatorCount === null) {
+              initialIndicatorCount = node.querySelectorAll('button').length;
+            }
+          }}
+        />
+      </Carousel.Root>,
+    );
+
+    expect(firstRenderContext).toMatchObject({
+      slideCount: 3,
+      snapCount: 3,
+    });
+    expect(initialIndicatorCount).toBe(3);
+    expect(initialSlideLabels).toEqual(['1 of 3', '2 of 3', '3 of 3']);
+  });
+
+  it('does not re-render slides when an inline labels object has unchanged fields', () => {
+    const onRender = vi.fn();
+    const RenderCounter = React.memo(function RenderCounter({ report }: { report: () => void }) {
+      report();
+      return <span>Counted</span>;
+    });
+    const MemoizedViewport = React.memo(function MemoizedViewport() {
+      return (
+        <Carousel.Viewport>
+          <Carousel.Slide>
+            <RenderCounter report={onRender} />
+          </Carousel.Slide>
+          <Carousel.Slide>Two</Carousel.Slide>
+        </Carousel.Viewport>
+      );
+    });
+
+    const { rerender } = render(
+      <Carousel.Root labels={{ carousel: 'Gallery', previousSlide: 'Back' }}>
+        <Carousel.Prev />
+        <MemoizedViewport />
+      </Carousel.Root>,
+    );
+    expect(onRender).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Carousel.Root labels={{ carousel: 'Gallery', previousSlide: 'Back' }}>
+        <Carousel.Prev />
+        <MemoizedViewport />
+      </Carousel.Root>,
+    );
+    expect(onRender).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('region', { name: 'Gallery' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
+  });
+
+  it('snaps the viewport back when a controlled parent rejects onActiveIndexChange after a swipe', () => {
+    withScrollEnd(() => {
+      const onActiveIndexChange = vi.fn();
+      render(
+        <Carousel.Root
+          aria-label="Locked controlled gallery"
+          activeIndex={0}
+          onActiveIndexChange={onActiveIndexChange}
+          loop={false}
+        >
+          <Carousel.Prev />
+          <Carousel.Next />
+          <Carousel.Viewport>
+            <Carousel.Slide>One</Carousel.Slide>
+            <Carousel.Slide>Two</Carousel.Slide>
+            <Carousel.Slide>Three</Carousel.Slide>
+          </Carousel.Viewport>
+          <Carousel.Indicators />
+        </Carousel.Root>,
+      );
+
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = getSlides();
+      const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+      fireEvent.wheel(viewport);
+      mock.setScrollPos(SLIDE_WIDTH);
+      fireEvent.scroll(viewport);
+      fireEvent(viewport, new Event('scrollend'));
+
+      expect(onActiveIndexChange).toHaveBeenCalledTimes(1);
+      expect(onActiveIndexChange).toHaveBeenCalledWith(1);
+      expect(mock.scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }));
+      expect(screen.getByRole('button', { name: 'Go to slide 1' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+    });
+  });
+
+  it('ignores arrow keys pressed inside inputs within slides during programmatic scrolling', () => {
+    withScrollEnd(() => {
+      render(
+        <Carousel.Root aria-label="Interactive slide gallery" loop>
+          <Carousel.Prev />
+          <Carousel.Next />
+          <Carousel.Viewport>
+            <Carousel.Slide>
+              <input aria-label="Search" />
+            </Carousel.Slide>
+            <Carousel.Slide>Two</Carousel.Slide>
+            <Carousel.Slide>Three</Carousel.Slide>
+            <Carousel.Slide>Four</Carousel.Slide>
+          </Carousel.Viewport>
+          <Carousel.Indicators />
+        </Carousel.Root>,
+      );
+
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = getSlides();
+      const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+      const dot4 = screen.getByRole('button', { name: 'Go to slide 4' });
+      const status = screen.getByRole('status');
+      const input = screen.getByRole('textbox', { name: 'Search' });
+
+      // Start programmatic scroll to Slide 4.
+      fireEvent.click(dot4);
+      expect(dot4).toHaveAttribute('aria-current', 'true');
+
+      // ArrowRight inside the input bubbles to Viewport but must NOT cancel the pending target.
+      fireEvent.keyDown(input, { key: 'ArrowRight' });
+
+      // Stale scrollend at origin (0) must still be ignored because pendingTargetRef stayed intact.
+      fireEvent(viewport, new Event('scrollend'));
+      expect(status).toHaveTextContent('');
+      expect(dot4).toHaveAttribute('aria-current', 'true');
+
+      // Real scrollend arriving at Slide 4 settles normally.
+      mock.setScrollPos(SLIDE_WIDTH * 3);
+      fireEvent(viewport, new Event('scrollend'));
+      expect(status).toHaveTextContent('Slide 4 of 4');
+      expect(dot4).toHaveAttribute('aria-current', 'true');
+    });
+  });
 });

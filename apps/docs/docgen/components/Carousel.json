@@ -130,7 +130,7 @@
     },
     "labels": {
       "defaultValue": null,
-      "description": "Customizable accessible labels and live-region announcement formatters.",
+      "description": "Customizable accessible labels and live-region announcement formatters.\nInline objects are fine for static string overrides; hoist or memoise custom\ncallback formatters (`slideLabel`, `indicatorLabel`, `announceSlide`) to avoid\nunnecessary slide re-renders.",
       "name": "labels",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Carousel.tsx",
@@ -291,7 +291,7 @@
       "props": {
         "children": {
           "defaultValue": null,
-          "description": "`Carousel.Slide` items rendered inside the scrollable track.\nWhen `Carousel.Root` uses `orientation=\"vertical\"`, give `Carousel.Viewport`\n(or a constrained parent container) an explicit height so it can overflow and scroll.",
+          "description": "`Carousel.Slide` items rendered inside the scrollable track.\nPlace `Carousel.Slide` elements as direct children (fragments are supported) for\naccurate server-rendered slide counts, indicators, and labels.\nWhen `Carousel.Root` uses `orientation=\"vertical\"`, give `Carousel.Viewport`\n(or a constrained parent container) an explicit height so it can overflow and scroll.",
           "name": "children",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Carousel.tsx",
