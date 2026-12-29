@@ -2,6 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 
+import {
+  findTypeaheadMatch,
+  isTypeaheadKeyEvent,
+  resolveListNavigationIndex,
+  shouldPreventInputNavigation,
+  type ListNavigationOrientation,
+} from './listNavigation.js';
+
 export interface RovingListItem<TElement extends HTMLElement = HTMLElement> {
   /** Unique identifier for this registered item within the list. */
   id: string;
@@ -18,7 +26,7 @@ export interface UseRovingListOptions {
    * Arrow-key navigation axis.
    * @default 'vertical'
    */
-  orientation?: 'vertical' | 'horizontal' | 'both';
+  orientation?: ListNavigationOrientation;
   /**
    * Wrap focus from the last item to the first and vice versa.
    * @default true
@@ -75,21 +83,6 @@ export function sortByDomOrder<TItem extends { element: HTMLElement }>(
     if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
     return 0;
   });
-}
-
-function shouldPreventInputNavigation(target: EventTarget | null, key: string): boolean {
-  if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') {
-    return false;
-  }
-  if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) {
-    const start = target.selectionStart;
-    const end = target.selectionEnd;
-    if (start === null || end === null) return false;
-    if (key === 'Home' || key === 'End') return true;
-    if (key === 'ArrowLeft') return start > 0;
-    if (key === 'ArrowRight') return end < target.value.length;
-  }
-  return false;
 }
 
 /**
@@ -187,48 +180,24 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
         return;
       }
 
-      const isVertical = orientation === 'vertical' || orientation === 'both';
-      const isHorizontal = orientation === 'horizontal' || orientation === 'both';
+      const activeEl = document.activeElement;
+      const currentIndex = currentItems.findIndex(
+        (entry) => entry.element === event.target || entry.element === activeEl,
+      );
+
       const isRtl = window.getComputedStyle(event.currentTarget).direction === 'rtl';
+      const nextIndex = resolveListNavigationIndex({
+        key: event.key,
+        orientation,
+        isRtl,
+        currentIndex,
+        itemCount: currentItems.length,
+        loop,
+      });
 
-      const nextHorizontalKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
-      const prevHorizontalKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
-
-      const isNext =
-        (isVertical && event.key === 'ArrowDown') ||
-        (isHorizontal && event.key === nextHorizontalKey);
-      const isPrev =
-        (isVertical && event.key === 'ArrowUp') ||
-        (isHorizontal && event.key === prevHorizontalKey);
-      const isFirst = event.key === 'Home';
-      const isLast = event.key === 'End';
-
-      if (isNext || isPrev || isFirst || isLast) {
+      if (nextIndex !== null) {
         event.preventDefault();
         event.stopPropagation();
-
-        const activeEl = document.activeElement;
-        const currentIndex = currentItems.findIndex(
-          (entry) => entry.element === event.target || entry.element === activeEl,
-        );
-
-        let nextIndex = currentIndex;
-        if (isFirst) {
-          nextIndex = 0;
-        } else if (isLast) {
-          nextIndex = currentItems.length - 1;
-        } else if (isNext) {
-          nextIndex = currentIndex === -1 ? 0 : currentIndex + 1;
-          if (nextIndex >= currentItems.length) {
-            nextIndex = loop ? 0 : currentItems.length - 1;
-          }
-        } else if (isPrev) {
-          nextIndex = currentIndex === -1 ? currentItems.length - 1 : currentIndex - 1;
-          if (nextIndex < 0) {
-            nextIndex = loop ? currentItems.length - 1 : 0;
-          }
-        }
-
         const target = currentItems[nextIndex];
         if (target && nextIndex !== currentIndex) {
           setPreferredActiveId(target.id);
@@ -238,17 +207,7 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
         return;
       }
 
-      if (
-        typeahead &&
-        event.key.length === 1 &&
-        !(event.key === ' ' && typeaheadBufferRef.current === '') &&
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
-        !(event.target instanceof HTMLInputElement) &&
-        !(event.target instanceof HTMLTextAreaElement) &&
-        !(event.target instanceof HTMLElement && event.target.isContentEditable)
-      ) {
+      if (typeahead && isTypeaheadKeyEvent(event, typeaheadBufferRef.current)) {
         event.stopPropagation();
         const query = `${typeaheadBufferRef.current}${event.key.toLowerCase()}`;
         typeaheadBufferRef.current = query;
@@ -260,19 +219,11 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
           typeaheadTimerRef.current = null;
         }, typeaheadTimeoutMs);
 
-        const activeEl = document.activeElement;
-        const currentIndex = currentItems.findIndex(
-          (entry) => entry.element === event.target || entry.element === activeEl,
-        );
-        const ordered =
-          currentIndex >= 0
-            ? [...currentItems.slice(currentIndex + 1), ...currentItems.slice(0, currentIndex + 1)]
-            : currentItems;
-        const match = ordered.find((entry) =>
-          (entry.textValue ?? entry.element.textContent ?? '')
-            .trim()
-            .toLowerCase()
-            .startsWith(query),
+        const match = findTypeaheadMatch(
+          currentItems,
+          currentIndex,
+          query,
+          (entry) => entry.textValue ?? entry.element.textContent ?? '',
         );
         if (match) {
           event.preventDefault();

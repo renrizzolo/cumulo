@@ -2,6 +2,13 @@
 
 import { useEffect, useRef, useEffectEvent } from 'react';
 
+import {
+  findTypeaheadMatch,
+  isTypeaheadKeyEvent,
+  resolveListNavigationIndex,
+  shouldPreventInputNavigation,
+} from './listNavigation.js';
+
 export type UseFocusOptions = {
   /**
    * Whether to restore focus to the previously focused element on unmount or when closed
@@ -108,25 +115,6 @@ function getItems(container: HTMLElement, selector: string): HTMLElement[] {
       style.visibility !== 'hidden'
     );
   });
-}
-
-/**
- * Prevent roving focus from hijacking horizontal arrow keys while editing text inside an input/textarea.
- */
-function shouldPreventInputNavigation(target: EventTarget | null, key: string): boolean {
-  if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') {
-    return false;
-  }
-  if (target instanceof HTMLTextAreaElement || target instanceof HTMLInputElement) {
-    const start = target.selectionStart;
-    const end = target.selectionEnd;
-    if (start === null || end === null) return false;
-    if (key === 'Home' || key === 'End') return true;
-    if (key === 'ArrowLeft') return start > 0;
-    if (key === 'ArrowRight') return end < target.value.length;
-  }
-
-  return false;
 }
 
 export function useFocus<T extends HTMLElement = HTMLElement>(
@@ -343,46 +331,21 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
         return;
       }
 
-      const isVertical = navigation === 'vertical' || navigation === 'both';
-      const isHorizontal = navigation === 'horizontal' || navigation === 'both';
       const isRtl = window.getComputedStyle(container).direction === 'rtl';
+      const items = getItems(container, itemSelector);
+      const currentIndex =
+        document.activeElement instanceof HTMLElement ? items.indexOf(document.activeElement) : -1;
 
-      const nextHorizontalKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
-      const prevHorizontalKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+      const nextIndex = resolveListNavigationIndex({
+        key: e.key,
+        orientation: navigation,
+        isRtl,
+        currentIndex,
+        itemCount: items.length,
+        loop,
+      });
 
-      const isNext =
-        (isVertical && e.key === 'ArrowDown') || (isHorizontal && e.key === nextHorizontalKey);
-      const isPrev =
-        (isVertical && e.key === 'ArrowUp') || (isHorizontal && e.key === prevHorizontalKey);
-      const isFirst = e.key === 'Home';
-      const isLast = e.key === 'End';
-
-      if (isNext || isPrev || isFirst || isLast) {
-        const items = getItems(container, itemSelector);
-        if (items.length === 0) return;
-
-        const currentIndex =
-          document.activeElement instanceof HTMLElement
-            ? items.indexOf(document.activeElement)
-            : -1;
-        let nextIndex = currentIndex;
-
-        if (isFirst) {
-          nextIndex = 0;
-        } else if (isLast) {
-          nextIndex = items.length - 1;
-        } else if (isNext) {
-          nextIndex = currentIndex === -1 ? 0 : currentIndex + 1;
-          if (nextIndex >= items.length) {
-            nextIndex = loop ? 0 : items.length - 1;
-          }
-        } else if (isPrev) {
-          nextIndex = currentIndex === -1 ? items.length - 1 : currentIndex - 1;
-          if (nextIndex < 0) {
-            nextIndex = loop ? items.length - 1 : 0;
-          }
-        }
-
+      if (nextIndex !== null) {
         if (nextIndex !== currentIndex) {
           e.preventDefault();
           e.stopPropagation();
@@ -395,18 +358,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
         return;
       }
 
-      if (
-        typeahead &&
-        e.key.length === 1 &&
-        !(e.key === ' ' && typeaheadBufferRef.current === '') &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        !(e.target instanceof HTMLInputElement) &&
-        !(e.target instanceof HTMLTextAreaElement) &&
-        !(e.target instanceof HTMLElement && e.target.isContentEditable)
-      ) {
-        const items = getItems(container, itemSelector);
+      if (typeahead && isTypeaheadKeyEvent(e, typeaheadBufferRef.current)) {
         if (items.length === 0) return;
         const query = `${typeaheadBufferRef.current}${e.key.toLowerCase()}`;
         typeaheadBufferRef.current = query;
@@ -418,16 +370,11 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
           typeaheadTimerRef.current = null;
         }, 500);
 
-        const currentIndex =
-          document.activeElement instanceof HTMLElement
-            ? items.indexOf(document.activeElement)
-            : -1;
-        const ordered =
-          currentIndex >= 0
-            ? [...items.slice(currentIndex + 1), ...items.slice(0, currentIndex + 1)]
-            : items;
-        const match = ordered.find((item) =>
-          (item.textContent ?? '').trim().toLowerCase().startsWith(query),
+        const match = findTypeaheadMatch(
+          items,
+          currentIndex,
+          query,
+          (item) => item.textContent ?? '',
         );
         if (match) {
           e.preventDefault();
