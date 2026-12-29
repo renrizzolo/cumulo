@@ -93,190 +93,168 @@ const tagSizeVariants = {
   },
 } as const;
 
+function makeStaticColorVariant(bg: string, fg: string) {
+  return {
+    backgroundColor: bg,
+    color: fg,
+    borderColor: 'transparent',
+    selectors: {
+      '&[data-selected="true"]': {
+        backgroundColor: fg,
+        color: bg,
+        borderColor: 'transparent',
+      },
+    },
+  };
+}
+
+function makeInteractiveColorVariant(bg: string, fg: string) {
+  return {
+    ...makeStaticColorVariant(bg, fg),
+    ':hover': {
+      backgroundColor: `color-mix(in srgb, ${bg} 88%, ${fg})`,
+      backgroundImage: vars.control.bg.image.hover,
+      boxShadow: vars.control.shadow.hover,
+    },
+    ':active': {
+      boxShadow: vars.control.shadow.active,
+    },
+    selectors: {
+      '&[data-selected="true"]': {
+        backgroundColor: fg,
+        color: bg,
+        borderColor: 'transparent',
+      },
+      '&[data-selected="true"]:hover': {
+        backgroundColor: `color-mix(in srgb, ${fg} 88%, ${bg})`,
+        backgroundImage: vars.control.bg.image.hover,
+        boxShadow: vars.control.shadow.hover,
+      },
+    },
+  };
+}
+
 const tagColorVariants = {
-  yellow: {
-    backgroundColor: vars.yellow.bg,
-    color: vars.yellow.fg,
-    borderColor: 'transparent',
-    selectors: {
-      '&[data-selected="true"]': {
-        borderColor: 'currentColor',
-      },
-    },
-  },
-  blue: {
-    backgroundColor: vars.blue.bg,
-    color: vars.blue.fg,
-    borderColor: 'transparent',
-    selectors: {
-      '&[data-selected="true"]': {
-        borderColor: 'currentColor',
-      },
-    },
-  },
-  green: {
-    backgroundColor: vars.green.bg,
-    color: vars.green.fg,
-    borderColor: 'transparent',
-    selectors: {
-      '&[data-selected="true"]': {
-        borderColor: 'currentColor',
-      },
-    },
-  },
-  beige: {
-    backgroundColor: vars.beige.bg,
-    color: vars.beige.fg,
-    borderColor: 'transparent',
-    selectors: {
-      '&[data-selected="true"]': {
-        borderColor: 'currentColor',
-      },
-    },
-  },
-  pink: {
-    backgroundColor: vars.pink.bg,
-    color: vars.pink.fg,
-    borderColor: 'transparent',
-    selectors: {
-      '&[data-selected="true"]': {
-        borderColor: 'currentColor',
-      },
-    },
-  },
-  purple: {
-    backgroundColor: vars.purple.bg,
-    color: vars.purple.fg,
-    borderColor: 'transparent',
-    selectors: {
-      '&[data-selected="true"]': {
-        borderColor: 'currentColor',
-      },
-    },
-  },
-  sky: {
-    backgroundColor: vars.sky.bg,
-    color: vars.sky.fg,
-    borderColor: 'transparent',
-    selectors: {
-      '&[data-selected="true"]': {
-        borderColor: 'currentColor',
-      },
-    },
-  },
-} as const;
+  yellow: makeStaticColorVariant(vars.yellow.bg, vars.yellow.fg),
+  blue: makeStaticColorVariant(vars.blue.bg, vars.blue.fg),
+  green: makeStaticColorVariant(vars.green.bg, vars.green.fg),
+  beige: makeStaticColorVariant(vars.beige.bg, vars.beige.fg),
+  pink: makeStaticColorVariant(vars.pink.bg, vars.pink.fg),
+  purple: makeStaticColorVariant(vars.purple.bg, vars.purple.fg),
+  sky: makeStaticColorVariant(vars.sky.bg, vars.sky.fg),
+};
 
 const interactiveTagColorVariants = {
-  yellow: {
-    ...tagColorVariants.yellow,
-    ':hover': {
-      backgroundColor: `color-mix(in srgb, ${vars.yellow.bg} 88%, ${vars.yellow.fg})`,
-      backgroundImage: vars.control.bg.image.hover,
-      boxShadow: vars.control.shadow.hover,
+  yellow: makeInteractiveColorVariant(vars.yellow.bg, vars.yellow.fg),
+  blue: makeInteractiveColorVariant(vars.blue.bg, vars.blue.fg),
+  green: makeInteractiveColorVariant(vars.green.bg, vars.green.fg),
+  beige: makeInteractiveColorVariant(vars.beige.bg, vars.beige.fg),
+  pink: makeInteractiveColorVariant(vars.pink.bg, vars.pink.fg),
+  purple: makeInteractiveColorVariant(vars.purple.bg, vars.purple.fg),
+  sky: makeInteractiveColorVariant(vars.sky.bg, vars.sky.fg),
+};
+
+function makeStaticOutlineColorCompound<C extends keyof typeof tagColorVariants>(
+  color: C,
+  bg: string,
+  fg: string,
+) {
+  return {
+    variants: { variant: 'outline' as const, color },
+    style: {
+      backgroundColor: 'transparent',
+      color: fg,
+      borderColor: `color-mix(in srgb, ${fg} 40%, transparent)`,
+      selectors: {
+        '&[data-selected="true"]': {
+          backgroundColor: fg,
+          color: bg,
+          borderColor: 'transparent',
+        },
+      },
     },
-    ':active': {
-      boxShadow: vars.control.shadow.active,
+  };
+}
+
+function makeInteractiveOutlineColorCompound<C extends keyof typeof tagColorVariants>(
+  color: C,
+  bg: string,
+  fg: string,
+) {
+  return {
+    variants: { variant: 'outline' as const, color },
+    style: {
+      backgroundColor: 'transparent',
+      color: fg,
+      borderColor: `color-mix(in srgb, ${fg} 40%, transparent)`,
+      ':hover': {
+        backgroundColor: bg,
+        backgroundImage: 'none',
+        boxShadow: vars.control.shadow.hover,
+      },
+      ':active': {
+        boxShadow: vars.control.shadow.active,
+      },
+      selectors: {
+        '&[data-selected="true"]': {
+          backgroundColor: fg,
+          color: bg,
+          borderColor: 'transparent',
+        },
+        '&[data-selected="true"]:hover': {
+          backgroundColor: `color-mix(in srgb, ${fg} 88%, ${bg})`,
+          backgroundImage: vars.control.bg.image.hover,
+          boxShadow: vars.control.shadow.hover,
+        },
+      },
     },
-  },
-  blue: {
-    ...tagColorVariants.blue,
-    ':hover': {
-      backgroundColor: `color-mix(in srgb, ${vars.blue.bg} 88%, ${vars.blue.fg})`,
-      backgroundImage: vars.control.bg.image.hover,
-      boxShadow: vars.control.shadow.hover,
+  };
+}
+
+const tagStaticOutlineColorCompoundVariants = [
+  makeStaticOutlineColorCompound('yellow', vars.yellow.bg, vars.yellow.fg),
+  makeStaticOutlineColorCompound('blue', vars.blue.bg, vars.blue.fg),
+  makeStaticOutlineColorCompound('green', vars.green.bg, vars.green.fg),
+  makeStaticOutlineColorCompound('beige', vars.beige.bg, vars.beige.fg),
+  makeStaticOutlineColorCompound('pink', vars.pink.bg, vars.pink.fg),
+  makeStaticOutlineColorCompound('purple', vars.purple.bg, vars.purple.fg),
+  makeStaticOutlineColorCompound('sky', vars.sky.bg, vars.sky.fg),
+];
+
+const tagInteractiveOutlineColorCompoundVariants = [
+  makeInteractiveOutlineColorCompound('yellow', vars.yellow.bg, vars.yellow.fg),
+  makeInteractiveOutlineColorCompound('blue', vars.blue.bg, vars.blue.fg),
+  makeInteractiveOutlineColorCompound('green', vars.green.bg, vars.green.fg),
+  makeInteractiveOutlineColorCompound('beige', vars.beige.bg, vars.beige.fg),
+  makeInteractiveOutlineColorCompound('pink', vars.pink.bg, vars.pink.fg),
+  makeInteractiveOutlineColorCompound('purple', vars.purple.bg, vars.purple.fg),
+  makeInteractiveOutlineColorCompound('sky', vars.sky.bg, vars.sky.fg),
+];
+
+function makeSelectedPrimaryCompound<
+  I extends 'primary' | 'success' | 'warning' | 'error' | 'info',
+>(intent: I, ringColor: string) {
+  const ring = `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${ringColor}`;
+  return {
+    variants: { selectedPrimary: true as const, intent },
+    style: {
+      boxShadow: ring,
+      ':hover': {
+        boxShadow: ring,
+      },
+      ':active': {
+        boxShadow: ring,
+      },
     },
-    ':active': {
-      boxShadow: vars.control.shadow.active,
-    },
-  },
-  green: {
-    ...tagColorVariants.green,
-    ':hover': {
-      backgroundColor: `color-mix(in srgb, ${vars.green.bg} 88%, ${vars.green.fg})`,
-      backgroundImage: vars.control.bg.image.hover,
-      boxShadow: vars.control.shadow.hover,
-    },
-    ':active': {
-      boxShadow: vars.control.shadow.active,
-    },
-  },
-  beige: {
-    ...tagColorVariants.beige,
-    ':hover': {
-      backgroundColor: `color-mix(in srgb, ${vars.beige.bg} 88%, ${vars.beige.fg})`,
-      backgroundImage: vars.control.bg.image.hover,
-      boxShadow: vars.control.shadow.hover,
-    },
-    ':active': {
-      boxShadow: vars.control.shadow.active,
-    },
-  },
-  pink: {
-    ...tagColorVariants.pink,
-    ':hover': {
-      backgroundColor: `color-mix(in srgb, ${vars.pink.bg} 88%, ${vars.pink.fg})`,
-      backgroundImage: vars.control.bg.image.hover,
-      boxShadow: vars.control.shadow.hover,
-    },
-    ':active': {
-      boxShadow: vars.control.shadow.active,
-    },
-  },
-  purple: {
-    ...tagColorVariants.purple,
-    ':hover': {
-      backgroundColor: `color-mix(in srgb, ${vars.purple.bg} 88%, ${vars.purple.fg})`,
-      backgroundImage: vars.control.bg.image.hover,
-      boxShadow: vars.control.shadow.hover,
-    },
-    ':active': {
-      boxShadow: vars.control.shadow.active,
-    },
-  },
-  sky: {
-    ...tagColorVariants.sky,
-    ':hover': {
-      backgroundColor: `color-mix(in srgb, ${vars.sky.bg} 88%, ${vars.sky.fg})`,
-      backgroundImage: vars.control.bg.image.hover,
-      boxShadow: vars.control.shadow.hover,
-    },
-    ':active': {
-      boxShadow: vars.control.shadow.active,
-    },
-  },
-} as const;
+  };
+}
 
 const tagSelectedPrimaryCompoundVariants = [
-  {
-    variants: { selectedPrimary: true as const, intent: 'primary' as const },
-    style: {
-      boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.primary.DEFAULT}`,
-    },
-  },
-  {
-    variants: { selectedPrimary: true as const, intent: 'success' as const },
-    style: {
-      boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.success.bg}`,
-    },
-  },
-  {
-    variants: { selectedPrimary: true as const, intent: 'warning' as const },
-    style: {
-      boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.warning.bg}`,
-    },
-  },
-  {
-    variants: { selectedPrimary: true as const, intent: 'error' as const },
-    style: {
-      boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.error.bg}`,
-    },
-  },
-  {
-    variants: { selectedPrimary: true as const, intent: 'info' as const },
-    style: {
-      boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.info.bg}`,
-    },
-  },
+  makeSelectedPrimaryCompound('primary', vars.primary.DEFAULT),
+  makeSelectedPrimaryCompound('success', vars.success.bg),
+  makeSelectedPrimaryCompound('warning', vars.warning.bg),
+  makeSelectedPrimaryCompound('error', vars.error.bg),
+  makeSelectedPrimaryCompound('info', vars.info.bg),
 ];
 
 const tagRecipe = recipe(
@@ -292,7 +270,10 @@ const tagRecipe = recipe(
         false: {},
       },
     },
-    compoundVariants: tagSelectedPrimaryCompoundVariants,
+    compoundVariants: [
+      ...tagStaticOutlineColorCompoundVariants,
+      ...tagSelectedPrimaryCompoundVariants,
+    ],
     defaultVariants: {
       variant: 'secondary',
       intent: 'primary',
@@ -340,7 +321,10 @@ const interactiveTagRecipe = recipe(
         false: {},
       },
     },
-    compoundVariants: tagSelectedPrimaryCompoundVariants,
+    compoundVariants: [
+      ...tagInteractiveOutlineColorCompoundVariants,
+      ...tagSelectedPrimaryCompoundVariants,
+    ],
     defaultVariants: {
       variant: 'secondary',
       intent: 'primary',
@@ -466,6 +450,8 @@ const tagRemoveButtonRecipe = recipe(
       cursor: 'pointer',
       flexShrink: 0,
       opacity: 0.75,
+      outlineColor: 'currentColor',
+      outlineOffset: '1px',
       transition: `opacity ${tagTiming}, background-color ${tagTiming}`,
       ':hover': {
         opacity: 1,
@@ -473,6 +459,7 @@ const tagRemoveButtonRecipe = recipe(
       },
       ':focus-visible': {
         opacity: 1,
+        backgroundColor: 'color-mix(in srgb, currentColor 14%, transparent)',
       },
       ':disabled': {
         cursor: 'not-allowed',
