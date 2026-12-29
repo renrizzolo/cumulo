@@ -235,4 +235,41 @@ describe('Tabs Component', () => {
     expect(screen.getByRole('tab', { name: 'First' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('First Content')).toBeInTheDocument();
   });
+
+  it('sets initial roving tabIndex on selected tab, skips disabled tabs, and supports manual activationMode', () => {
+    render(
+      <Tabs.Root defaultValue="second" activationMode="manual">
+        <Tabs.List>
+          <Tabs.Trigger value="first">First</Tabs.Trigger>
+          <Tabs.Trigger value="second">Second</Tabs.Trigger>
+          <Tabs.Trigger value="disabled" disabled>
+            Disabled
+          </Tabs.Trigger>
+          <Tabs.Trigger value="third">Third</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="first">First Panel</Tabs.Content>
+        <Tabs.Content value="second">Second Panel</Tabs.Content>
+        <Tabs.Content value="third">Third Panel</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    const first = screen.getByRole('tab', { name: 'First' });
+    const second = screen.getByRole('tab', { name: 'Second' });
+    const disabled = screen.getByRole('tab', { name: 'Disabled' });
+    const third = screen.getByRole('tab', { name: 'Third' });
+
+    expect(first).toHaveAttribute('tabindex', '-1');
+    expect(second).toHaveAttribute('tabindex', '0');
+    expect(disabled).toHaveAttribute('tabindex', '-1');
+    expect(third).toHaveAttribute('tabindex', '-1');
+
+    second.focus();
+    fireEvent.keyDown(second, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(third);
+    expect(third).toHaveAttribute('tabindex', '0');
+    expect(second).toHaveAttribute('tabindex', '-1');
+    // Manual activationMode moves focus without changing selection.
+    expect(second).toHaveAttribute('aria-selected', 'true');
+    expect(third).toHaveAttribute('aria-selected', 'false');
+  });
 });

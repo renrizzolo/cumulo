@@ -1,11 +1,19 @@
 'use client';
 
 import { recipe, cx } from '@cumulo/css';
-import React, { createContext, use, useMemo, type ReactNode, type MouseEvent } from 'react';
+import React, {
+  createContext,
+  use,
+  useCallback,
+  useId,
+  useMemo,
+  type ReactNode,
+  type MouseEvent,
+} from 'react';
 
 import { vars } from '../contract.js';
-import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import { useRovingList, type RovingListItem } from '../hooks/useRovingList.js';
 import {
   useValueGroup,
   createTypedGroup,
@@ -91,7 +99,14 @@ export interface ButtonGroupContextValue<
   isSelectable?: boolean;
 }
 
+interface ButtonGroupRovingContextValue {
+  activeId: string | null;
+  setActiveId: (id: string | null) => void;
+  registerItem: (entry: RovingListItem) => () => void;
+}
+
 const ButtonGroupContext = createContext<ButtonGroupContextValue | null>(null);
+const ButtonGroupRovingContext = createContext<ButtonGroupRovingContextValue | null>(null);
 
 export const useButtonGroup = (): ButtonGroupContextValue => {
   const context = use(ButtonGroupContext);
@@ -151,6 +166,7 @@ function ButtonGroupRoot<T extends string = string>({
   wrap,
   inline = true,
   flex,
+  onKeyDown,
   className,
   children,
   ref,
@@ -164,6 +180,26 @@ function ButtonGroupRoot<T extends string = string>({
 
   const isSelectable =
     controlledValue !== undefined || defaultValue !== undefined || onValueChange !== undefined;
+
+  const {
+    activeId,
+    setActiveId,
+    registerItem,
+    handleKeyDown: handleListKeyDown,
+  } = useRovingList({
+    orientation: orientation === 'vertical' ? 'vertical' : wrap === 'wrap' ? 'both' : 'horizontal',
+    loop: true,
+    fallbackActiveId: value,
+  });
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
+      handleListKeyDown(event);
+    },
+    [handleListKeyDown, onKeyDown],
+  );
 
   const contextValue = useMemo(
     (): ButtonGroupContextValue<T> => ({
@@ -190,14 +226,15 @@ function ButtonGroupRoot<T extends string = string>({
     ],
   );
 
-  const focusRef = useFocus({
-    type: 'navigation',
-    navigation: orientation === 'vertical' ? 'vertical' : wrap === 'wrap' ? 'both' : 'horizontal',
-    itemSelector: 'button:not([disabled])',
-    rovingTabIndex: true,
-  });
+  const rovingValue = useMemo(
+    (): ButtonGroupRovingContextValue => ({
+      activeId,
+      setActiveId,
+      registerItem,
+    }),
+    [activeId, setActiveId, registerItem],
+  );
 
-  const mergedRef = useMergeRefs(ref, focusRef);
   const resolvedDirection = direction ?? (orientation === 'vertical' ? 'column' : 'row');
   const resolvedGap = attached ? 'none' : (gap ?? '3xs');
   const resolvedAlign = align ?? (orientation === 'vertical' ? 'stretch' : 'center');
@@ -205,24 +242,27 @@ function ButtonGroupRoot<T extends string = string>({
 
   return (
     <ButtonGroupContext value={contextValue}>
-      <Stack
-        ref={mergedRef}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-        role="group"
-        data-orientation={orientation}
-        data-attached={attached ? 'true' : undefined}
-        direction={resolvedDirection}
-        gap={resolvedGap}
-        align={resolvedAlign}
-        justify={justify}
-        wrap={wrap}
-        inline={inline}
-        flex={flex}
-        className={cx(groupClasses, className)}
-        {...props}
-      >
-        {children}
-      </Stack>
+      <ButtonGroupRovingContext value={rovingValue}>
+        <Stack
+          ref={ref}
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+          role="group"
+          data-orientation={orientation}
+          data-attached={attached ? 'true' : undefined}
+          direction={resolvedDirection}
+          gap={resolvedGap}
+          align={resolvedAlign}
+          justify={justify}
+          wrap={wrap}
+          inline={inline}
+          flex={flex}
+          onKeyDown={handleKeyDown}
+          className={cx(groupClasses, className)}
+          {...props}
+        >
+          {children}
+        </Stack>
+      </ButtonGroupRovingContext>
     </ButtonGroupContext>
   );
 }
@@ -246,13 +286,19 @@ function ButtonGroupItem<T extends string = string>({
   disabled: itemDisabled,
   size: itemSize,
   width = 'auto',
+  tabIndex: tabIndexProp,
   className,
   children,
   onClick,
+  onFocus,
   ref,
   ...props
 }: ButtonGroupItemProps<T>): React.JSX.Element {
   const context = use(ButtonGroupContext);
+  const roving = use(ButtonGroupRovingContext);
+  const generatedId = useId();
+  const itemId = value ?? generatedId;
+
   const isToggle = propActive !== undefined || Boolean(context?.isSelectable);
   const isSelected = propActive ?? (context ? context.value === value : false);
   const isDisabled = itemDisabled ?? context?.disabled ?? false;
@@ -261,17 +307,40 @@ function ButtonGroupItem<T extends string = string>({
   const resolvedInactiveVariant = inactiveVariant ?? context?.inactiveVariant ?? 'ghost';
   const resolvedIntent = itemIntent ?? context?.intent;
 
+  const registerItem = roving?.registerItem;
+  const setActiveId = roving?.setActiveId;
+  const registerRef = useCallback(
+    (element: HTMLButtonElement | null): (() => void) | void => {
+      if (!element || !registerItem) return;
+      return registerItem({ id: itemId, element, disabled: isDisabled });
+    },
+    [isDisabled, itemId, registerItem],
+  );
+  const mergedRef = useMergeRefs<HTMLButtonElement>(registerRef, ref);
+
   const handleClick = (e: MouseEvent<HTMLButtonElement>): void => {
     onClick?.(e);
     if (!isDisabled && context) {
+      setActiveId?.(itemId);
       context.setValue(value);
     }
   };
 
+  const handleFocus = (e: React.FocusEvent<HTMLButtonElement>): void => {
+    if (!isDisabled) {
+      setActiveId?.(itemId);
+    }
+    onFocus?.(e);
+  };
+
+  const resolvedTabIndex =
+    tabIndexProp ?? (isDisabled ? -1 : roving ? (roving.activeId === itemId ? 0 : -1) : undefined);
+
   return (
     <Button
-      ref={ref}
+      ref={mergedRef}
       type="button"
+      tabIndex={resolvedTabIndex}
       data-state={isSelected ? 'active' : 'inactive'}
       aria-pressed={isToggle ? isSelected : undefined}
       variant={isSelected ? resolvedActiveVariant : resolvedInactiveVariant}
@@ -280,6 +349,7 @@ function ButtonGroupItem<T extends string = string>({
       width={width}
       disabled={isDisabled}
       onClick={handleClick}
+      onFocus={handleFocus}
       className={className}
       {...props}
     >
