@@ -6,9 +6,10 @@ import React, {
   use,
   useCallback,
   useEffect,
-  useLayoutEffect,
+  useId,
   useMemo,
   useRef,
+  useState,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -18,13 +19,10 @@ import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import { useControllableState } from '../hooks/useControllableState.js';
-import { useFocus } from '../hooks/useFocus.js';
-import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { iconSlotStyle, renderIcon } from '../icons.js';
 import { staticIntentStyles } from '../intents.js';
 import { textBaseStyles } from '../typography.js';
 
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 const EMPTY_VALUES: string[] = [];
 
 const tagGroupRecipe = recipe(
@@ -519,7 +517,32 @@ export interface TagGroupContextValue {
   disabled: boolean;
 }
 
+interface RovingControlEntry {
+  id: string;
+  tagId: string;
+  element: HTMLButtonElement;
+}
+
+interface TagRovingContextValue {
+  activeId: string | null;
+  setActiveId: (id: string) => void;
+  registerControl: (entry: RovingControlEntry) => () => void;
+  prepareRemoveFocus: (tagId: string) => void;
+  handleKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
+}
+
+function sortByDomOrder(entries: readonly RovingControlEntry[]): RovingControlEntry[] {
+  return entries.toSorted((a, b) => {
+    if (a.element === b.element) return 0;
+    const position = a.element.compareDocumentPosition(b.element);
+    if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
+    if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
+    return 0;
+  });
+}
+
 const TagGroupContext = createContext<TagGroupContextValue | null>(null);
+const TagRovingContext = createContext<TagRovingContextValue | null>(null);
 
 export const useTagGroup = (): TagGroupContextValue => {
   const context = use(TagGroupContext);
@@ -624,6 +647,60 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
     onChange: props.selectionMode === 'multiple' ? props.onValueChange : undefined,
   });
 
+  const [controls, setControls] = useState<RovingControlEntry[]>([]);
+  const [preferredActiveId, setPreferredActiveId] = useState<string | null>(null);
+  const pendingFocusRef = useRef<{ removedTagId: string; targetId: string } | null>(null);
+
+  const activeId = controls.some((entry) => entry.id === preferredActiveId)
+    ? preferredActiveId
+    : (controls[0]?.id ?? null);
+
+  const registerControl = useCallback((entry: RovingControlEntry): (() => void) => {
+    setControls((prev) => sortByDomOrder([...prev.filter((item) => item.id !== entry.id), entry]));
+    return () => {
+      setControls((prev) => prev.filter((item) => item.id !== entry.id));
+    };
+  }, []);
+
+  const setActiveId = useCallback((id: string): void => {
+    pendingFocusRef.current = null;
+    setPreferredActiveId(id);
+  }, []);
+
+  const prepareRemoveFocus = useCallback(
+    (tagId: string): void => {
+      const isFocusedInTag = controls.some(
+        (entry) => entry.tagId === tagId && entry.element === document.activeElement,
+      );
+      if (!isFocusedInTag) return;
+
+      const firstIdx = controls.findIndex((entry) => entry.tagId === tagId);
+      if (firstIdx === -1) return;
+
+      const nextEntry = controls.find((entry, idx) => idx > firstIdx && entry.tagId !== tagId);
+      const prevEntry = controls
+        .slice(0, firstIdx)
+        .toReversed()
+        .find((entry) => entry.tagId !== tagId);
+      const target = nextEntry ?? prevEntry ?? null;
+      pendingFocusRef.current = target ? { removedTagId: tagId, targetId: target.id } : null;
+    },
+    [controls],
+  );
+
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    if (controls.some((entry) => entry.tagId === pending.removedTagId)) return;
+
+    pendingFocusRef.current = null;
+    const target = controls.find((entry) => entry.id === pending.targetId);
+    if (target) {
+      setPreferredActiveId(target.id);
+      target.element.focus();
+    }
+  }, [controls]);
+
   const isSelected = useCallback(
     (itemValue: string): boolean => {
       if (isSingle) {
@@ -654,40 +731,14 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
     [disabled, isSingle, isMultiple, singleValue, setSingleValue, multipleValue, setMultipleValue],
   );
 
-  const groupContainerRef = useRef<HTMLDivElement>(null);
-  const pendingFocusTargetRef = useRef<HTMLButtonElement | null>(null);
-
   const notifyRemove = useCallback(
     (itemValue: string): void => {
       if (disabled) return;
-      const container = groupContainerRef.current;
-      const activeEl = document.activeElement;
-      if (container && activeEl instanceof HTMLElement && container.contains(activeEl)) {
-        const currentTag = activeEl.closest('[data-tag-item]');
-        const buttons = Array.from(
-          container.querySelectorAll<HTMLButtonElement>('button:not([disabled])'),
-        );
-        const currentIdx = buttons.findIndex((btn) =>
-          currentTag ? currentTag.contains(btn) : btn === activeEl,
-        );
-        if (currentIdx !== -1) {
-          const nextBtn = buttons.find(
-            (btn, idx) => idx > currentIdx && (!currentTag || !currentTag.contains(btn)),
-          );
-          const prevBtn = buttons
-            .slice(0, currentIdx)
-            .toReversed()
-            .find((btn) => !currentTag || !currentTag.contains(btn));
-          pendingFocusTargetRef.current = nextBtn ?? prevBtn ?? null;
-        }
-      }
-
       if (isSingle && singleValue === itemValue) {
         setSingleValue('');
       } else if (isMultiple && multipleValue.includes(itemValue)) {
         setMultipleValue(multipleValue.filter((entry) => entry !== itemValue));
       }
-
       onRemove?.(itemValue);
     },
     [
@@ -702,52 +753,40 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
     ],
   );
 
-  useIsomorphicLayoutEffect(() => {
-    const container = groupContainerRef.current;
-    if (!container) return;
+  const handleRovingKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>): void => {
+      if (event.defaultPrevented || controls.length === 0) return;
 
-    const buttons = Array.from(
-      container.querySelectorAll<HTMLButtonElement>('button:not([disabled])'),
-    );
-    const pendingTarget = pendingFocusTargetRef.current;
-    pendingFocusTargetRef.current = null;
+      const isRtl = window.getComputedStyle(event.currentTarget).direction === 'rtl';
+      const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
+      const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
 
-    if (buttons.length === 0) return;
+      const currentIndex = controls.findIndex((entry) => entry.element === event.currentTarget);
+      if (currentIndex === -1) return;
 
-    const activeEl = document.activeElement;
-    const activeIsInGroup = activeEl instanceof HTMLButtonElement && buttons.includes(activeEl);
+      let nextIndex = currentIndex;
+      if (event.key === 'Home') {
+        nextIndex = 0;
+      } else if (event.key === 'End') {
+        nextIndex = controls.length - 1;
+      } else if (event.key === nextKey) {
+        nextIndex = (currentIndex + 1) % controls.length;
+      } else if (event.key === prevKey) {
+        nextIndex = (currentIndex - 1 + controls.length) % controls.length;
+      } else {
+        return;
+      }
 
-    if (
-      pendingTarget &&
-      pendingTarget.isConnected &&
-      !pendingTarget.disabled &&
-      buttons.includes(pendingTarget) &&
-      !activeIsInGroup &&
-      (activeEl === document.body || activeEl === null)
-    ) {
-      buttons.forEach((btn) => {
-        btn.tabIndex = btn === pendingTarget ? 0 : -1;
-      });
-      pendingTarget.focus();
-      return;
-    }
-
-    if (activeIsInGroup) {
-      buttons.forEach((btn) => {
-        btn.tabIndex = btn === activeEl ? 0 : -1;
-      });
-      return;
-    }
-
-    const tabbable = buttons.filter((btn) => btn.tabIndex === 0);
-    if (tabbable.length !== 1) {
-      const explicitAnchor = tabbable.find((btn) => btn.getAttribute('tabindex') === '0');
-      const anchor = explicitAnchor ?? tabbable[0] ?? buttons[0];
-      buttons.forEach((btn) => {
-        btn.tabIndex = btn === anchor ? 0 : -1;
-      });
-    }
-  }, [children, disabled]);
+      const target = controls[nextIndex];
+      if (target && nextIndex !== currentIndex) {
+        event.preventDefault();
+        event.stopPropagation();
+        setPreferredActiveId(target.id);
+        target.element.focus();
+      }
+    },
+    [controls],
+  );
 
   const contextValue = useMemo(
     (): TagGroupContextValue => ({
@@ -763,28 +802,33 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
     [selectionMode, isSelected, toggleValue, notifyRemove, size, variant, intent, disabled],
   );
 
-  const focusRef = useFocus<HTMLDivElement>({
-    type: 'navigation',
-    navigation: 'horizontal',
-    itemSelector: 'button:not([disabled])',
-    rovingTabIndex: true,
-  });
+  const rovingValue = useMemo(
+    (): TagRovingContextValue => ({
+      activeId,
+      setActiveId,
+      registerControl,
+      prepareRemoveFocus,
+      handleKeyDown: handleRovingKeyDown,
+    }),
+    [activeId, setActiveId, registerControl, prepareRemoveFocus, handleRovingKeyDown],
+  );
 
-  const mergedRef = useMergeRefs(ref, focusRef, groupContainerRef);
   const groupClasses = tagGroupRecipe({ gap });
 
   return (
     <TagGroupContext value={contextValue}>
-      <div
-        ref={mergedRef}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-        role="group"
-        data-disabled={disabled ? 'true' : undefined}
-        className={cx(groupClasses, className)}
-        {...restProps}
-      >
-        {children}
-      </div>
+      <TagRovingContext value={rovingValue}>
+        <div
+          ref={ref}
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+          role="group"
+          data-disabled={disabled ? 'true' : undefined}
+          className={cx(groupClasses, className)}
+          {...restProps}
+        >
+          {children}
+        </div>
+      </TagRovingContext>
     </TagGroupContext>
   );
 }
@@ -855,6 +899,12 @@ function TagItem({
   ...props
 }: TagItemProps): React.JSX.Element {
   const group = use(TagGroupContext);
+  const roving = use(TagRovingContext);
+  const registerControl = roving?.registerControl;
+
+  const tagId = useId();
+  const actionId = `${tagId}-action`;
+  const removeId = `${tagId}-remove`;
 
   const hasStandaloneSelection =
     controlledSelected !== undefined ||
@@ -881,6 +931,22 @@ function TagItem({
   const resolvedVariant = itemVariant ?? group?.variant ?? 'secondary';
   const resolvedIntent = itemIntent ?? group?.intent ?? 'primary';
 
+  const actionButtonRef = useCallback(
+    (element: HTMLButtonElement | null): (() => void) | void => {
+      if (!registerControl || !element || isDisabled) return;
+      return registerControl({ id: actionId, tagId, element });
+    },
+    [registerControl, actionId, tagId, isDisabled],
+  );
+
+  const removeButtonRef = useCallback(
+    (element: HTMLButtonElement | null): (() => void) | void => {
+      if (!registerControl || !element || isDisabled) return;
+      return registerControl({ id: removeId, tagId, element });
+    },
+    [registerControl, removeId, tagId, isDisabled],
+  );
+
   const handleToggle = (): void => {
     if (isDisabled) return;
     if (isGroupSelectable && controlledSelected === undefined) {
@@ -899,6 +965,7 @@ function TagItem({
   const handleRemove = (event?: MouseEvent<HTMLButtonElement>): void => {
     event?.stopPropagation();
     if (isDisabled) return;
+    roving?.prepareRemoveFocus(tagId);
     onRemove?.();
     if (value !== undefined && group) {
       group.notifyRemove(value);
@@ -906,11 +973,14 @@ function TagItem({
   };
 
   const handleButtonKeyDown = (event: KeyboardEvent<HTMLButtonElement>): void => {
-    if (event.defaultPrevented || isDisabled || !removable) return;
-    if (event.key !== 'Backspace' && event.key !== 'Delete') return;
-    event.preventDefault();
-    event.stopPropagation();
-    handleRemove();
+    if (event.defaultPrevented || isDisabled) return;
+    if (removable && (event.key === 'Backspace' || event.key === 'Delete')) {
+      event.preventDefault();
+      event.stopPropagation();
+      handleRemove();
+      return;
+    }
+    roving?.handleKeyDown(event);
   };
 
   const resolvedRemoveLabel =
@@ -952,10 +1022,13 @@ function TagItem({
     >
       {isSelectable ? (
         <button
+          ref={actionButtonRef}
           type="button"
           data-tag-action=""
           aria-pressed={isSelected}
           disabled={isDisabled}
+          tabIndex={roving && !isDisabled ? (roving.activeId === actionId ? 0 : -1) : undefined}
+          onFocus={() => roving?.setActiveId(actionId)}
           onClick={handleToggle}
           onKeyDown={handleButtonKeyDown}
           className={contentClasses}
@@ -969,10 +1042,13 @@ function TagItem({
       )}
       {removable ? (
         <button
+          ref={removeButtonRef}
           type="button"
           data-tag-remove=""
           aria-label={resolvedRemoveLabel}
           disabled={isDisabled}
+          tabIndex={roving && !isDisabled ? (roving.activeId === removeId ? 0 : -1) : undefined}
+          onFocus={() => roving?.setActiveId(removeId)}
           onClick={handleRemove}
           onKeyDown={handleButtonKeyDown}
           className={tagRemoveButtonRecipe({ size: resolvedSize })}

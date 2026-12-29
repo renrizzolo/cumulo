@@ -357,7 +357,8 @@ describe('Tag and TagGroup', () => {
     expect(ts).toHaveAttribute('tabindex', '-1');
     expect(css).toHaveAttribute('tabindex', '-1');
 
-    js.focus();
+    await user.tab();
+    expect(js).toHaveFocus();
     await user.keyboard('{ArrowRight}');
     expect(ts).toHaveFocus();
     expect(ts).toHaveAttribute('tabindex', '0');
@@ -390,7 +391,8 @@ describe('Tag and TagGroup', () => {
     expect(removeGamma).toHaveAttribute('tabindex', '-1');
 
     // Removing the first focused tag moves focus and tabindex="0" to the next tag
-    removeAlpha.focus();
+    await user.tab();
+    expect(removeAlpha).toHaveFocus();
     await user.keyboard('{Backspace}');
     expect(screen.queryByRole('button', { name: 'Remove alpha' })).not.toBeInTheDocument();
     expect(removeBeta).toHaveFocus();
