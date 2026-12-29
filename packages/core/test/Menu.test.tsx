@@ -1110,7 +1110,9 @@ describe('Menu Component', () => {
         const subContent = screen.getByTestId('sub-content');
         const subTrigger = screen.getByRole('menuitem', { name: 'Export as' });
 
-        subTrigger.focus();
+        act(() => {
+          subTrigger.focus();
+        });
         fireEvent.pointerEnter(subTrigger, { pointerType: 'mouse' });
         act(() => {
           vi.advanceTimersByTime(150);

@@ -63,7 +63,6 @@ export interface UseFocusModalityOptions {
   rovingTabIndex?: never;
   typeahead?: never;
   onNavigate?: never;
-  itemFilter?: never;
 }
 
 export interface UseFocusNavigationOptions {
@@ -75,8 +74,6 @@ export interface UseFocusNavigationOptions {
    * @default [role="menuitem"]
    **/
   itemSelector?: string;
-  /** Optional predicate to filter matched items (e.g., excluding items in nested submenus). */
-  itemFilter?: (item: HTMLElement, container: HTMLElement) => boolean;
   /** Optionally manage roving tab index for the navigation items */
   rovingTabIndex?: boolean;
   /**
@@ -98,16 +95,9 @@ export interface UseFocusNavigationOptions {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), summary, iframe, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), details, [tabindex]:not([tabindex="-1"])';
 
-function getItems(
-  container: HTMLElement,
-  selector: string,
-  itemFilter?: (item: HTMLElement, container: HTMLElement) => boolean,
-): HTMLElement[] {
+function getItems(container: HTMLElement, selector: string): HTMLElement[] {
   const elements = Array.from(container.querySelectorAll<HTMLElement>(selector));
   return elements.filter((el) => {
-    if (itemFilter && !itemFilter(el, container)) {
-      return false;
-    }
     const style = window.getComputedStyle(el);
     return (
       !el.hasAttribute('disabled') &&
@@ -148,7 +138,6 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
     focusOnMount: autoFocus = false,
     restoreFocusOnUnmount: restoreFocus = false,
     itemSelector = '[role="menuitem"]',
-    itemFilter,
     navigation,
     rovingTabIndex,
     typeahead = false,
@@ -183,7 +172,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
     }
 
     if (type === 'navigation' && rovingTabIndex) {
-      const items = getItems(container, itemSelector, itemFilter);
+      const items = getItems(container, itemSelector);
       const activeIndex =
         document.activeElement instanceof HTMLElement ? items.indexOf(document.activeElement) : -1;
       const existingIndex = items.findIndex((item) => item.getAttribute('tabindex') === '0');
@@ -217,7 +206,6 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
         const items = getItems(
           container,
           type === 'navigation' ? itemSelector : FOCUSABLE_SELECTOR,
-          type === 'navigation' ? itemFilter : undefined,
         );
         if (items.length > 0) {
           const target = initialFocus === 'last' ? items.at(-1) : items[0];
@@ -291,14 +279,6 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
   const handleKeyDown = useEffectEvent((e: KeyboardEvent) => {
     const container = ref.current;
     if (!container) return;
-
-    const target = e.target;
-    if (
-      target instanceof Node &&
-      ignoreRefs?.some((ignoreRef) => ignoreRef.current?.contains(target))
-    ) {
-      return;
-    }
 
     if (e.key === 'Escape' && onEscape) {
       if (restoreFocus && previousFocusRef.current) {
@@ -378,7 +358,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
       const isLast = e.key === 'End';
 
       if (isNext || isPrev || isFirst || isLast) {
-        const items = getItems(container, itemSelector, itemFilter);
+        const items = getItems(container, itemSelector);
         if (items.length === 0) return;
 
         const currentIndex =
@@ -426,7 +406,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
         !(e.target instanceof HTMLTextAreaElement) &&
         !(e.target instanceof HTMLElement && e.target.isContentEditable)
       ) {
-        const items = getItems(container, itemSelector, itemFilter);
+        const items = getItems(container, itemSelector);
         if (items.length === 0) return;
         const query = `${typeaheadBufferRef.current}${e.key.toLowerCase()}`;
         typeaheadBufferRef.current = query;
@@ -451,7 +431,6 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
         );
         if (match) {
           e.preventDefault();
-          e.stopPropagation();
           match.focus();
         }
       }
@@ -466,7 +445,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
 
     if (!rovingTabIndex) return;
 
-    const items = getItems(container, itemSelector, itemFilter);
+    const items = getItems(container, itemSelector);
     if (e.target instanceof HTMLElement && items.includes(e.target)) {
       items.forEach((item) => {
         item.tabIndex = item === e.target ? 0 : -1;
