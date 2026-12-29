@@ -77,6 +77,8 @@ interface MenuTreeContextValue {
   seedSubmenuPath: (path: readonly string[]) => void;
   syncControlledSubmenu: (path: readonly string[], open: boolean) => void;
   openSubmenuPath: (nextPath: readonly string[], focusOnOpen: boolean) => void;
+  closeSubmenu: (depth: number, subId: string, restoreFocusToTrigger?: boolean) => void;
+  promoteSubmenuOpen: () => void;
   truncateSubmenuPath: (length: number, restoreFocusToTrigger?: boolean) => void;
   dismissOneLevel: () => void;
   closeAll: (restoreFocus?: boolean) => void;
@@ -248,10 +250,10 @@ function MenuRoot({
       },
     ) => {
       const prevPath = submenuPathRef.current;
+      if (pathsEqual(prevPath, nextPath)) return;
       if (options?.focusOnOpen !== undefined) {
         setShouldFocusSubmenuOnOpen(options.focusOnOpen);
       }
-      if (pathsEqual(prevPath, nextPath)) return;
 
       const notify = options?.notify ?? true;
       const droppedIds = prevPath.filter((entry) => !nextPath.includes(entry));
@@ -272,6 +274,10 @@ function MenuRoot({
         }
       }
 
+      // Update live path ref before calling hidePopover so any synchronous/queued toggle
+      // events from dropped popovers see the new path and do not clobber a newly opened sibling.
+      submenuPathRef.current = nextPath;
+
       // Close dropped submenus from innermost to outermost.
       for (let i = droppedIds.length - 1; i >= 0; i -= 1) {
         const droppedId = droppedIds[i];
@@ -290,7 +296,6 @@ function MenuRoot({
         }
       }
 
-      submenuPathRef.current = nextPath;
       setSubmenuPath(nextPath);
       triggerToFocus?.focus();
     },
@@ -334,6 +339,24 @@ function MenuRoot({
     },
     [applySubmenuPath, cancelHoverTimer],
   );
+
+  const closeSubmenu = useCallback(
+    (depth: number, subId: string, restoreFocusToTrigger = false) => {
+      cancelHoverTimer();
+      const prev = submenuPathRef.current;
+      if (prev[depth] !== subId) return;
+      applySubmenuPath(prev.slice(0, depth), {
+        notify: true,
+        restoreFocusToClosedTrigger: restoreFocusToTrigger,
+      });
+    },
+    [applySubmenuPath, cancelHoverTimer],
+  );
+
+  const promoteSubmenuOpen = useCallback(() => {
+    cancelHoverTimer();
+    setShouldFocusSubmenuOnOpen(true);
+  }, [cancelHoverTimer]);
 
   const truncateSubmenuPath = useCallback(
     (length: number, restoreFocusToTrigger = false) => {
@@ -416,6 +439,8 @@ function MenuRoot({
       seedSubmenuPath,
       syncControlledSubmenu,
       openSubmenuPath,
+      closeSubmenu,
+      promoteSubmenuOpen,
       truncateSubmenuPath,
       dismissOneLevel,
       closeAll,
@@ -430,6 +455,8 @@ function MenuRoot({
       seedSubmenuPath,
       syncControlledSubmenu,
       openSubmenuPath,
+      closeSubmenu,
+      promoteSubmenuOpen,
       truncateSubmenuPath,
       dismissOneLevel,
       closeAll,
@@ -1525,7 +1552,7 @@ function MenuSub({
     seedSubmenuPath,
     syncControlledSubmenu,
     openSubmenuPath,
-    truncateSubmenuPath,
+    closeSubmenu,
     closeAll: treeCloseAll,
     cancelHoverTimer,
   } = tree;
@@ -1562,11 +1589,11 @@ function MenuSub({
     (nextOpen: boolean) => {
       if (nextOpen) {
         openSubmenuPath(path, true);
-      } else if (tree.submenuPath[depth] === id || isControlled) {
-        truncateSubmenuPath(depth, false);
+      } else {
+        closeSubmenu(depth, id, false);
       }
     },
-    [depth, id, isControlled, openSubmenuPath, path, tree.submenuPath, truncateSubmenuPath],
+    [closeSubmenu, depth, id, openSubmenuPath, path],
   );
 
   const prepareOpen = useCallback(() => {
@@ -1577,16 +1604,16 @@ function MenuSub({
   const toggle = useCallback(() => {
     cancelHoverTimer();
     if (open) {
-      truncateSubmenuPath(depth, false);
+      closeSubmenu(depth, id, false);
     } else {
       setOpenFocusTarget('first');
       openSubmenuPath(path, true);
     }
-  }, [cancelHoverTimer, depth, open, openSubmenuPath, path, truncateSubmenuPath]);
+  }, [cancelHoverTimer, closeSubmenu, depth, id, open, openSubmenuPath, path]);
 
   const close = useCallback(() => {
-    truncateSubmenuPath(depth, true);
-  }, [depth, truncateSubmenuPath]);
+    closeSubmenu(depth, id, true);
+  }, [closeSubmenu, depth, id]);
 
   const closeAll = useCallback(() => {
     treeCloseAll(true);
@@ -1718,6 +1745,7 @@ function MenuSubTrigger({
   onAuxClick,
   onFocus,
   onKeyDown,
+  onPointerDown,
   onPointerEnter,
   onPointerLeave,
   tabIndex: tabIndexProp,
@@ -1738,7 +1766,16 @@ function MenuSubTrigger({
   }
 
   const { path, parentPath, focusFirstItemRef, prepareOpen } = sub;
-  const { openSubmenuPath, scheduleSubmenuPath, cancelHoverTimer } = tree;
+  const {
+    submenuPath,
+    shouldFocusSubmenuOnOpen,
+    openSubmenuPath,
+    promoteSubmenuOpen,
+    scheduleSubmenuPath,
+    cancelHoverTimer,
+  } = tree;
+
+  const isHoverOpened = open && !shouldFocusSubmenuOnOpen;
 
   // Register into the PARENT menu's MenuListContext (Menu.Sub wraps MenuContext, not MenuListContext).
   const { mergedRef: listItemRef, tabIndex, handleFocus } = useMenuListItem(disabled, ref, onFocus);
@@ -1765,6 +1802,19 @@ function MenuSubTrigger({
     [id, styleProp],
   );
 
+  const handlePointerDown = useCallback(
+    (event: React.PointerEvent<HTMLButtonElement>) => {
+      onPointerDown?.(event);
+      if (disabled || event.defaultPrevented) return;
+      // Cancel any pending hover-open timer before click so it cannot fire between
+      // pointerdown and click and cause the click to toggle the submenu back closed.
+      if (!open) {
+        cancelHoverTimer();
+      }
+    },
+    [cancelHoverTimer, disabled, onPointerDown, open],
+  );
+
   const handleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       if (disabled) {
@@ -1775,12 +1825,26 @@ function MenuSubTrigger({
       onClick?.(event);
       if (event.defaultPrevented) return;
       cancelHoverTimer();
+      if (isHoverOpened) {
+        promoteSubmenuOpen();
+        return;
+      }
       if (!open) {
         prepareOpen();
       }
       togglePopoverFromTrigger(menuRef.current, event.currentTarget, toggle);
     },
-    [cancelHoverTimer, disabled, menuRef, onClick, open, prepareOpen, toggle],
+    [
+      cancelHoverTimer,
+      disabled,
+      isHoverOpened,
+      menuRef,
+      onClick,
+      open,
+      prepareOpen,
+      promoteSubmenuOpen,
+      toggle,
+    ],
   );
 
   const handleAuxClick = useCallback(
@@ -1848,17 +1912,25 @@ function MenuSubTrigger({
     (event: React.PointerEvent<HTMLButtonElement>) => {
       onPointerLeave?.(event);
       if (!canHoverOpen(event)) return;
-      if (!open) {
-        cancelHoverTimer();
-        return;
-      }
       const related = event.relatedTarget;
-      if (related instanceof Node && menuRef.current?.contains(related)) {
+      if (open && related instanceof Node && menuRef.current?.contains(related)) {
         return;
       }
-      scheduleSubmenuPath(parentPath, HOVER_CLOSE_DELAY_MS);
+      if (open || submenuPath.length > parentPath.length) {
+        scheduleSubmenuPath(parentPath, HOVER_CLOSE_DELAY_MS);
+      } else {
+        cancelHoverTimer();
+      }
     },
-    [cancelHoverTimer, menuRef, onPointerLeave, open, parentPath, scheduleSubmenuPath],
+    [
+      cancelHoverTimer,
+      menuRef,
+      onPointerLeave,
+      open,
+      parentPath,
+      scheduleSubmenuPath,
+      submenuPath.length,
+    ],
   );
 
   const content = (
@@ -1896,7 +1968,7 @@ function MenuSubTrigger({
     ...disabledLinkAttrs,
     tabIndex: tabIndexProp ?? tabIndex,
     popoverTarget: disabled ? undefined : id,
-    popoverTargetAction: disabled ? undefined : 'toggle',
+    popoverTargetAction: disabled ? undefined : isHoverOpened ? 'show' : 'toggle',
     role: 'menuitem',
     'aria-haspopup': 'menu',
     'aria-expanded': open,
@@ -1908,6 +1980,7 @@ function MenuSubTrigger({
     onAuxClick: disabled || onAuxClick ? handleAuxClick : undefined,
     onFocus: handleFocus,
     onKeyDown: handleKeyDown,
+    onPointerDown: handlePointerDown,
     onPointerEnter: handlePointerEnter,
     onPointerLeave: handlePointerLeave,
     style: anchorStyle,

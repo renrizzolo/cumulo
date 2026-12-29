@@ -1173,5 +1173,187 @@ describe('Menu Component', () => {
       fireEvent.keyDown(firstItem, { key: 'ArrowDown' });
       expect(document.activeElement).toBe(lastItem);
     });
+
+    it('closes an open submenu when mousing across another trigger to outside the menu', () => {
+      vi.useFakeTimers();
+      try {
+        render(
+          <div>
+            <button type="button">Outside</button>
+            <Menu.Root defaultOpen>
+              <Menu.Trigger>Actions</Menu.Trigger>
+              <Menu.Content>
+                <Menu.Sub>
+                  <Menu.SubTrigger>Export</Menu.SubTrigger>
+                  <Menu.SubContent data-testid="sub-a">
+                    <Menu.Item>PDF</Menu.Item>
+                  </Menu.SubContent>
+                </Menu.Sub>
+                <Menu.Sub>
+                  <Menu.SubTrigger>Share</Menu.SubTrigger>
+                  <Menu.SubContent data-testid="sub-b">
+                    <Menu.Item>Link</Menu.Item>
+                  </Menu.SubContent>
+                </Menu.Sub>
+              </Menu.Content>
+            </Menu.Root>
+          </div>,
+        );
+
+        const outside = screen.getByRole('button', { name: 'Outside' });
+        const exportTrigger = screen.getByRole('menuitem', { name: 'Export' });
+        const shareTrigger = screen.getByRole('menuitem', { name: 'Share' });
+        const subA = screen.getByTestId('sub-a');
+        const subB = screen.getByTestId('sub-b');
+
+        // Hover-open Sub A
+        fireEvent.pointerEnter(exportTrigger, { pointerType: 'mouse' });
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+        expect(subA).toHaveAttribute('data-state', 'open');
+
+        // Move across Sub B trigger quickly (< 120ms) and out of the menu
+        fireEvent.pointerLeave(exportTrigger, {
+          pointerType: 'mouse',
+          relatedTarget: shareTrigger,
+        });
+        fireEvent.pointerEnter(shareTrigger, { pointerType: 'mouse' });
+        act(() => {
+          vi.advanceTimersByTime(50);
+        });
+        fireEvent.pointerLeave(shareTrigger, { pointerType: 'mouse', relatedTarget: outside });
+
+        act(() => {
+          vi.advanceTimersByTime(200);
+        });
+        expect(subA).toHaveAttribute('data-state', 'closed');
+        expect(subB).toHaveAttribute('data-state', 'closed');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('hover-opens an adjacent submenu when another submenu is already open (even with native hidePopover toggle events)', () => {
+      vi.useFakeTimers();
+      try {
+        render(
+          <Menu.Root defaultOpen>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Content>
+              <Menu.Sub>
+                <Menu.SubTrigger>Export</Menu.SubTrigger>
+                <Menu.SubContent data-testid="sub-a">
+                  <Menu.Item>PDF</Menu.Item>
+                </Menu.SubContent>
+              </Menu.Sub>
+              <Menu.Sub>
+                <Menu.SubTrigger>Share</Menu.SubTrigger>
+                <Menu.SubContent data-testid="sub-b">
+                  <Menu.Item>Link</Menu.Item>
+                </Menu.SubContent>
+              </Menu.Sub>
+            </Menu.Content>
+          </Menu.Root>,
+        );
+
+        const exportTrigger = screen.getByRole('menuitem', { name: 'Export' });
+        const shareTrigger = screen.getByRole('menuitem', { name: 'Share' });
+        const subA = screen.getByTestId('sub-a');
+        const subB = screen.getByTestId('sub-b');
+
+        // Simulate native hidePopover dispatching a closed toggle event immediately
+        Object.defineProperty(subA, 'hidePopover', {
+          configurable: true,
+          value: () => {
+            dispatchToggle(subA, 'closed');
+          },
+        });
+
+        // Hover-open Sub A
+        fireEvent.pointerEnter(exportTrigger, { pointerType: 'mouse' });
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+        expect(subA).toHaveAttribute('data-state', 'open');
+
+        // Hover onto adjacent Sub B trigger
+        fireEvent.pointerLeave(exportTrigger, {
+          pointerType: 'mouse',
+          relatedTarget: shareTrigger,
+        });
+        fireEvent.pointerEnter(shareTrigger, { pointerType: 'mouse' });
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+
+        expect(subA).toHaveAttribute('data-state', 'closed');
+        expect(subB).toHaveAttribute('data-state', 'open');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('does not dismiss a submenu when clicking while hover-opening or right after hover-open', () => {
+      vi.useFakeTimers();
+      try {
+        render(
+          <Menu.Root defaultOpen>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Content>
+              <Menu.Sub>
+                <Menu.SubTrigger>Export</Menu.SubTrigger>
+                <Menu.SubContent data-testid="sub-a">
+                  <Menu.Item>PDF</Menu.Item>
+                </Menu.SubContent>
+              </Menu.Sub>
+            </Menu.Content>
+          </Menu.Root>,
+        );
+
+        const exportTrigger = screen.getByRole('menuitem', { name: 'Export' });
+        const subA = screen.getByTestId('sub-a');
+
+        // Case 1: hover starts, then user clicks before 120ms (even if timer window elapses between pointerdown and click)
+        fireEvent.pointerEnter(exportTrigger, { pointerType: 'mouse' });
+        act(() => {
+          vi.advanceTimersByTime(80);
+        });
+        fireEvent.pointerDown(exportTrigger, { pointerType: 'mouse' });
+        act(() => {
+          vi.advanceTimersByTime(60);
+        });
+        // Hover timer was canceled on pointerdown, so submenu did not hover-open prematurely
+        expect(subA).toHaveAttribute('data-state', 'closed');
+        fireEvent.click(exportTrigger);
+        dispatchToggle(subA, 'open');
+        expect(subA).toHaveAttribute('data-state', 'open');
+
+        // Close via second click
+        fireEvent.click(exportTrigger);
+        dispatchToggle(subA, 'closed');
+        expect(subA).toHaveAttribute('data-state', 'closed');
+
+        // Case 2: hover opens submenu at 120ms, then user clicks immediately after
+        fireEvent.pointerEnter(exportTrigger, { pointerType: 'mouse' });
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+        expect(subA).toHaveAttribute('data-state', 'open');
+        expect(exportTrigger).toHaveAttribute('popovertargetaction', 'show');
+
+        // With popovertargetaction="show", native click keeps the popover open instead of toggling it closed
+        fireEvent.click(exportTrigger);
+        expect(subA).toHaveAttribute('data-state', 'open');
+        expect(exportTrigger).toHaveAttribute('popovertargetaction', 'toggle');
+
+        // Subsequent deliberate click now toggles it closed
+        fireEvent.click(exportTrigger);
+        dispatchToggle(subA, 'closed');
+        expect(subA).toHaveAttribute('data-state', 'closed');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });
