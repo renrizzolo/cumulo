@@ -292,6 +292,14 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
     const container = ref.current;
     if (!container) return;
 
+    const target = e.target;
+    if (
+      target instanceof Node &&
+      ignoreRefs?.some((ignoreRef) => ignoreRef.current?.contains(target))
+    ) {
+      return;
+    }
+
     if (e.key === 'Escape' && onEscape) {
       if (restoreFocus && previousFocusRef.current) {
         previousFocusRef.current.focus();
@@ -443,6 +451,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
         );
         if (match) {
           e.preventDefault();
+          e.stopPropagation();
           match.focus();
         }
       }

@@ -53,6 +53,8 @@ export interface MenuContextValue {
   setOpenFocusTarget: (target: 'first' | 'last') => void;
   /** Whether this menu context represents a nested submenu. */
   isSubmenu: boolean;
+  /** Whether any direct child submenu is currently open. */
+  hasOpenSubmenu: boolean;
   /** Closes any open child submenu except the optionally provided ID. */
   closeActiveSubmenu: (exceptId?: string) => void;
   /** Registers an open child submenu so opening a sibling closes it. */
@@ -83,7 +85,7 @@ interface MenuSubInternalContextValue {
 }
 
 const MENU_ITEM_SELECTOR =
-  '[role="menuitem"]:not([disabled]), [role="menuitemcheckbox"]:not([disabled]), [role="menuitemradio"]:not([disabled])';
+  '[role="menuitem"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemcheckbox"]:not([disabled]):not([aria-disabled="true"]), [role="menuitemradio"]:not([disabled]):not([aria-disabled="true"])';
 
 const HOVER_OPEN_DELAY_MS = 120;
 const HOVER_CLOSE_DELAY_MS = 150;
@@ -129,15 +131,18 @@ function useSubmenuManager(
   parentRegisterSubmenuRef?: (ref: React.RefObject<HTMLDivElement | null>) => () => void,
 ) {
   const openSubmenusRef = useRef(new Map<string, () => void>());
+  const [hasOpenSubmenu, setHasOpenSubmenu] = useState(false);
   const [submenuRefs, setSubmenuRefs] = useState<
     ReadonlyArray<React.RefObject<HTMLDivElement | null>>
   >([]);
 
   const registerOpenSubmenu = useCallback((subId: string, closeFn: () => void) => {
     openSubmenusRef.current.set(subId, closeFn);
+    setHasOpenSubmenu(openSubmenusRef.current.size > 0);
     return () => {
       if (openSubmenusRef.current.get(subId) === closeFn) {
         openSubmenusRef.current.delete(subId);
+        setHasOpenSubmenu(openSubmenusRef.current.size > 0);
       }
     };
   }, []);
@@ -149,6 +154,7 @@ function useSubmenuManager(
         closeFn();
       }
     }
+    setHasOpenSubmenu(openSubmenusRef.current.size > 0);
   }, []);
 
   const registerSubmenuRef = useCallback(
@@ -164,6 +170,7 @@ function useSubmenuManager(
   );
 
   return {
+    hasOpenSubmenu,
     registerOpenSubmenu,
     closeActiveSubmenu,
     registerSubmenuRef,
@@ -237,8 +244,13 @@ function MenuRoot({
   const triggerRef = useRef<HTMLElement | null>(null);
   const [openFocusTarget, setOpenFocusTarget] = useState<'first' | 'last'>('first');
 
-  const { registerOpenSubmenu, closeActiveSubmenu, registerSubmenuRef, submenuRefs } =
-    useSubmenuManager();
+  const {
+    hasOpenSubmenu,
+    registerOpenSubmenu,
+    closeActiveSubmenu,
+    registerSubmenuRef,
+    submenuRefs,
+  } = useSubmenuManager();
 
   useEffect(() => {
     if (!open) {
@@ -302,6 +314,7 @@ function MenuRoot({
       openFocusTarget,
       setOpenFocusTarget,
       isSubmenu: false,
+      hasOpenSubmenu,
       closeActiveSubmenu,
       registerOpenSubmenu,
       registerSubmenuRef,
@@ -318,6 +331,7 @@ function MenuRoot({
       close,
       closeAll,
       openFocusTarget,
+      hasOpenSubmenu,
       closeActiveSubmenu,
       registerOpenSubmenu,
       registerSubmenuRef,
@@ -590,6 +604,7 @@ function MenuContent({
     menuRef,
     triggerRef,
     openFocusTarget,
+    hasOpenSubmenu,
     submenuRefs,
   } = useMenu();
   const id = providedId || rootId;
@@ -626,7 +641,7 @@ function MenuContent({
     initialFocus: openFocusTarget,
     restoreFocusOnUnmount: true,
     open,
-    onEscape: close,
+    onEscape: hasOpenSubmenu ? undefined : close,
     onTabOut: close,
     ignoreRefs,
   });
@@ -700,6 +715,15 @@ export const menuItemRecipe = recipe(
         opacity: vars.disabled.opacity,
         cursor: 'not-allowed',
         pointerEvents: 'none',
+      },
+      selectors: {
+        '&[data-state="open"]': {
+          backgroundColor: vars.surface.secondary.DEFAULT,
+        },
+        '&[data-disabled], &[aria-disabled="true"]': {
+          opacity: vars.disabled.opacity,
+          cursor: 'not-allowed',
+        },
       },
     },
     variants: {
@@ -1326,8 +1350,13 @@ function MenuSub({
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const { registerOpenSubmenu, closeActiveSubmenu, registerSubmenuRef, submenuRefs } =
-    useSubmenuManager(parentRegisterSubmenuRef);
+  const {
+    hasOpenSubmenu,
+    registerOpenSubmenu,
+    closeActiveSubmenu,
+    registerSubmenuRef,
+    submenuRefs,
+  } = useSubmenuManager(parentRegisterSubmenuRef);
 
   const cancelOpen = useCallback(() => {
     if (openTimerRef.current !== null) {
@@ -1486,6 +1515,7 @@ function MenuSub({
       openFocusTarget,
       setOpenFocusTarget,
       isSubmenu: true,
+      hasOpenSubmenu,
       closeActiveSubmenu,
       registerOpenSubmenu,
       registerSubmenuRef,
@@ -1502,6 +1532,7 @@ function MenuSub({
       close,
       closeAll,
       openFocusTarget,
+      hasOpenSubmenu,
       closeActiveSubmenu,
       registerOpenSubmenu,
       registerSubmenuRef,
@@ -1627,7 +1658,6 @@ function MenuSubTrigger({
     toggle,
     menuRef,
     triggerRef,
-    setOpenFocusTarget,
     isSubmenu,
   } = useMenu();
   const sub = use(MenuSubInternalContext);
@@ -1635,15 +1665,8 @@ function MenuSubTrigger({
     throw new Error('Menu.SubTrigger must be used within a Menu.Sub');
   }
 
-  const {
-    scheduleOpen,
-    cancelOpen,
-    scheduleClose,
-    cancelClose,
-    cancelAllTimers,
-    prepareOpen,
-    setShouldFocusOnOpen,
-  } = sub;
+  const { scheduleOpen, cancelOpen, scheduleClose, cancelClose, cancelAllTimers, prepareOpen } =
+    sub;
 
   const setTriggerRef = useCallback(
     (node: HTMLButtonElement | null) => {
@@ -1712,26 +1735,16 @@ function MenuSubTrigger({
       if (event.key === openKey || event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
         event.stopPropagation();
-        cancelAllTimers();
         if (open) {
+          cancelAllTimers();
           focusFirstMenuItem(menuRef.current);
         } else {
-          setShouldFocusOnOpen(true);
-          setOpenFocusTarget('first');
+          prepareOpen();
           setOpen(true);
         }
       }
     },
-    [
-      cancelAllTimers,
-      disabled,
-      menuRef,
-      onKeyDown,
-      open,
-      setOpen,
-      setOpenFocusTarget,
-      setShouldFocusOnOpen,
-    ],
+    [cancelAllTimers, disabled, menuRef, onKeyDown, open, prepareOpen, setOpen],
   );
 
   const handlePointerEnter = useCallback(
@@ -1777,8 +1790,13 @@ function MenuSubTrigger({
     </>
   );
 
+  const resolvedButtonType = buttonTypeProps(render);
   const buttonAttrs: { type?: 'button'; disabled?: boolean } =
-    render === undefined ? { type: 'button', disabled } : buttonTypeProps(render);
+    render === undefined
+      ? { type: 'button', disabled }
+      : resolvedButtonType.type === 'button'
+        ? { ...resolvedButtonType, disabled: disabled || undefined }
+        : resolvedButtonType;
   const disabledLinkAttrs: { href?: undefined; download?: undefined } = disabled
     ? { href: undefined, download: undefined }
     : {};
@@ -1861,6 +1879,7 @@ function MenuSubContent({
     triggerRef,
     openFocusTarget,
     isSubmenu,
+    hasOpenSubmenu,
     submenuRefs,
   } = useMenu();
   const sub = use(MenuSubInternalContext);
@@ -1958,7 +1977,7 @@ function MenuSubContent({
     initialFocus: openFocusTarget,
     restoreFocusOnUnmount: false,
     open,
-    onEscape: close,
+    onEscape: hasOpenSubmenu ? undefined : close,
     onTabOut: closeWithoutFocus,
     ignoreRefs: focusIgnoreRefs,
   });

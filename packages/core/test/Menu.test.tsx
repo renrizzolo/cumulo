@@ -1012,5 +1012,164 @@ describe('Menu Component', () => {
       expect(subBContent).toHaveAttribute('data-state', 'open');
       expect(onRootOpenChange).not.toHaveBeenCalled();
     });
+
+    it('does not let submenu typeahead bubble to parent Menu.Content', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Item>Open</Menu.Item>
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger>Export as</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>PDF document</Menu.Item>
+                <Menu.Item>Markdown</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+            <Menu.Item>Move to trash</Menu.Item>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const subContent = screen.getByTestId('sub-content');
+      const pdfItem = screen.getByRole('menuitem', { name: 'PDF document' });
+      const markdownItem = screen.getByRole('menuitem', { name: 'Markdown' });
+
+      pdfItem.focus();
+      expect(document.activeElement).toBe(pdfItem);
+
+      // Shared prefix ('m'): should focus 'Markdown' in submenu, not 'Move to trash' in parent.
+      await user.keyboard('m');
+      expect(document.activeElement).toBe(markdownItem);
+      expect(subContent).toHaveAttribute('data-state', 'open');
+
+      // Wait for typeahead buffer to reset, then type a letter matching only a parent item ('o').
+      await new Promise((resolve) => setTimeout(resolve, 550));
+      await user.keyboard('o');
+      expect(document.activeElement).toBe(markdownItem);
+      expect(subContent).toHaveAttribute('data-state', 'open');
+    });
+
+    it('does not let Home, End, or single-item ArrowDown in a submenu steal focus to parent', () => {
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content data-testid="root-content">
+            <Menu.Item>Open</Menu.Item>
+            <Menu.Sub defaultOpen>
+              <Menu.SubTrigger>Export as</Menu.SubTrigger>
+              <Menu.SubContent data-testid="sub-content">
+                <Menu.Item>Only option</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+            <Menu.Item>Delete</Menu.Item>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const subContent = screen.getByTestId('sub-content');
+      const onlyOption = screen.getByRole('menuitem', { name: 'Only option' });
+
+      onlyOption.focus();
+      expect(document.activeElement).toBe(onlyOption);
+
+      fireEvent.keyDown(onlyOption, { key: 'Home' });
+      expect(document.activeElement).toBe(onlyOption);
+      expect(subContent).toHaveAttribute('data-state', 'open');
+
+      fireEvent.keyDown(onlyOption, { key: 'End' });
+      expect(document.activeElement).toBe(onlyOption);
+      expect(subContent).toHaveAttribute('data-state', 'open');
+
+      fireEvent.keyDown(onlyOption, { key: 'ArrowDown' });
+      expect(document.activeElement).toBe(onlyOption);
+      expect(subContent).toHaveAttribute('data-state', 'open');
+    });
+
+    it('closes only the hover-opened submenu on Escape while focus remains in parent Menu.Content', () => {
+      vi.useFakeTimers();
+      try {
+        render(
+          <Menu.Root defaultOpen>
+            <Menu.Trigger>Actions</Menu.Trigger>
+            <Menu.Content data-testid="root-content">
+              <Menu.Item>Open</Menu.Item>
+              <Menu.Sub>
+                <Menu.SubTrigger>Export as</Menu.SubTrigger>
+                <Menu.SubContent data-testid="sub-content">
+                  <Menu.Item>PDF</Menu.Item>
+                </Menu.SubContent>
+              </Menu.Sub>
+            </Menu.Content>
+          </Menu.Root>,
+        );
+
+        const rootContent = screen.getByTestId('root-content');
+        const subContent = screen.getByTestId('sub-content');
+        const subTrigger = screen.getByRole('menuitem', { name: 'Export as' });
+
+        subTrigger.focus();
+        fireEvent.pointerEnter(subTrigger, { pointerType: 'mouse' });
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+
+        expect(subContent).toHaveAttribute('data-state', 'open');
+        expect(document.activeElement).toBe(subTrigger);
+
+        // First Escape should dismiss only the hover-opened submenu, keeping root menu open and focus on trigger.
+        fireEvent.keyDown(subTrigger, { key: 'Escape' });
+        expect(subContent).toHaveAttribute('data-state', 'closed');
+        expect(rootContent).toHaveAttribute('data-state', 'open');
+        expect(document.activeElement).toBe(subTrigger);
+
+        // Second Escape should now close the root menu.
+        fireEvent.keyDown(subTrigger, { key: 'Escape' });
+        expect(rootContent).toHaveAttribute('data-state', 'closed');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('forwards disabled on polymorphic button SubTrigger and skips aria-disabled polymorphic SubTriggers in navigation', () => {
+      render(
+        <Menu.Root defaultOpen>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content>
+            <Menu.Item>First</Menu.Item>
+            <Menu.Sub>
+              <Menu.SubTrigger disabled render="button">
+                Disabled button sub
+              </Menu.SubTrigger>
+              <Menu.SubContent>
+                <Menu.Item>Hidden 1</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+            <Menu.Sub>
+              <Menu.SubTrigger disabled render={<a href="/export">Disabled link sub</a>} />
+              <Menu.SubContent>
+                <Menu.Item>Hidden 2</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+            <Menu.Item>Last</Menu.Item>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const firstItem = screen.getByRole('menuitem', { name: 'First' });
+      const disabledBtnSub = screen.getByRole('menuitem', { name: 'Disabled button sub' });
+      const disabledLinkSub = screen.getByRole('menuitem', { name: 'Disabled link sub' });
+      const lastItem = screen.getByRole('menuitem', { name: 'Last' });
+
+      expect(disabledBtnSub).toBeDisabled();
+      expect(disabledLinkSub).toHaveAttribute('aria-disabled', 'true');
+      expect(disabledLinkSub).not.toHaveAttribute('href');
+
+      firstItem.focus();
+      fireEvent.keyDown(firstItem, { key: 'ArrowDown' });
+      expect(document.activeElement).toBe(lastItem);
+    });
   });
 });
