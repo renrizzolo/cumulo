@@ -20,7 +20,7 @@ import type { ElementProps } from '../ElementProps.js';
 import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
 import { useControllableState } from '../hooks/useControllableState.js';
 import { iconSlotStyle, renderIcon } from '../icons.js';
-import { staticIntentStyles } from '../intents.js';
+import { focusRing, interactiveIntentStyles, staticIntentStyles } from '../intents.js';
 import { textBaseStyles } from '../typography.js';
 
 const EMPTY_VALUES: string[] = [];
@@ -47,342 +47,411 @@ const tagGroupRecipe = recipe(
   'tag-group',
 );
 
+const tagTiming = `${vars.duration.fast} ${vars.ease.default}`;
+
+const tagBaseStyles = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  fontFamily: vars.font.sans,
+  fontWeight: vars.font.weight.medium,
+  borderRadius: vars.radius.full,
+  lineHeight: vars.line.height.none,
+  userSelect: 'none',
+  borderWidth: vars.control.border.width,
+  borderStyle: 'solid',
+  borderColor: 'transparent',
+  boxSizing: 'border-box',
+  whiteSpace: 'nowrap',
+  flexShrink: 0,
+  transition: `background-color ${tagTiming}, border-color ${tagTiming}, color ${tagTiming}`,
+  '@media': {
+    '(prefers-reduced-motion: reduce)': {
+      transition: 'none',
+    },
+  },
+  selectors: {
+    '&[data-disabled="true"]': {
+      opacity: vars.disabled.opacity,
+      cursor: 'not-allowed',
+    },
+    '&[data-selected="true"]': forcedColors(forcedColorsPresets.highlightOutline),
+  },
+} as const;
+
+const tagSizeVariants = {
+  xs: {
+    height: vars.size.xs,
+    fontSize: vars.font.size.xs,
+  },
+  sm: {
+    height: vars.size.sm,
+    fontSize: vars.font.size.sm,
+  },
+  md: {
+    height: vars.size.md,
+    fontSize: vars.font.size.sm,
+  },
+} as const;
+
+const tagColorVariants = {
+  yellow: {
+    backgroundColor: vars.yellow.bg,
+    color: vars.yellow.fg,
+    borderColor: 'transparent',
+    selectors: {
+      '&[data-selected="true"]': {
+        borderColor: 'currentColor',
+      },
+    },
+  },
+  blue: {
+    backgroundColor: vars.blue.bg,
+    color: vars.blue.fg,
+    borderColor: 'transparent',
+    selectors: {
+      '&[data-selected="true"]': {
+        borderColor: 'currentColor',
+      },
+    },
+  },
+  green: {
+    backgroundColor: vars.green.bg,
+    color: vars.green.fg,
+    borderColor: 'transparent',
+    selectors: {
+      '&[data-selected="true"]': {
+        borderColor: 'currentColor',
+      },
+    },
+  },
+  beige: {
+    backgroundColor: vars.beige.bg,
+    color: vars.beige.fg,
+    borderColor: 'transparent',
+    selectors: {
+      '&[data-selected="true"]': {
+        borderColor: 'currentColor',
+      },
+    },
+  },
+  pink: {
+    backgroundColor: vars.pink.bg,
+    color: vars.pink.fg,
+    borderColor: 'transparent',
+    selectors: {
+      '&[data-selected="true"]': {
+        borderColor: 'currentColor',
+      },
+    },
+  },
+  purple: {
+    backgroundColor: vars.purple.bg,
+    color: vars.purple.fg,
+    borderColor: 'transparent',
+    selectors: {
+      '&[data-selected="true"]': {
+        borderColor: 'currentColor',
+      },
+    },
+  },
+  sky: {
+    backgroundColor: vars.sky.bg,
+    color: vars.sky.fg,
+    borderColor: 'transparent',
+    selectors: {
+      '&[data-selected="true"]': {
+        borderColor: 'currentColor',
+      },
+    },
+  },
+} as const;
+
+const interactiveTagColorVariants = {
+  yellow: {
+    ...tagColorVariants.yellow,
+    ':hover': {
+      backgroundColor: `color-mix(in srgb, ${vars.yellow.bg} 88%, ${vars.yellow.fg})`,
+      backgroundImage: vars.control.bg.image.hover,
+      boxShadow: vars.control.shadow.hover,
+    },
+    ':active': {
+      boxShadow: vars.control.shadow.active,
+    },
+  },
+  blue: {
+    ...tagColorVariants.blue,
+    ':hover': {
+      backgroundColor: `color-mix(in srgb, ${vars.blue.bg} 88%, ${vars.blue.fg})`,
+      backgroundImage: vars.control.bg.image.hover,
+      boxShadow: vars.control.shadow.hover,
+    },
+    ':active': {
+      boxShadow: vars.control.shadow.active,
+    },
+  },
+  green: {
+    ...tagColorVariants.green,
+    ':hover': {
+      backgroundColor: `color-mix(in srgb, ${vars.green.bg} 88%, ${vars.green.fg})`,
+      backgroundImage: vars.control.bg.image.hover,
+      boxShadow: vars.control.shadow.hover,
+    },
+    ':active': {
+      boxShadow: vars.control.shadow.active,
+    },
+  },
+  beige: {
+    ...tagColorVariants.beige,
+    ':hover': {
+      backgroundColor: `color-mix(in srgb, ${vars.beige.bg} 88%, ${vars.beige.fg})`,
+      backgroundImage: vars.control.bg.image.hover,
+      boxShadow: vars.control.shadow.hover,
+    },
+    ':active': {
+      boxShadow: vars.control.shadow.active,
+    },
+  },
+  pink: {
+    ...tagColorVariants.pink,
+    ':hover': {
+      backgroundColor: `color-mix(in srgb, ${vars.pink.bg} 88%, ${vars.pink.fg})`,
+      backgroundImage: vars.control.bg.image.hover,
+      boxShadow: vars.control.shadow.hover,
+    },
+    ':active': {
+      boxShadow: vars.control.shadow.active,
+    },
+  },
+  purple: {
+    ...tagColorVariants.purple,
+    ':hover': {
+      backgroundColor: `color-mix(in srgb, ${vars.purple.bg} 88%, ${vars.purple.fg})`,
+      backgroundImage: vars.control.bg.image.hover,
+      boxShadow: vars.control.shadow.hover,
+    },
+    ':active': {
+      boxShadow: vars.control.shadow.active,
+    },
+  },
+  sky: {
+    ...tagColorVariants.sky,
+    ':hover': {
+      backgroundColor: `color-mix(in srgb, ${vars.sky.bg} 88%, ${vars.sky.fg})`,
+      backgroundImage: vars.control.bg.image.hover,
+      boxShadow: vars.control.shadow.hover,
+    },
+    ':active': {
+      boxShadow: vars.control.shadow.active,
+    },
+  },
+} as const;
+
+const tagSelectedPrimaryCompoundVariants = [
+  {
+    variants: { selectedPrimary: true as const, intent: 'primary' as const },
+    style: {
+      boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.primary.DEFAULT}`,
+    },
+  },
+  {
+    variants: { selectedPrimary: true as const, intent: 'success' as const },
+    style: {
+      boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.success.bg}`,
+    },
+  },
+  {
+    variants: { selectedPrimary: true as const, intent: 'warning' as const },
+    style: {
+      boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.warning.bg}`,
+    },
+  },
+  {
+    variants: { selectedPrimary: true as const, intent: 'error' as const },
+    style: {
+      boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.error.bg}`,
+    },
+  },
+  {
+    variants: { selectedPrimary: true as const, intent: 'info' as const },
+    style: {
+      boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.info.bg}`,
+    },
+  },
+];
+
 const tagRecipe = recipe(
   {
     layer: 'components',
     extend: [staticIntentStyles],
-    base: {
-      display: 'inline-flex',
-      alignItems: 'center',
-      fontFamily: vars.font.sans,
-      fontWeight: vars.font.weight.medium,
-      borderRadius: vars.radius.full,
-      lineHeight: vars.line.height.none,
-      userSelect: 'none',
-      borderWidth: 1,
-      borderStyle: 'solid',
-      borderColor: 'transparent',
-      boxSizing: 'border-box',
-      whiteSpace: 'nowrap',
-      flexShrink: 0,
-      transition: `background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}, color ${vars.duration.fast} ${vars.ease.default}`,
-      selectors: {
-        '&[data-disabled="true"]': {
-          opacity: vars.disabled.opacity,
-          cursor: 'not-allowed',
-        },
-        '&[data-selected="true"]': forcedColors(forcedColorsPresets.highlightOutline),
-      },
-    },
+    base: tagBaseStyles,
     variants: {
-      size: {
-        xs: {
-          height: vars.size.xs,
-          fontSize: vars.font.size.xs,
-        },
-        sm: {
-          height: vars.size.sm,
-          fontSize: vars.font.size.sm,
-        },
-        md: {
-          height: vars.size.md,
-          fontSize: vars.font.size.sm,
-        },
-      },
-      selected: {
+      size: tagSizeVariants,
+      color: tagColorVariants,
+      selectedPrimary: {
         true: {},
         false: {},
       },
-      color: {
-        yellow: {
-          backgroundColor: vars.yellow.bg,
-          color: vars.yellow.fg,
-          borderColor: 'transparent',
-          selectors: {
-            '&[data-selected="true"]': {
-              borderColor: 'currentColor',
-            },
-          },
-        },
-        blue: {
-          backgroundColor: vars.blue.bg,
-          color: vars.blue.fg,
-          borderColor: 'transparent',
-          selectors: {
-            '&[data-selected="true"]': {
-              borderColor: 'currentColor',
-            },
-          },
-        },
-        green: {
-          backgroundColor: vars.green.bg,
-          color: vars.green.fg,
-          borderColor: 'transparent',
-          selectors: {
-            '&[data-selected="true"]': {
-              borderColor: 'currentColor',
-            },
-          },
-        },
-        beige: {
-          backgroundColor: vars.beige.bg,
-          color: vars.beige.fg,
-          borderColor: 'transparent',
-          selectors: {
-            '&[data-selected="true"]': {
-              borderColor: 'currentColor',
-            },
-          },
-        },
-        pink: {
-          backgroundColor: vars.pink.bg,
-          color: vars.pink.fg,
-          borderColor: 'transparent',
-          selectors: {
-            '&[data-selected="true"]': {
-              borderColor: 'currentColor',
-            },
-          },
-        },
-        purple: {
-          backgroundColor: vars.purple.bg,
-          color: vars.purple.fg,
-          borderColor: 'transparent',
-          selectors: {
-            '&[data-selected="true"]': {
-              borderColor: 'currentColor',
-            },
-          },
-        },
-        sky: {
-          backgroundColor: vars.sky.bg,
-          color: vars.sky.fg,
-          borderColor: 'transparent',
-          selectors: {
-            '&[data-selected="true"]': {
-              borderColor: 'currentColor',
-            },
-          },
-        },
-      },
     },
-    compoundVariants: [
-      {
-        variants: { selected: true, intent: 'primary', variant: 'primary' },
-        style: {
-          boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.primary.DEFAULT}`,
-        },
-      },
-      {
-        variants: { selected: true, intent: 'primary', variant: 'secondary' },
-        style: {
-          backgroundColor: vars.primary.DEFAULT,
-          color: vars.primary.fg,
-          borderColor: 'transparent',
-        },
-      },
-      {
-        variants: { selected: true, intent: 'primary', variant: 'outline' },
-        style: {
-          backgroundColor: vars.primary.DEFAULT,
-          color: vars.primary.fg,
-          borderColor: vars.primary.DEFAULT,
-        },
-      },
-      {
-        variants: { selected: true, intent: 'success', variant: 'primary' },
-        style: {
-          boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.success.bg}`,
-        },
-      },
-      {
-        variants: { selected: true, intent: 'success', variant: 'secondary' },
-        style: {
-          backgroundColor: vars.success.bg,
-          color: vars.success.fg,
-          borderColor: 'transparent',
-        },
-      },
-      {
-        variants: { selected: true, intent: 'success', variant: 'outline' },
-        style: {
-          backgroundColor: vars.success.bg,
-          color: vars.success.fg,
-          borderColor: vars.success.bg,
-        },
-      },
-      {
-        variants: { selected: true, intent: 'warning', variant: 'primary' },
-        style: {
-          boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.warning.bg}`,
-        },
-      },
-      {
-        variants: { selected: true, intent: 'warning', variant: 'secondary' },
-        style: {
-          backgroundColor: vars.warning.bg,
-          color: vars.warning.fg,
-          borderColor: 'transparent',
-        },
-      },
-      {
-        variants: { selected: true, intent: 'warning', variant: 'outline' },
-        style: {
-          backgroundColor: vars.warning.bg,
-          color: vars.warning.fg,
-          borderColor: vars.warning.bg,
-        },
-      },
-      {
-        variants: { selected: true, intent: 'error', variant: 'primary' },
-        style: {
-          boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.error.bg}`,
-        },
-      },
-      {
-        variants: { selected: true, intent: 'error', variant: 'secondary' },
-        style: {
-          backgroundColor: vars.error.bg,
-          color: vars.error.fg,
-          borderColor: 'transparent',
-        },
-      },
-      {
-        variants: { selected: true, intent: 'error', variant: 'outline' },
-        style: {
-          backgroundColor: vars.error.bg,
-          color: vars.error.fg,
-          borderColor: vars.error.bg,
-        },
-      },
-      {
-        variants: { selected: true, intent: 'info', variant: 'primary' },
-        style: {
-          boxShadow: `0 0 0 2px ${vars.surface.bg.DEFAULT}, 0 0 0 4px ${vars.info.bg}`,
-        },
-      },
-      {
-        variants: { selected: true, intent: 'info', variant: 'secondary' },
-        style: {
-          backgroundColor: vars.info.bg,
-          color: vars.info.fg,
-          borderColor: 'transparent',
-        },
-      },
-      {
-        variants: { selected: true, intent: 'info', variant: 'outline' },
-        style: {
-          backgroundColor: vars.info.bg,
-          color: vars.info.fg,
-          borderColor: vars.info.bg,
-        },
-      },
-    ],
+    compoundVariants: tagSelectedPrimaryCompoundVariants,
     defaultVariants: {
       variant: 'secondary',
       intent: 'primary',
       size: 'sm',
-      selected: false,
+      selectedPrimary: false,
     },
   },
   'tag',
 );
 
-const tagContentRecipe = recipe(
+const interactiveTagRecipe = recipe(
   {
     layer: 'components',
+    extend: [interactiveIntentStyles],
     base: {
-      position: 'relative',
-      zIndex: vars.z.base,
-      display: 'inline-flex',
-      alignItems: 'center',
-      height: '100%',
-      border: 'none',
-      backgroundColor: 'transparent',
-      color: 'inherit',
-      font: 'inherit',
-      lineHeight: 'inherit',
-      paddingBlock: 0,
-      margin: 0,
-      borderRadius: vars.radius.full,
-      boxSizing: 'border-box',
-    },
-    variants: {
-      interactive: {
-        true: {
-          cursor: 'pointer',
-          outline: `2px none ${vars.primary.focus}`,
-          outlineOffset: '1px',
-          transition: `background-color ${vars.duration.fast} ${vars.ease.default}`,
-          ':focus-visible': {
-            outlineStyle: 'solid',
-          },
-          ':disabled': {
-            cursor: 'not-allowed',
-          },
-          selectors: {
-            '&:hover:not(:disabled)': {
-              backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)',
+      ...tagBaseStyles,
+      transition: [
+        `background-color ${tagTiming}`,
+        `color ${tagTiming}`,
+        `border-color ${tagTiming}`,
+        `box-shadow ${tagTiming}`,
+        `opacity ${tagTiming}`,
+        `transform ${tagTiming}`,
+      ].join(', '),
+      willChange: 'transform',
+      ':active': {
+        transform: vars.control.active.transform,
+      },
+      selectors: {
+        ...tagBaseStyles.selectors,
+        '&:active': {
+          '@media': {
+            '(prefers-reduced-motion: reduce)': {
+              transform: 'none',
             },
-            '&:focus-visible': forcedColors(forcedColorsPresets.focusOutlineColor),
           },
         },
-        false: {},
       },
-      removable: {
+    },
+    variants: {
+      size: tagSizeVariants,
+      color: interactiveTagColorVariants,
+      selectedPrimary: {
         true: {},
         false: {},
       },
-      size: {
-        xs: {
-          gap: vars.spacing['3xs'],
-          paddingInlineStart: vars.spacing.xs,
-          paddingInlineEnd: vars.spacing.xs,
-        },
-        sm: {
-          gap: vars.spacing['2xs'],
-          paddingInlineStart: vars.spacing.sm,
-          paddingInlineEnd: vars.spacing.sm,
-        },
-        md: {
-          gap: vars.spacing['2xs'],
-          paddingInlineStart: vars.spacing.md,
-          paddingInlineEnd: vars.spacing.md,
-        },
-      },
     },
-    compoundVariants: [
-      {
-        variants: { removable: true, size: 'xs' },
-        style: {
-          paddingInlineEnd: vars.spacing['2xs'],
-        },
-      },
-      {
-        variants: { removable: true, size: 'sm' },
-        style: {
-          paddingInlineEnd: vars.spacing['2xs'],
-        },
-      },
-      {
-        variants: { removable: true, size: 'md' },
-        style: {
-          paddingInlineEnd: vars.spacing.xs,
-        },
-      },
-    ],
+    compoundVariants: tagSelectedPrimaryCompoundVariants,
     defaultVariants: {
-      interactive: false,
+      variant: 'secondary',
+      intent: 'primary',
+      size: 'sm',
+      selectedPrimary: false,
+    },
+  },
+  'tag-interactive',
+);
+
+const tagContentBaseStyles = {
+  position: 'relative',
+  zIndex: vars.z.base,
+  display: 'inline-flex',
+  alignItems: 'center',
+  height: '100%',
+  border: 'none',
+  backgroundColor: 'transparent',
+  color: 'inherit',
+  font: 'inherit',
+  lineHeight: 'inherit',
+  paddingBlock: 0,
+  margin: 0,
+  borderRadius: vars.radius.full,
+  boxSizing: 'border-box',
+} as const;
+
+const tagContentVariants = {
+  removable: {
+    true: {},
+    false: {},
+  },
+  size: {
+    xs: {
+      gap: vars.spacing['3xs'],
+      paddingInlineStart: vars.spacing.xs,
+      paddingInlineEnd: vars.spacing.xs,
+    },
+    sm: {
+      gap: vars.spacing['2xs'],
+      paddingInlineStart: vars.spacing.sm,
+      paddingInlineEnd: vars.spacing.sm,
+    },
+    md: {
+      gap: vars.spacing['2xs'],
+      paddingInlineStart: vars.spacing.md,
+      paddingInlineEnd: vars.spacing.md,
+    },
+  },
+} as const;
+
+const tagContentCompoundVariants = [
+  {
+    variants: { removable: true as const, size: 'xs' as const },
+    style: {
+      paddingInlineEnd: vars.spacing['2xs'],
+    },
+  },
+  {
+    variants: { removable: true as const, size: 'sm' as const },
+    style: {
+      paddingInlineEnd: vars.spacing['2xs'],
+    },
+  },
+  {
+    variants: { removable: true as const, size: 'md' as const },
+    style: {
+      paddingInlineEnd: vars.spacing.xs,
+    },
+  },
+];
+
+const tagLabelRecipe = recipe(
+  {
+    layer: 'components',
+    base: tagContentBaseStyles,
+    variants: tagContentVariants,
+    compoundVariants: tagContentCompoundVariants,
+    defaultVariants: {
       removable: false,
       size: 'sm',
     },
   },
-  'tag-content',
+  'tag-label',
+);
+
+const tagActionRecipe = recipe(
+  {
+    layer: 'components',
+    extend: [focusRing],
+    base: {
+      ...tagContentBaseStyles,
+      cursor: 'pointer',
+      ':disabled': {
+        cursor: 'not-allowed',
+      },
+    },
+    variants: tagContentVariants,
+    compoundVariants: tagContentCompoundVariants,
+    defaultVariants: {
+      removable: false,
+      size: 'sm',
+    },
+  },
+  'tag-action',
 );
 
 const tagRemoveButtonRecipe = recipe(
   {
     layer: 'components',
+    extend: [focusRing],
     base: {
       position: 'relative',
       display: 'inline-flex',
@@ -397,16 +466,13 @@ const tagRemoveButtonRecipe = recipe(
       cursor: 'pointer',
       flexShrink: 0,
       opacity: 0.75,
-      outline: `2px none ${vars.primary.focus}`,
-      outlineOffset: '1px',
-      transition: `opacity ${vars.duration.fast} ${vars.ease.default}, background-color ${vars.duration.fast} ${vars.ease.default}`,
+      transition: `opacity ${tagTiming}, background-color ${tagTiming}`,
       ':hover': {
         opacity: 1,
         backgroundColor: 'color-mix(in srgb, currentColor 14%, transparent)',
       },
       ':focus-visible': {
         opacity: 1,
-        outlineStyle: 'solid',
       },
       ':disabled': {
         cursor: 'not-allowed',
@@ -417,7 +483,6 @@ const tagRemoveButtonRecipe = recipe(
           backgroundColor: 'transparent',
           opacity: 0.5,
         },
-        '&:focus-visible': forcedColors(forcedColorsPresets.focusOutlineColor),
         '&::after': {
           content: '""',
           position: 'absolute',
@@ -986,19 +1051,22 @@ function TagItem({
   const resolvedRemoveLabel =
     removeLabel ?? (typeof children === 'string' ? `Remove ${children}` : 'Remove tag');
 
-  const tagClasses = tagRecipe({
-    variant: resolvedVariant,
+  const effectiveVariant = isSelected && !color ? 'primary' : resolvedVariant;
+  const tagVariantProps = {
+    variant: effectiveVariant,
     intent: resolvedIntent,
     size: resolvedSize,
     color,
-    selected: color ? false : isSelected,
-  });
+    selectedPrimary: !color && resolvedVariant === 'primary' && isSelected,
+  };
+  const tagClasses =
+    isSelectable && !isDisabled
+      ? interactiveTagRecipe(tagVariantProps)
+      : tagRecipe(tagVariantProps);
 
-  const contentClasses = tagContentRecipe({
-    interactive: isSelectable,
-    removable,
-    size: resolvedSize,
-  });
+  const contentClasses = isSelectable
+    ? tagActionRecipe({ removable, size: resolvedSize })
+    : tagLabelRecipe({ removable, size: resolvedSize });
 
   const contentInner = (
     <>
