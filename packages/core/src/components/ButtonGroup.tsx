@@ -334,7 +334,18 @@ function ButtonGroupItem<T extends string = string>({
   };
 
   const resolvedTabIndex =
-    tabIndexProp ?? (isDisabled ? -1 : roving ? (roving.activeId === itemId ? 0 : -1) : undefined);
+    tabIndexProp ??
+    (isDisabled
+      ? -1
+      : roving && roving.activeId !== null
+        ? roving.activeId === itemId
+          ? 0
+          : -1
+        : isSelected
+          ? 0
+          : context?.value === undefined
+            ? undefined
+            : -1);
 
   return (
     <Button

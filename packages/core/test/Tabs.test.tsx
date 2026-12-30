@@ -272,4 +272,88 @@ describe('Tabs Component', () => {
     expect(second).toHaveAttribute('aria-selected', 'true');
     expect(third).toHaveAttribute('aria-selected', 'false');
   });
+
+  it('preserves initial selected tabIndex on first render before roving refs register', () => {
+    const initialTabIndices: Record<string, string | null> = {};
+
+    render(
+      <Tabs.Root defaultValue="second">
+        <Tabs.List>
+          <Tabs.Trigger
+            value="first"
+            ref={(el) => {
+              if (el && !('first' in initialTabIndices)) {
+                initialTabIndices.first = el.getAttribute('tabindex');
+              }
+            }}
+          >
+            First
+          </Tabs.Trigger>
+          <Tabs.Trigger
+            value="second"
+            ref={(el) => {
+              if (el && !('second' in initialTabIndices)) {
+                initialTabIndices.second = el.getAttribute('tabindex');
+              }
+            }}
+          >
+            Second
+          </Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="first">First Panel</Tabs.Content>
+        <Tabs.Content value="second">Second Panel</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    expect(initialTabIndices).toEqual({ first: '-1', second: '0' });
+  });
+
+  it('avoids redundant onValueChange and consumer onClick on automatic arrow navigation, and shifts tabIndex when active tab becomes disabled', () => {
+    const onValueChange = vi.fn<(value: string) => void>();
+    const onFirstClick = vi.fn();
+
+    const { rerender } = render(
+      <Tabs.Root value="first" onValueChange={onValueChange} activationMode="automatic">
+        <Tabs.List>
+          <Tabs.Trigger value="first" onClick={onFirstClick}>
+            First
+          </Tabs.Trigger>
+          <Tabs.Trigger value="second">Second</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="first">First Panel</Tabs.Content>
+        <Tabs.Content value="second">Second Panel</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    const first = screen.getByRole('tab', { name: 'First' });
+    const second = screen.getByRole('tab', { name: 'Second' });
+
+    first.focus();
+    // Controlled value stays 'first'; navigating to 'second' calls onValueChange('second')
+    fireEvent.keyDown(first, { key: 'ArrowRight' });
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onValueChange).toHaveBeenLastCalledWith('second');
+
+    // Navigating back to already-selected 'first' does not fire redundant onValueChange or onClick
+    fireEvent.keyDown(second, { key: 'ArrowLeft' });
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(onFirstClick).not.toHaveBeenCalled();
+
+    // Disabling the active tab transfers tabIndex="0" to the next enabled tab
+    rerender(
+      <Tabs.Root value="first" onValueChange={onValueChange} activationMode="automatic">
+        <Tabs.List>
+          <Tabs.Trigger value="first" disabled>
+            First
+          </Tabs.Trigger>
+          <Tabs.Trigger value="second">Second</Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="first">First Panel</Tabs.Content>
+        <Tabs.Content value="second">Second Panel</Tabs.Content>
+      </Tabs.Root>,
+    );
+
+    expect(screen.getByRole('tab', { name: 'First' })).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('tab', { name: 'Second' })).toHaveAttribute('tabindex', '0');
+  });
 });

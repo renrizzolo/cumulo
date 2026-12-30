@@ -1035,7 +1035,13 @@ function TagItem({
           data-tag-action=""
           aria-pressed={isSelected}
           disabled={isDisabled}
-          tabIndex={roving && !isDisabled ? (roving.activeId === actionId ? 0 : -1) : undefined}
+          tabIndex={
+            roving && roving.activeId !== null && !isDisabled
+              ? roving.activeId === actionId
+                ? 0
+                : -1
+              : undefined
+          }
           onFocus={() => roving?.setActiveId(actionId)}
           onClick={handleToggle}
           onKeyDown={handleButtonKeyDown}
@@ -1055,7 +1061,13 @@ function TagItem({
           data-tag-remove=""
           aria-label={resolvedRemoveLabel}
           disabled={isDisabled}
-          tabIndex={roving && !isDisabled ? (roving.activeId === removeId ? 0 : -1) : undefined}
+          tabIndex={
+            roving && roving.activeId !== null && !isDisabled
+              ? roving.activeId === removeId
+                ? 0
+                : -1
+              : undefined
+          }
           onFocus={() => roving?.setActiveId(removeId)}
           onClick={handleRemove}
           onKeyDown={handleButtonKeyDown}

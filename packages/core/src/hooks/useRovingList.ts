@@ -96,6 +96,20 @@ export function sortByDomOrder<TItem extends { element: HTMLElement }>(
 }
 
 /**
+ * Checks whether a mounted item element is currently focusable/navigable in the DOM
+ * (connected, not disabled/inert/aria-hidden, and not hidden via CSS).
+ */
+function isElementNavigable(element: HTMLElement): boolean {
+  if (!element.isConnected) return false;
+  if (element.hasAttribute('disabled')) return false;
+  if (element.closest('[inert]') !== null) return false;
+  if (element.closest('fieldset[disabled]') !== null) return false;
+  if (element.getAttribute('aria-hidden') === 'true') return false;
+  const style = window.getComputedStyle(element);
+  return style.display !== 'none' && style.visibility !== 'hidden';
+}
+
+/**
  * Top-down collection & roving-tabindex primitive.
  *
  * Items register themselves via React 19 ref callbacks (`registerItem`) and receive
@@ -116,8 +130,16 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
 
   const [items, setItems] = useState<readonly TItem[]>([]);
   const [preferredActiveId, setPreferredActiveId] = useState<string | null>(null);
+  const [prevFallbackActiveId, setPrevFallbackActiveId] = useState<string | null | undefined>(
+    fallbackActiveId,
+  );
   const typeaheadBufferRef = useRef('');
   const typeaheadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  if (prevFallbackActiveId !== fallbackActiveId) {
+    setPrevFallbackActiveId(fallbackActiveId);
+    setPreferredActiveId(null);
+  }
 
   const enabledItems = useMemo(
     (): readonly TItem[] => items.filter((item) => !item.disabled),
@@ -126,7 +148,7 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
 
   const activeId = enabledItems.some((entry) => entry.id === preferredActiveId)
     ? preferredActiveId
-    : fallbackActiveId && enabledItems.some((entry) => entry.id === fallbackActiveId)
+    : fallbackActiveId != null && enabledItems.some((entry) => entry.id === fallbackActiveId)
       ? fallbackActiveId
       : (enabledItems[0]?.id ?? null);
 

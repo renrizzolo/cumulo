@@ -150,4 +150,48 @@ describe('ButtonGroup Component', () => {
     expect(document.activeElement).toBe(opt1);
     expect(opt1).toHaveAttribute('tabindex', '0');
   });
+
+  it('preserves initial selected tabIndex before roving refs register and shifts tabIndex when active item becomes disabled', () => {
+    const initialTabIndices: Record<string, string | null> = {};
+
+    const { rerender } = render(
+      <ButtonGroup.Root defaultValue="opt2">
+        <ButtonGroup.Item
+          value="opt1"
+          ref={(el) => {
+            if (el && !('opt1' in initialTabIndices)) {
+              initialTabIndices.opt1 = el.getAttribute('tabindex');
+            }
+          }}
+        >
+          Option 1
+        </ButtonGroup.Item>
+        <ButtonGroup.Item
+          value="opt2"
+          ref={(el) => {
+            if (el && !('opt2' in initialTabIndices)) {
+              initialTabIndices.opt2 = el.getAttribute('tabindex');
+            }
+          }}
+        >
+          Option 2
+        </ButtonGroup.Item>
+      </ButtonGroup.Root>,
+    );
+
+    expect(initialTabIndices).toEqual({ opt1: '-1', opt2: '0' });
+    expect(screen.getByRole('button', { name: 'Option 2' })).toHaveAttribute('tabindex', '0');
+
+    rerender(
+      <ButtonGroup.Root defaultValue="opt2">
+        <ButtonGroup.Item value="opt1">Option 1</ButtonGroup.Item>
+        <ButtonGroup.Item value="opt2" disabled>
+          Option 2
+        </ButtonGroup.Item>
+      </ButtonGroup.Root>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Option 2' })).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('button', { name: 'Option 1' })).toHaveAttribute('tabindex', '0');
+  });
 });

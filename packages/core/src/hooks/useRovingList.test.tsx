@@ -18,12 +18,14 @@ function TestList({
   orientation = 'vertical',
   loop = true,
   typeahead = false,
+  fallbackActiveId,
   onNavigate,
 }: {
   items: readonly TestItem[];
   orientation?: 'vertical' | 'horizontal' | 'both';
   loop?: boolean;
   typeahead?: boolean;
+  fallbackActiveId?: string | null;
   onNavigate?: (id: string, element: HTMLElement) => void;
 }) {
   const { activeId, setActiveId, registerItem, handleKeyDown, focusFirst, focusLast } =
@@ -31,6 +33,7 @@ function TestList({
       orientation,
       loop,
       typeahead,
+      fallbackActiveId,
       onNavigate,
     });
 
@@ -197,5 +200,65 @@ describe('useRovingList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Focus first' }));
     expect(document.activeElement).toBe(two);
+  });
+
+  it('supports empty-string fallbackActiveId and syncs when fallbackActiveId changes externally', () => {
+    const items: readonly TestItem[] = [
+      { id: 'first', label: 'First' },
+      { id: '', label: 'Empty' },
+      { id: 'third', label: 'Third' },
+    ];
+    const { rerender } = render(<TestList items={items} fallbackActiveId="" />);
+
+    const first = screen.getByRole('menuitem', { name: 'First' });
+    const empty = screen.getByRole('menuitem', { name: 'Empty' });
+    const third = screen.getByRole('menuitem', { name: 'Third' });
+
+    expect(first).toHaveAttribute('tabindex', '-1');
+    expect(empty).toHaveAttribute('tabindex', '0');
+    expect(third).toHaveAttribute('tabindex', '-1');
+
+    // User moves focus manually to First
+    empty.focus();
+    fireEvent.keyDown(empty, { key: 'ArrowUp' });
+    expect(first).toHaveAttribute('tabindex', '0');
+
+    // External fallbackActiveId change resets tab stop to the newly selected item
+    rerender(<TestList items={items} fallbackActiveId="third" />);
+    expect(first).toHaveAttribute('tabindex', '-1');
+    expect(third).toHaveAttribute('tabindex', '0');
+  });
+
+  it('skips hidden, aria-hidden, and inert items during keyboard and programmatic navigation', () => {
+    render(
+      <TestList
+        items={[
+          { id: 'a', label: 'Alpha' },
+          { id: 'b', label: 'Beta' },
+          { id: 'c', label: 'Gamma' },
+          { id: 'd', label: 'Delta' },
+        ]}
+      />,
+    );
+
+    const alpha = screen.getByRole('menuitem', { name: 'Alpha' });
+    const beta = screen.getByRole('menuitem', { name: 'Beta' });
+    const gamma = screen.getByRole('menuitem', { name: 'Gamma' });
+    const delta = screen.getByRole('menuitem', { name: 'Delta' });
+
+    beta.style.display = 'none';
+    gamma.setAttribute('aria-hidden', 'true');
+    delta.setAttribute('inert', '');
+
+    alpha.focus();
+    fireEvent.keyDown(alpha, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(alpha);
+
+    delta.removeAttribute('inert');
+    fireEvent.keyDown(alpha, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(delta);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Focus last' }));
+    expect(document.activeElement).toBe(delta);
   });
 });

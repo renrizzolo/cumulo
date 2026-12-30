@@ -212,11 +212,11 @@ function TabsList({
 
   const handleNavigate = useCallback(
     (id: string) => {
-      if (activationMode === 'automatic') {
+      if (activationMode === 'automatic' && id !== value) {
         setValue(id);
       }
     },
-    [activationMode, setValue],
+    [activationMode, setValue, value],
   );
 
   const {
@@ -469,7 +469,7 @@ function TabsTrigger<T extends string = string>({
     tabIndexProp ??
     (disabled
       ? -1
-      : roving
+      : roving && roving.activeId !== null
         ? roving.activeId === tabValue
           ? 0
           : -1
