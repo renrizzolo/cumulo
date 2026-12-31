@@ -51,26 +51,9 @@ import * as Dialog from '@cumulo/core/components/Dialog';
       type: 'dont',
       text: (
         <>
-          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Dialog.Root</Code>;
-          choose either controlled or uncontrolled state.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
           Render <Code>Dialog.Handle</Code> inside <Code>{'placement="center"'}</Code> dialogs;
           reserve it for sheet placements (<Code>bottom</Code>, <Code>left</Code>,{' '}
           <Code>right</Code>).
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
-          Render <Code>Dialog.Content</Code> outside <Code>Dialog.Root</Code>.
         </>
       ),
     },

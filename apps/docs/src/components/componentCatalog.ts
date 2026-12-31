@@ -48,16 +48,16 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         keywords: ['breakout', 'full-width', 'container', 'edge-to-edge', 'layout'],
       },
       {
+        label: 'Card',
+        path: '/components/card',
+        htmlPath: '/components/card.html',
+        keywords: ['box', 'panel', 'tile', 'container', 'surface'],
+      },
+      {
         label: 'Container',
         path: '/components/container',
         htmlPath: '/components/container.html',
         keywords: ['wrapper', 'max-width', 'responsive', 'center'],
-      },
-      {
-        label: 'DescriptionList',
-        path: '/components/description-list',
-        htmlPath: '/components/description-list.html',
-        keywords: ['dl', 'dt', 'dd', 'description list', 'definition list', 'term', 'layout'],
       },
       {
         label: 'Divider',
@@ -82,12 +82,6 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         path: '/components/header',
         htmlPath: '/components/header.html',
         keywords: ['title', 'heading', 'description', 'section header', 'actions'],
-      },
-      {
-        label: 'List',
-        path: '/components/list',
-        htmlPath: '/components/list.html',
-        keywords: ['bullet', 'ordered', 'unordered', 'icon list', 'item', 'marker', 'layout'],
       },
       {
         label: 'Panel',
@@ -124,18 +118,6 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
   {
     title: 'Navigation',
     items: [
-      {
-        label: 'Collapsible',
-        path: '/components/collapsible',
-        htmlPath: '/components/collapsible.html',
-        keywords: ['accordion', 'disclosure', 'expand', 'collapse', 'details'],
-      },
-      {
-        label: 'Details',
-        path: '/components/details',
-        htmlPath: '/components/details.html',
-        keywords: ['accordion', 'disclosure', 'summary', 'faq', 'expand', 'collapse'],
-      },
       {
         label: 'Link',
         path: '/components/link',
@@ -249,12 +231,6 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
     title: 'Data Display',
     items: [
       {
-        label: 'Alert',
-        path: '/components/alert',
-        htmlPath: '/components/alert.html',
-        keywords: ['banner', 'callout', 'notice', 'warning', 'error', 'status', 'feedback'],
-      },
-      {
         label: 'Avatar',
         path: '/components/avatar',
         htmlPath: '/components/avatar.html',
@@ -267,28 +243,45 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         keywords: ['tag', 'pill', 'status', 'chip', 'label', 'count'],
       },
       {
-        label: 'Tag',
-        path: '/components/tag',
-        htmlPath: '/components/tag.html',
-        keywords: ['tag', 'tag group', 'chip', 'pill', 'filter', 'removable', 'selectable'],
-      },
-      {
-        label: 'Card',
-        path: '/components/card',
-        htmlPath: '/components/card.html',
-        keywords: ['box', 'panel', 'tile', 'container', 'surface'],
-      },
-      {
         label: 'Carousel',
         path: '/components/carousel',
         htmlPath: '/components/carousel.html',
         keywords: ['slider', 'gallery', 'scroll-snap', 'slides', 'swipe', 'loop', 'indicators'],
       },
       {
-        label: 'Icon',
-        path: '/components/icon',
-        htmlPath: '/components/icon.html',
-        keywords: ['svg', 'glyph', 'symbol', 'heroicons', 'lucide', 'registerIcons'],
+        label: 'DescriptionList',
+        path: '/components/description-list',
+        htmlPath: '/components/description-list.html',
+        keywords: ['dl', 'dt', 'dd', 'description list', 'definition list', 'term', 'layout'],
+      },
+      {
+        label: 'List',
+        path: '/components/list',
+        htmlPath: '/components/list.html',
+        keywords: ['bullet', 'ordered', 'unordered', 'icon list', 'item', 'marker', 'layout'],
+      },
+      {
+        label: 'Table',
+        path: '/components/table',
+        htmlPath: '/components/table.html',
+        keywords: ['grid', 'data', 'rows', 'columns', 'thead', 'tbody'],
+      },
+      {
+        label: 'Tag',
+        path: '/components/tag',
+        htmlPath: '/components/tag.html',
+        keywords: ['tag', 'tag group', 'chip', 'pill', 'filter', 'removable', 'selectable'],
+      },
+    ],
+  },
+  {
+    title: 'Feedback',
+    items: [
+      {
+        label: 'Alert',
+        path: '/components/alert',
+        htmlPath: '/components/alert.html',
+        keywords: ['banner', 'callout', 'notice', 'warning', 'error', 'status', 'feedback'],
       },
       {
         label: 'Progress',
@@ -314,17 +307,34 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         htmlPath: '/components/spinner.html',
         keywords: ['loading', 'progress', 'indicator', 'busy', 'wait'],
       },
+    ],
+  },
+  {
+    title: 'Overlays',
+    items: [
       {
-        label: 'Table',
-        path: '/components/table',
-        htmlPath: '/components/table.html',
-        keywords: ['grid', 'data', 'rows', 'columns', 'thead', 'tbody'],
+        label: 'Dialog',
+        path: '/components/dialog',
+        htmlPath: '/components/dialog.html',
+        keywords: ['modal', 'popup', 'alert', 'confirm', 'overlay'],
       },
       {
-        label: 'ThemeToggle',
-        path: '/components/theme-toggle',
-        htmlPath: '/components/theme-toggle.html',
-        keywords: ['dark mode', 'light mode', 'color scheme', 'appearance', 'sun', 'moon'],
+        label: 'Menu',
+        path: '/components/menu',
+        htmlPath: '/components/menu.html',
+        keywords: ['dropdown', 'actions', 'context', 'menuitem', 'popover', 'overlay'],
+      },
+      {
+        label: 'Popover',
+        path: '/components/popover',
+        htmlPath: '/components/popover.html',
+        keywords: ['dropdown', 'menu', 'floating', 'anchor', 'overlay'],
+      },
+      {
+        label: 'Tooltip',
+        path: '/components/tooltip',
+        htmlPath: '/components/tooltip.html',
+        keywords: ['hint', 'hover', 'floating', 'info', 'overlay'],
       },
     ],
   },
@@ -358,31 +368,36 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
     ],
   },
   {
-    title: 'Overlays',
+    title: 'Disclosure',
     items: [
       {
-        label: 'Dialog',
-        path: '/components/dialog',
-        htmlPath: '/components/dialog.html',
-        keywords: ['modal', 'popup', 'alert', 'confirm', 'overlay'],
+        label: 'Collapsible',
+        path: '/components/collapsible',
+        htmlPath: '/components/collapsible.html',
+        keywords: ['accordion', 'disclosure', 'expand', 'collapse', 'details'],
       },
       {
-        label: 'Menu',
-        path: '/components/menu',
-        htmlPath: '/components/menu.html',
-        keywords: ['dropdown', 'actions', 'context', 'menuitem', 'popover', 'overlay'],
+        label: 'Details',
+        path: '/components/details',
+        htmlPath: '/components/details.html',
+        keywords: ['accordion', 'disclosure', 'summary', 'faq', 'expand', 'collapse'],
+      },
+    ],
+  },
+  {
+    title: 'Utilities',
+    items: [
+      {
+        label: 'Icon',
+        path: '/components/icon',
+        htmlPath: '/components/icon.html',
+        keywords: ['svg', 'glyph', 'symbol', 'heroicons', 'lucide', 'registerIcons'],
       },
       {
-        label: 'Popover',
-        path: '/components/popover',
-        htmlPath: '/components/popover.html',
-        keywords: ['dropdown', 'menu', 'floating', 'anchor', 'overlay'],
-      },
-      {
-        label: 'Tooltip',
-        path: '/components/tooltip',
-        htmlPath: '/components/tooltip.html',
-        keywords: ['hint', 'hover', 'floating', 'info', 'overlay'],
+        label: 'ThemeToggle',
+        path: '/components/theme-toggle',
+        htmlPath: '/components/theme-toggle.html',
+        keywords: ['dark mode', 'light mode', 'color scheme', 'appearance', 'sun', 'moon'],
       },
     ],
   },
