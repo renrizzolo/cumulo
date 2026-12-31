@@ -135,6 +135,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
   const ref = useRef<T>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const wasFocusedInsideRef = useRef(false);
+  const suppressRestoreFocusRef = useRef(false);
   const pendingRafRef = useRef<number | null>(null);
   const typeaheadBufferRef = useRef('');
   const typeaheadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -142,6 +143,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
   const activateFocus = useEffectEvent(() => {
     const container = ref.current;
     if (!container) return;
+    suppressRestoreFocusRef.current = false;
 
     if (
       restoreFocus &&
@@ -207,6 +209,8 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
       cancelAnimationFrame(pendingRafRef.current);
       pendingRafRef.current = null;
     }
+    const shouldRestore = !suppressRestoreFocusRef.current;
+    suppressRestoreFocusRef.current = false;
     const container = ref.current;
     const activeEl = document.activeElement;
     const isInside = container !== null && activeEl !== null && container.contains(activeEl);
@@ -216,7 +220,12 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
       (container.inert || container.hasAttribute('inert') || !container.isConnected) &&
       (activeEl === document.body || activeEl === null);
 
-    if (restoreFocus && previousFocusRef.current?.isConnected && (isInside || isEvictedByInert)) {
+    if (
+      shouldRestore &&
+      restoreFocus &&
+      previousFocusRef.current?.isConnected &&
+      (isInside || isEvictedByInert)
+    ) {
       previousFocusRef.current.focus();
     }
     previousFocusRef.current = null;
@@ -259,6 +268,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
   const handleKeyDown = useEffectEvent((e: KeyboardEvent) => {
     const container = ref.current;
     if (!container) return;
+    suppressRestoreFocusRef.current = false;
 
     if (e.key === 'Escape' && onEscape) {
       if (restoreFocus && previousFocusRef.current) {
@@ -295,12 +305,14 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
       }
     } else if (onTabOut && e.key === 'Tab') {
       if (type === 'navigation') {
+        suppressRestoreFocusRef.current = true;
         onTabOut();
         return;
       }
 
       const items = getItems(container, FOCUSABLE_SELECTOR);
       if (items.length === 0) {
+        suppressRestoreFocusRef.current = true;
         onTabOut();
         return;
       }
@@ -312,8 +324,10 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
         e.shiftKey &&
         (document.activeElement === first || document.activeElement === container)
       ) {
+        suppressRestoreFocusRef.current = true;
         onTabOut();
       } else if (!e.shiftKey && document.activeElement === last) {
+        suppressRestoreFocusRef.current = true;
         onTabOut();
       }
     }
@@ -414,21 +428,45 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
     const isInsideIgnored = ignoreRefs?.some((r) => r.current?.contains(target));
 
     if (!isInsideContainer && !isInsideIgnored) {
+      suppressRestoreFocusRef.current = true;
       onTabOut();
     }
+  });
+
+  const handleDocumentPointerDown = useEffectEvent((e: Event) => {
+    const container = ref.current;
+    if (!container || (open !== undefined && !open)) return;
+
+    const target = e.target;
+    if (!(target instanceof Node)) return;
+
+    const isInsideContainer = container.contains(target);
+    const isInsideIgnored = ignoreRefs?.some((r) => r.current?.contains(target)) ?? false;
+    suppressRestoreFocusRef.current = !isInsideContainer && !isInsideIgnored;
   });
 
   const hasOnTabOut = Boolean(onTabOut);
 
   useEffect(() => {
-    if (!hasOnTabOut || (open !== undefined && !open)) return;
+    if (open !== undefined && !open) return;
+    if (!hasOnTabOut && !restoreFocus) return;
 
-    const onFocusIn = (e: FocusEvent) => handleDocumentFocusIn(e);
-    document.addEventListener('focusin', onFocusIn);
+    const outsideEvent = typeof PointerEvent !== 'undefined' ? 'pointerdown' : 'mousedown';
+    if (hasOnTabOut) {
+      document.addEventListener('focusin', handleDocumentFocusIn);
+    }
+    if (restoreFocus) {
+      document.addEventListener(outsideEvent, handleDocumentPointerDown, true);
+    }
     return () => {
-      document.removeEventListener('focusin', onFocusIn);
+      if (hasOnTabOut) {
+        document.removeEventListener('focusin', handleDocumentFocusIn);
+      }
+      if (restoreFocus) {
+        document.removeEventListener(outsideEvent, handleDocumentPointerDown, true);
+      }
     };
-  }, [hasOnTabOut, open]);
+  }, [hasOnTabOut, open, restoreFocus]);
 
   useEffect(() => {
     const container = ref.current;

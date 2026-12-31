@@ -178,4 +178,37 @@ describe('useDismissible', () => {
     await user.keyboard('{Escape}');
     expect(onDismiss).not.toHaveBeenCalled();
   });
+
+  test('does not preventDefault on outside pointerdown so clicked outside elements can receive focus', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    let outsideEventPrevented = false;
+
+    render(
+      <div>
+        <button
+          type="button"
+          data-testid="outside"
+          onPointerDown={(e) => {
+            outsideEventPrevented = e.defaultPrevented;
+          }}
+          onMouseDown={(e) => {
+            outsideEventPrevented = outsideEventPrevented || e.defaultPrevented;
+          }}
+        >
+          Outside
+        </button>
+        <DismissibleBox id="box1" onDismiss={onDismiss} />
+      </div>,
+    );
+
+    const insideBtn = screen.getByTestId('btn-box1');
+    const outsideBtn = screen.getByTestId('outside');
+    insideBtn.focus();
+
+    await user.click(outsideBtn);
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(outsideEventPrevented).toBe(false);
+    expect(document.activeElement).toBe(outsideBtn);
+  });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useEffectEvent, useId, useRef } from 'react';
 
 const dismissibleStack = new Map<string, () => void>();
 
@@ -121,50 +121,55 @@ export function useDismissible<T extends HTMLElement = HTMLDivElement>(props: {
     }
   }, [open]);
 
+  const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
+    if (!dismissOnEscape || event.defaultPrevented) {
+      return;
+    }
+    if (!isTopLayer(id)) {
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      onDismiss();
+    }
+  });
+
+  const handleClickOutside = useEffectEvent((event: Event) => {
+    if (!dismissOnClickOutside || event.defaultPrevented) {
+      return;
+    }
+
+    if (!isTopLayer(id)) {
+      return;
+    }
+
+    const target = event.target;
+    if (ref.current && target instanceof Node && !ref.current.contains(target)) {
+      const isIgnored = ignoreRefs?.some((ignoreRef) => ignoreRef.current?.contains(target));
+      if (isIgnored) {
+        return;
+      }
+      // Do not call event.preventDefault() so the browser can naturally focus/activate
+      // the clicked outside element instead of trapping or losing focus.
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      (onDismissOutside ?? onDismiss)();
+    }
+  });
+
+  const handleLayerDismiss = useEffectEvent(() => {
+    onDismiss();
+  });
+
   useEffect(() => {
     if (open !== undefined && !open) {
       return;
     }
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (!dismissOnEscape || event.defaultPrevented) {
-        return;
-      }
-      if (!isTopLayer(id)) {
-        return;
-      }
-
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        onDismiss();
-      }
-    };
-
-    const handleClickOutside = (event: Event) => {
-      if (!dismissOnClickOutside || event.defaultPrevented) {
-        return;
-      }
-
-      if (!isTopLayer(id)) {
-        return;
-      }
-
-      const target = event.target;
-      if (ref.current && target instanceof Node && !ref.current.contains(target)) {
-        const isIgnored = ignoreRefs?.some((ignoreRef) => ignoreRef.current?.contains(target));
-        if (isIgnored) {
-          return;
-        }
-        event.preventDefault();
-        event.stopPropagation();
-        event.stopImmediatePropagation();
-        (onDismissOutside ?? onDismiss)();
-      }
-    };
-
-    addLayer(id, onDismiss);
+    addLayer(id, handleLayerDismiss);
 
     const outsideEvent = typeof PointerEvent !== 'undefined' ? 'pointerdown' : 'mousedown';
     document.addEventListener('keydown', handleKeyDown);
@@ -175,7 +180,7 @@ export function useDismissible<T extends HTMLElement = HTMLDivElement>(props: {
       document.removeEventListener(outsideEvent, handleClickOutside);
       removeLayer(id);
     };
-  }, [id, ignoreRefs, onDismiss, onDismissOutside, dismissOnClickOutside, dismissOnEscape, open]);
+  }, [id, open]);
 
   return ref;
 }

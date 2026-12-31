@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
@@ -176,5 +177,57 @@ describe('Popover Component', () => {
     );
 
     expect(screen.getByTestId('content')).toHaveAttribute('data-level', 'inherit');
+  });
+
+  it('does not steal focus back to Popover.Trigger when dismissed by clicking an outside element', async () => {
+    const user = userEvent.setup();
+
+    function TestHarness() {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <div>
+          <button type="button" data-testid="outside-btn">
+            Outside Button
+          </button>
+          <Popover.Root open={open} onOpenChange={setOpen}>
+            <Popover.Trigger data-testid="trigger" onClick={() => setOpen((prev) => !prev)}>
+              Open Popover
+            </Popover.Trigger>
+            <Popover.Content data-testid="content">
+              <button type="button" data-testid="inside-btn">
+                Inside Action
+              </button>
+            </Popover.Content>
+          </Popover.Root>
+        </div>
+      );
+    }
+
+    render(<TestHarness />);
+
+    const trigger = screen.getByTestId('trigger');
+    const content = screen.getByTestId('content');
+    const insideBtn = screen.getByTestId('inside-btn');
+    const outsideBtn = screen.getByTestId('outside-btn');
+
+    // Open via trigger click so previousFocusRef captures trigger
+    await user.click(trigger);
+    expect(content).toHaveAttribute('data-state', 'open');
+    insideBtn.focus();
+    expect(document.activeElement).toBe(insideBtn);
+
+    // Dismissing by clicking an outside element must keep focus on outsideBtn
+    await user.click(outsideBtn);
+    expect(content).toHaveAttribute('data-state', 'closed');
+    expect(document.activeElement).toBe(outsideBtn);
+    expect(document.activeElement).not.toBe(trigger);
+
+    // Re-open and dismiss with Escape: focus must restore to trigger
+    await user.click(trigger);
+    expect(content).toHaveAttribute('data-state', 'open');
+    insideBtn.focus();
+    await user.keyboard('{Escape}');
+    expect(content).toHaveAttribute('data-state', 'closed');
+    expect(document.activeElement).toBe(trigger);
   });
 });

@@ -88,6 +88,8 @@ interface MenuTreeContextValue {
   truncateSubmenuPath: (length: number, restoreFocusToTrigger?: boolean) => void;
   dismissOneLevel: () => void;
   closeAll: (restoreFocus?: boolean) => void;
+  setSuppressRestoreFocus: (suppressed: boolean) => void;
+  shouldRestoreFocusOnClose: () => boolean;
   scheduleSubmenuPath: (targetPath: readonly string[], delayMs: number) => void;
   cancelHoverTimer: () => void;
 }
@@ -143,16 +145,23 @@ function useMenuPanelFocus({
   shouldFocusOnOpen,
   menuRef,
   triggerRef,
+  setSuppressRestoreFocus,
+  shouldRestoreFocusOnClose,
   onFocusOnOpen,
 }: {
   open: boolean;
   shouldFocusOnOpen: boolean;
   menuRef: React.RefObject<HTMLDivElement | null>;
   triggerRef: React.RefObject<HTMLElement | null>;
+  setSuppressRestoreFocus: (suppressed: boolean) => void;
+  shouldRestoreFocusOnClose: () => boolean;
   onFocusOnOpen: () => boolean;
 }): void {
   const wasOpenRef = useRef(false);
   const readShouldFocus = useEffectEvent(() => shouldFocusOnOpen);
+  const handleOpen = useEffectEvent(() => {
+    setSuppressRestoreFocus(false);
+  });
   const handleOpenFocus = useEffectEvent(() => {
     const container = menuRef.current;
     if (!container || !container.isConnected || container.contains(document.activeElement)) {
@@ -163,6 +172,9 @@ function useMenuPanelFocus({
     }
   });
   const handleCloseRestoreFocus = useEffectEvent(() => {
+    if (!shouldRestoreFocusOnClose()) {
+      return;
+    }
     if (menuRef.current?.contains(document.activeElement)) {
       triggerRef.current?.focus();
     }
@@ -172,9 +184,13 @@ function useMenuPanelFocus({
     const wasOpen = wasOpenRef.current;
     wasOpenRef.current = open;
 
-    if (open && !wasOpen && readShouldFocus()) {
-      const rafId = requestAnimationFrame(handleOpenFocus);
-      return () => cancelAnimationFrame(rafId);
+    if (open && !wasOpen) {
+      handleOpen();
+      if (readShouldFocus()) {
+        const rafId = requestAnimationFrame(handleOpenFocus);
+        return () => cancelAnimationFrame(rafId);
+      }
+      return;
     }
     if (!open && wasOpen) {
       handleCloseRestoreFocus();
@@ -248,6 +264,7 @@ function MenuRoot({
   const submenuPathRef = useRef<readonly string[]>(EMPTY_PATH);
   const [shouldFocusSubmenuOnOpen, setShouldFocusSubmenuOnOpen] = useState(true);
   const submenuNodesRef = useRef(new Map<string, SubmenuNode>());
+  const suppressRestoreFocusRef = useRef(false);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const cancelHoverTimer = useCallback(() => {
@@ -436,6 +453,7 @@ function MenuRoot({
   const closeAll = useCallback(
     (restoreFocus = true) => {
       cancelHoverTimer();
+      suppressRestoreFocusRef.current = !restoreFocus;
       const wasFocusedInside = menuRef.current?.contains(document.activeElement) ?? false;
       if (submenuPathRef.current.length > 0) {
         applySubmenuPath(EMPTY_PATH, { notify: true, restoreFocusToClosedTrigger: false });
@@ -455,6 +473,7 @@ function MenuRoot({
 
   const dismissOneLevel = useCallback(() => {
     cancelHoverTimer();
+    suppressRestoreFocusRef.current = false;
     const prev = submenuPathRef.current;
     if (prev.length > 0) {
       applySubmenuPath(prev.slice(0, -1), {
@@ -469,6 +488,12 @@ function MenuRoot({
   const toggle = useCallback(() => {
     setOpen(!open);
   }, [open, setOpen]);
+
+  const setSuppressRestoreFocus = useCallback((suppressed: boolean) => {
+    suppressRestoreFocusRef.current = suppressed;
+  }, []);
+
+  const shouldRestoreFocusOnClose = useCallback(() => !suppressRestoreFocusRef.current, []);
 
   const treeValue = useMemo(
     (): MenuTreeContextValue => ({
@@ -486,6 +511,8 @@ function MenuRoot({
       truncateSubmenuPath,
       dismissOneLevel,
       closeAll,
+      setSuppressRestoreFocus,
+      shouldRestoreFocusOnClose,
       scheduleSubmenuPath,
       cancelHoverTimer,
     }),
@@ -502,6 +529,8 @@ function MenuRoot({
       truncateSubmenuPath,
       dismissOneLevel,
       closeAll,
+      setSuppressRestoreFocus,
+      shouldRestoreFocusOnClose,
       scheduleSubmenuPath,
       cancelHoverTimer,
     ],
@@ -787,10 +816,13 @@ function MenuContent({
     shouldFocusOnOpen: true,
     menuRef,
     triggerRef,
+    setSuppressRestoreFocus: tree.setSuppressRestoreFocus,
+    shouldRestoreFocusOnClose: tree.shouldRestoreFocusOnClose,
     onFocusOnOpen: () => (openFocusTarget === 'last' ? focusLast() : focusFirst()),
   });
 
-  // Close the menu tree when focus moves completely outside the root menu and root trigger.
+  // Close the menu tree when focus moves completely outside the root menu and root trigger,
+  // and suppress focus restoration when a pointerdown starts outside the menu tree.
   const handleDocumentFocusIn = useEffectEvent((event: FocusEvent): void => {
     const target = event.target;
     if (!(target instanceof Node)) return;
@@ -800,11 +832,23 @@ function MenuContent({
     closeAll(false);
   });
 
+  const handleDocumentPointerDown = useEffectEvent((event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    const isInside =
+      (menuRef.current?.contains(target) ?? false) ||
+      (triggerRef.current?.contains(target) ?? false);
+    tree.setSuppressRestoreFocus(!isInside);
+  });
+
   useEffect(() => {
     if (!open) return;
+    const outsideEvent = typeof PointerEvent !== 'undefined' ? 'pointerdown' : 'mousedown';
     document.addEventListener('focusin', handleDocumentFocusIn);
+    document.addEventListener(outsideEvent, handleDocumentPointerDown, true);
     return () => {
       document.removeEventListener('focusin', handleDocumentFocusIn);
+      document.removeEventListener(outsideEvent, handleDocumentPointerDown, true);
     };
   }, [open]);
 
@@ -2122,6 +2166,8 @@ function MenuSubContent({
     shouldFocusOnOpen: shouldFocusSubmenuOnOpen,
     menuRef,
     triggerRef,
+    setSuppressRestoreFocus: tree.setSuppressRestoreFocus,
+    shouldRestoreFocusOnClose: tree.shouldRestoreFocusOnClose,
     onFocusOnOpen: focusFirst,
   });
 

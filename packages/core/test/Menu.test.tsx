@@ -1392,5 +1392,44 @@ describe('Menu Component', () => {
 
       expect(subContent).toHaveAttribute('data-state', 'open');
     });
+
+    it('does not steal focus back to Menu.Trigger when pointerdown dismisses an open menu or submenu onto another element', async () => {
+      const user = userEvent.setup();
+
+      render(
+        <div>
+          <button type="button" data-testid="outside-btn">
+            Outside Action
+          </button>
+          <Menu.Root defaultOpen>
+            <Menu.Trigger data-testid="root-trigger">Actions</Menu.Trigger>
+            <Menu.Content data-testid="root-content">
+              <Menu.Sub defaultOpen>
+                <Menu.SubTrigger data-testid="sub-trigger">Export</Menu.SubTrigger>
+                <Menu.SubContent data-testid="sub-content">
+                  <Menu.Item data-testid="sub-item">PDF</Menu.Item>
+                </Menu.SubContent>
+              </Menu.Sub>
+            </Menu.Content>
+          </Menu.Root>
+        </div>,
+      );
+
+      const rootTrigger = screen.getByTestId('root-trigger');
+      const rootContent = screen.getByTestId('root-content');
+      const subContent = screen.getByTestId('sub-content');
+      const subItem = screen.getByTestId('sub-item');
+      const outsideBtn = screen.getByTestId('outside-btn');
+
+      subItem.focus();
+      expect(document.activeElement).toBe(subItem);
+
+      await user.click(outsideBtn);
+
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+      expect(rootContent).toHaveAttribute('data-state', 'closed');
+      expect(document.activeElement).toBe(outsideBtn);
+      expect(document.activeElement).not.toBe(rootTrigger);
+    });
   });
 });
