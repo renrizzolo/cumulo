@@ -53,6 +53,11 @@ export interface UseRovingListOptions {
    * @default 500
    */
   typeaheadTimeoutMs?: number;
+  /**
+   * Optional preferred fallback item ID (e.g. currently selected tab/button value)
+   * used as the initial tab stop before the user focuses another item.
+   */
+  fallbackActiveId?: string | null;
   /** Callback invoked when keyboard navigation moves focus to a new item. */
   onNavigate?: (id: string, element: HTMLElement) => void;
 }
@@ -105,13 +110,22 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
     loop = true,
     typeahead = false,
     typeaheadTimeoutMs = 500,
+    fallbackActiveId,
     onNavigate,
   } = options;
 
   const [items, setItems] = useState<readonly TItem[]>([]);
   const [preferredActiveId, setPreferredActiveId] = useState<string | null>(null);
+  const [prevFallbackActiveId, setPrevFallbackActiveId] = useState<string | null | undefined>(
+    fallbackActiveId,
+  );
   const typeaheadBufferRef = useRef('');
   const typeaheadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  if (prevFallbackActiveId !== fallbackActiveId) {
+    setPrevFallbackActiveId(fallbackActiveId);
+    setPreferredActiveId(null);
+  }
 
   const enabledItems = useMemo(
     (): readonly TItem[] => items.filter((item) => !item.disabled),
@@ -120,7 +134,9 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
 
   const activeId = enabledItems.some((entry) => entry.id === preferredActiveId)
     ? preferredActiveId
-    : (enabledItems[0]?.id ?? null);
+    : fallbackActiveId != null && enabledItems.some((entry) => entry.id === fallbackActiveId)
+      ? fallbackActiveId
+      : (enabledItems[0]?.id ?? null);
 
   const enabledItemsRef = useRef<readonly TItem[]>(enabledItems);
   const activeIdRef = useRef<string | null>(activeId);

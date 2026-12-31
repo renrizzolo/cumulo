@@ -1,11 +1,22 @@
 'use client';
 
 import { recipe, cx } from '@cumulo/css';
-import React, { createContext, use, useMemo, type ReactNode, type MouseEvent } from 'react';
+import React, {
+  createContext,
+  use,
+  useCallback,
+  useId,
+  useMemo,
+  type ReactNode,
+  type MouseEvent,
+} from 'react';
 
 import { vars } from '../contract.js';
-import { useFocus } from '../hooks/useFocus.js';
-import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import {
+  useRovingList,
+  useRovingListItem,
+  type RovingListContextValue,
+} from '../hooks/useRovingList.js';
 import {
   useValueGroup,
   createTypedGroup,
@@ -92,6 +103,7 @@ export interface ButtonGroupContextValue<
 }
 
 const ButtonGroupContext = createContext<ButtonGroupContextValue | null>(null);
+const ButtonGroupRovingContext = createContext<RovingListContextValue | null>(null);
 
 export const useButtonGroup = (): ButtonGroupContextValue => {
   const context = use(ButtonGroupContext);
@@ -151,6 +163,7 @@ function ButtonGroupRoot<T extends string = string>({
   wrap,
   inline = true,
   flex,
+  onKeyDown,
   className,
   children,
   ref,
@@ -164,6 +177,26 @@ function ButtonGroupRoot<T extends string = string>({
 
   const isSelectable =
     controlledValue !== undefined || defaultValue !== undefined || onValueChange !== undefined;
+
+  const {
+    activeId,
+    setActiveId,
+    registerItem,
+    handleKeyDown: handleListKeyDown,
+  } = useRovingList({
+    orientation: orientation === 'vertical' ? 'vertical' : wrap === 'wrap' ? 'both' : 'horizontal',
+    loop: true,
+    fallbackActiveId: value,
+  });
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
+      handleListKeyDown(event);
+    },
+    [handleListKeyDown, onKeyDown],
+  );
 
   const contextValue = useMemo(
     (): ButtonGroupContextValue<T> => ({
@@ -190,14 +223,15 @@ function ButtonGroupRoot<T extends string = string>({
     ],
   );
 
-  const focusRef = useFocus({
-    type: 'navigation',
-    navigation: orientation === 'vertical' ? 'vertical' : wrap === 'wrap' ? 'both' : 'horizontal',
-    itemSelector: 'button:not([disabled])',
-    rovingTabIndex: true,
-  });
+  const rovingValue = useMemo(
+    (): RovingListContextValue => ({
+      activeId,
+      setActiveId,
+      registerItem,
+    }),
+    [activeId, setActiveId, registerItem],
+  );
 
-  const mergedRef = useMergeRefs(ref, focusRef);
   const resolvedDirection = direction ?? (orientation === 'vertical' ? 'column' : 'row');
   const resolvedGap = attached ? 'none' : (gap ?? '3xs');
   const resolvedAlign = align ?? (orientation === 'vertical' ? 'stretch' : 'center');
@@ -205,24 +239,27 @@ function ButtonGroupRoot<T extends string = string>({
 
   return (
     <ButtonGroupContext value={contextValue}>
-      <Stack
-        ref={mergedRef}
-        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-        role="group"
-        data-orientation={orientation}
-        data-attached={attached ? 'true' : undefined}
-        direction={resolvedDirection}
-        gap={resolvedGap}
-        align={resolvedAlign}
-        justify={justify}
-        wrap={wrap}
-        inline={inline}
-        flex={flex}
-        className={cx(groupClasses, className)}
-        {...props}
-      >
-        {children}
-      </Stack>
+      <ButtonGroupRovingContext value={rovingValue}>
+        <Stack
+          ref={ref}
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+          role="group"
+          data-orientation={orientation}
+          data-attached={attached ? 'true' : undefined}
+          direction={resolvedDirection}
+          gap={resolvedGap}
+          align={resolvedAlign}
+          justify={justify}
+          wrap={wrap}
+          inline={inline}
+          flex={flex}
+          onKeyDown={handleKeyDown}
+          className={cx(groupClasses, className)}
+          {...props}
+        >
+          {children}
+        </Stack>
+      </ButtonGroupRovingContext>
     </ButtonGroupContext>
   );
 }
@@ -246,13 +283,19 @@ function ButtonGroupItem<T extends string = string>({
   disabled: itemDisabled,
   size: itemSize,
   width = 'auto',
+  tabIndex: tabIndexProp,
   className,
   children,
   onClick,
+  onFocus,
   ref,
   ...props
 }: ButtonGroupItemProps<T>): React.JSX.Element {
   const context = use(ButtonGroupContext);
+  const roving = use(ButtonGroupRovingContext);
+  const generatedId = useId();
+  const itemId = value ?? generatedId;
+
   const isToggle = propActive !== undefined || Boolean(context?.isSelectable);
   const isSelected = propActive ?? (context ? context.value === value : false);
   const isDisabled = itemDisabled ?? context?.disabled ?? false;
@@ -261,17 +304,34 @@ function ButtonGroupItem<T extends string = string>({
   const resolvedInactiveVariant = inactiveVariant ?? context?.inactiveVariant ?? 'ghost';
   const resolvedIntent = itemIntent ?? context?.intent;
 
+  const setActiveId = roving?.setActiveId;
+  const {
+    mergedRef,
+    tabIndex: resolvedTabIndex,
+    handleFocus,
+  } = useRovingListItem<HTMLButtonElement>({
+    list: roving,
+    id: itemId,
+    disabled: isDisabled,
+    ref,
+    onFocus,
+    tabIndex: tabIndexProp,
+    initialTabIndex: isSelected ? 0 : context?.value === undefined ? undefined : -1,
+  });
+
   const handleClick = (e: MouseEvent<HTMLButtonElement>): void => {
     onClick?.(e);
     if (!isDisabled && context) {
+      setActiveId?.(itemId);
       context.setValue(value);
     }
   };
 
   return (
     <Button
-      ref={ref}
+      ref={mergedRef}
       type="button"
+      tabIndex={resolvedTabIndex}
       data-state={isSelected ? 'active' : 'inactive'}
       aria-pressed={isToggle ? isSelected : undefined}
       variant={isSelected ? resolvedActiveVariant : resolvedInactiveVariant}
@@ -280,6 +340,7 @@ function ButtonGroupItem<T extends string = string>({
       width={width}
       disabled={isDisabled}
       onClick={handleClick}
+      onFocus={handleFocus}
       className={className}
       {...props}
     >

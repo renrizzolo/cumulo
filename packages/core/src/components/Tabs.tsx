@@ -14,8 +14,11 @@ import React, {
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
-import { useFocus } from '../hooks/useFocus.js';
-import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import {
+  useRovingList,
+  useRovingListItem,
+  type RovingListContextValue,
+} from '../hooks/useRovingList.js';
 import {
   useValueGroup,
   createTypedCompound,
@@ -39,6 +42,7 @@ export interface TabsContextValue<T extends string = string> extends ValueGroupC
 }
 
 const TabsContext = createContext<TabsContextValue | null>(null);
+const TabsRovingContext = createContext<RovingListContextValue | null>(null);
 
 export const useTabs = (): TabsContextValue => {
   const context = use(TabsContext);
@@ -195,51 +199,70 @@ const tabsListRecipe = recipe(
 
 function TabsList({
   className,
+  onKeyDown,
   children,
   ref,
   ...props
 }: ElementProps<HTMLDivElement>): React.JSX.Element {
-  const { orientation, variant, activationMode } = useTabs();
+  const { orientation, variant, activationMode, value, setValue } = useTabs();
   const classes = tabsListRecipe({ orientation, variant });
+
   const handleNavigate = useCallback(
-    (item: HTMLElement) => {
-      if (activationMode !== 'automatic') return;
-      if (
-        item instanceof HTMLButtonElement &&
-        item.getAttribute('role') === 'tab' &&
-        !item.disabled &&
-        item.getAttribute('aria-selected') !== 'true'
-      ) {
-        item.click();
+    (id: string) => {
+      if (activationMode === 'automatic' && id !== value) {
+        setValue(id);
       }
     },
-    [activationMode],
+    [activationMode, setValue, value],
   );
 
-  const focusRef = useFocus<HTMLDivElement>({
-    type: 'navigation',
-    navigation: orientation,
-    itemSelector: '[role="tab"]:not([disabled])',
-    rovingTabIndex: true,
+  const {
+    activeId,
+    setActiveId,
+    registerItem,
+    handleKeyDown: handleListKeyDown,
+  } = useRovingList({
+    orientation,
     loop: true,
+    fallbackActiveId: value,
     onNavigate: handleNavigate,
   });
-  const mergedRef = useMergeRefs(ref, focusRef);
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
+      handleListKeyDown(event);
+    },
+    [handleListKeyDown, onKeyDown],
+  );
+
+  const rovingValue = useMemo(
+    (): RovingListContextValue => ({
+      activeId,
+      setActiveId,
+      registerItem,
+    }),
+    [activeId, setActiveId, registerItem],
+  );
 
   return (
-    <Panel
-      scrollbar="thin"
-      scroll={orientation === 'vertical' ? 'y' : 'x'}
-      direction={orientation === 'vertical' ? 'column' : 'row'}
-      ref={mergedRef}
-      role="tablist"
-      divider={false}
-      aria-orientation={orientation}
-      className={cx(classes, className)}
-      {...props}
-    >
-      {children}
-    </Panel>
+    <TabsRovingContext value={rovingValue}>
+      <Panel
+        scrollbar="thin"
+        scroll={orientation === 'vertical' ? 'y' : 'x'}
+        direction={orientation === 'vertical' ? 'column' : 'row'}
+        ref={ref}
+        role="tablist"
+        divider={false}
+        aria-orientation={orientation}
+        onKeyDown={handleKeyDown}
+        className={cx(classes, className)}
+        {...props}
+      >
+        {children}
+      </Panel>
+    </TabsRovingContext>
   );
 }
 
@@ -385,27 +408,46 @@ interface TabsTriggerProps<T extends string = string>
 function TabsTrigger<T extends string = string>({
   value: tabValue,
   disabled = false,
+  tabIndex: tabIndexProp,
   className,
   children,
   onClick,
+  onFocus,
   onKeyDown,
   ref,
   ...props
 }: TabsTriggerProps<T>): React.JSX.Element {
   const { id: rootId, value, setValue, variant, orientation } = useTabs();
+  const roving = use(TabsRovingContext);
   const isSelected = value === tabValue;
 
   const tabId = `${rootId}-tab-${tabValue}`;
   const panelId = `${rootId}-panel-${tabValue}`;
 
+  const setActiveId = roving?.setActiveId;
+  const {
+    mergedRef,
+    tabIndex: resolvedTabIndex,
+    handleFocus,
+  } = useRovingListItem<HTMLButtonElement>({
+    list: roving,
+    id: tabValue,
+    disabled,
+    ref,
+    onFocus,
+    tabIndex: tabIndexProp,
+    initialTabIndex: isSelected ? 0 : value === undefined ? undefined : -1,
+  });
+
   const handleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       onClick?.(event);
       if (!event.defaultPrevented && !disabled) {
+        setActiveId?.(tabValue);
         setValue(tabValue);
       }
     },
-    [disabled, onClick, setValue, tabValue],
+    [disabled, onClick, setActiveId, setValue, tabValue],
   );
 
   const classes = tabsTriggerRecipe({
@@ -416,15 +458,16 @@ function TabsTrigger<T extends string = string>({
 
   return (
     <button
-      ref={ref}
+      ref={mergedRef}
       id={tabId}
       role="tab"
       type="button"
       aria-selected={isSelected}
       aria-controls={panelId}
-      tabIndex={isSelected ? 0 : value === undefined ? undefined : -1}
+      tabIndex={resolvedTabIndex}
       disabled={disabled}
       onClick={handleClick}
+      onFocus={handleFocus}
       onKeyDown={onKeyDown}
       className={cx(classes, className)}
       {...props}

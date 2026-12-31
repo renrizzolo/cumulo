@@ -9,7 +9,6 @@ import React, {
   useId,
   useMemo,
   useRef,
-  useState,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
@@ -18,7 +17,9 @@ import React, {
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
+import { isElementNavigable } from '../hooks/listNavigation.js';
 import { useControllableState } from '../hooks/useControllableState.js';
+import { useRovingList, type RovingListItem } from '../hooks/useRovingList.js';
 import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing, interactiveIntentStyles, staticIntentStyles } from '../intents.js';
 import { textBaseStyles } from '../typography.js';
@@ -569,30 +570,17 @@ export interface TagGroupContextValue {
   disabled: boolean;
 }
 
-interface RovingControlEntry {
-  id: string;
+interface TagControlEntry extends RovingListItem<HTMLButtonElement> {
   tagId: string;
-  element: HTMLButtonElement;
 }
 
 interface TagRovingContextValue {
   activeId: string | null;
   setActiveId: (id: string) => void;
-  registerControl: (entry: RovingControlEntry) => () => void;
+  registerItem: (entry: TagControlEntry) => () => void;
   prepareRemoveFocus: (tagId: string) => void;
   handleKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
 }
-
-function sortByDomOrder(entries: readonly RovingControlEntry[]): RovingControlEntry[] {
-  return entries.toSorted((a, b) => {
-    if (a.element === b.element) return 0;
-    const position = a.element.compareDocumentPosition(b.element);
-    if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
-    if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
-    return 0;
-  });
-}
-
 const TagGroupContext = createContext<TagGroupContextValue | null>(null);
 const TagRovingContext = createContext<TagRovingContextValue | null>(null);
 
@@ -699,60 +687,6 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
     onChange: props.selectionMode === 'multiple' ? props.onValueChange : undefined,
   });
 
-  const [controls, setControls] = useState<RovingControlEntry[]>([]);
-  const [preferredActiveId, setPreferredActiveId] = useState<string | null>(null);
-  const pendingFocusRef = useRef<{ removedTagId: string; targetId: string } | null>(null);
-
-  const activeId = controls.some((entry) => entry.id === preferredActiveId)
-    ? preferredActiveId
-    : (controls[0]?.id ?? null);
-
-  const registerControl = useCallback((entry: RovingControlEntry): (() => void) => {
-    setControls((prev) => sortByDomOrder([...prev.filter((item) => item.id !== entry.id), entry]));
-    return () => {
-      setControls((prev) => prev.filter((item) => item.id !== entry.id));
-    };
-  }, []);
-
-  const setActiveId = useCallback((id: string): void => {
-    pendingFocusRef.current = null;
-    setPreferredActiveId(id);
-  }, []);
-
-  const prepareRemoveFocus = useCallback(
-    (tagId: string): void => {
-      const isFocusedInTag = controls.some(
-        (entry) => entry.tagId === tagId && entry.element === document.activeElement,
-      );
-      if (!isFocusedInTag) return;
-
-      const firstIdx = controls.findIndex((entry) => entry.tagId === tagId);
-      if (firstIdx === -1) return;
-
-      const nextEntry = controls.find((entry, idx) => idx > firstIdx && entry.tagId !== tagId);
-      const prevEntry = controls
-        .slice(0, firstIdx)
-        .toReversed()
-        .find((entry) => entry.tagId !== tagId);
-      const target = nextEntry ?? prevEntry ?? null;
-      pendingFocusRef.current = target ? { removedTagId: tagId, targetId: target.id } : null;
-    },
-    [controls],
-  );
-
-  useEffect(() => {
-    const pending = pendingFocusRef.current;
-    if (!pending) return;
-    if (controls.some((entry) => entry.tagId === pending.removedTagId)) return;
-
-    pendingFocusRef.current = null;
-    const target = controls.find((entry) => entry.id === pending.targetId);
-    if (target) {
-      setPreferredActiveId(target.id);
-      target.element.focus();
-    }
-  }, [controls]);
-
   const isSelected = useCallback(
     (itemValue: string): boolean => {
       if (isSingle) {
@@ -805,40 +739,60 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
     ],
   );
 
-  const handleRovingKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLButtonElement>): void => {
-      if (event.defaultPrevented || controls.length === 0) return;
+  const {
+    enabledItems: controls,
+    activeId,
+    setActiveId: setRovingActiveId,
+    registerItem,
+    focusItem,
+    handleKeyDown: handleRovingKeyDown,
+  } = useRovingList<TagControlEntry>({
+    orientation: 'horizontal',
+    loop: true,
+  });
 
-      const isRtl = window.getComputedStyle(event.currentTarget).direction === 'rtl';
-      const nextKey = isRtl ? 'ArrowLeft' : 'ArrowRight';
-      const prevKey = isRtl ? 'ArrowRight' : 'ArrowLeft';
+  const pendingFocusRef = useRef<{ removedTagId: string; targetId: string } | null>(null);
 
-      const currentIndex = controls.findIndex((entry) => entry.element === event.currentTarget);
-      if (currentIndex === -1) return;
+  const setActiveId = useCallback(
+    (id: string): void => {
+      pendingFocusRef.current = null;
+      setRovingActiveId(id);
+    },
+    [setRovingActiveId],
+  );
 
-      let nextIndex = currentIndex;
-      if (event.key === 'Home') {
-        nextIndex = 0;
-      } else if (event.key === 'End') {
-        nextIndex = controls.length - 1;
-      } else if (event.key === nextKey) {
-        nextIndex = (currentIndex + 1) % controls.length;
-      } else if (event.key === prevKey) {
-        nextIndex = (currentIndex - 1 + controls.length) % controls.length;
-      } else {
-        return;
-      }
+  const prepareRemoveFocus = useCallback(
+    (tagId: string): void => {
+      const isFocusedInTag = controls.some(
+        (entry) => entry.tagId === tagId && entry.element === document.activeElement,
+      );
+      if (!isFocusedInTag) return;
 
-      const target = controls[nextIndex];
-      if (target && nextIndex !== currentIndex) {
-        event.preventDefault();
-        event.stopPropagation();
-        setPreferredActiveId(target.id);
-        target.element.focus();
-      }
+      const firstIdx = controls.findIndex((entry) => entry.tagId === tagId);
+      if (firstIdx === -1) return;
+
+      const nextEntry = controls.find(
+        (entry, idx) =>
+          idx > firstIdx && entry.tagId !== tagId && isElementNavigable(entry.element),
+      );
+      const prevEntry = controls
+        .slice(0, firstIdx)
+        .toReversed()
+        .find((entry) => entry.tagId !== tagId && isElementNavigable(entry.element));
+      const target = nextEntry ?? prevEntry ?? null;
+      pendingFocusRef.current = target ? { removedTagId: tagId, targetId: target.id } : null;
     },
     [controls],
   );
+
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    if (controls.some((entry) => entry.tagId === pending.removedTagId)) return;
+
+    pendingFocusRef.current = null;
+    focusItem(pending.targetId);
+  }, [controls, focusItem]);
 
   const contextValue = useMemo(
     (): TagGroupContextValue => ({
@@ -858,11 +812,11 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
     (): TagRovingContextValue => ({
       activeId,
       setActiveId,
-      registerControl,
+      registerItem,
       prepareRemoveFocus,
       handleKeyDown: handleRovingKeyDown,
     }),
-    [activeId, setActiveId, registerControl, prepareRemoveFocus, handleRovingKeyDown],
+    [activeId, setActiveId, registerItem, prepareRemoveFocus, handleRovingKeyDown],
   );
 
   const groupClasses = tagGroupRecipe({ gap });
@@ -955,7 +909,7 @@ function TagItem({
 }: TagItemProps): React.JSX.Element {
   const group = use(TagGroupContext);
   const roving = use(TagRovingContext);
-  const registerControl = roving?.registerControl;
+  const registerItem = roving?.registerItem;
 
   const tagId = useId();
   const actionId = `${tagId}-action`;
@@ -988,18 +942,18 @@ function TagItem({
 
   const actionButtonRef = useCallback(
     (element: HTMLButtonElement | null): (() => void) | void => {
-      if (!registerControl || !element || isDisabled) return;
-      return registerControl({ id: actionId, tagId, element });
+      if (!registerItem || !element || isDisabled) return;
+      return registerItem({ id: actionId, tagId, element });
     },
-    [registerControl, actionId, tagId, isDisabled],
+    [registerItem, actionId, tagId, isDisabled],
   );
 
   const removeButtonRef = useCallback(
     (element: HTMLButtonElement | null): (() => void) | void => {
-      if (!registerControl || !element || isDisabled) return;
-      return registerControl({ id: removeId, tagId, element });
+      if (!registerItem || !element || isDisabled) return;
+      return registerItem({ id: removeId, tagId, element });
     },
-    [registerControl, removeId, tagId, isDisabled],
+    [registerItem, removeId, tagId, isDisabled],
   );
 
   const handleToggle = (): void => {
@@ -1085,7 +1039,13 @@ function TagItem({
           data-tag-action=""
           aria-pressed={isSelected}
           disabled={isDisabled}
-          tabIndex={roving && !isDisabled ? (roving.activeId === actionId ? 0 : -1) : undefined}
+          tabIndex={
+            roving && roving.activeId !== null && !isDisabled
+              ? roving.activeId === actionId
+                ? 0
+                : -1
+              : undefined
+          }
           onFocus={() => roving?.setActiveId(actionId)}
           onClick={handleToggle}
           onKeyDown={handleButtonKeyDown}
@@ -1105,7 +1065,13 @@ function TagItem({
           data-tag-remove=""
           aria-label={resolvedRemoveLabel}
           disabled={isDisabled}
-          tabIndex={roving && !isDisabled ? (roving.activeId === removeId ? 0 : -1) : undefined}
+          tabIndex={
+            roving && roving.activeId !== null && !isDisabled
+              ? roving.activeId === removeId
+                ? 0
+                : -1
+              : undefined
+          }
           onFocus={() => roving?.setActiveId(removeId)}
           onClick={handleRemove}
           onKeyDown={handleButtonKeyDown}
