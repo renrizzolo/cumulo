@@ -1,4 +1,5 @@
 import Layout from '../../components/MDXLayout.tsx';
+import { InteractiveTagsExample } from '../../components/examples/InteractiveTagsExample.tsx';
 import { RemovableTagsExample } from '../../components/examples/RemovableTagsExample.tsx';
 import { SelectableTagsExample } from '../../components/examples/SelectableTagsExample.tsx';
 import { readSourceFile } from '../../utils/readSourceFile.ts';
@@ -6,13 +7,14 @@ import { HStack, VStack } from '@cumulo/core/components/Stack';
 import * as Tag from '@cumulo/core/components/Tag';
 import tagDoc from '../../../docgen/components/Tag.json';
 export default Layout;
-export { RemovableTagsExample, SelectableTagsExample };
+export { InteractiveTagsExample, RemovableTagsExample, SelectableTagsExample };
+export const interactiveTagsCode = readSourceFile('components/examples/InteractiveTagsExample.tsx');
 export const removableTagsCode = readSourceFile('components/examples/RemovableTagsExample.tsx');
 export const selectableTagsCode = readSourceFile('components/examples/SelectableTagsExample.tsx');
 
 # Tag & TagGroup
 
-Removable and selectable pill chips for user-applied metadata, multi-value tokens, and filter controls. Supports standalone `Tag.Item` usage as well as coordinated single/multiple selection and horizontal roving keyboard navigation via `Tag.Group`.
+Interactive pill labels for metadata, applied filters, and multi-value tokens. Use `Tag.Item` standalone or inside `Tag.Group` for coordinated selection and arrow-key navigation.
 
 ```tsx
 import * as Tag from '@cumulo/core/components/Tag';
@@ -26,8 +28,8 @@ import * as Tag from '@cumulo/core/components/Tag';
       type: 'do',
       text: (
         <>
-          Use <Code>Tag.Group</Code> with <Code>Tag.Item</Code> for removable labels, active
-          filters, or single/multi-select filter chips.
+          Use <Code>Tag.Group</Code> with <Code>Tag.Item</Code> for removable labels, applied
+          filters, or toggleable filter chips.
         </>
       ),
     },
@@ -35,8 +37,8 @@ import * as Tag from '@cumulo/core/components/Tag';
       type: 'do',
       text: (
         <>
-          Provide <Code>aria-label</Code> on <Code>Tag.Group</Code> and pass meaningful{' '}
-          <Code>removeLabel</Code> overrides when tag children are non-text content.
+          Set <Code>aria-label</Code> on <Code>Tag.Group</Code> and add a <Code>removeLabel</Code>{' '}
+          when tag content isn't text.
         </>
       ),
     },
@@ -44,7 +46,7 @@ import * as Tag from '@cumulo/core/components/Tag';
       type: 'dont',
       text: (
         <>
-          Use <Code>Tag</Code> for non-interactive status indicators or numeric counts. Use{' '}
+          Use <Code>Tag</Code> for non-interactive status indicators or counts. Use{' '}
           <Link href="/components/badge">Badge</Link> instead.
         </>
       ),
@@ -72,9 +74,17 @@ import * as Tag from '@cumulo/core/components/Tag';
 
 ## Examples
 
+### Selectable and removable tags
+
+Combine `selectionMode` with `removable` and `onRemove` to toggle and dismiss tags independently. Outline and filled tags work with both named palette colors and semantic intents.
+
+<ComponentPreview title="Selectable and removable tags" code={interactiveTagsCode}>
+  <InteractiveTagsExample />
+</ComponentPreview>
+
 ### Removable tags
 
-Use `removable` and `onRemove` to let users dismiss tags by clicking the remove button or pressing `Backspace` / `Delete` while focused.
+Set `removable` and `onRemove` to dismiss tags with the remove button, or press `Backspace` or `Delete` while focused.
 
 <ComponentPreview title="Removable tags" code={removableTagsCode}>
   <RemovableTagsExample />
@@ -82,7 +92,7 @@ Use `removable` and `onRemove` to let users dismiss tags by clicking the remove 
 
 ### Selectable filter chips
 
-Set `selectionMode="single"` or `selectionMode="multiple"` on `Tag.Group` to coordinate toggleable filter chips with `aria-pressed` semantics and horizontal arrow-key navigation.
+Set `selectionMode="single"` or `selectionMode="multiple"` on `Tag.Group` for toggleable chips with `aria-pressed` state and arrow-key navigation.
 
 <ComponentPreview title="Single and multiple selection" code={selectableTagsCode}>
   <SelectableTagsExample />
@@ -118,16 +128,29 @@ Set `selectionMode="single"` or `selectionMode="multiple"` on `Tag.Group` to coo
 
 ### Named palette colors
 
+Use `color` with `variant="secondary"` (default) or `variant="outline"` for categorical tags.
+
 <ComponentPreview title="Named color tags">
-  <HStack gap="xs" wrap="wrap">
-    <Tag.Item color="yellow">Yellow</Tag.Item>
-    <Tag.Item color="green">Green</Tag.Item>
-    <Tag.Item color="blue">Blue</Tag.Item>
-    <Tag.Item color="purple">Purple</Tag.Item>
-    <Tag.Item color="pink">Pink</Tag.Item>
-    <Tag.Item color="beige">Beige</Tag.Item>
-    <Tag.Item color="sky">Sky</Tag.Item>
-  </HStack>
+  <VStack gap="md" align="start">
+    <Tag.Group aria-label="Filled color tags">
+      <Tag.Item color="yellow">Yellow</Tag.Item>
+      <Tag.Item color="green">Green</Tag.Item>
+      <Tag.Item color="blue">Blue</Tag.Item>
+      <Tag.Item color="purple">Purple</Tag.Item>
+      <Tag.Item color="pink">Pink</Tag.Item>
+      <Tag.Item color="beige">Beige</Tag.Item>
+      <Tag.Item color="sky">Sky</Tag.Item>
+    </Tag.Group>
+    <Tag.Group aria-label="Outline color tags" variant="outline">
+      <Tag.Item color="yellow">Yellow</Tag.Item>
+      <Tag.Item color="green">Green</Tag.Item>
+      <Tag.Item color="blue">Blue</Tag.Item>
+      <Tag.Item color="purple">Purple</Tag.Item>
+      <Tag.Item color="pink">Pink</Tag.Item>
+      <Tag.Item color="beige">Beige</Tag.Item>
+      <Tag.Item color="sky">Sky</Tag.Item>
+    </Tag.Group>
+  </VStack>
 </ComponentPreview>
 
 ### Sizes
@@ -154,36 +177,30 @@ Set `selectionMode="single"` or `selectionMode="multiple"` on `Tag.Group` to coo
       key: 'Tab / Shift + Tab',
       behavior: (
         <>
-          Moves focus into or out of <Code>Tag.Group</Code> (using roving <Code>tabIndex</Code> on
-          enabled tag buttons).
+          Moves focus into or out of <Code>Tag.Group</Code> using roving <Code>tabIndex</Code> on
+          enabled buttons.
         </>
       ),
     },
     {
       key: 'ArrowRight / ArrowLeft',
-      behavior: (
-        <>Moves focus horizontally across enabled select and remove buttons within the group.</>
-      ),
+      behavior: <>Moves focus between enabled toggle and remove buttons in the group.</>,
     },
     {
       key: 'Home / End',
-      behavior: <>Moves focus to the first or last enabled interactive button inside the group.</>,
+      behavior: <>Moves focus to the first or last enabled button in the group.</>,
     },
     {
       key: 'Enter / Space',
       behavior: (
-        <>
-          Toggles selection when focused on a selectable tag label, or dismisses the tag when
-          focused on its remove button.
-        </>
+        <>Toggles a focused selectable tag, or removes a tag when its remove button has focus.</>
       ),
     },
     {
       key: 'Backspace / Delete',
       behavior: (
         <>
-          Removes the focused tag when <Code>removable</Code> is enabled and the tag is not
-          disabled.
+          Removes the focused tag when <Code>removable</Code> is set and the tag isn't disabled.
         </>
       ),
     },
