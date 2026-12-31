@@ -993,6 +993,13 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
           bindings?.value,
         );
         const [removedValues, setRemovedValues] = React.useState<string[]>([]);
+        const [prevItems, setPrevItems] = React.useState(props.items);
+        if (prevItems !== props.items) {
+          setPrevItems(props.items);
+          if (removedValues.length > 0) {
+            setRemovedValues([]);
+          }
+        }
         const visibleItems = items.filter((item) => !removedValues.includes(item.value));
         const keyedItems = withUniqueKeys(visibleItems, (item) => item.value);
         const selectionMode = props.selectionMode ?? 'none';

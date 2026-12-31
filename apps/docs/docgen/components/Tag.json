@@ -1124,7 +1124,7 @@
         },
         "value": {
           "defaultValue": null,
-          "description": "Unique value identifying this tag within a `Tag.Group`.",
+          "description": "Unique non-empty value identifying this tag within a `Tag.Group`.\nIn `selectionMode=\"single\"`, an empty string (`\"\"`) represents no selection.",
           "name": "value",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Tag.tsx",

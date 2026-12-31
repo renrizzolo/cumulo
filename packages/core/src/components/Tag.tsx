@@ -886,7 +886,10 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
 }
 
 export interface TagItemProps extends Omit<ElementProps<HTMLSpanElement>, 'onSelect'> {
-  /** Unique value identifying this tag within a `Tag.Group`. */
+  /**
+   * Unique non-empty value identifying this tag within a `Tag.Group`.
+   * In `selectionMode="single"`, an empty string (`""`) represents no selection.
+   */
   value?: string;
   /** Controlled selected state (works standalone or overrides group selection). */
   selected?: boolean;
