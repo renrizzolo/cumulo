@@ -1,6 +1,12 @@
 'use client';
 
-import { createThemeContract, cx, recipe, type RecipeVariants } from '@cumulo/css';
+import {
+  createThemeContract,
+  cx,
+  recipe,
+  type RecipeVariants,
+  type ResponsiveValue,
+} from '@cumulo/css';
 import React, {
   createContext,
   use,
@@ -198,10 +204,69 @@ function hasMeasurableLayout(track: HTMLElement, orientation: CarouselOrientatio
   return orientation === 'vertical' ? rect.height > 0 : rect.width > 0;
 }
 
-function getDefaultSnapCount(slideCount: number, slidesPerView: CarouselSlidesPerView): number {
+function resolveInitialSlidesPerView(
+  value: ResponsiveValue<CarouselSlidesPerView>,
+): CarouselSlidesPerView {
+  if (typeof value === 'object' && value !== null) {
+    return value.initial ?? 1;
+  }
+  return value;
+}
+
+function getResponsiveKey(value: ResponsiveValue<string | number>): string {
+  if (typeof value !== 'object' || value === null) {
+    return String(value);
+  }
+  return Object.entries(value)
+    .toSorted(([a], [b]) => a.localeCompare(b))
+    .map(([breakpoint, entry]) => `${breakpoint}:${entry ?? ''}`)
+    .join(',');
+}
+
+function resolveVisibleSlidesPerView(
+  track: HTMLElement | null,
+  slides: readonly HTMLElement[],
+  orientation: CarouselOrientation,
+  configured: ResponsiveValue<CarouselSlidesPerView>,
+): CarouselSlidesPerView {
+  if (typeof configured !== 'object' || configured === null) {
+    return configured;
+  }
+  if (!track || slides.length === 0 || !hasMeasurableLayout(track, orientation)) {
+    return resolveInitialSlidesPerView(configured);
+  }
+
+  const trackRect = track.getBoundingClientRect();
+  const trackStart = orientation === 'vertical' ? trackRect.top : trackRect.left;
+  const trackEnd = orientation === 'vertical' ? trackRect.bottom : trackRect.right;
+  let visibleCount = 0;
+
+  for (const slide of slides) {
+    const slideRect = slide.getBoundingClientRect();
+    const slideStart = orientation === 'vertical' ? slideRect.top : slideRect.left;
+    const slideEnd = orientation === 'vertical' ? slideRect.bottom : slideRect.right;
+    const slideSize = slideEnd - slideStart;
+    if (slideSize <= 0) continue;
+    const overlap = Math.min(trackEnd, slideEnd) - Math.max(trackStart, slideStart);
+    if (overlap > slideSize / 2) {
+      visibleCount += 1;
+    }
+  }
+
+  if (visibleCount === 1 || visibleCount === 2 || visibleCount === 3) {
+    return visibleCount;
+  }
+  return visibleCount > 3 ? 'auto' : resolveInitialSlidesPerView(configured);
+}
+
+function getDefaultSnapCount(
+  slideCount: number,
+  slidesPerView: ResponsiveValue<CarouselSlidesPerView>,
+): number {
   if (slideCount <= 0) return 0;
-  if (slidesPerView === 'auto') return slideCount;
-  return Math.max(1, slideCount - slidesPerView + 1);
+  const resolved = resolveInitialSlidesPerView(slidesPerView);
+  if (resolved === 'auto') return slideCount;
+  return Math.max(1, slideCount - resolved + 1);
 }
 
 function getMaxScroll(track: HTMLElement, orientation: CarouselOrientation): number {
@@ -325,7 +390,7 @@ export interface CarouselContextValue {
 
 interface CarouselInternalContextValue extends CarouselContextValue {
   effectiveLoop: boolean;
-  slidesPerView: CarouselSlidesPerView;
+  slideClassName: string;
   labels: ResolvedCarouselLabels;
   viewportRef: React.RefObject<HTMLDivElement | null>;
   indicatorsRef: React.RefObject<HTMLDivElement | null>;
@@ -378,6 +443,7 @@ const carouselRootRecipe = recipe(
         controlSize: vars.size.sm,
       }),
     },
+    responsiveVariants: ['gap'],
     variants: {
       gap: {
         none: carouselContract.$set({ gap: vars.spacing.none }),
@@ -456,6 +522,7 @@ const carouselSlideRecipe = recipe(
       minWidth: 0,
       minHeight: 0,
     },
+    responsiveVariants: ['slidesPerView'],
     variants: {
       orientation: {
         horizontal: {},
@@ -733,14 +800,16 @@ export interface CarouselRootProps extends Omit<
   loop?: boolean;
   /**
    * Number of slides visible simultaneously within the viewport track.
+   * Supports responsive breakpoint objects (e.g. `{ initial: 1, md: 2, lg: 3 }`).
    * @default 1
    */
-  slidesPerView?: CarouselSlidesPerView;
+  slidesPerView?: ResponsiveValue<CarouselSlidesPerView>;
   /**
    * Spacing between slides along the scrolling axis.
+   * Supports responsive breakpoint objects (e.g. `{ initial: 'sm', lg: 'lg' }`).
    * @default 'md'
    */
-  gap?: CarouselGap;
+  gap?: ResponsiveValue<CarouselGap>;
   /** Controlled active slide index (zero-based). */
   activeIndex?: number;
   /**
@@ -785,6 +854,9 @@ function CarouselRoot({
   const snapCount =
     slideCount === 0 ? 0 : (measuredSnapCount ?? getDefaultSnapCount(slideCount, slidesPerView));
   const effectiveLoop = loop && snapCount >= 2;
+  const slidesPerViewKey = getResponsiveKey(slidesPerView);
+  const gapKey = getResponsiveKey(gap);
+  const slideClassName = carouselSlideRecipe({ orientation, slidesPerView });
 
   const labelCarousel = labels?.carousel;
   const labelViewport = labels?.viewport;
@@ -1059,7 +1131,7 @@ function CarouselRoot({
         hasAppliedInitialScrollRef.current = true;
         const nextSnapCount = stops
           ? stops.length
-          : getDefaultSnapCount(slides.length, slidesPerView);
+          : getDefaultSnapCount(slides.length, slidesPerViewRef.current);
         const initialTarget = clampIndex(activeIndexRef.current, nextSnapCount);
         settledIndexRef.current = initialTarget;
         if (initialTarget > 0) {
@@ -1079,7 +1151,7 @@ function CarouselRoot({
     return () => {
       observer.disconnect();
     };
-  }, [slides, orientation, slidesPerView, gap, performScrollToSlide]);
+  }, [slides, orientation, slidesPerViewKey, gapKey, performScrollToSlide]);
 
   const settle = useCallback(() => {
     clearSettleTimer();
@@ -1137,7 +1209,12 @@ function CarouselRoot({
           index: settledIndex,
           snapCount: totalStops,
           slideCount: count,
-          slidesPerView: slidesPerViewRef.current,
+          slidesPerView: resolveVisibleSlidesPerView(
+            track,
+            slidesRef.current,
+            axis,
+            slidesPerViewRef.current,
+          ),
         }),
       );
     } else {
@@ -1344,7 +1421,7 @@ function CarouselRoot({
     (): CarouselInternalContextValue => ({
       ...publicContextValue,
       effectiveLoop,
-      slidesPerView,
+      slideClassName,
       labels: resolvedLabels,
       viewportRef,
       indicatorsRef,
@@ -1361,7 +1438,7 @@ function CarouselRoot({
     [
       publicContextValue,
       effectiveLoop,
-      slidesPerView,
+      slideClassName,
       resolvedLabels,
       registerSlide,
       getSlideIndex,
@@ -1549,15 +1626,8 @@ function CarouselSlide({
   'aria-label': ariaLabel,
   ...props
 }: CarouselSlideProps): React.JSX.Element {
-  const {
-    orientation,
-    slidesPerView,
-    slideCount,
-    activeIndex,
-    labels,
-    registerSlide,
-    getSlideIndex,
-  } = useCarouselInternal();
+  const { slideClassName, slideCount, activeIndex, labels, registerSlide, getSlideIndex } =
+    useCarouselInternal();
   const ssrIndex = use(SlideIndexContext);
   const [slideNode, setSlideNode] = useState<HTMLDivElement | null>(null);
   const registerRef = useCallback(
@@ -1585,7 +1655,7 @@ function CarouselSlide({
       aria-roledescription="slide"
       aria-label={computedLabel}
       data-active={isActive ? 'true' : undefined}
-      className={cx(carouselSlideRecipe({ orientation, slidesPerView }), className)}
+      className={cx(slideClassName, className)}
     >
       {children}
     </div>

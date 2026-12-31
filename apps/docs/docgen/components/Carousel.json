@@ -89,7 +89,7 @@
       "defaultValue": {
         "value": "md"
       },
-      "description": "Spacing between slides along the scrolling axis.",
+      "description": "Spacing between slides along the scrolling axis.\nSupports responsive breakpoint objects (e.g. `{ initial: 'sm', lg: 'lg' }`).",
       "name": "gap",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Carousel.tsx",
@@ -103,30 +103,30 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "CarouselGap | undefined",
-        "value": [
-          {
-            "value": "\"lg\""
-          },
-          {
-            "value": "\"md\""
-          },
-          {
-            "value": "\"none\""
-          },
-          {
-            "value": "\"sm\""
-          },
-          {
-            "value": "\"xs\""
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<CarouselGap> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"lg\"",
+            "\"md\"",
+            "\"none\"",
+            "\"sm\"",
+            "\"xs\""
+          ],
+          "valueType": "\"lg\" | \"md\" | \"none\" | \"sm\" | \"xs\"",
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
+          "formatted": "{\n  initial?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xs\";\n  sm?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xs\";\n  md?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xs\";\n  lg?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xs\";\n  xl?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xs\";\n  \"2xl\"?: \"lg\" | \"md\" | \"none\" | \"sm\" | \"xs\";\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     },
     "labels": {
       "defaultValue": null,
@@ -248,7 +248,7 @@
       "defaultValue": {
         "value": "1"
       },
-      "description": "Number of slides visible simultaneously within the viewport track.",
+      "description": "Number of slides visible simultaneously within the viewport track.\nSupports responsive breakpoint objects (e.g. `{ initial: 1, md: 2, lg: 3 }`).",
       "name": "slidesPerView",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Carousel.tsx",
@@ -262,27 +262,29 @@
       ],
       "required": false,
       "type": {
-        "name": "enum",
-        "raw": "CarouselSlidesPerView | undefined",
-        "value": [
-          {
-            "value": "\"auto\""
-          },
-          {
-            "value": "1"
-          },
-          {
-            "value": "2"
-          },
-          {
-            "value": "3"
-          },
-          {
-            "value": "undefined"
-          }
-        ]
+        "name": "ResponsiveValue<CarouselSlidesPerView> | undefined",
+        "expanded": {
+          "kind": "mapped-union",
+          "alias": "ResponsiveValue",
+          "values": [
+            "\"auto\"",
+            "1",
+            "2",
+            "3"
+          ],
+          "valueType": "\"auto\" | 1 | 2 | 3",
+          "keys": [
+            "initial",
+            "sm",
+            "md",
+            "lg",
+            "xl",
+            "2xl"
+          ],
+          "formatted": "{\n  initial?: \"auto\" | 1 | 2 | 3;\n  sm?: \"auto\" | 1 | 2 | 3;\n  md?: \"auto\" | 1 | 2 | 3;\n  lg?: \"auto\" | 1 | 2 | 3;\n  xl?: \"auto\" | 1 | 2 | 3;\n  \"2xl\"?: \"auto\" | 1 | 2 | 3;\n}"
+        }
       },
-      "shortPropTypeName": null
+      "shortPropTypeName": "ResponsiveValue"
     }
   },
   "subcomponents": {
