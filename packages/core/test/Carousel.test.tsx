@@ -1573,3 +1573,475 @@ describe('Carousel review fixes', () => {
     });
   });
 });
+
+function withScrollSnapChanging(run: () => void): void {
+  const originalHasSnapChanging = 'onscrollsnapchanging' in HTMLElement.prototype;
+  if (!originalHasSnapChanging) {
+    Object.defineProperty(HTMLElement.prototype, 'onscrollsnapchanging', {
+      value: null,
+      configurable: true,
+    });
+  }
+  try {
+    run();
+  } finally {
+    if (!originalHasSnapChanging) {
+      Reflect.deleteProperty(HTMLElement.prototype, 'onscrollsnapchanging');
+    }
+  }
+}
+
+function createSnapChangingEvent(
+  prop: 'snapTargetInline' | 'snapTargetBlock',
+  target: HTMLElement,
+): Event {
+  const event = new Event('scrollsnapchanging');
+  Object.defineProperty(event, prop, { value: target });
+  return event;
+}
+
+describe('Carousel instant indicator preview', () => {
+  it('updates indicator preview attributes immediately via rAF scroll fallback while keeping aria-current and onActiveIndexChange until scrollend', () => {
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+      cb(0);
+      return 1;
+    });
+
+    try {
+      withScrollEnd(() => {
+        const onActiveIndexChange = vi.fn();
+        render(
+          <Carousel.Root
+            aria-label="Preview fallback gallery"
+            onActiveIndexChange={onActiveIndexChange}
+          >
+            <Carousel.Prev />
+            <Carousel.Next />
+            <Carousel.Viewport>
+              <Carousel.Slide>One</Carousel.Slide>
+              <Carousel.Slide>Two</Carousel.Slide>
+              <Carousel.Slide>Three</Carousel.Slide>
+              <Carousel.Slide>Four</Carousel.Slide>
+            </Carousel.Viewport>
+            <Carousel.Indicators />
+          </Carousel.Root>,
+        );
+
+        const viewport = screen.getByRole('group', { name: 'Slides' });
+        const indicators = screen.getByRole('group', { name: 'Choose a slide' });
+        if (!(viewport instanceof HTMLDivElement)) {
+          throw new Error('Expected viewport to be an HTMLDivElement');
+        }
+        const slides = getSlides();
+        const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+        const dot1 = screen.getByRole('button', { name: 'Go to slide 1' });
+        const dot2 = screen.getByRole('button', { name: 'Go to slide 2' });
+        const dot3 = screen.getByRole('button', { name: 'Go to slide 3' });
+
+        fireEvent.wheel(viewport, { deltaX: 120 });
+        mock.setScrollPos(SLIDE_WIDTH);
+        fireEvent.scroll(viewport);
+
+        expect(indicators).toHaveAttribute('data-has-preview', 'true');
+        expect(dot2).toHaveAttribute('data-preview-active', 'true');
+        expect(dot1).not.toHaveAttribute('data-preview-active');
+        expect(dot1).toHaveAttribute('aria-current', 'true');
+        expect(onActiveIndexChange).not.toHaveBeenCalled();
+
+        mock.setScrollPos(SLIDE_WIDTH * 2);
+        fireEvent.scroll(viewport);
+        expect(dot3).toHaveAttribute('data-preview-active', 'true');
+        expect(dot2).not.toHaveAttribute('data-preview-active');
+        expect(onActiveIndexChange).not.toHaveBeenCalled();
+
+        fireEvent(viewport, new Event('scrollend'));
+        expect(onActiveIndexChange).toHaveBeenCalledTimes(1);
+        expect(onActiveIndexChange).toHaveBeenCalledWith(2);
+        expect(dot3).toHaveAttribute('aria-current', 'true');
+        expect(indicators).not.toHaveAttribute('data-has-preview');
+        expect(dot3).not.toHaveAttribute('data-preview-active');
+
+        // Snap back to the same active slide clears preview attributes immediately.
+        mock.setScrollPos(SLIDE_WIDTH);
+        fireEvent.scroll(viewport);
+        expect(indicators).toHaveAttribute('data-has-preview', 'true');
+        expect(dot2).toHaveAttribute('data-preview-active', 'true');
+
+        mock.setScrollPos(SLIDE_WIDTH * 2);
+        fireEvent(viewport, new Event('scrollend'));
+        expect(indicators).not.toHaveAttribute('data-has-preview');
+        expect(dot2).not.toHaveAttribute('data-preview-active');
+        expect(dot3).toHaveAttribute('aria-current', 'true');
+      });
+    } finally {
+      rafSpy.mockRestore();
+    }
+  });
+
+  it('uses native scrollsnapchanging when supported and skips preview updates during programmatic jumps', () => {
+    withScrollEnd(() => {
+      withScrollSnapChanging(() => {
+        const onActiveIndexChange = vi.fn();
+        render(
+          <Carousel.Root
+            aria-label="Snapchanging gallery"
+            onActiveIndexChange={onActiveIndexChange}
+          >
+            <Carousel.Prev />
+            <Carousel.Next />
+            <Carousel.Viewport>
+              <Carousel.Slide>One</Carousel.Slide>
+              <Carousel.Slide>Two</Carousel.Slide>
+              <Carousel.Slide>Three</Carousel.Slide>
+              <Carousel.Slide>Four</Carousel.Slide>
+            </Carousel.Viewport>
+            <Carousel.Indicators />
+          </Carousel.Root>,
+        );
+
+        const viewport = screen.getByRole('group', { name: 'Slides' });
+        const indicators = screen.getByRole('group', { name: 'Choose a slide' });
+        if (!(viewport instanceof HTMLDivElement)) {
+          throw new Error('Expected viewport to be an HTMLDivElement');
+        }
+        const slides = getSlides();
+        const slide2 = slides[1];
+        const slide3 = slides[2];
+        const slide4 = slides[3];
+        if (!slide2 || !slide3 || !slide4) {
+          throw new Error('Expected four slides');
+        }
+        const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+        const dot1 = screen.getByRole('button', { name: 'Go to slide 1' });
+        const dot2 = screen.getByRole('button', { name: 'Go to slide 2' });
+        const dot4 = screen.getByRole('button', { name: 'Go to slide 4' });
+
+        fireEvent(viewport, createSnapChangingEvent('snapTargetInline', slide2));
+        expect(indicators).toHaveAttribute('data-has-preview', 'true');
+        expect(dot2).toHaveAttribute('data-preview-active', 'true');
+        expect(dot1).toHaveAttribute('aria-current', 'true');
+        expect(onActiveIndexChange).not.toHaveBeenCalled();
+
+        // Programmatic jump to slide 4 clears preview on commit and ignores intermediate snapchanging.
+        fireEvent.click(dot4);
+        expect(dot4).toHaveAttribute('aria-current', 'true');
+        expect(indicators).not.toHaveAttribute('data-has-preview');
+
+        fireEvent(viewport, createSnapChangingEvent('snapTargetInline', slide3));
+        expect(indicators).not.toHaveAttribute('data-has-preview');
+        expect(dot4).toHaveAttribute('aria-current', 'true');
+
+        mock.setScrollPos(SLIDE_WIDTH * 3);
+        fireEvent(viewport, new Event('scrollend'));
+        expect(dot4).toHaveAttribute('aria-current', 'true');
+      });
+    });
+  });
+
+  it('uses snapTargetBlock for vertical carousels', () => {
+    withScrollEnd(() => {
+      withScrollSnapChanging(() => {
+        renderFourSlideLoopingCarousel('vertical');
+        const viewport = screen.getByRole('group', { name: 'Slides' });
+        const indicators = screen.getByRole('group', { name: 'Choose a slide' });
+        const slide3 = getSlides()[2];
+        if (!slide3) {
+          throw new Error('Expected slide 3');
+        }
+
+        fireEvent(viewport, createSnapChangingEvent('snapTargetBlock', slide3));
+        expect(indicators).toHaveAttribute('data-has-preview', 'true');
+        expect(screen.getByRole('button', { name: 'Go to slide 3' })).toHaveAttribute(
+          'data-preview-active',
+          'true',
+        );
+      });
+    });
+  });
+});
+
+describe('Carousel wheel edge wrapping', () => {
+  it('wraps forward and backward at horizontal edges when loop is enabled', () => {
+    vi.useFakeTimers();
+    withScrollEnd(() => {
+      renderFourSlideLoopingCarousel('horizontal');
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = getSlides();
+      const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+      // At start (0), wheeling backward wraps to last slide (maxScroll).
+      const prevWheel = new WheelEvent('wheel', { deltaX: -120, cancelable: true, bubbles: true });
+      act(() => {
+        viewport.dispatchEvent(prevWheel);
+      });
+      expect(prevWheel.defaultPrevented).toBe(true);
+      expect(mock.scrollToSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ left: mock.maxScroll }),
+      );
+      expect(screen.getByRole('button', { name: 'Go to slide 4' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+
+      // Trailing inertia in the same burst is absorbed and must not cancel pendingTargetRef.
+      vi.advanceTimersByTime(16);
+      const inertiaWheel = new WheelEvent('wheel', {
+        deltaX: -60,
+        cancelable: true,
+        bubbles: true,
+      });
+      act(() => {
+        viewport.dispatchEvent(inertiaWheel);
+      });
+      expect(inertiaWheel.defaultPrevented).toBe(true);
+
+      // Stale scrollend at origin (0) must still be ignored.
+      fireEvent(viewport, new Event('scrollend'));
+      expect(screen.getByRole('status')).toHaveTextContent('');
+
+      // Real scrollend settles at last slide (maxScroll).
+      mock.setScrollPos(mock.maxScroll);
+      fireEvent(viewport, new Event('scrollend'));
+      expect(screen.getByRole('status')).toHaveTextContent('Slide 4 of 4');
+
+      // After pause, wheeling forward at maxScroll wraps cleanly back to Slide 1 (0).
+      vi.advanceTimersByTime(250);
+      mock.scrollToSpy.mockClear();
+      const nextWheel = new WheelEvent('wheel', { deltaX: 120, cancelable: true, bubbles: true });
+      act(() => {
+        viewport.dispatchEvent(nextWheel);
+      });
+      expect(nextWheel.defaultPrevented).toBe(true);
+      expect(mock.scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }));
+      expect(screen.getByRole('button', { name: 'Go to slide 1' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+    });
+  });
+
+  it('does not wrap on trackpad momentum arriving at the end until a fresh gesture', () => {
+    vi.useFakeTimers();
+    withScrollEnd(() => {
+      renderFourSlideLoopingCarousel('horizontal');
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = getSlides();
+      const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+      // Active swipe scrolls onto maxScroll.
+      mock.setScrollPos(SLIDE_WIDTH * 2);
+      act(() => {
+        viewport.dispatchEvent(
+          new WheelEvent('wheel', { deltaX: 80, cancelable: true, bubbles: true }),
+        );
+      });
+      fireEvent.scroll(viewport);
+
+      vi.advanceTimersByTime(16);
+      mock.setScrollPos(mock.maxScroll);
+      fireEvent.scroll(viewport);
+
+      // Momentum wheel tick 16ms later at maxScroll must NOT wrap.
+      vi.advanceTimersByTime(16);
+      mock.scrollToSpy.mockClear();
+      const momentumWheel = new WheelEvent('wheel', {
+        deltaX: 80,
+        cancelable: true,
+        bubbles: true,
+      });
+      act(() => {
+        viewport.dispatchEvent(momentumWheel);
+      });
+      expect(momentumWheel.defaultPrevented).toBe(false);
+      expect(mock.scrollToSpy).not.toHaveBeenCalled();
+
+      // Scroll settles on Slide 4, then after a pause a new wheel wraps to Slide 1.
+      fireEvent(viewport, new Event('scrollend'));
+      vi.advanceTimersByTime(250);
+      const wrapWheel = new WheelEvent('wheel', { deltaX: 80, cancelable: true, bubbles: true });
+      act(() => {
+        viewport.dispatchEvent(wrapWheel);
+      });
+      expect(wrapWheel.defaultPrevented).toBe(true);
+      expect(mock.scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }));
+    });
+  });
+
+  it('ignores cross-axis wheel events and does not wrap when loop is false', () => {
+    vi.useFakeTimers();
+    withScrollEnd(() => {
+      renderFourSlideLoopingCarousel('horizontal');
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = getSlides();
+      const mock = setupTrackMock(viewport, slides, 'horizontal');
+
+      const verticalWheel = new WheelEvent('wheel', {
+        deltaY: -120,
+        cancelable: true,
+        bubbles: true,
+      });
+      act(() => {
+        viewport.dispatchEvent(verticalWheel);
+      });
+      expect(verticalWheel.defaultPrevented).toBe(false);
+      expect(mock.scrollToSpy).not.toHaveBeenCalled();
+
+      // Immediate horizontal wheel at start is NOT blocked by the unrelated vertical wheel.
+      vi.advanceTimersByTime(20);
+      const horizontalWheel = new WheelEvent('wheel', {
+        deltaX: -120,
+        cancelable: true,
+        bubbles: true,
+      });
+      act(() => {
+        viewport.dispatchEvent(horizontalWheel);
+      });
+      expect(horizontalWheel.defaultPrevented).toBe(true);
+      expect(mock.scrollToSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ left: mock.maxScroll }),
+      );
+
+      cleanup();
+
+      renderBasicCarousel({ loop: false });
+      const finiteViewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(finiteViewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const finiteMock = setupTrackMock(finiteViewport, getSlides(), 'horizontal');
+      const finiteWheel = new WheelEvent('wheel', {
+        deltaX: -120,
+        cancelable: true,
+        bubbles: true,
+      });
+      act(() => {
+        finiteViewport.dispatchEvent(finiteWheel);
+      });
+      expect(finiteWheel.defaultPrevented).toBe(false);
+      expect(finiteMock.scrollToSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  it('wraps vertical looping carousel with deltaY at start and end', () => {
+    vi.useFakeTimers();
+    withScrollEnd(() => {
+      renderFourSlideLoopingCarousel('vertical');
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = getSlides();
+      const mock = setupTrackMock(viewport, slides, 'vertical');
+
+      const prevWheel = new WheelEvent('wheel', { deltaY: -100, cancelable: true, bubbles: true });
+      act(() => {
+        viewport.dispatchEvent(prevWheel);
+      });
+      expect(prevWheel.defaultPrevented).toBe(true);
+      expect(mock.scrollToSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ top: mock.maxScroll }),
+      );
+
+      mock.setScrollPos(mock.maxScroll);
+      fireEvent(viewport, new Event('scrollend'));
+      vi.advanceTimersByTime(250);
+
+      const nextWheel = new WheelEvent('wheel', { deltaY: 100, cancelable: true, bubbles: true });
+      act(() => {
+        viewport.dispatchEvent(nextWheel);
+      });
+      expect(nextWheel.defaultPrevented).toBe(true);
+      expect(mock.scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0 }));
+    });
+  });
+
+  it('wraps horizontal RTL looping carousel using negative scrollLeft coordinates', () => {
+    vi.useFakeTimers();
+    withScrollEnd(() => {
+      render(
+        <div dir="rtl">
+          <Carousel.Root aria-label="RTL gallery" loop>
+            <Carousel.Prev />
+            <Carousel.Next />
+            <Carousel.Viewport>
+              <Carousel.Slide>One</Carousel.Slide>
+              <Carousel.Slide>Two</Carousel.Slide>
+              <Carousel.Slide>Three</Carousel.Slide>
+            </Carousel.Viewport>
+            <Carousel.Indicators />
+          </Carousel.Root>
+        </div>,
+      );
+
+      const viewport = screen.getByRole('group', { name: 'Slides' });
+      if (!(viewport instanceof HTMLDivElement)) {
+        throw new Error('Expected viewport to be an HTMLDivElement');
+      }
+      const slides = getSlides();
+      const maxScroll = (slides.length - 1) * SLIDE_WIDTH;
+      let scrollPos = 0;
+      const scrollToSpy = vi.fn((_options?: ScrollToOptions | number) => {});
+
+      Object.defineProperty(viewport, 'scrollLeft', {
+        configurable: true,
+        get: () => scrollPos,
+        set: (value: number) => {
+          scrollPos = value;
+        },
+      });
+      Object.defineProperty(viewport, 'scrollWidth', {
+        configurable: true,
+        get: () => slides.length * SLIDE_WIDTH,
+      });
+      Object.defineProperty(viewport, 'clientWidth', {
+        configurable: true,
+        get: () => SLIDE_WIDTH,
+      });
+      Object.defineProperty(viewport, 'scrollTo', {
+        configurable: true,
+        value: scrollToSpy,
+      });
+      vi.spyOn(viewport, 'getBoundingClientRect').mockImplementation(() =>
+        makeRect(0, 0, SLIDE_WIDTH, SLIDE_HEIGHT),
+      );
+      slides.forEach((slide, domIndex) => {
+        // In RTL, slide 0 aligns with track right edge at scrollLeft = 0.
+        vi.spyOn(slide, 'getBoundingClientRect').mockImplementation(() => {
+          const right = SLIDE_WIDTH - domIndex * SLIDE_WIDTH - scrollPos;
+          return makeRect(right - SLIDE_WIDTH, 0, SLIDE_WIDTH, SLIDE_HEIGHT);
+        });
+      });
+
+      // At RTL start (0), positive deltaX scrolls backward -> wraps to end (-maxScroll).
+      const prevWheel = new WheelEvent('wheel', { deltaX: 100, cancelable: true, bubbles: true });
+      act(() => {
+        viewport.dispatchEvent(prevWheel);
+      });
+      expect(prevWheel.defaultPrevented).toBe(true);
+      expect(scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ left: -maxScroll }));
+
+      scrollPos = -maxScroll;
+      fireEvent(viewport, new Event('scrollend'));
+      vi.advanceTimersByTime(250);
+
+      // At RTL end (-maxScroll), negative deltaX scrolls forward -> wraps to start (0).
+      const nextWheel = new WheelEvent('wheel', { deltaX: -100, cancelable: true, bubbles: true });
+      act(() => {
+        viewport.dispatchEvent(nextWheel);
+      });
+      expect(nextWheel.defaultPrevented).toBe(true);
+      expect(scrollToSpy).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }));
+    });
+  });
+});
