@@ -14,8 +14,11 @@ import React, {
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
-import { useMergeRefs } from '../hooks/useMergeRefs.js';
-import { useRovingList, type RovingListItem } from '../hooks/useRovingList.js';
+import {
+  useRovingList,
+  useRovingListItem,
+  type RovingListContextValue,
+} from '../hooks/useRovingList.js';
 import {
   useValueGroup,
   createTypedCompound,
@@ -38,14 +41,8 @@ export interface TabsContextValue<T extends string = string> extends ValueGroupC
   activationMode: TabsActivationMode;
 }
 
-interface TabsRovingContextValue {
-  activeId: string | null;
-  setActiveId: (id: string | null) => void;
-  registerItem: (entry: RovingListItem) => () => void;
-}
-
 const TabsContext = createContext<TabsContextValue | null>(null);
-const TabsRovingContext = createContext<TabsRovingContextValue | null>(null);
+const TabsRovingContext = createContext<RovingListContextValue | null>(null);
 
 export const useTabs = (): TabsContextValue => {
   const context = use(TabsContext);
@@ -241,7 +238,7 @@ function TabsList({
   );
 
   const rovingValue = useMemo(
-    (): TabsRovingContextValue => ({
+    (): RovingListContextValue => ({
       activeId,
       setActiveId,
       registerItem,
@@ -427,16 +424,20 @@ function TabsTrigger<T extends string = string>({
   const tabId = `${rootId}-tab-${tabValue}`;
   const panelId = `${rootId}-panel-${tabValue}`;
 
-  const registerItem = roving?.registerItem;
   const setActiveId = roving?.setActiveId;
-  const registerRef = useCallback(
-    (element: HTMLButtonElement | null): (() => void) | void => {
-      if (!element || !registerItem) return;
-      return registerItem({ id: tabValue, element, disabled });
-    },
-    [disabled, registerItem, tabValue],
-  );
-  const mergedRef = useMergeRefs<HTMLButtonElement>(registerRef, ref);
+  const {
+    mergedRef,
+    tabIndex: resolvedTabIndex,
+    handleFocus,
+  } = useRovingListItem<HTMLButtonElement>({
+    list: roving,
+    id: tabValue,
+    disabled,
+    ref,
+    onFocus,
+    tabIndex: tabIndexProp,
+    initialTabIndex: isSelected ? 0 : value === undefined ? undefined : -1,
+  });
 
   const handleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
@@ -449,35 +450,11 @@ function TabsTrigger<T extends string = string>({
     [disabled, onClick, setActiveId, setValue, tabValue],
   );
 
-  const handleFocus = useCallback(
-    (event: React.FocusEvent<HTMLButtonElement>) => {
-      if (!disabled) {
-        setActiveId?.(tabValue);
-      }
-      onFocus?.(event);
-    },
-    [disabled, onFocus, setActiveId, tabValue],
-  );
-
   const classes = tabsTriggerRecipe({
     variant,
     orientation,
     selected: isSelected,
   });
-
-  const resolvedTabIndex =
-    tabIndexProp ??
-    (disabled
-      ? -1
-      : roving && roving.activeId !== null
-        ? roving.activeId === tabValue
-          ? 0
-          : -1
-        : isSelected
-          ? 0
-          : value === undefined
-            ? undefined
-            : -1);
 
   return (
     <button

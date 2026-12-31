@@ -96,20 +96,6 @@ export function sortByDomOrder<TItem extends { element: HTMLElement }>(
 }
 
 /**
- * Checks whether a mounted item element is currently focusable/navigable in the DOM
- * (connected, not disabled/inert/aria-hidden, and not hidden via CSS).
- */
-function isElementNavigable(element: HTMLElement): boolean {
-  if (!element.isConnected) return false;
-  if (element.hasAttribute('disabled')) return false;
-  if (element.closest('[inert]') !== null) return false;
-  if (element.closest('fieldset[disabled]') !== null) return false;
-  if (element.getAttribute('aria-hidden') === 'true') return false;
-  const style = window.getComputedStyle(element);
-  return style.display !== 'none' && style.visibility !== 'hidden';
-}
-
-/**
  * Top-down collection & roving-tabindex primitive.
  *
  * Items register themselves via React 19 ref callbacks (`registerItem`) and receive

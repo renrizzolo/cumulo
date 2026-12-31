@@ -17,6 +17,7 @@ import React, {
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
+import { isElementNavigable } from '../hooks/listNavigation.js';
 import { useControllableState } from '../hooks/useControllableState.js';
 import { useRovingList, type RovingListItem } from '../hooks/useRovingList.js';
 import { iconSlotStyle, renderIcon } from '../icons.js';
@@ -770,11 +771,14 @@ function TagGroup(props: TagGroupProps): React.JSX.Element {
       const firstIdx = controls.findIndex((entry) => entry.tagId === tagId);
       if (firstIdx === -1) return;
 
-      const nextEntry = controls.find((entry, idx) => idx > firstIdx && entry.tagId !== tagId);
+      const nextEntry = controls.find(
+        (entry, idx) =>
+          idx > firstIdx && entry.tagId !== tagId && isElementNavigable(entry.element),
+      );
       const prevEntry = controls
         .slice(0, firstIdx)
         .toReversed()
-        .find((entry) => entry.tagId !== tagId);
+        .find((entry) => entry.tagId !== tagId && isElementNavigable(entry.element));
       const target = nextEntry ?? prevEntry ?? null;
       pendingFocusRef.current = target ? { removedTagId: tagId, targetId: target.id } : null;
     },
