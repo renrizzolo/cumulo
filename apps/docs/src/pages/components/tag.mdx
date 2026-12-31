@@ -1,0 +1,195 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { RemovableTagsExample } from '../../components/examples/RemovableTagsExample.tsx';
+import { SelectableTagsExample } from '../../components/examples/SelectableTagsExample.tsx';
+import { readSourceFile } from '../../utils/readSourceFile.ts';
+import { HStack, VStack } from '@cumulo/core/components/Stack';
+import * as Tag from '@cumulo/core/components/Tag';
+import tagDoc from '../../../docgen/components/Tag.json';
+export default Layout;
+export { RemovableTagsExample, SelectableTagsExample };
+export const removableTagsCode = readSourceFile('components/examples/RemovableTagsExample.tsx');
+export const selectableTagsCode = readSourceFile('components/examples/SelectableTagsExample.tsx');
+
+# Tag & TagGroup
+
+Removable and selectable pill chips for user-applied metadata, multi-value tokens, and filter controls. Supports standalone `Tag.Item` usage as well as coordinated single/multiple selection and horizontal roving keyboard navigation via `Tag.Group`.
+
+```tsx
+import * as Tag from '@cumulo/core/components/Tag';
+```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Tag.Group</Code> with <Code>Tag.Item</Code> for removable labels, active
+          filters, or single/multi-select filter chips.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Provide <Code>aria-label</Code> on <Code>Tag.Group</Code> and pass meaningful{' '}
+          <Code>removeLabel</Code> overrides when tag children are non-text content.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Tag</Code> for non-interactive status indicators or numeric counts. Use{' '}
+          <Link href="/components/badge">Badge</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Tag.Group</Code> for segmented view switchers or grouped action buttons. Use{' '}
+          <Link href="/components/button-group">ButtonGroup</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Pass both <Code>color</Code> and <Code>intent</Code> expecting both to apply;{' '}
+          <Code>color</Code> overrides <Code>intent</Code>.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Examples
+
+### Removable tags
+
+Use `removable` and `onRemove` to let users dismiss tags by clicking the remove button or pressing `Backspace` / `Delete` while focused.
+
+<ComponentPreview title="Removable tags" code={removableTagsCode}>
+  <RemovableTagsExample />
+</ComponentPreview>
+
+### Selectable filter chips
+
+Set `selectionMode="single"` or `selectionMode="multiple"` on `Tag.Group` to coordinate toggleable filter chips with `aria-pressed` semantics and horizontal arrow-key navigation.
+
+<ComponentPreview title="Single and multiple selection" code={selectableTagsCode}>
+  <SelectableTagsExample />
+</ComponentPreview>
+
+### Variants and intents
+
+<ComponentPreview title="Variants and intents">
+  <VStack gap="md" align="start">
+    <Tag.Group aria-label="Secondary intent tags" variant="secondary">
+      <Tag.Item intent="primary">Primary</Tag.Item>
+      <Tag.Item intent="success">Success</Tag.Item>
+      <Tag.Item intent="warning">Warning</Tag.Item>
+      <Tag.Item intent="error">Error</Tag.Item>
+      <Tag.Item intent="info">Info</Tag.Item>
+    </Tag.Group>
+    <Tag.Group aria-label="Outline intent tags" variant="outline">
+      <Tag.Item intent="primary">Primary</Tag.Item>
+      <Tag.Item intent="success">Success</Tag.Item>
+      <Tag.Item intent="warning">Warning</Tag.Item>
+      <Tag.Item intent="error">Error</Tag.Item>
+      <Tag.Item intent="info">Info</Tag.Item>
+    </Tag.Group>
+    <Tag.Group aria-label="Primary intent tags" variant="primary">
+      <Tag.Item intent="primary">Primary</Tag.Item>
+      <Tag.Item intent="success">Success</Tag.Item>
+      <Tag.Item intent="warning">Warning</Tag.Item>
+      <Tag.Item intent="error">Error</Tag.Item>
+      <Tag.Item intent="info">Info</Tag.Item>
+    </Tag.Group>
+  </VStack>
+</ComponentPreview>
+
+### Named palette colors
+
+<ComponentPreview title="Named color tags">
+  <HStack gap="xs" wrap="wrap">
+    <Tag.Item color="yellow">Yellow</Tag.Item>
+    <Tag.Item color="green">Green</Tag.Item>
+    <Tag.Item color="blue">Blue</Tag.Item>
+    <Tag.Item color="purple">Purple</Tag.Item>
+    <Tag.Item color="pink">Pink</Tag.Item>
+    <Tag.Item color="beige">Beige</Tag.Item>
+    <Tag.Item color="sky">Sky</Tag.Item>
+  </HStack>
+</ComponentPreview>
+
+### Sizes
+
+<ComponentPreview title="Sizes">
+  <HStack gap="sm" wrap="wrap" align="center">
+    <Tag.Item size="xs" removable>
+      Extra small
+    </Tag.Item>
+    <Tag.Item size="sm" removable>
+      Small
+    </Tag.Item>
+    <Tag.Item size="md" removable>
+      Medium
+    </Tag.Item>
+  </HStack>
+</ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus into or out of <Code>Tag.Group</Code> (using roving <Code>tabIndex</Code> on
+          enabled tag buttons).
+        </>
+      ),
+    },
+    {
+      key: 'ArrowRight / ArrowLeft',
+      behavior: (
+        <>Moves focus horizontally across enabled select and remove buttons within the group.</>
+      ),
+    },
+    {
+      key: 'Home / End',
+      behavior: <>Moves focus to the first or last enabled interactive button inside the group.</>,
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Toggles selection when focused on a selectable tag label, or dismisses the tag when
+          focused on its remove button.
+        </>
+      ),
+    },
+    {
+      key: 'Backspace / Delete',
+      behavior: (
+        <>
+          Removes the focused tag when <Code>removable</Code> is enabled and the tag is not
+          disabled.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Component API
+
+<PropsTable data={tagDoc} />

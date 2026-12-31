@@ -267,6 +267,12 @@ export const COMPONENT_SECTIONS = defineNavSections<ComponentRoutePath>()([
         keywords: ['tag', 'pill', 'status', 'chip', 'label', 'count'],
       },
       {
+        label: 'Tag',
+        path: '/components/tag',
+        htmlPath: '/components/tag.html',
+        keywords: ['tag', 'tag group', 'chip', 'pill', 'filter', 'removable', 'selectable'],
+      },
+      {
         label: 'Card',
         path: '/components/card',
         htmlPath: '/components/card.html',

@@ -782,6 +782,28 @@ export const catalog = defineCatalog(schema, {
         'Segmented button group supporting orientation ("horizontal" | "vertical"), size, attached borders, and optional per-button icon. Use { $bindState } on value for selection.',
     },
 
+    TagGroup: {
+      props: z.object({
+        items: z.array(
+          z.object({
+            label: z.string(),
+            value: z.string(),
+            color: badgeColorSchema.nullable().optional(),
+            icon: iconNameSchema.nullable().optional(),
+            removable: z.boolean().nullable().optional(),
+          }),
+        ),
+        selectionMode: z.enum(['none', 'single', 'multiple']).nullable(),
+        size: z.enum(['xs', 'sm', 'md']).nullable(),
+        variant: z.enum(['primary', 'secondary', 'outline']).nullable(),
+        value: z.union([z.string(), z.array(z.string())]).nullable(),
+        label: z.string().nullable(),
+      }),
+      events: ['change', 'remove'],
+      description:
+        'Interactive group of removable or selectable tag chips supporting selectionMode ("none" | "single" | "multiple"), size ("xs" | "sm" | "md"), variant ("primary" | "secondary" | "outline"), optional per-item color/icon/removable, and accessible label. Use { $bindState } on value for selection.',
+    },
+
     Link: {
       props: z.object({
         label: z.string(),
