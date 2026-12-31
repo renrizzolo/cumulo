@@ -6,6 +6,7 @@ import React, {
   use,
   useCallback,
   useEffect,
+  useEffectEvent,
   useMemo,
   useRef,
   useState,
@@ -17,13 +18,14 @@ import React, {
 import { vars } from '../contract.js';
 import type { ElementProps } from '../ElementProps.js';
 import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
+import { compareDomOrder, isRtlElement, prefersReducedMotion } from '../hooks/listNavigation.js';
 import { useControllableState } from '../hooks/useControllableState.js';
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { iconSlotStyle, renderIcon } from '../icons.js';
 import { focusRing } from '../intents.js';
-import { Button, buttonTypeProps } from './Button.js';
+import { Button, buttonRenderAttrs } from './Button.js';
 import { VisuallyHidden } from './VisuallyHidden.js';
 
 export type CarouselOrientation = 'horizontal' | 'vertical';
@@ -133,14 +135,6 @@ function clampIndex(index: number, count: number): number {
   return Math.max(0, Math.min(index, count - 1));
 }
 
-function compareDomOrder(a: HTMLElement, b: HTMLElement): number {
-  if (a === b) return 0;
-  const pos = a.compareDocumentPosition(b);
-  if ((pos & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) return -1;
-  if ((pos & Node.DOCUMENT_POSITION_PRECEDING) !== 0) return 1;
-  return 0;
-}
-
 function sameElementList(a: readonly HTMLElement[], b: readonly HTMLElement[]): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i += 1) {
@@ -151,20 +145,6 @@ function sameElementList(a: readonly HTMLElement[], b: readonly HTMLElement[]): 
 
 function supportsScrollEnd(): boolean {
   return typeof window !== 'undefined' && 'onscrollend' in window;
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function isRtlElement(el: HTMLElement): boolean {
-  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
-    return false;
-  }
-  return window.getComputedStyle(el).direction === 'rtl';
 }
 
 function getScrollPos(track: HTMLElement, orientation: CarouselOrientation): number {
@@ -338,7 +318,6 @@ interface CarouselInternalContextValue extends CarouselContextValue {
   handleScroll: () => void;
   handleScrollEnd: () => void;
   handleUserInteract: () => void;
-  requestFocusRedirect: (target: 'prev' | 'next') => void;
   clearFocusRedirect: () => void;
 }
 
@@ -549,9 +528,36 @@ const chevronRotateRecipe = recipe(
         prev: { transform: 'rotate(180deg)' },
         next: {},
       },
+      orientation: {
+        horizontal: {},
+        vertical: {},
+      },
     },
+    compoundVariants: [
+      {
+        variants: { direction: 'prev', orientation: 'horizontal' },
+        style: {
+          selectors: {
+            ':dir(rtl) &': {
+              transform: 'none',
+            },
+          },
+        },
+      },
+      {
+        variants: { direction: 'next', orientation: 'horizontal' },
+        style: {
+          selectors: {
+            ':dir(rtl) &': {
+              transform: 'rotate(180deg)',
+            },
+          },
+        },
+      },
+    ],
     defaultVariants: {
       direction: 'next',
+      orientation: 'horizontal',
     },
   },
   'carousel-chevron',
@@ -997,45 +1003,100 @@ function CarouselRoot({
     };
   }, [slides, orientation, slidesPerView, gap, performScrollToSlide]);
 
-  const settleRef = useRef<() => void>(() => {});
+  const settle = useCallback(() => {
+    clearSettleTimer();
+    const track = viewportRef.current;
+    const count = slideCountRef.current;
+    const totalStops = snapCountRef.current;
+    if (count === 0) return;
+
+    const axis = orientationRef.current;
+    const measurable = track !== null && hasMeasurableLayout(track, axis);
+    const currentPos = track ? getScrollPos(track, axis) : null;
+    const originPos = requestedFromScrollPosRef.current;
+    const pending = pendingTargetRef.current;
+
+    // Ignore stale scrollend belonging to a previous scroll at the exact origin position.
+    if (
+      pending !== null &&
+      originPos !== null &&
+      currentPos !== null &&
+      Math.abs(currentPos - originPos) <= 0.5 &&
+      measurable &&
+      getNearestSlideIndex() !== pending
+    ) {
+      return;
+    }
+
+    const settledIndex = measurable
+      ? getNearestSlideIndex()
+      : pending !== null
+        ? pending
+        : getNearestSlideIndex();
+    pendingTargetRef.current = null;
+    requestedFromScrollPosRef.current = null;
+    pendingFocusRedirectRef.current = null;
+
+    if (settledIndex !== activeIndexRef.current) {
+      // Avoid firing a duplicate onActiveIndexChange when scrollToSlide already emitted
+      // this exact target and a controlled parent rejected or deferred it.
+      if (settledIndex !== pending) {
+        setRawActiveIndex(settledIndex);
+      }
+      if (isControlledRef.current) {
+        setControlledSyncTick((n) => n + 1);
+      }
+    }
+
+    if (hasUserNavigatedRef.current && settledIndex !== settledIndexRef.current) {
+      settledIndexRef.current = settledIndex;
+      setAnnouncement(
+        labelsRef.current.announceSlide({
+          index: settledIndex,
+          snapCount: totalStops,
+          slideCount: count,
+          slidesPerView: slidesPerViewRef.current,
+        }),
+      );
+    } else {
+      settledIndexRef.current = settledIndex;
+    }
+  }, [clearSettleTimer, getNearestSlideIndex, setRawActiveIndex]);
 
   const scheduleFallbackSettle = useCallback(() => {
     clearSettleTimer();
     settleTimerRef.current = setTimeout(() => {
       settleTimerRef.current = null;
-      settleRef.current();
+      settle();
     }, SETTLE_DEBOUNCE_MS);
-  }, [clearSettleTimer]);
+  }, [clearSettleTimer, settle]);
 
-  useEffect(() => {
-    if (controlledSyncTick < 0 || controlledActiveIndex === undefined || slides.length === 0) {
-      return;
-    }
+  const syncControlledScroll = useEffectEvent((targetIndex: number, _syncTick: number) => {
     const currentTarget = pendingTargetRef.current ?? settledIndexRef.current;
-    if (activeIndex === currentTarget) return;
+    if (targetIndex === currentTarget) return;
 
     const track = viewportRef.current;
     const axis = orientationRef.current;
     hasAppliedInitialScrollRef.current = true;
-    pendingTargetRef.current = activeIndex;
+    pendingTargetRef.current = targetIndex;
     requestedFromScrollPosRef.current = track ? getScrollPos(track, axis) : null;
 
-    const didScroll = performScrollToSlide(activeIndex);
+    const didScroll = performScrollToSlide(targetIndex);
     if (!didScroll) {
       pendingTargetRef.current = null;
       requestedFromScrollPosRef.current = null;
-      settledIndexRef.current = activeIndex;
+      settledIndexRef.current = targetIndex;
     } else if (!supportsScrollEnd()) {
       scheduleFallbackSettle();
     }
-  }, [
-    activeIndex,
-    controlledActiveIndex,
-    controlledSyncTick,
-    slides,
-    performScrollToSlide,
-    scheduleFallbackSettle,
-  ]);
+  });
+
+  useEffect(() => {
+    if (controlledActiveIndex === undefined || slides.length === 0) {
+      return;
+    }
+    syncControlledScroll(activeIndex, controlledSyncTick);
+  }, [activeIndex, controlledActiveIndex, controlledSyncTick, slides]);
 
   const scrollToSlide = useCallback(
     (rawIndex: number) => {
@@ -1077,6 +1138,21 @@ function CarouselRoot({
           : Math.max(0, baseIndex - 1);
 
       if (nextIndex === baseIndex && !effectiveLoopRef.current) return;
+
+      if (!effectiveLoopRef.current) {
+        if (direction === 'prev' && nextIndex === 0 && document.activeElement === prevRef.current) {
+          pendingFocusRedirectRef.current = 'next';
+        } else if (
+          direction === 'next' &&
+          nextIndex === count - 1 &&
+          document.activeElement === nextRef.current
+        ) {
+          pendingFocusRedirectRef.current = 'prev';
+        } else {
+          pendingFocusRedirectRef.current = null;
+        }
+      }
+
       scrollToSlide(nextIndex);
     },
     [getNearestSlideIndex, scrollToSlide],
@@ -1089,66 +1165,6 @@ function CarouselRoot({
   const goToNext = useCallback(() => {
     stepBy('next');
   }, [stepBy]);
-
-  const settle = useCallback(() => {
-    clearSettleTimer();
-    const track = viewportRef.current;
-    const count = slideCountRef.current;
-    const totalStops = snapCountRef.current;
-    if (count === 0) return;
-
-    const axis = orientationRef.current;
-    const measurable = track !== null && hasMeasurableLayout(track, axis);
-    const currentPos = track ? getScrollPos(track, axis) : null;
-    const originPos = requestedFromScrollPosRef.current;
-    const pending = pendingTargetRef.current;
-
-    // Ignore stale scrollend belonging to a previous scroll at the exact origin position.
-    if (
-      pending !== null &&
-      originPos !== null &&
-      currentPos !== null &&
-      Math.abs(currentPos - originPos) <= 0.5 &&
-      measurable &&
-      getNearestSlideIndex() !== pending
-    ) {
-      return;
-    }
-
-    const settledIndex = measurable
-      ? getNearestSlideIndex()
-      : pending !== null
-        ? pending
-        : getNearestSlideIndex();
-    pendingTargetRef.current = null;
-    requestedFromScrollPosRef.current = null;
-    pendingFocusRedirectRef.current = null;
-
-    if (settledIndex !== activeIndexRef.current) {
-      setRawActiveIndex(settledIndex);
-      if (isControlledRef.current) {
-        setControlledSyncTick((n) => n + 1);
-      }
-    }
-
-    if (hasUserNavigatedRef.current && settledIndex !== settledIndexRef.current) {
-      settledIndexRef.current = settledIndex;
-      setAnnouncement(
-        labelsRef.current.announceSlide({
-          index: settledIndex,
-          snapCount: totalStops,
-          slideCount: count,
-          slidesPerView: slidesPerViewRef.current,
-        }),
-      );
-    } else {
-      settledIndexRef.current = settledIndex;
-    }
-  }, [clearSettleTimer, getNearestSlideIndex, setRawActiveIndex]);
-
-  useIsomorphicLayoutEffect(() => {
-    settleRef.current = settle;
-  }, [settle]);
 
   const handleScroll = useCallback(() => {
     if (!supportsScrollEnd()) {
@@ -1166,10 +1182,6 @@ function CarouselRoot({
     pendingTargetRef.current = null;
     requestedFromScrollPosRef.current = null;
     pendingFocusRedirectRef.current = null;
-  }, []);
-
-  const requestFocusRedirect = useCallback((target: 'prev' | 'next') => {
-    pendingFocusRedirectRef.current = target;
   }, []);
 
   const clearFocusRedirect = useCallback(() => {
@@ -1215,7 +1227,6 @@ function CarouselRoot({
       handleScroll,
       handleScrollEnd,
       handleUserInteract,
-      requestFocusRedirect,
       clearFocusRedirect,
     }),
     [
@@ -1228,7 +1239,6 @@ function CarouselRoot({
       handleScroll,
       handleScrollEnd,
       handleUserInteract,
-      requestFocusRedirect,
       clearFocusRedirect,
     ],
   );
@@ -1295,17 +1305,18 @@ function CarouselViewport({
   } = useCarouselInternal();
   const mergedRef = useMergeRefs<HTMLDivElement>(viewportRef, ref);
 
+  const onNativeScrollEnd = useEffectEvent((): void => {
+    handleScrollEnd();
+  });
+
   useEffect(() => {
     const node = viewportRef.current;
     if (!node || !supportsScrollEnd()) return;
-    const onNativeScrollEnd = (): void => {
-      handleScrollEnd();
-    };
     node.addEventListener('scrollend', onNativeScrollEnd);
     return () => {
       node.removeEventListener('scrollend', onNativeScrollEnd);
     };
-  }, [handleScrollEnd, viewportRef]);
+  }, [viewportRef]);
 
   const combinedOnScroll = useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
@@ -1405,12 +1416,15 @@ function CarouselSlide({
   } = useCarouselInternal();
   const ssrIndex = use(SlideIndexContext);
   const [slideNode, setSlideNode] = useState<HTMLDivElement | null>(null);
-  const mergedRef = useMergeRefs<HTMLDivElement>(setSlideNode, ref);
-
-  useIsomorphicLayoutEffect(() => {
-    if (!slideNode) return;
-    return registerSlide(slideNode);
-  }, [registerSlide, slideNode]);
+  const registerRef = useCallback(
+    (node: HTMLDivElement | null): (() => void) | void => {
+      setSlideNode(node);
+      if (!node) return;
+      return registerSlide(node);
+    },
+    [registerSlide],
+  );
+  const mergedRef = useMergeRefs<HTMLDivElement>(registerRef, ref);
 
   const domIndex = getSlideIndex(slideNode);
   const index = domIndex >= 0 ? domIndex : ssrIndex;
@@ -1468,6 +1482,9 @@ const CAROUSEL_CONTROL_BASE_WINS: readonly string[] = [
 const CAROUSEL_CONTROL_DISABLED_BASE_WINS: readonly string[] = [
   ...CAROUSEL_CONTROL_BASE_WINS,
   'tabIndex',
+  'href',
+  'download',
+  'onAuxClick',
 ];
 
 function isNativeButtonRender(render: RenderProp<CarouselControlRenderProps> | undefined): boolean {
@@ -1499,6 +1516,7 @@ function CarouselControl({
   children,
   disabled: disabledProp,
   onClick,
+  onAuxClick,
   onKeyDown,
   tabIndex,
   ref,
@@ -1507,9 +1525,6 @@ function CarouselControl({
 }: CarouselControlProps): React.JSX.Element {
   const {
     orientation,
-    effectiveLoop,
-    activeIndex,
-    snapCount,
     labels,
     isPrevDisabled,
     isNextDisabled,
@@ -1517,8 +1532,6 @@ function CarouselControl({
     nextRef,
     goToPrev,
     goToNext,
-    requestFocusRedirect,
-    clearFocusRedirect,
   } = useCarouselInternal();
   const isPrev = direction === 'prev';
   const controlRef = isPrev ? prevRef : nextRef;
@@ -1531,42 +1544,38 @@ function CarouselControl({
     (event: MouseEvent<HTMLButtonElement>) => {
       if (isDisabled) {
         event.preventDefault();
+        event.stopPropagation();
         return;
       }
       onClick?.(event);
       if (event.defaultPrevented) return;
 
-      clearFocusRedirect();
-      const willDisable =
-        !effectiveLoop && (isPrev ? activeIndex === 1 : activeIndex === snapCount - 2);
-      if (willDisable && document.activeElement === controlRef.current) {
-        requestFocusRedirect(isPrev ? 'next' : 'prev');
-      }
       if (isPrev) {
         goToPrev();
       } else {
         goToNext();
       }
     },
-    [
-      activeIndex,
-      clearFocusRedirect,
-      controlRef,
-      effectiveLoop,
-      goToNext,
-      goToPrev,
-      isDisabled,
-      isPrev,
-      onClick,
-      requestFocusRedirect,
-      snapCount,
-    ],
+    [goToNext, goToPrev, isDisabled, isPrev, onClick],
+  );
+
+  const handleAuxClick = useCallback(
+    (event: MouseEvent<HTMLButtonElement>) => {
+      if (isDisabled) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      onAuxClick?.(event);
+    },
+    [isDisabled, onAuxClick],
   );
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLButtonElement>) => {
       if (isDisabled && isNonNativeIntrinsic && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
+        event.stopPropagation();
         return;
       }
       onKeyDown?.(event);
@@ -1575,21 +1584,27 @@ function CarouselControl({
   );
 
   const defaultIcon = (
-    <span aria-hidden="true" className={cx(iconSlotStyle, chevronRotateRecipe({ direction }))}>
+    <span
+      aria-hidden="true"
+      className={cx(iconSlotStyle, chevronRotateRecipe({ direction, orientation }))}
+    >
       {orientation === 'vertical'
         ? renderIcon('chevronDown', DefaultChevronDownIcon)
         : renderIcon('chevronRight', DefaultChevronRightIcon)}
     </span>
   );
 
+  const isAnchorRender = render === 'a' || (React.isValidElement(render) && render.type === 'a');
+
   const renderProps: CarouselControlRenderProps = {
     ...props,
-    ...buttonTypeProps(render),
+    ...buttonRenderAttrs(render, isDisabled),
     ref: mergedRef,
     ...(isNativeButton
       ? { disabled: isDisabled, tabIndex }
       : isNonNativeIntrinsic
         ? {
+            role: isDisabled && isAnchorRender ? (props.role ?? 'link') : props.role,
             'aria-disabled': isDisabled || undefined,
             'data-disabled': isDisabled ? '' : undefined,
             tabIndex: isDisabled ? -1 : tabIndex,
@@ -1602,6 +1617,7 @@ function CarouselControl({
           }),
     'aria-label': ariaLabel ?? (isPrev ? labels.previousSlide : labels.nextSlide),
     onClick: handleClick,
+    onAuxClick: isDisabled || onAuxClick ? handleAuxClick : undefined,
     onKeyDown: handleKeyDown,
     className: cx(carouselControlRecipe(), className),
     children: children ?? defaultIcon,

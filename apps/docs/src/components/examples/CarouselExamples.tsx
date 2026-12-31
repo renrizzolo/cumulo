@@ -10,11 +10,7 @@ import { Text } from '@cumulo/core/components/Text';
 import { style } from '@cumulo/css';
 import React, { useState } from 'react';
 
-const verticalViewportStyle = style({
-  height: '180px',
-});
-
-const fullHeightSlideStyle = style({
+const verticalHeightStyle = style({
   height: '180px',
 });
 
@@ -177,9 +173,9 @@ export function VerticalCarouselExample(): React.JSX.Element {
   return (
     <Carousel.Root aria-label="Vertical highlights" orientation="vertical">
       <HStack gap="md" align="center" width="full">
-        <Carousel.Viewport className={verticalViewportStyle.className}>
+        <Carousel.Viewport className={verticalHeightStyle.className}>
           {FEATURES.slice(0, 3).map((item) => (
-            <Carousel.Slide key={item.title} className={fullHeightSlideStyle.className}>
+            <Carousel.Slide key={item.title} className={verticalHeightStyle.className}>
               <Surface
                 level={1}
                 bordered
@@ -187,7 +183,7 @@ export function VerticalCarouselExample(): React.JSX.Element {
                 radius="lg"
                 direction="column"
                 gap="sm"
-                className={fullHeightSlideStyle.className}
+                className={verticalHeightStyle.className}
               >
                 <Badge color={item.color} size="xs">
                   {item.badge}
