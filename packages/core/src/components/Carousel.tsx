@@ -114,8 +114,6 @@ export const carouselContract = createThemeContract(
 );
 
 const SETTLE_DEBOUNCE_MS = 120;
-const EDGE_SCROLL_EPSILON = 1.5;
-const EDGE_WRAP_BURST_GAP_MS = 180;
 
 const VIEWPORT_SCROLL_KEYS: ReadonlySet<string> = new Set([
   'ArrowLeft',
@@ -241,14 +239,14 @@ function measureSnapStops(
   if (clientSize <= 0) return null;
 
   const maxScroll = getMaxScroll(track, orientation);
-  if (maxScroll <= EDGE_SCROLL_EPSILON) return [0];
+  if (maxScroll <= 1.5) return [0];
 
   const isRtl = orientation === 'horizontal' && isRtlElement(track);
   const stops: number[] = [];
   for (const slide of slides) {
     const stop = getClampedSlideStop(track, slide, orientation, maxScroll, isRtl);
     const prev = stops.at(-1);
-    if (prev === undefined || Math.abs(stop) > Math.abs(prev) + EDGE_SCROLL_EPSILON) {
+    if (prev === undefined || Math.abs(stop) > Math.abs(prev) + 1.5) {
       stops.push(stop);
     }
   }
@@ -338,7 +336,6 @@ interface CarouselInternalContextValue extends CarouselContextValue {
   handleScroll: () => void;
   handleScrollEnd: () => void;
   handleScrollSnapChanging: (target: HTMLElement | null) => void;
-  handleWheelWrap: (event: WheelEvent) => boolean;
   handleUserInteract: () => void;
   clearFocusRedirect: () => void;
 }
@@ -852,9 +849,6 @@ function CarouselRoot({
   const pendingFocusRedirectRef = useRef<'prev' | 'next' | null>(null);
   const previewIndexRef = useRef<number | null>(null);
   const previewRafRef = useRef<number | null>(null);
-  const lastScrollAtRef = useRef(0);
-  const lastWheelAtRef = useRef(0);
-  const wrappedBurstRef = useRef(false);
 
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -1121,7 +1115,6 @@ function CarouselRoot({
     pendingTargetRef.current = null;
     requestedFromScrollPosRef.current = null;
     pendingFocusRedirectRef.current = null;
-    lastScrollAtRef.current = 0;
 
     if (settledIndex !== activeIndexRef.current) {
       // Avoid firing a duplicate onActiveIndexChange when scrollToSlide already emitted
@@ -1285,7 +1278,6 @@ function CarouselRoot({
   );
 
   const handleScroll = useCallback(() => {
-    lastScrollAtRef.current = Date.now();
     if (pendingTargetRef.current === null && !supportsScrollSnapChanging()) {
       if (previewRafRef.current === null) {
         let ran = false;
@@ -1310,67 +1302,6 @@ function CarouselRoot({
   const handleScrollEnd = useCallback(() => {
     settle();
   }, [settle]);
-
-  const handleWheelWrap = useCallback(
-    (event: WheelEvent): boolean => {
-      if (!effectiveLoopRef.current || event.defaultPrevented || event.ctrlKey || event.metaKey) {
-        return false;
-      }
-      const track = viewportRef.current;
-      if (!track) return false;
-
-      const axis = orientationRef.current;
-      const delta = axis === 'vertical' ? event.deltaY : event.deltaX;
-      const crossDelta = axis === 'vertical' ? event.deltaX : event.deltaY;
-      if (delta === 0 || Math.abs(delta) < Math.abs(crossDelta)) {
-        return false;
-      }
-
-      const now = Date.now();
-      const prevWheelAt = lastWheelAtRef.current;
-      lastWheelAtRef.current = now;
-      const isNewBurst = prevWheelAt === 0 || now - prevWheelAt >= EDGE_WRAP_BURST_GAP_MS;
-      if (isNewBurst) {
-        wrappedBurstRef.current = false;
-      }
-
-      // Absorb trailing inertia from the wheel burst that just triggered a wrap.
-      if (wrappedBurstRef.current) {
-        event.preventDefault();
-        return true;
-      }
-
-      if (!hasMeasurableLayout(track, axis)) return false;
-      const maxScroll = getMaxScroll(track, axis);
-      if (maxScroll <= EDGE_SCROLL_EPSILON) return false;
-
-      const isRtl = axis === 'horizontal' && isRtlElement(track);
-      const current = getScrollPos(track, axis);
-      const atStart = isRtl ? current >= -EDGE_SCROLL_EPSILON : current <= EDGE_SCROLL_EPSILON;
-      const atEnd = isRtl
-        ? current <= -maxScroll + EDGE_SCROLL_EPSILON
-        : current >= maxScroll - EDGE_SCROLL_EPSILON;
-      const wantsNext = isRtl ? delta < 0 : delta > 0;
-      const wantsPrev = isRtl ? delta > 0 : delta < 0;
-
-      if (!((atEnd && wantsNext) || (atStart && wantsPrev))) {
-        return false;
-      }
-
-      // Wait for a fresh gesture after arriving at the edge so momentum doesn't skip past it.
-      if (!isNewBurst) return false;
-      if (lastScrollAtRef.current > 0 && now - lastScrollAtRef.current < EDGE_WRAP_BURST_GAP_MS) {
-        return false;
-      }
-      if (pendingTargetRef.current !== null) return false;
-
-      event.preventDefault();
-      wrappedBurstRef.current = true;
-      stepBy(wantsNext ? 'next' : 'prev');
-      return true;
-    },
-    [stepBy],
-  );
 
   const handleUserInteract = useCallback(() => {
     hasUserNavigatedRef.current = true;
@@ -1424,7 +1355,6 @@ function CarouselRoot({
       handleScroll,
       handleScrollEnd,
       handleScrollSnapChanging,
-      handleWheelWrap,
       handleUserInteract,
       clearFocusRedirect,
     }),
@@ -1438,7 +1368,6 @@ function CarouselRoot({
       handleScroll,
       handleScrollEnd,
       handleScrollSnapChanging,
-      handleWheelWrap,
       handleUserInteract,
       clearFocusRedirect,
     ],
@@ -1503,7 +1432,6 @@ function CarouselViewport({
     handleScroll,
     handleScrollEnd,
     handleScrollSnapChanging,
-    handleWheelWrap,
     handleUserInteract,
   } = useCarouselInternal();
   const mergedRef = useMergeRefs<HTMLDivElement>(viewportRef, ref);
@@ -1514,10 +1442,6 @@ function CarouselViewport({
 
   const onNativeScrollSnapChanging = useEffectEvent((event: Event): void => {
     handleScrollSnapChanging(readSnapTarget(event, orientation));
-  });
-
-  const onNativeWheel = useEffectEvent((event: WheelEvent): void => {
-    handleWheelWrap(event);
   });
 
   useEffect(() => {
@@ -1537,15 +1461,6 @@ function CarouselViewport({
       node.removeEventListener('scrollsnapchanging', onNativeScrollSnapChanging);
     };
   }, [viewportRef]);
-
-  useEffect(() => {
-    const node = viewportRef.current;
-    if (!node || !effectiveLoop) return;
-    node.addEventListener('wheel', onNativeWheel, { passive: false });
-    return () => {
-      node.removeEventListener('wheel', onNativeWheel);
-    };
-  }, [viewportRef, effectiveLoop]);
 
   const combinedOnScroll = useCallback(
     (event: React.UIEvent<HTMLDivElement>) => {
@@ -1573,9 +1488,7 @@ function CarouselViewport({
 
   const combinedOnWheel = useCallback(
     (event: React.WheelEvent<HTMLDivElement>) => {
-      if (!event.defaultPrevented) {
-        handleUserInteract();
-      }
+      handleUserInteract();
       onWheel?.(event);
     },
     [handleUserInteract, onWheel],
