@@ -49,6 +49,7 @@ export function handlePopoverToggleEvent(
   setOpen: (open: boolean) => void,
   onToggle?: React.ToggleEventHandler<HTMLDivElement>,
 ): void {
+  if (e.target !== e.currentTarget) return;
   onToggle?.(e);
   if (e.newState) {
     setOpen(e.newState === 'open');
@@ -91,6 +92,7 @@ export function togglePopoverFromTrigger(
 
 export function useDismissible<T extends HTMLElement = HTMLDivElement>(props: {
   onDismiss: () => void;
+  onDismissOutside?: () => void;
   dismissOnClickOutside: boolean;
   dismissOnEscape?: boolean;
   ignoreRefs?: ReadonlyArray<React.RefObject<HTMLElement | null>>;
@@ -99,7 +101,14 @@ export function useDismissible<T extends HTMLElement = HTMLDivElement>(props: {
   const ref = useRef<T | null>(null);
   const id = useId();
 
-  const { onDismiss, ignoreRefs, open, dismissOnClickOutside, dismissOnEscape = true } = props;
+  const {
+    onDismiss,
+    onDismissOutside,
+    ignoreRefs,
+    open,
+    dismissOnClickOutside,
+    dismissOnEscape = true,
+  } = props;
 
   // Sync native HTML popover API show/hide when open is controlled
   useEffect(() => {
@@ -151,7 +160,7 @@ export function useDismissible<T extends HTMLElement = HTMLDivElement>(props: {
         event.preventDefault();
         event.stopPropagation();
         event.stopImmediatePropagation();
-        onDismiss();
+        (onDismissOutside ?? onDismiss)();
       }
     };
 
@@ -166,7 +175,7 @@ export function useDismissible<T extends HTMLElement = HTMLDivElement>(props: {
       document.removeEventListener(outsideEvent, handleClickOutside);
       removeLayer(id);
     };
-  }, [id, ignoreRefs, onDismiss, dismissOnClickOutside, dismissOnEscape, open]);
+  }, [id, ignoreRefs, onDismiss, onDismissOutside, dismissOnClickOutside, dismissOnEscape, open]);
 
   return ref;
 }

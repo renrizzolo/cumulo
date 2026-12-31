@@ -56,7 +56,7 @@ const descriptionItemSchema = z.object({
   description: z.string(),
   icon: z.string().nullable().optional(),
 });
-const menuItemSchema = z.object({
+const menuLeafItemSchema = z.object({
   label: z.string(),
   value: z.string(),
   icon: z.string().nullable().optional(),
@@ -64,6 +64,15 @@ const menuItemSchema = z.object({
   intent: z.enum(['default', 'error']).nullable().optional(),
   disabled: z.boolean().nullable().optional(),
 });
+const menuSubItemSchema = menuLeafItemSchema.extend({
+  children: z.array(menuLeafItemSchema).nullable().optional(),
+});
+const menuItemSchema = menuLeafItemSchema.extend({
+  children: z.array(menuSubItemSchema).nullable().optional(),
+});
+type ParsedMenuEntry = z.infer<typeof menuLeafItemSchema> & {
+  children?: ReadonlyArray<ParsedMenuEntry> | null;
+};
 const stringArraySchema = z.array(z.string());
 const tableRowsSchema = z.array(
   z.union([
@@ -497,6 +506,32 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
 
     case 'Menu': {
       const items = z.array(menuItemSchema).catch([]).parse(p.items);
+      const emitMenuItems = (entries: ReadonlyArray<ParsedMenuEntry>): JsxChild[] =>
+        entries.map((item) => {
+          if (Array.isArray(item.children) && item.children.length > 0) {
+            return h('Menu.Sub', undefined, [
+              h(
+                'Menu.SubTrigger',
+                {
+                  icon: iconAttr(item.icon, 'xs'),
+                  disabled: item.disabled === true ? true : undefined,
+                },
+                item.label,
+              ),
+              h('Menu.SubContent', undefined, emitMenuItems(item.children)),
+            ]);
+          }
+          return h(
+            'Menu.Item',
+            {
+              intent: item.intent === 'error' ? 'error' : undefined,
+              icon: iconAttr(item.icon, 'xs'),
+              shortcut: item.shortcut ?? undefined,
+              disabled: item.disabled === true ? true : undefined,
+            },
+            item.label,
+          );
+        });
       return h('Menu.Root', undefined, [
         h(
           'Menu.Trigger',
@@ -510,18 +545,7 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
         h(
           'Menu.Content',
           { placement: strUnless(p.placement, 'bottom-start') },
-          items.map((item) =>
-            h(
-              'Menu.Item',
-              {
-                intent: item.intent === 'error' ? 'error' : undefined,
-                icon: iconAttr(item.icon, 'xs'),
-                shortcut: item.shortcut ?? undefined,
-                disabled: item.disabled === true ? true : undefined,
-              },
-              item.label,
-            ),
-          ),
+          emitMenuItems(items),
         ),
       ]);
     }

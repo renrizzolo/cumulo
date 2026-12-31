@@ -316,7 +316,7 @@
           "required": false,
           "type": {
             "name": "enum",
-            "raw": "\"bottom\" | \"bottom-end\" | \"bottom-start\" | \"left\" | \"right\" | \"top\" | \"top-end\" | \"top-start\" | undefined",
+            "raw": "AnchorPlacement | undefined",
             "value": [
               {
                 "value": "\"bottom-end\""
@@ -328,7 +328,19 @@
                 "value": "\"bottom\""
               },
               {
+                "value": "\"left-end\""
+              },
+              {
+                "value": "\"left-start\""
+              },
+              {
                 "value": "\"left\""
+              },
+              {
+                "value": "\"right-end\""
+              },
+              {
+                "value": "\"right-start\""
               },
               {
                 "value": "\"right\""

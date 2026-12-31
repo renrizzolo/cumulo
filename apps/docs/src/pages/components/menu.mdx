@@ -8,7 +8,7 @@ export default Layout;
 
 # Menu
 
-Accessible action menu built on native HTML5 `popover="auto"` and CSS Anchor Positioning, featuring full spatial arrow-key navigation (`ArrowDown`, `ArrowUp`, `Home`, `End`, `Escape`).
+Accessible action menu built on native HTML5 `popover="auto"` and CSS Anchor Positioning, featuring nested submenus (`Menu.Sub`, `Menu.SubTrigger`, `Menu.SubContent`) and full spatial arrow-key navigation (`ArrowDown`, `ArrowUp`, `ArrowRight`, `ArrowLeft`, `Home`, `End`, `Escape`).
 
 ```tsx
 import * as Menu from '@cumulo/core/components/Menu';
@@ -24,6 +24,16 @@ import * as Menu from '@cumulo/core/components/Menu';
         <>
           Use <Code>Menu</Code> for a list of contextual actions, commands, or navigation choices
           triggered by a button (<Code>{'role="menu"'}</Code> / <Code>{'role="menuitem"'}</Code>).
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Menu.Sub</Code>, <Code>Menu.SubTrigger</Code>, and <Code>Menu.SubContent</Code>{' '}
+          to organize related secondary actions (for example, export formats or sharing targets)
+          into nested submenus.
         </>
       ),
     },
@@ -49,7 +59,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       type: 'dont',
       text: (
         <>
-          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Menu.Root</Code>.
+          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Menu.Root</Code> or{' '}
+          <Code>Menu.Sub</Code>.
         </>
       ),
     },
@@ -57,8 +68,10 @@ import * as Menu from '@cumulo/core/components/Menu';
       type: 'dont',
       text: (
         <>
-          Override <Code>role</Code> or <Code>popover</Code> on <Code>Menu.Content</Code>, or{' '}
-          <Code>role</Code> on <Code>Menu.Item</Code>; these semantics are managed internally.
+          Override <Code>role</Code> or <Code>popover</Code> on <Code>Menu.Content</Code> or{' '}
+          <Code>Menu.SubContent</Code>, or <Code>role</Code> / <Code>aria-haspopup</Code> /{' '}
+          <Code>aria-expanded</Code> on <Code>Menu.Item</Code> or <Code>Menu.SubTrigger</Code>;
+          these semantics are managed internally.
         </>
       ),
     },
@@ -67,7 +80,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       text: (
         <>
           Render <Code>Menu.Item</Code> outside <Code>Menu.Root</Code> and <Code>Menu.Content</Code>
-          .
+          , or render <Code>Menu.SubTrigger</Code> / <Code>Menu.SubContent</Code> outside{' '}
+          <Code>Menu.Sub</Code>.
         </>
       ),
     },
@@ -100,6 +114,42 @@ import * as Menu from '@cumulo/core/components/Menu';
   </HStack>
 </ComponentPreview>
 
+<ComponentPreview title="Nested submenus">
+  <HStack gap="md">
+    <Menu.Root>
+      <Menu.Trigger render={<Button variant="secondary" />}>Document actions</Menu.Trigger>
+      <Menu.Content placement="bottom-start">
+        <Menu.Item shortcut={<Kbd>⌘O</Kbd>}>Open</Menu.Item>
+        <Menu.Sub>
+          <Menu.SubTrigger>Export as</Menu.SubTrigger>
+          <Menu.SubContent>
+            <Menu.Item>PDF document</Menu.Item>
+            <Menu.Item>Markdown</Menu.Item>
+            <Menu.Sub>
+              <Menu.SubTrigger>Image</Menu.SubTrigger>
+              <Menu.SubContent>
+                <Menu.Item>PNG (2×)</Menu.Item>
+                <Menu.Item>SVG vector</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.SubContent>
+        </Menu.Sub>
+        <Menu.Sub>
+          <Menu.SubTrigger>Share</Menu.SubTrigger>
+          <Menu.SubContent>
+            <Menu.Item>Copy link</Menu.Item>
+            <Menu.Item>Invite collaborators</Menu.Item>
+          </Menu.SubContent>
+        </Menu.Sub>
+        <Menu.Separator />
+        <Menu.Item intent="error" shortcut={<Kbd>⌘⌫</Kbd>}>
+          Move to trash
+        </Menu.Item>
+      </Menu.Content>
+    </Menu.Root>
+  </HStack>
+</ComponentPreview>
+
 ## Keyboard interactions
 
 <KeyboardTable
@@ -108,7 +158,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       key: 'Enter / Space',
       behavior: (
         <>
-          Opens the menu when <Code>Menu.Trigger</Code> is focused, or activates the focused{' '}
+          Opens the menu when <Code>Menu.Trigger</Code> is focused, opens a submenu and focuses its
+          first item when <Code>Menu.SubTrigger</Code> is focused, or activates the focused{' '}
           <Code>Menu.Item</Code>.
         </>
       ),
@@ -118,7 +169,7 @@ import * as Menu from '@cumulo/core/components/Menu';
       behavior: (
         <>
           Opens the menu and focuses the first item (from trigger), or moves focus to the next
-          enabled <Code>Menu.Item</Code>.
+          enabled item in the current menu.
         </>
       ),
     },
@@ -127,23 +178,38 @@ import * as Menu from '@cumulo/core/components/Menu';
       behavior: (
         <>
           Opens the menu and focuses the last item (from trigger), or moves focus to the previous
-          enabled <Code>Menu.Item</Code>.
+          enabled item in the current menu.
+        </>
+      ),
+    },
+    {
+      key: 'ArrowRight',
+      behavior: (
+        <>
+          Opens the focused <Code>Menu.SubTrigger</Code> submenu and focuses its first enabled item
+          (or closes the current submenu in RTL layouts).
+        </>
+      ),
+    },
+    {
+      key: 'ArrowLeft',
+      behavior: (
+        <>
+          Closes only the active <Code>Menu.SubContent</Code> submenu and restores focus to its{' '}
+          <Code>Menu.SubTrigger</Code> (or opens a submenu in RTL layouts).
         </>
       ),
     },
     {
       key: 'Home / End',
-      behavior: (
-        <>
-          Moves focus to the first or last enabled <Code>Menu.Item</Code> in the menu.
-        </>
-      ),
+      behavior: <>Moves focus to the first or last enabled item in the current menu.</>,
     },
     {
       key: 'Escape',
       behavior: (
         <>
-          Closes the menu and returns focus to <Code>Menu.Trigger</Code>.
+          Closes only the active submenu and returns focus to its <Code>Menu.SubTrigger</Code>, or
+          closes the root menu and returns focus to <Code>Menu.Trigger</Code>.
         </>
       ),
     },

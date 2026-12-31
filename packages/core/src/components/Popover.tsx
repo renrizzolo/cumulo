@@ -27,6 +27,7 @@ import { useFocus } from '../hooks/useFocus.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { usePartsRegistry } from '../hooks/usePartsRegistry.js';
 import { mergeAnchorNames, mergeIdRefs, useRender, type RenderProp } from '../hooks/useRender.js';
+import { anchorPlacementVariants } from '../placements.js';
 import { popoverTransition } from '../transitions.js';
 import { Button, type ButtonProps, buttonTypeProps } from './Button.js';
 import { Heading, type HeadingProps } from './Heading.js';
@@ -491,96 +492,7 @@ const popoverRecipe = recipe(
           ...forcedColors(forcedColorsPresets.trackBorder),
         },
       },
-      placement: {
-        bottom: {
-          positionArea: 'block-end center',
-          '@supports': {
-            '(position-area: block-end)': {
-              marginBlockStart: vars.spacing.xs,
-              marginBlockEnd: 0,
-              marginInlineStart: 0,
-              marginInlineEnd: 0,
-            },
-          },
-        },
-        'bottom-start': {
-          positionArea: 'block-end span-inline-end',
-          '@supports': {
-            '(position-area: block-end)': {
-              marginBlockStart: vars.spacing.xs,
-              marginBlockEnd: 0,
-              marginInlineStart: 0,
-              marginInlineEnd: 0,
-            },
-          },
-        },
-        'bottom-end': {
-          positionArea: 'block-end span-inline-start',
-          '@supports': {
-            '(position-area: block-end)': {
-              marginBlockStart: vars.spacing.xs,
-              marginBlockEnd: 0,
-              marginInlineStart: 0,
-              marginInlineEnd: 0,
-            },
-          },
-        },
-        top: {
-          positionArea: 'block-start center',
-          '@supports': {
-            '(position-area: block-end)': {
-              marginBlockStart: 0,
-              marginBlockEnd: vars.spacing.xs,
-              marginInlineStart: 0,
-              marginInlineEnd: 0,
-            },
-          },
-        },
-        'top-start': {
-          positionArea: 'block-start span-inline-end',
-          '@supports': {
-            '(position-area: block-end)': {
-              marginBlockStart: 0,
-              marginBlockEnd: vars.spacing.xs,
-              marginInlineStart: 0,
-              marginInlineEnd: 0,
-            },
-          },
-        },
-        'top-end': {
-          positionArea: 'block-start span-inline-start',
-          '@supports': {
-            '(position-area: block-end)': {
-              marginBlockStart: 0,
-              marginBlockEnd: vars.spacing.xs,
-              marginInlineStart: 0,
-              marginInlineEnd: 0,
-            },
-          },
-        },
-        left: {
-          positionArea: 'inline-start center',
-          '@supports': {
-            '(position-area: block-end)': {
-              marginBlockStart: 0,
-              marginBlockEnd: 0,
-              marginInlineStart: 0,
-              marginInlineEnd: vars.spacing.xs,
-            },
-          },
-        },
-        right: {
-          positionArea: 'inline-end center',
-          '@supports': {
-            '(position-area: block-end)': {
-              marginBlockStart: 0,
-              marginBlockEnd: 0,
-              marginInlineStart: vars.spacing.xs,
-              marginInlineEnd: 0,
-            },
-          },
-        },
-      },
+      placement: anchorPlacementVariants({ offset: vars.spacing.xs }),
       size: {
         auto: { width: 'max-content', padding: vars.spacing.md },
         sm: { width: 'min(90vw, 240px)', padding: vars.spacing.sm },
