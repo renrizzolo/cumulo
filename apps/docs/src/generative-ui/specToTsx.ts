@@ -94,6 +94,7 @@ const NAMESPACE_IMPORTS: ReadonlySet<string> = new Set([
   'Avatar',
   'ButtonGroup',
   'Card',
+  'Carousel',
   'Collapsible',
   'DescriptionList',
   'Dialog',
@@ -254,6 +255,42 @@ function renderElement(element: UIElement, rc: RenderContext): JsxChild | null {
           gap: 'md',
         },
         sections,
+      );
+    }
+
+    case 'Carousel': {
+      const showControls = p.showControls !== false;
+      const showIndicators = p.showIndicators !== false;
+      const slides = renderChildren(rc, element).map((child) =>
+        h('Carousel.Slide', undefined, [child]),
+      );
+      const slidesPerView =
+        p.slidesPerView === 2 || p.slidesPerView === 3 || p.slidesPerView === 'auto'
+          ? p.slidesPerView
+          : undefined;
+      const gap =
+        p.gap === 'none' || p.gap === 'xs' || p.gap === 'sm' || p.gap === 'lg' ? p.gap : undefined;
+
+      return h(
+        'Carousel.Root',
+        {
+          'aria-label': typeof p.label === 'string' && p.label ? p.label : 'Carousel',
+          slidesPerView,
+          loop: p.loop === false ? false : undefined,
+          gap,
+        },
+        [
+          ...(showControls
+            ? [
+                h('HStack', { justify: 'end', align: 'center', gap: 'xs' }, [
+                  h('Carousel.Prev'),
+                  h('Carousel.Next'),
+                ]),
+              ]
+            : []),
+          h('Carousel.Viewport', undefined, slides),
+          ...(showIndicators ? [h('Carousel.Indicators')] : []),
+        ],
       );
     }
 

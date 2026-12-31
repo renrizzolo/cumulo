@@ -6,7 +6,6 @@ import React, {
   use,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -22,10 +21,9 @@ import {
   type AppFrameSlot,
 } from '../hooks/useAppFrame.js';
 import { useDrag } from '../hooks/useDrag.js';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import * as Tooltip from './Tooltip.js';
-
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export const panelSplitterContract = createThemeContract(
   {

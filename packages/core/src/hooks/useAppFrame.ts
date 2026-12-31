@@ -1,17 +1,10 @@
 'use client';
 
 import { createThemeContract } from '@cumulo/css';
-import {
-  createContext,
-  use,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useSyncExternalStore,
-} from 'react';
+import { createContext, use, useCallback, useRef, useSyncExternalStore } from 'react';
 
 import { vars, type ThemeBreakpoints } from '../contract.js';
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect.js';
 
 export const appFrameContract = createThemeContract(
   {
@@ -213,8 +206,6 @@ export function resolveBreakpointPx(breakpoint: AppFrameBreakpoint): number {
 
 /** Used by hooks rendered outside `AppFrame.Root`. */
 const FALLBACK_OBSERVER = createSharedResizeObserver();
-
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /** Visual order of layout regions in the `AppFrame.Root` skip links bar. */
 export const SKIP_LINK_ORDER: Readonly<

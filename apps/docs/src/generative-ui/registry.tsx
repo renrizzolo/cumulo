@@ -6,6 +6,7 @@ import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
 import * as ButtonGroup from '@cumulo/core/components/ButtonGroup';
 import * as Card from '@cumulo/core/components/Card';
+import * as Carousel from '@cumulo/core/components/Carousel';
 import { Code } from '@cumulo/core/components/Code';
 import * as DescriptionList from '@cumulo/core/components/DescriptionList';
 import { Details } from '@cumulo/core/components/Details';
@@ -131,6 +132,35 @@ export function createCumuloRegistry(onActionMessage: (message: string) => void)
               </Card.Footer>
             ) : null}
           </Card.Root>
+        );
+      },
+
+      Carousel: ({ props, children }) => {
+        const showControls = props.showControls ?? true;
+        const showIndicators = props.showIndicators ?? true;
+        const slides = React.Children.toArray(children);
+        return (
+          <Carousel.Root
+            aria-label={props.label ?? 'Carousel'}
+            slidesPerView={props.slidesPerView ?? 1}
+            loop={props.loop ?? true}
+            gap={props.gap ?? 'md'}
+          >
+            {showControls ? (
+              <HStack justify="end" align="center" gap="xs">
+                <Carousel.Prev />
+                <Carousel.Next />
+              </HStack>
+            ) : null}
+            <Carousel.Viewport>
+              {slides.map((child, index) => (
+                <Carousel.Slide key={React.isValidElement(child) && child.key ? child.key : index}>
+                  {child}
+                </Carousel.Slide>
+              ))}
+            </Carousel.Viewport>
+            {showIndicators ? <Carousel.Indicators /> : null}
+          </Carousel.Root>
         );
       },
 

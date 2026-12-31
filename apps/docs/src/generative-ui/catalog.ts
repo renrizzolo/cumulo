@@ -308,6 +308,22 @@ export const catalog = defineCatalog(schema, {
         'Container card for compact forms, profile cards, pricing tiers, or grouped sections. Body content goes in children (default slot); form action buttons, footer links, and status go in slots.footer at the bottom. Optional level (0, 1, or 2) controls surface elevation and flex (1 | "auto" | "initial" | "none") controls flex distribution.',
     },
 
+    Carousel: {
+      props: z.object({
+        label: z.string().nullable(),
+        slidesPerView: z
+          .union([z.literal(1), z.literal(2), z.literal(3), z.literal('auto')])
+          .nullable(),
+        loop: z.boolean().nullable(),
+        gap: z.enum(['none', 'xs', 'sm', 'md', 'lg']).nullable(),
+        showControls: z.boolean().nullable(),
+        showIndicators: z.boolean().nullable(),
+      }),
+      slots: ['default'],
+      description:
+        'Accessible CSS scroll-snap carousel wrapping child slide elements (each child becomes a Carousel.Slide). Supports label (accessible region name), slidesPerView (1 | 2 | 3 | "auto"), loop (default true when >= 2 slides), gap ("none" | "xs" | "sm" | "md" | "lg"), showControls (default true), and showIndicators (default true).',
+    },
+
     Header: {
       props: z.object({
         title: z.string(),

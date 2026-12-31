@@ -1,0 +1,197 @@
+import Layout from '../../components/MDXLayout.tsx';
+import {
+  BasicCarouselExample,
+  FiniteCarouselExample,
+  MultiSlideCarouselExample,
+  VerticalCarouselExample,
+} from '../../components/examples/CarouselExamples.tsx';
+import { readSourceFile } from '../../utils/readSourceFile.ts';
+import carouselDoc from '../../../docgen/components/Carousel.json';
+export default Layout;
+export {
+  BasicCarouselExample,
+  FiniteCarouselExample,
+  MultiSlideCarouselExample,
+  VerticalCarouselExample,
+};
+export const carouselExamplesCode = readSourceFile('components/examples/CarouselExamples.tsx');
+
+# Carousel
+
+An accessible CSS scroll-snap carousel built on native scrolling, immutable-DOM wrap-around looping without cloning or CSS reordering, focus-preserving end controls, shape-and-color active indicators, and polite screen-reader announcements.
+
+```tsx
+import * as Carousel from '@cumulo/core/components/Carousel';
+```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Carousel</Code> for a finite sequence of related visual cards, slides, or
+          onboarding steps that users can browse by scrolling, clicking controls, or jumping via
+          slide indicators.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Provide a descriptive <Code>aria-label</Code> or <Code>aria-labelledby</Code> on{' '}
+          <Code>Carousel.Root</Code> (especially when multiple carousels appear on one page). The
+          fallback <Code>aria-label="Carousel"</Code> keeps the <Code>{'<section>'}</Code> a{' '}
+          <Code>region</Code> landmark, but combined with{' '}
+          <Code>aria-roledescription="carousel"</Code> screen readers announce it as "Carousel,
+          carousel".
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pass <Code>Carousel.Slide</Code> elements as direct children of{' '}
+          <Code>Carousel.Viewport</Code> (fragments are supported) so server-rendered slide counts,
+          indicators, and labels match hydration.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          When customizing <Code>Carousel.Prev</Code> or <Code>Carousel.Next</Code> with{' '}
+          <Code>render</Code>, pass <Code>aria-label</Code> on <Code>Carousel.Prev</Code> /{' '}
+          <Code>Carousel.Next</Code> directly — it overrides any <Code>aria-label</Code> on the{' '}
+          <Code>render</Code> element.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Carousel</Code> to switch between mutually exclusive application views or form
+          sections. Use <Link href="/components/tabs">Tabs</Link> instead.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Carousel</Code> to hide critical information that every visitor must read
+          immediately — place essential copy directly on the page or inside a{' '}
+          <Link href="/components/grid">Grid</Link>.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Rely on color alone to distinguish active indicators. <Code>Carousel.Indicators</Code>{' '}
+          automatically combines color and pill shape changes to meet WCAG 1.4.1.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Examples
+
+### Basic horizontal carousel
+
+By default, `Carousel` wraps around cleanly when at least 2 slides are mounted — keeping slides in fixed DOM order with intact assistive technology reading order and slide labels (`1 of N`), without cloning or CSS reordering.
+
+<ComponentPreview title="Basic horizontal carousel" code={carouselExamplesCode}>
+  <BasicCarouselExample />
+</ComponentPreview>
+
+### Multi-slide view
+
+Set `slidesPerView={2}` or `slidesPerView={3}` (or `'auto'`) to show multiple slides at once with snap-to-start alignment and tokenized gaps.
+
+<ComponentPreview title="Multi-slide carousel">
+  <MultiSlideCarouselExample />
+</ComponentPreview>
+
+### Finite vs. looping navigation
+
+Set `loop={false}` for finite sequences such as onboarding flows. At either end, the corresponding control disables automatically and redirects focus to the opposite control if it held focus.
+
+<ComponentPreview title="Finite controlled carousel">
+  <FiniteCarouselExample />
+</ComponentPreview>
+
+### Vertical orientation
+
+Set `orientation="vertical"` to scroll and snap on the block axis with `overscroll-behavior-y: contain` and vertical chevron controls. Vertical carousels require an explicit height on `Carousel.Viewport` (or a constrained parent container) so the viewport can overflow and scroll instead of expanding to fit all slides.
+
+```tsx
+const verticalViewport = style({ height: '180px' });
+
+<Carousel.Root aria-label="Vertical highlights" orientation="vertical">
+  <Carousel.Viewport className={verticalViewport.className}>
+    <Carousel.Slide>Slide 1</Carousel.Slide>
+    <Carousel.Slide>Slide 2</Carousel.Slide>
+  </Carousel.Viewport>
+</Carousel.Root>;
+```
+
+<ComponentPreview title="Vertical carousel">
+  <VerticalCarouselExample />
+</ComponentPreview>
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'Tab / Shift + Tab',
+      behavior: (
+        <>
+          Moves focus between <Code>Carousel.Prev</Code>, <Code>Carousel.Next</Code>, the scrollable{' '}
+          <Code>Carousel.Viewport</Code>, any interactive content inside slides, and{' '}
+          <Code>Carousel.Indicators</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'ArrowLeft / ArrowRight',
+      behavior: (
+        <>
+          Natively scrolls a focused horizontal <Code>Carousel.Viewport</Code> along the inline
+          axis, snapping to the next or previous slide.
+        </>
+      ),
+    },
+    {
+      key: 'ArrowUp / ArrowDown',
+      behavior: (
+        <>
+          Natively scrolls a focused vertical <Code>Carousel.Viewport</Code> along the block axis,
+          snapping to the next or previous slide.
+        </>
+      ),
+    },
+    {
+      key: 'Enter / Space',
+      behavior: (
+        <>
+          Activates the focused <Code>Carousel.Prev</Code>, <Code>Carousel.Next</Code>, or{' '}
+          <Code>Carousel.Indicators</Code> dot button.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Component API
+
+<PropsTable data={carouselDoc} />

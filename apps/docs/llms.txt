@@ -74,6 +74,7 @@ Before completing your response, re-read your generated code and verify:
 - [`ButtonAnchor`](/components/button)
 - [`ButtonGroup.Root`](/components/button-group)
 - [`Card.Root`](/components/card)
+- [`Carousel.Root`](/components/carousel)
 - [`Checkbox`](/components/checkbox)
 - [`Code`](/components/code)
 - [`Collapsible.Root`](/components/collapsible)

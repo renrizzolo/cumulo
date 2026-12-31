@@ -1120,4 +1120,45 @@ describe('Cumulo AI SDK + @json-render/codegen pipeline', () => {
     expect(tsx).toContain('<Tag.Item value="react" color="blue" removable>React</Tag.Item>');
     expect(tsx).toContain('<Tag.Item value="css">CSS</Tag.Item>');
   });
+
+  it('validates and emits Carousel TSX with controls, viewport slides, and indicators', () => {
+    const rawSpec = {
+      root: 'gallery',
+      elements: {
+        gallery: {
+          type: 'Carousel',
+          props: {
+            label: 'Featured cards',
+            slidesPerView: 2,
+            loop: false,
+            gap: 'lg',
+            showControls: true,
+            showIndicators: true,
+          },
+          children: ['slide-a', 'slide-b', 'slide-c'],
+        },
+        'slide-a': { type: 'Text', props: { text: 'Alpha' }, children: [] },
+        'slide-b': { type: 'Text', props: { text: 'Beta' }, children: [] },
+        'slide-c': { type: 'Text', props: { text: 'Gamma' }, children: [] },
+      },
+    };
+
+    const validated = parseAndValidateSpec(rawSpec);
+    expect(validated.spec).toBeDefined();
+    if (!validated.spec) throw new Error(validated.error);
+
+    const tsx = specToCumuloTsx(validated.spec);
+    expect(tsx).toContain("import * as Carousel from '@cumulo/core/components/Carousel';");
+    expect(tsx).toContain('<Carousel.Root');
+    expect(tsx).toContain('aria-label="Featured cards"');
+    expect(tsx).toContain('slidesPerView={2}');
+    expect(tsx).toContain('loop={false}');
+    expect(tsx).toContain('gap="lg"');
+    expect(tsx).toContain('<Carousel.Prev />');
+    expect(tsx).toContain('<Carousel.Next />');
+    expect(tsx).toContain('<Carousel.Viewport>');
+    expect(tsx).toContain('<Carousel.Slide>');
+    expect(tsx).toContain('<Carousel.Indicators />');
+    expect(CUMULO_SYSTEM_PROMPT).toContain('Carousel');
+  });
 });
