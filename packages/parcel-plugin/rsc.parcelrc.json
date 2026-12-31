@@ -1,0 +1,14 @@
+{
+  "extends": "@parcel/config-rsc",
+  "transformers": {
+    "*.{js,mjs,jsx,ts,tsx}": [
+      { "plugin": "@cumulo/parcel-plugin", "configBindings": { "": "" } },
+      "...",
+      { "plugin": "@cumulo/parcel-plugin", "configBindings": { "": "" } }
+    ],
+    "cumulo-css:*": [{ "plugin": "@cumulo/parcel-plugin", "configBindings": { "": "" } }]
+  },
+  "optimizers": {
+    "*.css": [{ "plugin": "@cumulo/parcel-plugin", "configBindings": { "": "" } }, "..."]
+  }
+}

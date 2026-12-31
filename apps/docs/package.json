@@ -19,7 +19,7 @@
     "@json-render/codegen": "0.24.0",
     "@json-render/core": "0.24.0",
     "@json-render/react": "0.24.0",
-    "@parcel/rsc": "^3.0.0-alpha.5",
+    "@parcel/rsc": "^3.0.0-alpha.6",
     "@renr/parcel-rsc-router": "^1.0.0-beta.16",
     "@xstate/store": "^4.3.0",
     "@xstate/store-react": "^2.1.0",
@@ -39,25 +39,10 @@
     "@types/mdx": "^2.0.14",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "parcel": "^3.0.0-alpha.5",
+    "parcel": "^3.0.0-alpha.6",
     "shiki": "^4.6.1"
   },
   "browserslist": "> 0.5%, last 2 versions, not dead",
-  "@cumulo/parcel-plugin": {
-    "responsiveSafelist": {
-      "breakpoints": [
-        "sm",
-        "md",
-        "lg"
-      ],
-      "variants": [
-        "columns",
-        "direction",
-        "gap",
-        "colSpan"
-      ]
-    }
-  },
   "@renr/parcel-plugin-rsc-router": {
     "source": "src/pages/**/*.{tsx,mdx}",
     "output": "routes.ts"
@@ -68,7 +53,6 @@
   },
   "targets": {
     "default": {
-      "context": "react-server",
       "distDir": "dist",
       "includeNodeModules": {
         "oxfmt": false,

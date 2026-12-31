@@ -1,12 +1,16 @@
 {
-  "extends": "@parcel/config-default",
-  "transformers": {
-    "routes.ts": ["@renr/parcel-plugin-rsc-router", "..."],
-    "*.{js,mjs,jsx,ts,tsx}": ["@cumulo/parcel-plugin", "...", "@cumulo/parcel-plugin"],
-    "cumulo-css:*": ["@cumulo/parcel-plugin"]
+  "extends": {
+    "preset": "@cumulo/parcel-plugin/rsc.parcelrc.json",
+    "config": {
+      "responsiveSafelist": {
+        "breakpoints": ["sm", "md", "lg"],
+        "variants": ["columns", "direction", "gap", "colSpan"]
+      }
+    }
   },
-  "optimizers": {
-    "*.css": ["@cumulo/parcel-plugin", "..."]
+  "resolvers": ["@renr/parcel-plugin-rsc-router", "..."],
+  "transformers": {
+    "routes.ts": ["@renr/parcel-plugin-rsc-router", "..."]
   },
   "reporters": ["...", "@renr/parcel-plugin-rsc-router", "@renr/parcel-reporter-docgen"]
 }

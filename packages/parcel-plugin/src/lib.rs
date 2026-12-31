@@ -12,7 +12,7 @@ use std::sync::{LazyLock, Mutex};
 use parcel_plugin::{
   Asset, AssetFlags, BuildMode, Bundle, BundleGraph, Config, ContentBuffer, DependencyFlags,
   DependencyOptions, Diagnostic, ImportType, LogLevel, OptimizeResult, Options, Plugin,
-  SpecifierType, register_plugin,
+  SpecifierType, Tag, register_plugin, tag,
 };
 
 use config::{PackageJson, PluginConfig, resolve_config_path};
@@ -28,6 +28,10 @@ const PACKAGE_NAME: &str = "@cumulo/parcel-plugin";
 const CSS_PIPELINE: &str = "cumulo-css";
 const IPC_PREFIX: &str = "__CUMULO_PARCEL_IPC__";
 const WORKER_ENV_VAR: &str = "CUMULO_PARCEL_WORKER";
+
+/// Marks JS/TS assets whose extracted CSS contains responsive `.rv-*` recipe rules
+/// so the CSS optimizer can look them up directly via `BundleGraph::assets_tagged`.
+static RESPONSIVE_RECIPE: Tag = tag!("responsive-recipe");
 
 /// Process-wide extraction cache shared across all `.parcelrc` pipeline instances
 /// (Pass 1a pre-JS, Pass 1b post-JS, and Pass 2 `cumulo-css:*`).
@@ -366,9 +370,14 @@ impl Plugin for CumuloPlugin {
     handle_extraction_warning(&self.config, result.warning.as_deref(), options)?;
 
     let has_css = !result.css.trim().is_empty();
+    let has_responsive = has_css && result.css.contains(".rv-");
     let Some(file_name) = file_path.file_name().and_then(|name| name.to_str()) else {
       return Ok(());
     };
+
+    if has_responsive {
+      asset.add_tag(RESPONSIVE_RECIPE);
+    }
 
     if !is_post_js {
       if let Some(rewritten) = result.code {

@@ -439,37 +439,25 @@ For Next.js with PostCSS (`@cumulo/unplugin/postcss`), pass the same options in 
 
 ### Parcel v3 (`@cumulo/parcel-plugin`)
 
-To enable production responsive CSS pruning in Parcel v3, register `@cumulo/parcel-plugin` in `optimizers["*.css"]` before `"..."` (so dead rules are stripped before LightningCSS minifies the bundle):
+To enable production responsive CSS pruning in Parcel v3, extend the `@cumulo/parcel-plugin/parcelrc.json` preset (which registers the `*.css` optimizer before LightningCSS minifies the bundle) and pass `breakpoints`, `pruneResponsive`, or `responsiveSafelist` inside `config`:
 
 ```json
 // .parcelrc
 {
-  "extends": "@parcel/config-default",
-  "transformers": {
-    "*.{js,mjs,jsx,ts,tsx}": ["@cumulo/parcel-plugin", "...", "@cumulo/parcel-plugin"],
-    "cumulo-css:*": ["@cumulo/parcel-plugin"]
-  },
-  "optimizers": {
-    "*.css": ["@cumulo/parcel-plugin", "..."]
-  }
-}
-```
-
-Configure custom `breakpoints`, `pruneResponsive`, or `responsiveSafelist` under `"@cumulo/parcel-plugin"` in `package.json`:
-
-```json
-{
-  "@cumulo/parcel-plugin": {
-    "breakpoints": {
-      "sm": "640px",
-      "md": "768px",
-      "lg": "1024px",
-      "cardWide": "@container card (min-width: 520px)"
-    },
-    "pruneResponsive": true,
-    "responsiveSafelist": {
-      "breakpoints": [],
-      "variants": []
+  "extends": {
+    "preset": "@cumulo/parcel-plugin/parcelrc.json",
+    "config": {
+      "breakpoints": {
+        "sm": "640px",
+        "md": "768px",
+        "lg": "1024px",
+        "cardWide": "@container card (min-width: 520px)"
+      },
+      "pruneResponsive": true,
+      "responsiveSafelist": {
+        "breakpoints": [],
+        "variants": []
+      }
     }
   }
 }

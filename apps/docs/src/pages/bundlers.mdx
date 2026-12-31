@@ -168,23 +168,18 @@ await esbuild.build({
 
 #### Parcel v3 (native plugin)
 
-Parcel v3 (`^3.0.0-alpha.3`) uses the native Rust plugin `@cumulo/parcel-plugin`. Register it in `.parcelrc` for your JS/TS/JSX/TSX sources, the `cumulo-css:*` named pipeline, and (recommended for production builds) the `*.css` optimizer to prune unused responsive recipe rules:
+Parcel v3 (`^3.0.0-alpha.6`) uses the native Rust plugin `@cumulo/parcel-plugin`. Extend `@cumulo/parcel-plugin/parcelrc.json` (or `@cumulo/parcel-plugin/rsc.parcelrc.json` for React Server Components) in `.parcelrc`:
 
 ```json
 // .parcelrc
 {
-  "extends": "@parcel/config-default",
-  "transformers": {
-    "*.{js,mjs,jsx,ts,tsx}": ["@cumulo/parcel-plugin", "...", "@cumulo/parcel-plugin"],
-    "cumulo-css:*": ["@cumulo/parcel-plugin"]
-  },
-  "optimizers": {
-    "*.css": ["@cumulo/parcel-plugin", "..."]
+  "extends": {
+    "preset": "@cumulo/parcel-plugin/parcelrc.json"
   }
 }
 ```
 
-`@cumulo/parcel-plugin` works across both standard browser builds and Parcel v3 React Server Components (RSC) builds, extracting static CSS from Server Components and `"use client"` components without mutating top-of-file directives, and pruning unused responsive `.rv-*` rules before LightningCSS runs.
+`@cumulo/parcel-plugin` works across both standard browser builds and Parcel v3 React Server Components (RSC) builds (using `@cumulo/parcel-plugin/rsc.parcelrc.json`), extracting static CSS from Server Components and `"use client"` components without mutating top-of-file directives, tagging responsive recipe assets, and pruning unused responsive `.rv-*` rules before LightningCSS runs.
 
 #### Parcel v2
 

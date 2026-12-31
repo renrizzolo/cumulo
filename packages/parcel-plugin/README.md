@@ -1,6 +1,6 @@
 # @cumulo/parcel-plugin
 
-Native Parcel v3 (`^3.0.0-alpha.3`) plugin for Cumulo static CSS extraction.
+Native Parcel v3 (`^3.0.0-alpha.6`) plugin for Cumulo static CSS extraction.
 
 Cumulo is a zero-runtime CSS system: styles written with `@cumulo/core` and `@cumulo/css` generate scoped atomic classes, while the CSS declarations are extracted ahead of time during the build. **A bundler plugin is required for `@cumulo/core` and `@cumulo/css` to emit static CSS.**
 
@@ -18,7 +18,34 @@ yarn add -D @cumulo/parcel-plugin
 
 ## Configuration
 
-Register `@cumulo/parcel-plugin` in your `.parcelrc` for JS/TS/JSX/TSX sources, the `cumulo-css:*` named pipeline, and (recommended for production builds) the `*.css` optimizer to prune unused responsive recipe rules:
+### Preset (recommended, Parcel `3.0.0-alpha.6+`)
+
+Extend `@cumulo/parcel-plugin/parcelrc.json` (which extends `@parcel/config-default`), or `@cumulo/parcel-plugin/rsc.parcelrc.json` (which extends `@parcel/config-rsc`) for React Server Components. Pass optional plugin configuration directly inside the preset object:
+
+```json
+{
+  "extends": {
+    "preset": "@cumulo/parcel-plugin/parcelrc.json",
+    "config": {
+      "exclude": [".stories.tsx"],
+      "breakpoints": {
+        "sm": "640px",
+        "md": "768px",
+        "lg": "1024px"
+      },
+      "pruneResponsive": true,
+      "responsiveSafelist": {
+        "breakpoints": [],
+        "variants": []
+      }
+    }
+  }
+}
+```
+
+### Manual configuration
+
+You can also register `@cumulo/parcel-plugin` manually in `.parcelrc` for JS/TS/JSX/TSX sources, the `cumulo-css:*` named pipeline, and (recommended for production builds) the `*.css` optimizer to prune unused responsive recipe rules:
 
 ```json
 {
@@ -33,9 +60,9 @@ Register `@cumulo/parcel-plugin` in your `.parcelrc` for JS/TS/JSX/TSX sources, 
 }
 ```
 
-### Optional Configuration
+### Optional `package.json` configuration
 
-You can configure `include`, `exclude`, `breakpoints`, `pruneResponsive`, or `responsiveSafelist` in `package.json`:
+If not passed through the preset `config` object, you can configure `include`, `exclude`, `breakpoints`, `pruneResponsive`, or `responsiveSafelist` in `package.json`:
 
 ```json
 {
