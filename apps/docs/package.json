@@ -42,7 +42,7 @@
     "parcel": "^3.0.0-alpha.6",
     "shiki": "^4.6.1"
   },
-  "browserslist": "> 0.5%, last 2 versions, not dead",
+  "browserslist": "chrome >= 123, firefox >= 120, safari >= 17.5, ios_saf >= 17.5, edge >= 123",
   "@renr/parcel-plugin-rsc-router": {
     "source": "src/pages/**/*.{tsx,mdx}",
     "output": "routes.ts"
