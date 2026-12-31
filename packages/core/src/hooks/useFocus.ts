@@ -4,6 +4,8 @@ import { useEffect, useRef, useEffectEvent } from 'react';
 
 import {
   findTypeaheadMatch,
+  isElementNavigable,
+  isRtlElement,
   isTypeaheadKeyEvent,
   resolveListNavigationIndex,
   shouldPreventInputNavigation,
@@ -104,17 +106,7 @@ const FOCUSABLE_SELECTOR =
 
 function getItems(container: HTMLElement, selector: string): HTMLElement[] {
   const elements = Array.from(container.querySelectorAll<HTMLElement>(selector));
-  return elements.filter((el) => {
-    const style = window.getComputedStyle(el);
-    return (
-      !el.hasAttribute('disabled') &&
-      el.closest('[inert]') === null &&
-      el.closest('fieldset[disabled]') === null &&
-      el.getAttribute('aria-hidden') !== 'true' &&
-      style.display !== 'none' &&
-      style.visibility !== 'hidden'
-    );
-  });
+  return elements.filter(isElementNavigable);
 }
 
 export function useFocus<T extends HTMLElement = HTMLElement>(
@@ -331,7 +323,7 @@ export function useFocus<T extends HTMLElement = HTMLElement>(
         return;
       }
 
-      const isRtl = window.getComputedStyle(container).direction === 'rtl';
+      const isRtl = isRtlElement(container);
       const items = getItems(container, itemSelector);
       const currentIndex =
         document.activeElement instanceof HTMLElement ? items.indexOf(document.activeElement) : -1;

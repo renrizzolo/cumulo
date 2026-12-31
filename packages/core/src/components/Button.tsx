@@ -102,6 +102,29 @@ export function buttonTypeProps(render: unknown): { type?: 'button' } {
   return {};
 }
 
+/**
+ * Computes native `type` / `disabled` and link-stripping (`href` / `download`) attributes
+ * for polymorphic `render` buttons and menu items.
+ */
+export function buttonRenderAttrs(
+  render: unknown,
+  disabled: boolean,
+): {
+  type?: 'button';
+  disabled?: boolean;
+  href?: undefined;
+  download?: undefined;
+} {
+  const resolvedButtonType = buttonTypeProps(render);
+  const buttonAttrs: { type?: 'button'; disabled?: boolean } =
+    render === undefined
+      ? { type: 'button', disabled }
+      : resolvedButtonType.type === 'button'
+        ? { ...resolvedButtonType, disabled: disabled || undefined }
+        : resolvedButtonType;
+  return disabled ? { ...buttonAttrs, href: undefined, download: undefined } : buttonAttrs;
+}
+
 export {
   ButtonAnchor,
   buttonAnchorRecipe,

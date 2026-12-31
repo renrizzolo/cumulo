@@ -1355,5 +1355,42 @@ describe('Menu Component', () => {
         vi.useRealTimers();
       }
     });
+    it('keeps controlled Menu.Sub closed while Menu.Root is closed and wires custom SubContent id', () => {
+      const { rerender } = render(
+        <Menu.Root open={false}>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content>
+            <Menu.Sub open={true}>
+              <Menu.SubTrigger>Export</Menu.SubTrigger>
+              <Menu.SubContent id="custom-export-sub" data-testid="custom-sub">
+                <Menu.Item>PDF</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      const trigger = screen.getByRole('menuitem', { name: 'Export', hidden: true });
+      const subContent = screen.getByTestId('custom-sub');
+      expect(subContent).toHaveAttribute('data-state', 'closed');
+      expect(trigger).toHaveAttribute('aria-controls', 'custom-export-sub');
+      expect(trigger).toHaveAttribute('popovertarget', 'custom-export-sub');
+
+      rerender(
+        <Menu.Root open={true}>
+          <Menu.Trigger>Actions</Menu.Trigger>
+          <Menu.Content>
+            <Menu.Sub open={true}>
+              <Menu.SubTrigger>Export</Menu.SubTrigger>
+              <Menu.SubContent id="custom-export-sub" data-testid="custom-sub">
+                <Menu.Item>PDF</Menu.Item>
+              </Menu.SubContent>
+            </Menu.Sub>
+          </Menu.Content>
+        </Menu.Root>,
+      );
+
+      expect(subContent).toHaveAttribute('data-state', 'open');
+    });
   });
 });

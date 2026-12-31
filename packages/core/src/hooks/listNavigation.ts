@@ -1,6 +1,54 @@
 export type ListNavigationOrientation = 'vertical' | 'horizontal' | 'both';
 
 /**
+ * Returns `true` when the element's computed writing direction is right-to-left.
+ */
+export function isRtlElement(element: HTMLElement): boolean {
+  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+    return false;
+  }
+  return window.getComputedStyle(element).direction === 'rtl';
+}
+
+/**
+ * Comparator for sorting mounted DOM elements into document order.
+ */
+export function compareDomOrder(a: HTMLElement, b: HTMLElement): number {
+  if (a === b) return 0;
+  const position = a.compareDocumentPosition(b);
+  if ((position & Node.DOCUMENT_POSITION_FOLLOWING) !== 0) return -1;
+  if ((position & Node.DOCUMENT_POSITION_PRECEDING) !== 0) return 1;
+  return 0;
+}
+
+/**
+ * Returns `true` when a mounted element is currently focusable/navigable in the DOM
+ * (connected, not disabled/inert/aria-hidden, and not hidden via CSS).
+ */
+export function isElementNavigable(element: HTMLElement): boolean {
+  if (!element.isConnected) return false;
+  if (element.hasAttribute('disabled')) return false;
+  if (element.closest('[inert]') !== null) return false;
+  if (element.closest('fieldset[disabled]') !== null) return false;
+  if (element.getAttribute('aria-hidden') === 'true') return false;
+  if (typeof window === 'undefined' || typeof window.getComputedStyle !== 'function') {
+    return true;
+  }
+  const style = window.getComputedStyle(element);
+  return style.display !== 'none' && style.visibility !== 'hidden';
+}
+
+/**
+ * Returns `true` when the user prefers reduced motion.
+ */
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
  * Prevent roving focus from hijacking horizontal arrow keys or Home/End while editing text
  * inside an `<input>` or `<textarea>`.
  */

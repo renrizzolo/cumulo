@@ -45,10 +45,12 @@ function buildPlacementRule(
 
 /**
  * Shared CSS Anchor Positioning placement variants for top-layer overlays
- * (`Popover`, `Tooltip`, `Menu`).
+ * (`Popover`, `Menu`).
  *
  * Margins are scoped under `@supports (position-area: block-end)` so fallback
  * centering (`margin: auto`) is preserved when CSS Anchor Positioning is unsupported.
+ * Lateral placements (`left*` / `right*`) include `flip-inline, flip-block` fallbacks
+ * so side-anchored menus and submenus stay within the viewport.
  */
 export function anchorPlacementVariants({
   offset = vars.spacing.xs,

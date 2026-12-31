@@ -1,14 +1,19 @@
 'use client';
 
+import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 
 import {
+  compareDomOrder,
   findTypeaheadMatch,
+  isElementNavigable,
+  isRtlElement,
   isTypeaheadKeyEvent,
   resolveListNavigationIndex,
   shouldPreventInputNavigation,
   type ListNavigationOrientation,
 } from './listNavigation.js';
+import { useMergeRefs } from './useMergeRefs.js';
 
 export interface RovingListItem<TElement extends HTMLElement = HTMLElement> {
   /** Unique identifier for this registered item within the list. */
@@ -19,6 +24,12 @@ export interface RovingListItem<TElement extends HTMLElement = HTMLElement> {
   disabled?: boolean;
   /** Optional text label used for typeahead; defaults to `element.textContent`. */
   textValue?: string;
+}
+
+export interface RovingListContextValue<TItem extends RovingListItem = RovingListItem> {
+  activeId: string | null;
+  setActiveId: (id: string | null) => void;
+  registerItem: (entry: TItem) => () => void;
 }
 
 export interface UseRovingListOptions {
@@ -76,13 +87,7 @@ export interface UseRovingListReturn<TItem extends RovingListItem = RovingListIt
 export function sortByDomOrder<TItem extends { element: HTMLElement }>(
   entries: readonly TItem[],
 ): TItem[] {
-  return entries.toSorted((a, b) => {
-    if (a.element === b.element) return 0;
-    const position = a.element.compareDocumentPosition(b.element);
-    if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
-    if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
-    return 0;
-  });
+  return entries.toSorted((a, b) => compareDomOrder(a.element, b.element));
 }
 
 /**
@@ -146,7 +151,7 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
   }, []);
 
   const focusEntry = useCallback((entry: TItem | undefined): boolean => {
-    if (!entry || entry.disabled || !entry.element.isConnected) return false;
+    if (!entry || entry.disabled || !isElementNavigable(entry.element)) return false;
     if (activeIdRef.current !== entry.id) {
       setPreferredActiveId(entry.id);
     }
@@ -163,17 +168,21 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
   );
 
   const focusFirst = useCallback((): boolean => {
-    return focusEntry(enabledItemsRef.current[0]);
+    return focusEntry(enabledItemsRef.current.find((entry) => isElementNavigable(entry.element)));
   }, [focusEntry]);
 
   const focusLast = useCallback((): boolean => {
-    return focusEntry(enabledItemsRef.current.at(-1));
+    return focusEntry(
+      enabledItemsRef.current.findLast((entry) => isElementNavigable(entry.element)),
+    );
   }, [focusEntry]);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>): void => {
       if (event.defaultPrevented) return;
-      const currentItems = enabledItemsRef.current;
+      const currentItems = enabledItemsRef.current.filter((entry) =>
+        isElementNavigable(entry.element),
+      );
       if (currentItems.length === 0) return;
 
       if (shouldPreventInputNavigation(event.target, event.key)) {
@@ -185,7 +194,7 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
         (entry) => entry.element === event.target || entry.element === activeEl,
       );
 
-      const isRtl = window.getComputedStyle(event.currentTarget).direction === 'rtl';
+      const isRtl = isRtlElement(event.currentTarget);
       const nextIndex = resolveListNavigationIndex({
         key: event.key,
         orientation,
@@ -247,4 +256,69 @@ export function useRovingList<TItem extends RovingListItem = RovingListItem>(
     focusLast,
     handleKeyDown,
   };
+}
+
+export interface UseRovingListItemOptions<TElement extends HTMLElement> {
+  list: RovingListContextValue | null;
+  id: string;
+  disabled?: boolean;
+  ref?: React.Ref<TElement>;
+  onFocus?: React.FocusEventHandler<TElement>;
+  tabIndex?: number;
+  /** Fallback `tabIndex` during SSR / first render before roving refs register. */
+  initialTabIndex?: number;
+}
+
+/**
+ * Wires an individual item into a parent `useRovingList` context: registers the element
+ * via React 19 ref cleanup, merges forwarded refs, updates `activeId` on focus, and
+ * resolves a declarative `tabIndex` that preserves SSR / pre-mount tab stops.
+ */
+export function useRovingListItem<TElement extends HTMLElement>({
+  list,
+  id,
+  disabled = false,
+  ref,
+  onFocus,
+  tabIndex: tabIndexProp,
+  initialTabIndex,
+}: UseRovingListItemOptions<TElement>): {
+  mergedRef: (node: TElement | null) => (() => void) | void;
+  tabIndex: number | undefined;
+  handleFocus: (event: React.FocusEvent<TElement>) => void;
+} {
+  const registerItem = list?.registerItem;
+  const setActiveId = list?.setActiveId;
+
+  const registerRef = useCallback(
+    (element: TElement | null): (() => void) | void => {
+      if (!element || !registerItem) return;
+      return registerItem({ id, element, disabled });
+    },
+    [disabled, id, registerItem],
+  );
+
+  const mergedRef = useMergeRefs<TElement>(registerRef, ref);
+
+  const tabIndex =
+    tabIndexProp ??
+    (disabled
+      ? -1
+      : list && list.activeId !== null
+        ? list.activeId === id
+          ? 0
+          : -1
+        : initialTabIndex);
+
+  const handleFocus = useCallback(
+    (event: React.FocusEvent<TElement>) => {
+      if (!disabled) {
+        setActiveId?.(id);
+      }
+      onFocus?.(event);
+    },
+    [disabled, id, onFocus, setActiveId],
+  );
+
+  return { mergedRef, tabIndex, handleFocus };
 }

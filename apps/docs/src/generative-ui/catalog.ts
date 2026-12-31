@@ -275,6 +275,23 @@ export function toPanelDivider(value: unknown): PanelDividerProp | undefined {
   return typeof value === 'string' ? PANEL_DIVIDER_MAP[value] : undefined;
 }
 
+const menuLeafItemSchema = z.object({
+  label: z.string(),
+  value: z.string(),
+  icon: iconNameSchema.nullable().optional(),
+  shortcut: z.string().nullable().optional(),
+  intent: z.enum(['default', 'error']).nullable().optional(),
+  disabled: z.boolean().nullable().optional(),
+});
+
+const menuSubItemSchema = menuLeafItemSchema.extend({
+  children: z.array(menuLeafItemSchema).nullable().optional(),
+});
+
+const menuItemSchema = menuLeafItemSchema.extend({
+  children: z.array(menuSubItemSchema).nullable().optional(),
+});
+
 export const catalog = defineCatalog(schema, {
   components: {
     // ── Layout ──────────────────────────────────────────────────────────
@@ -463,42 +480,7 @@ export const catalog = defineCatalog(schema, {
         placement: z
           .enum(['bottom-start', 'bottom', 'bottom-end', 'top-start', 'top-end'])
           .nullable(),
-        items: z.array(
-          z.object({
-            label: z.string(),
-            value: z.string(),
-            icon: iconNameSchema.nullable().optional(),
-            shortcut: z.string().nullable().optional(),
-            intent: z.enum(['default', 'error']).nullable().optional(),
-            disabled: z.boolean().nullable().optional(),
-            children: z
-              .array(
-                z.object({
-                  label: z.string(),
-                  value: z.string(),
-                  icon: iconNameSchema.nullable().optional(),
-                  shortcut: z.string().nullable().optional(),
-                  intent: z.enum(['default', 'error']).nullable().optional(),
-                  disabled: z.boolean().nullable().optional(),
-                  children: z
-                    .array(
-                      z.object({
-                        label: z.string(),
-                        value: z.string(),
-                        icon: iconNameSchema.nullable().optional(),
-                        shortcut: z.string().nullable().optional(),
-                        intent: z.enum(['default', 'error']).nullable().optional(),
-                        disabled: z.boolean().nullable().optional(),
-                      }),
-                    )
-                    .nullable()
-                    .optional(),
-                }),
-              )
-              .nullable()
-              .optional(),
-          }),
-        ),
+        items: z.array(menuItemSchema),
       }),
       events: ['select'],
       description:
