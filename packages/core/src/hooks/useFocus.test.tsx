@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 
 import { useFocus, UseFocusOptions } from './useFocus';
@@ -164,5 +165,69 @@ describe('useFocus', () => {
     expect(onEscape).not.toHaveBeenCalled();
     await user.keyboard('{Escape}');
     expect(onEscape).toHaveBeenCalledTimes(1);
+  });
+
+  test('suppresses restoreFocusOnUnmount on outside pointerdown, but restores on Escape', async () => {
+    const user = userEvent.setup();
+
+    function Harness({ trap = false }: { trap?: boolean }) {
+      const [open, setOpen] = useState(false);
+      const ref = useFocus<HTMLDivElement>({
+        type: 'modality',
+        trap,
+        open,
+        focusOnMount: true,
+        restoreFocusOnUnmount: true,
+        onEscape: () => setOpen(false),
+        onTabOut: () => setOpen(false),
+      });
+
+      return (
+        <div>
+          <button type="button" data-testid="trigger" onClick={() => setOpen(true)}>
+            Trigger
+          </button>
+          <div
+            data-testid="panel"
+            ref={ref}
+            tabIndex={-1}
+            onPointerDown={(event) => event.stopPropagation()}
+          >
+            <button type="button" data-testid="inside">
+              Inside
+            </button>
+          </div>
+          <button type="button" data-testid="outside" onPointerDown={() => setOpen(false)}>
+            Outside
+          </button>
+        </div>
+      );
+    }
+
+    render(<Harness />);
+    const trigger = screen.getByTestId('trigger');
+    const inside = screen.getByTestId('inside');
+    const outside = screen.getByTestId('outside');
+
+    // Open via trigger click -> inside receives focus
+    await user.click(trigger);
+    expect(inside).toHaveFocus();
+
+    // Clicking outside closes the panel and must NOT steal focus back to trigger
+    await user.click(outside);
+    expect(outside).toHaveFocus();
+    expect(trigger).not.toHaveFocus();
+
+    // Re-open and press Escape -> focus MUST restore to trigger
+    await user.click(trigger);
+    expect(inside).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(trigger).toHaveFocus();
+
+    // Re-open and Tab out -> focus must NOT be pulled back to trigger
+    await user.click(trigger);
+    expect(inside).toHaveFocus();
+    await user.tab();
+    expect(outside).toHaveFocus();
   });
 });
