@@ -432,4 +432,43 @@ describe('Timeline', () => {
     fireEvent.click(second);
     expect(onSelect).toHaveBeenCalledWith('r2', { start: 20, end: 60 });
   });
+
+  it('pans the zoomed timeline without seeking when holding Space and dragging on the scrubber', () => {
+    const onSeek = vi.fn();
+    const onRangeChange = vi.fn();
+
+    render(
+      <Timeline.Root
+        duration={100}
+        defaultRange={{ start: 20, end: 60 }}
+        onSeek={onSeek}
+        onRangeChange={onRangeChange}
+      >
+        <Timeline.Viewport>
+          <Timeline.Track>
+            <Timeline.Scrubber />
+          </Timeline.Track>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const slider = screen.getByRole('slider', { name: 'Seek timeline' });
+    const scrubber = slider.parentElement;
+    if (!(scrubber instanceof HTMLDivElement)) {
+      throw new Error('Expected scrubber wrapper div');
+    }
+
+    // Hover scrubber, hold Space, and drag left by 50px
+    fireEvent.pointerEnter(scrubber);
+    fireEvent.keyDown(window, { key: ' ', code: 'Space' });
+    expect(scrubber).toHaveAttribute('data-pan-mode', 'true');
+
+    fireEvent.pointerDown(scrubber, { button: 0, clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(scrubber, { clientX: 50, pointerId: 1 });
+    fireEvent.pointerUp(scrubber, { clientX: 50, pointerId: 1 });
+    fireEvent.keyUp(window, { key: ' ', code: 'Space' });
+
+    expect(onSeek).not.toHaveBeenCalled();
+    expect(scrubber).not.toHaveAttribute('data-pan-mode');
+  });
 });

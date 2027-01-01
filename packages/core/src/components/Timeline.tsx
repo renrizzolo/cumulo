@@ -340,6 +340,12 @@ const scrubberWrapperStyle = style(
       '&[data-selection-mode="true"], &[data-selecting="true"]': {
         cursor: 'crosshair',
       },
+      '&[data-pan-mode="true"]': {
+        cursor: 'grab',
+      },
+      '&[data-panning="true"]': {
+        cursor: 'grabbing',
+      },
       '&[data-disabled="true"]': {
         cursor: 'not-allowed',
       },
@@ -481,27 +487,22 @@ const regionRecipe = recipe(
         default: {
           backgroundColor: vars.primary.subtle,
           borderTopColor: vars.primary.DEFAULT,
-          borderInlineStartColor: vars.primary.DEFAULT,
         },
         info: {
           backgroundColor: vars.info['100'],
           borderTopColor: vars.info['500'],
-          borderInlineStartColor: vars.info['500'],
         },
         success: {
           backgroundColor: vars.success['100'],
           borderTopColor: vars.success['500'],
-          borderInlineStartColor: vars.success['500'],
         },
         warning: {
           backgroundColor: vars.warning['100'],
           borderTopColor: vars.warning['500'],
-          borderInlineStartColor: vars.warning['500'],
         },
         error: {
           backgroundColor: vars.error['100'],
           borderTopColor: vars.error['500'],
-          borderInlineStartColor: vars.error['500'],
         },
       },
     },
@@ -521,12 +522,9 @@ const regionLaneStyle = style(
     alignItems: 'center',
     gap: vars.spacing['2xs'],
     paddingInline: vars.spacing.xs,
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: vars.border,
-    borderInlineStartWidth: '3px',
+    border: `1px solid ${vars.border}`,
     borderRadius: timelineContract.region.radius,
-    opacity: 0.92,
+    opacity: 0.9,
     color: vars.fg,
     fontSize: vars.font.size.xs,
     fontWeight: vars.font.weight.medium,
@@ -537,11 +535,11 @@ const regionLaneStyle = style(
     selectors: {
       '&[data-hovered="true"], &[data-interactive="true"]:hover': {
         opacity: 1,
-        borderColor: vars.primary.DEFAULT,
+        borderColor: vars.grey['400'],
       },
       '&[data-active="true"]': {
         opacity: 1,
-        borderColor: vars.primary.DEFAULT,
+        borderColor: vars.grey['500'],
         boxShadow: vars.shadow['0'],
       },
     },
@@ -557,9 +555,9 @@ const selectionStyle = style(
     zIndex: 2,
     pointerEvents: 'none',
     backgroundColor: vars.primary.subtle,
-    opacity: 0.35,
-    borderInlineStart: `1px solid ${vars.primary.DEFAULT}`,
-    borderInlineEnd: `1px solid ${vars.primary.DEFAULT}`,
+    opacity: 0.4,
+    borderInlineStart: `1px solid ${vars.primary.border}`,
+    borderInlineEnd: `1px solid ${vars.primary.border}`,
     boxSizing: 'border-box',
     ...forcedColors({
       borderColor: 'Highlight',
@@ -610,7 +608,7 @@ const minimapWindowStyle = style(
     top: 0,
     bottom: 0,
     zIndex: 2,
-    border: `1px solid ${vars.primary.DEFAULT}`,
+    border: `1px solid ${vars.grey['400']}`,
     borderRadius: vars.radius.control,
     backgroundColor: vars.primary.subtle,
     opacity: 0.4,
@@ -1555,6 +1553,8 @@ function TimelineScrubber({
     disabled,
     rtl,
     range,
+    isZoomed,
+    panByPx,
     seek,
     previewTime,
     beginScrub,
@@ -1573,6 +1573,7 @@ function TimelineScrubber({
   const announce = useOptionalAnnounce();
   const localRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const isPointerInsideRef = useRef(false);
   const scrubbingPointerIdRef = useRef<number | null>(null);
   const scrubTimeRef = useRef(0);
   const selectingDragRef = useRef<{
@@ -1581,16 +1582,48 @@ function TimelineScrubber({
     anchorClientX: number;
     currentTime: number;
   } | null>(null);
+  const panDragRef = useRef<{
+    pointerId: number;
+    lastClientX: number;
+  } | null>(null);
   const [altHeld, setAltHeld] = useState(false);
+  const [spaceHeld, setSpaceHeld] = useState(false);
+  const [isPanning, setIsPanning] = useState(false);
   const mergedRef = useMergeRefs(ref, localRef);
   const inputId = useId();
 
-  // Track Alt/Option key so cursor switches to crosshair when hovering the waveform
+  // Track Alt/Option (range select) and Space (pan) modifier keys
   useEffect(() => {
     if (disabled) return;
+    const isEditableOrControl = (target: EventTarget | null): boolean => {
+      if (!(target instanceof HTMLElement)) return false;
+      if (target.isContentEditable) return true;
+      if (
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target instanceof HTMLButtonElement
+      ) {
+        return true;
+      }
+      if (target instanceof HTMLInputElement && target.type !== 'range') {
+        return true;
+      }
+      return false;
+    };
+
     const handleKeyDown = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Alt') {
         setAltHeld(true);
+      } else if (event.code === 'Space' || event.key === ' ') {
+        if (isEditableOrControl(event.target)) return;
+        if (
+          isPointerInsideRef.current ||
+          panDragRef.current !== null ||
+          document.activeElement === inputRef.current
+        ) {
+          event.preventDefault();
+          setSpaceHeld(true);
+        }
       } else if (event.key === 'Escape' && selectingDragRef.current !== null) {
         selectingDragRef.current = null;
         setIsSelecting(false);
@@ -1601,10 +1634,13 @@ function TimelineScrubber({
     const handleKeyUp = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Alt') {
         setAltHeld(false);
+      } else if (event.code === 'Space' || event.key === ' ') {
+        setSpaceHeld(false);
       }
     };
     const handleBlur = (): void => {
       setAltHeld(false);
+      setSpaceHeld(false);
     };
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
@@ -1643,8 +1679,6 @@ function TimelineScrubber({
     (event: ReactPointerEvent<HTMLDivElement>): void => {
       onPointerDown?.(event);
       if (event.defaultPrevented || disabled || event.button !== 0) return;
-      const targetTime = timeFromClientX(event.clientX);
-      if (targetTime === null) return;
 
       if (typeof event.currentTarget.setPointerCapture === 'function') {
         try {
@@ -1654,6 +1688,19 @@ function TimelineScrubber({
         }
       }
       setHoverTime(null);
+
+      if (spaceHeld && isZoomed) {
+        panDragRef.current = {
+          pointerId: event.pointerId,
+          lastClientX: event.clientX,
+        };
+        beginInteraction();
+        setIsPanning(true);
+        return;
+      }
+
+      const targetTime = timeFromClientX(event.clientX);
+      if (targetTime === null) return;
 
       if (selectionMode || event.altKey) {
         selectingDragRef.current = {
@@ -1676,10 +1723,12 @@ function TimelineScrubber({
     [
       onPointerDown,
       disabled,
-      timeFromClientX,
       setHoverTime,
-      selectionMode,
+      spaceHeld,
+      isZoomed,
       beginInteraction,
+      timeFromClientX,
+      selectionMode,
       setIsSelecting,
       setSelection,
       beginScrub,
@@ -1690,7 +1739,17 @@ function TimelineScrubber({
   const handlePointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): void => {
       onPointerMove?.(event);
+      isPointerInsideRef.current = true;
       if (disabled) return;
+
+      const panning = panDragRef.current;
+      if (panning && panning.pointerId === event.pointerId) {
+        const deltaPx = event.clientX - panning.lastClientX;
+        panning.lastClientX = event.clientX;
+        panByPx(-deltaPx);
+        return;
+      }
+
       const targetTime = timeFromClientX(event.clientX);
       if (targetTime === null) return;
 
@@ -1711,11 +1770,26 @@ function TimelineScrubber({
         setHoverTime(targetTime);
       }
     },
-    [onPointerMove, disabled, timeFromClientX, setSelection, previewTime, setHoverTime],
+    [onPointerMove, disabled, panByPx, timeFromClientX, setSelection, previewTime, setHoverTime],
   );
 
   const finishInteraction = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>, cancelled: boolean): void => {
+      const panning = panDragRef.current;
+      if (panning && panning.pointerId === event.pointerId) {
+        panDragRef.current = null;
+        if (typeof event.currentTarget.releasePointerCapture === 'function') {
+          try {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          } catch {
+            // Ignore if already released
+          }
+        }
+        setIsPanning(false);
+        endInteraction();
+        return;
+      }
+
       const selecting = selectingDragRef.current;
       if (selecting && selecting.pointerId === event.pointerId) {
         selectingDragRef.current = null;
@@ -1778,10 +1852,19 @@ function TimelineScrubber({
     [onPointerCancel, finishInteraction, setHoverTime],
   );
 
+  const handlePointerEnter = useCallback((): void => {
+    isPointerInsideRef.current = true;
+  }, []);
+
   const handlePointerLeave = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): void => {
       onPointerLeave?.(event);
-      if (scrubbingPointerIdRef.current === null && selectingDragRef.current === null) {
+      isPointerInsideRef.current = false;
+      if (
+        scrubbingPointerIdRef.current === null &&
+        selectingDragRef.current === null &&
+        panDragRef.current === null
+      ) {
         setHoverTime(null);
       }
     },
@@ -1817,15 +1900,19 @@ function TimelineScrubber({
   );
 
   const valueText = labels.formatValueText(currentTime, duration);
-  const isSelectionModeActive = selectionMode || altHeld;
+  const isPanModeActive = spaceHeld && isZoomed;
+  const isSelectionModeActive = !isPanModeActive && (selectionMode || altHeld);
 
   return (
     <div
       ref={mergedRef}
       data-timeline-scrubber=""
+      data-pan-mode={isPanModeActive ? 'true' : undefined}
+      data-panning={isPanning ? 'true' : undefined}
       data-selection-mode={isSelectionModeActive ? 'true' : undefined}
       data-selecting={isSelecting ? 'true' : undefined}
       data-disabled={disabled ? 'true' : undefined}
+      onPointerEnter={handlePointerEnter}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

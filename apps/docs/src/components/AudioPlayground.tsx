@@ -135,12 +135,13 @@ const commentRowStyle = style(
     cursor: 'pointer',
     selectors: {
       '&:hover, &[data-hovered="true"]': {
-        borderColor: vars.primary.border,
+        borderColor: vars.grey['400'],
         backgroundColor: vars.surface.bg.x1,
       },
       '&[data-active="true"]': {
-        borderColor: vars.primary.DEFAULT,
-        backgroundColor: vars.primary.subtle,
+        borderColor: vars.grey['500'],
+        backgroundColor: vars.surface.bg.x2,
+        boxShadow: vars.shadow['0'],
       },
     },
   },
@@ -521,7 +522,6 @@ function PlaygroundWorkspace({
                   </Popover.Root>
                 );
               })}
-              <Timeline.Playhead />
             </Timeline.Lanes>
           </Timeline.Viewport>
 
