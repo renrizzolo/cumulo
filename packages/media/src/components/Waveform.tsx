@@ -25,6 +25,7 @@ export const waveformContract = createThemeContract({
   color: {
     played: null,
     unplayed: null,
+    hover: null,
     buffered: null,
     centerLine: null,
   },
@@ -37,6 +38,7 @@ const waveformTheme = createTheme(
     color: {
       played: vars.primary.DEFAULT,
       unplayed: vars.grey['300'],
+      hover: vars.primary['300'],
       buffered: vars.grey['400'],
       centerLine: vars.border,
     },
@@ -102,6 +104,11 @@ const unplayedProbeStyle = style(
   { prefix: 'waveform-probe-unplayed', layer: 'components' },
 );
 
+const hoverProbeStyle = style(
+  { color: waveformContract.color.hover },
+  { prefix: 'waveform-probe-hover', layer: 'components' },
+);
+
 const bufferedProbeStyle = style(
   { color: waveformContract.color.buffered },
   { prefix: 'waveform-probe-buffered', layer: 'components' },
@@ -145,6 +152,7 @@ export interface WaveformProps extends ElementProps<HTMLDivElement>, WaveformVar
 interface ResolvedColors {
   played: string;
   unplayed: string;
+  hover: string;
   buffered: string;
   centerLine: string;
 }
@@ -170,10 +178,10 @@ function drawRoundedBar(
 /**
  * High-DPI `<canvas>` waveform primitive styled with Cumulo theme tokens.
  *
- * Automatically integrates with `Timeline.Root` (for zoomed/panned `[viewStart, viewEnd]`)
- * and `Media.Root` (for 60fps imperative playback progress without React re-renders).
- * Pauses rendering when scrolled off-screen via `content-visibility: auto` +
- * `contentvisibilityautostatechange` (with `IntersectionObserver` fallback).
+ * Automatically integrates with `Timeline.Root` (for zoomed/panned `[viewStart, viewEnd]`,
+ * scrub preview, and hover preview) and `Media.Root` (for 60fps imperative playback progress
+ * without React re-renders). Pauses rendering when scrolled off-screen via
+ * `content-visibility: auto` + `contentvisibilityautostatechange` (with `IntersectionObserver` fallback).
  */
 export function Waveform({
   peaks,
@@ -198,6 +206,7 @@ export function Waveform({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const playedProbeRef = useRef<HTMLSpanElement | null>(null);
   const unplayedProbeRef = useRef<HTMLSpanElement | null>(null);
+  const hoverProbeRef = useRef<HTMLSpanElement | null>(null);
   const bufferedProbeRef = useRef<HTMLSpanElement | null>(null);
   const centerLineProbeRef = useRef<HTMLSpanElement | null>(null);
   const mergedRef = useMergeRefs(ref, containerRef);
@@ -210,11 +219,13 @@ export function Waveform({
 
   const isOffscreenRef = useRef(false);
   const currentTimeRef = useRef(
-    propCurrentTime ?? media?.getCurrentTime() ?? timeline?.getCurrentTime() ?? 0,
+    propCurrentTime ?? timeline?.getCurrentTime() ?? media?.getCurrentTime() ?? 0,
   );
+  const hoverTimeRef = useRef<number | null>(timeline?.getHoverTime() ?? null);
   const colorsRef = useRef<ResolvedColors>({
     played: 'currentColor',
     unplayed: 'currentColor',
+    hover: 'currentColor',
     buffered: 'currentColor',
     centerLine: 'currentColor',
   });
@@ -230,6 +241,7 @@ export function Waveform({
     colorsRef.current = {
       played: read(playedProbeRef.current, 'currentColor'),
       unplayed: read(unplayedProbeRef.current, 'currentColor'),
+      hover: read(hoverProbeRef.current, 'currentColor'),
       buffered: read(bufferedProbeRef.current, 'currentColor'),
       centerLine: read(centerLineProbeRef.current, 'currentColor'),
     };
@@ -279,8 +291,9 @@ export function Waveform({
 
     const visibleFraction = Math.min(1, Math.max(1e-4, visibleSpan / duration));
     const currentTime = currentTimeRef.current;
-    const playedRatio = (currentTime - viewStart) / visibleSpan;
-    const playedX = playedRatio * width;
+    const playedX = ((currentTime - viewStart) / visibleSpan) * width;
+    const hoverTime = hoverTimeRef.current;
+    const hoverX = hoverTime !== null ? ((hoverTime - viewStart) / visibleSpan) * width : null;
 
     const isBufferedTime = (time: number): boolean => {
       for (const range of buffered) {
@@ -303,6 +316,9 @@ export function Waveform({
       const startBucket = startNorm * level.length;
       const bucketSpan = (endNorm - startNorm) * level.length;
 
+      const hoverMinX = hoverX !== null ? Math.min(playedX, hoverX) : -1;
+      const hoverMaxX = hoverX !== null ? Math.max(playedX, hoverX) : -1;
+
       for (let col = 0; col < columnCount; col++) {
         const bStart = Math.floor(startBucket + (col / columnCount) * bucketSpan);
         const bEnd = Math.min(
@@ -319,11 +335,14 @@ export function Waveform({
         }
 
         const x = col * step;
+        const barRight = x + barWidth;
         const barH = Math.max(2, maxAmp * maxHalfHeight * 2);
         const y = midY - barH / 2;
         const colTime = viewStart + ((col + 0.5) / columnCount) * visibleSpan;
 
-        if (x + barWidth <= playedX) {
+        if (hoverX !== null && barRight > hoverMinX && x < hoverMaxX) {
+          ctx.fillStyle = colors.hover;
+        } else if (barRight <= playedX) {
           ctx.fillStyle = colors.played;
         } else if (buffered.length > 0 && isBufferedTime(colTime)) {
           ctx.fillStyle = colors.buffered;
@@ -380,8 +399,17 @@ export function Waveform({
       };
 
       const clampedPlayedX = Math.max(0, Math.min(width, playedX));
-      drawEnvelope(colors.unplayed, clampedPlayedX, width);
-      drawEnvelope(colors.played, 0, clampedPlayedX);
+      if (hoverX !== null) {
+        const clampedHoverX = Math.max(0, Math.min(width, hoverX));
+        const loX = Math.min(clampedPlayedX, clampedHoverX);
+        const hiX = Math.max(clampedPlayedX, clampedHoverX);
+        drawEnvelope(colors.played, 0, loX);
+        drawEnvelope(colors.hover, loX, hiX);
+        drawEnvelope(colors.unplayed, hiX, width);
+      } else {
+        drawEnvelope(colors.unplayed, clampedPlayedX, width);
+        drawEnvelope(colors.played, 0, clampedPlayedX);
+      }
     }
 
     ctx.restore();
@@ -408,11 +436,11 @@ export function Waveform({
     }
   }, [propCurrentTime, scheduleDraw]);
 
-  // Subscribe to imperative 60fps time updates (prefers Media, falls back to Timeline)
+  // Subscribe to imperative 60fps time updates (prefers Timeline so scrub previews stay synced, falls back to Media)
   useEffect(() => {
     if (propCurrentTime !== undefined) return;
-    const sub = media?.subscribeTime ?? timeline?.subscribeTime;
-    const get = media?.getCurrentTime ?? timeline?.getCurrentTime;
+    const sub = timeline?.subscribeTime ?? media?.subscribeTime;
+    const get = timeline?.getCurrentTime ?? media?.getCurrentTime;
     if (get) {
       currentTimeRef.current = get();
     }
@@ -424,12 +452,22 @@ export function Waveform({
     });
   }, [
     propCurrentTime,
-    media?.subscribeTime,
-    media?.getCurrentTime,
     timeline?.subscribeTime,
     timeline?.getCurrentTime,
+    media?.subscribeTime,
+    media?.getCurrentTime,
     scheduleDraw,
   ]);
+
+  // Subscribe to imperative hover-time updates from Timeline.Scrubber (zero React re-renders)
+  useEffect(() => {
+    if (!timeline) return;
+    hoverTimeRef.current = timeline.getHoverTime();
+    return timeline.subscribeHoverTime((time) => {
+      hoverTimeRef.current = time;
+      scheduleDraw();
+    });
+  }, [timeline, scheduleDraw]);
 
   // Re-read theme tokens on mount and when [data-theme] / colorScheme changes
   useEffect(() => {
@@ -539,6 +577,7 @@ export function Waveform({
       <span aria-hidden="true" className={colorProbeStyle.className}>
         <span ref={playedProbeRef} className={playedProbeStyle.className} />
         <span ref={unplayedProbeRef} className={unplayedProbeStyle.className} />
+        <span ref={hoverProbeRef} className={hoverProbeStyle.className} />
         <span ref={bufferedProbeRef} className={bufferedProbeStyle.className} />
         <span ref={centerLineProbeRef} className={centerLineProbeStyle.className} />
       </span>

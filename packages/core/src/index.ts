@@ -446,6 +446,7 @@ export {
   useTimeline,
   useOptionalTimeline,
   type TimeSubscriber,
+  type HoverTimeSubscriber,
   type TimelineLabels,
   type TimelineContextValue,
   type TimelineRootProps,

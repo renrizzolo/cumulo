@@ -41,6 +41,7 @@ import {
 import { useOptionalAnnounce } from './LiveAnnouncer.js';
 
 export type TimeSubscriber = (listener: (time: number) => void) => () => void;
+export type HoverTimeSubscriber = (listener: (time: number | null) => void) => () => void;
 
 export interface TimelineLabels {
   /**
@@ -79,6 +80,12 @@ export interface TimelineContextValue {
   getCurrentTime: () => number;
   subscribeTime: TimeSubscriber;
   seek: (time: number) => void;
+  previewTime: (time: number) => void;
+  beginScrub: () => void;
+  endScrub: (time: number) => void;
+  getHoverTime: () => number | null;
+  subscribeHoverTime: HoverTimeSubscriber;
+  setHoverTime: (time: number | null) => void;
   range: ViewRange;
   zoom: number;
   isZoomed: boolean;
@@ -511,7 +518,8 @@ const minimapHandleStyle = style(
     position: 'absolute',
     top: 0,
     bottom: 0,
-    width: vars.spacing.xs,
+    width: vars.spacing.sm,
+    zIndex: 3,
     cursor: 'ew-resize',
     backgroundColor: vars.primary.DEFAULT,
     opacity: 0.85,
@@ -597,6 +605,10 @@ export interface TimelineRootProps extends ElementProps<HTMLElement> {
   defaultCurrentTime?: number;
   /** Called when the user seeks via scrubber, ruler, or keyboard. */
   onSeek?: (time: number) => void;
+  /** Called when the user begins a pointer scrub drag on `Timeline.Scrubber`. */
+  onScrubStart?: () => void;
+  /** Called when the user finishes a pointer scrub drag on `Timeline.Scrubber`. */
+  onScrubEnd?: (time: number) => void;
   /**
    * Optional high-frequency time subscription channel (e.g. from `@cumulo/media` `Media.Root`)
    * so `Timeline.Playhead` updates at 60fps without triggering React re-renders.
@@ -633,6 +645,8 @@ function TimelineRoot({
   currentTime: controlledTime,
   defaultCurrentTime = 0,
   onSeek,
+  onScrubStart,
+  onScrubEnd,
   subscribeTime: externalSubscribeTime,
   range: controlledRange,
   defaultRange,
@@ -689,10 +703,15 @@ function TimelineRoot({
   });
 
   const latestTimeRef = useRef(currentTime);
+  const isScrubbingRef = useRef(false);
   const internalListenersRef = useRef(new Set<(time: number) => void>());
+
+  const hoverTimeRef = useRef<number | null>(null);
+  const hoverListenersRef = useRef(new Set<(time: number | null) => void>());
 
   // Keep imperative subscribers notified when controlled/uncontrolled currentTime prop updates
   useEffect(() => {
+    if (isScrubbingRef.current) return;
     latestTimeRef.current = currentTime;
     for (const listener of internalListenersRef.current) {
       listener(currentTime);
@@ -703,6 +722,7 @@ function TimelineRoot({
     (listener: (time: number) => void): (() => void) => {
       internalListenersRef.current.add(listener);
       const unsubExternal = externalSubscribeTime?.((time) => {
+        if (isScrubbingRef.current) return;
         latestTimeRef.current = time;
         listener(time);
       });
@@ -716,6 +736,18 @@ function TimelineRoot({
 
   const getCurrentTime = useCallback((): number => latestTimeRef.current, []);
 
+  const previewTime = useCallback(
+    (rawTime: number): void => {
+      if (disabled) return;
+      const clamped = Math.min(safeDuration, Math.max(0, Number.isFinite(rawTime) ? rawTime : 0));
+      latestTimeRef.current = clamped;
+      for (const listener of internalListenersRef.current) {
+        listener(clamped);
+      }
+    },
+    [disabled, safeDuration],
+  );
+
   const seek = useCallback(
     (rawTime: number): void => {
       if (disabled) return;
@@ -727,6 +759,50 @@ function TimelineRoot({
       }
     },
     [disabled, safeDuration, setCurrentTime],
+  );
+
+  const beginScrub = useCallback((): void => {
+    if (disabled) return;
+    isScrubbingRef.current = true;
+    onScrubStart?.();
+  }, [disabled, onScrubStart]);
+
+  const endScrub = useCallback(
+    (rawTime: number): void => {
+      isScrubbingRef.current = false;
+      if (disabled) return;
+      const clamped = Math.min(safeDuration, Math.max(0, Number.isFinite(rawTime) ? rawTime : 0));
+      seek(clamped);
+      onScrubEnd?.(clamped);
+    },
+    [disabled, safeDuration, seek, onScrubEnd],
+  );
+
+  const getHoverTime = useCallback((): number | null => hoverTimeRef.current, []);
+
+  const subscribeHoverTime: HoverTimeSubscriber = useCallback(
+    (listener: (time: number | null) => void): (() => void) => {
+      hoverListenersRef.current.add(listener);
+      return () => {
+        hoverListenersRef.current.delete(listener);
+      };
+    },
+    [],
+  );
+
+  const setHoverTime = useCallback(
+    (rawTime: number | null): void => {
+      const next =
+        rawTime === null || !Number.isFinite(rawTime)
+          ? null
+          : Math.min(safeDuration, Math.max(0, rawTime));
+      if (hoverTimeRef.current === next) return;
+      hoverTimeRef.current = next;
+      for (const listener of hoverListenersRef.current) {
+        listener(next);
+      }
+    },
+    [safeDuration],
   );
 
   const markerRoving = useRovingList({
@@ -754,6 +830,12 @@ function TimelineRoot({
       getCurrentTime,
       subscribeTime,
       seek,
+      previewTime,
+      beginScrub,
+      endScrub,
+      getHoverTime,
+      subscribeHoverTime,
+      setHoverTime,
       range: zoomPan.range,
       zoom: zoomPan.zoom,
       isZoomed: zoomPan.isZoomed,
@@ -794,6 +876,12 @@ function TimelineRoot({
       getCurrentTime,
       subscribeTime,
       seek,
+      previewTime,
+      beginScrub,
+      endScrub,
+      getHoverTime,
+      subscribeHoverTime,
+      setHoverTime,
       zoomPan,
       viewportWidth,
       rtl,
@@ -843,8 +931,10 @@ export interface TimelineViewportProps extends ElementProps<HTMLDivElement> {
    */
   wheelMode?: WheelZoomMode;
   /**
-   * Enables pointer drag-to-pan when zoomed in.
-   * @default true
+   * Enables pointer drag-to-pan when zoomed in. Defaults to `false` so pointer dragging
+   * over `Timeline.Track` / `Timeline.Scrubber` scrubs the playhead without fighting pan;
+   * panning is available via `Timeline.Minimap` and horizontal wheel/trackpad scrolling.
+   * @default false
    */
   dragToPan?: boolean;
   /**
@@ -856,7 +946,7 @@ export interface TimelineViewportProps extends ElementProps<HTMLDivElement> {
 
 function TimelineViewport({
   wheelMode = 'ctrl-zoom',
-  dragToPan = true,
+  dragToPan = false,
   onTimelineClick,
   onClick,
   onKeyDown,
@@ -869,25 +959,33 @@ function TimelineViewport({
   const localRef = useRef<HTMLDivElement | null>(null);
   const lastDragDeltaRef = useRef(0);
   const justDraggedRef = useRef(false);
+  const ignoreDragRef = useRef(false);
 
   const drag = useDrag({
     axis: 'x',
     threshold: 5,
     disabled: ctx.disabled || !dragToPan || !ctx.isZoomed,
-    onDragStart: () => {
+    onDragStart: (_state: DragState, event: PointerEvent) => {
+      ignoreDragRef.current =
+        event.target instanceof Element &&
+        event.target.closest('[data-timeline-scrubber]') !== null;
+      if (ignoreDragRef.current) return;
       lastDragDeltaRef.current = 0;
       justDraggedRef.current = true;
     },
     onDragMove: (state: DragState) => {
+      if (ignoreDragRef.current) return;
       const incrementalPx = state.deltaX - lastDragDeltaRef.current;
       lastDragDeltaRef.current = state.deltaX;
       // Dragging right pulls earlier content into view
       ctx.panByPx(-incrementalPx);
     },
     onDragEnd: () => {
+      ignoreDragRef.current = false;
       lastDragDeltaRef.current = 0;
     },
     onDragCancel: () => {
+      ignoreDragRef.current = false;
       lastDragDeltaRef.current = 0;
     },
   });
@@ -1156,6 +1254,8 @@ function TimelineScrubber({
   onPointerDown,
   onPointerMove,
   onPointerUp,
+  onPointerCancel,
+  onPointerLeave,
   className,
   ref,
   ...props
@@ -1168,6 +1268,10 @@ function TimelineScrubber({
     rtl,
     range,
     seek,
+    previewTime,
+    beginScrub,
+    endScrub,
+    setHoverTime,
     getCurrentTime,
     currentTime,
   } = useTimeline();
@@ -1175,6 +1279,7 @@ function TimelineScrubber({
   const localRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const scrubbingPointerIdRef = useRef<number | null>(null);
+  const scrubTimeRef = useRef(0);
   const mergedRef = useMergeRefs(ref, localRef);
   const inputId = useId();
 
@@ -1188,25 +1293,27 @@ function TimelineScrubber({
     });
   }, [subscribeTime, duration, labels]);
 
-  const seekFromClientX = useCallback(
-    (clientX: number): void => {
+  const timeFromClientX = useCallback(
+    (clientX: number): number | null => {
       const el = localRef.current;
-      if (!el || disabled) return;
+      if (!el || disabled) return null;
       const rect = el.getBoundingClientRect();
-      if (rect.width <= 0) return;
+      if (rect.width <= 0) return null;
       const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
       const adjusted = rtl ? 1 - ratio : ratio;
-      const targetTime = range.start + adjusted * (range.end - range.start);
-      seek(targetTime);
+      return range.start + adjusted * (range.end - range.start);
     },
-    [disabled, rtl, range.start, range.end, seek],
+    [disabled, rtl, range.start, range.end],
   );
 
   const handlePointerDown = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): void => {
       onPointerDown?.(event);
       if (event.defaultPrevented || disabled || event.button !== 0) return;
+      const targetTime = timeFromClientX(event.clientX);
+      if (targetTime === null) return;
       scrubbingPointerIdRef.current = event.pointerId;
+      scrubTimeRef.current = targetTime;
       if (typeof event.currentTarget.setPointerCapture === 'function') {
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -1214,23 +1321,32 @@ function TimelineScrubber({
           // Ignore synthetic environments
         }
       }
-      seekFromClientX(event.clientX);
+      setHoverTime(null);
+      beginScrub();
+      previewTime(targetTime);
     },
-    [onPointerDown, disabled, seekFromClientX],
+    [onPointerDown, disabled, timeFromClientX, setHoverTime, beginScrub, previewTime],
   );
 
   const handlePointerMove = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): void => {
       onPointerMove?.(event);
-      if (scrubbingPointerIdRef.current !== event.pointerId) return;
-      seekFromClientX(event.clientX);
+      if (disabled) return;
+      const targetTime = timeFromClientX(event.clientX);
+      if (targetTime === null) return;
+
+      if (scrubbingPointerIdRef.current === event.pointerId) {
+        scrubTimeRef.current = targetTime;
+        previewTime(targetTime);
+      } else {
+        setHoverTime(targetTime);
+      }
     },
-    [onPointerMove, seekFromClientX],
+    [onPointerMove, disabled, timeFromClientX, previewTime, setHoverTime],
   );
 
-  const handlePointerUp = useCallback(
+  const finishScrub = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): void => {
-      onPointerUp?.(event);
       if (scrubbingPointerIdRef.current !== event.pointerId) return;
       scrubbingPointerIdRef.current = null;
       if (typeof event.currentTarget.releasePointerCapture === 'function') {
@@ -1240,8 +1356,37 @@ function TimelineScrubber({
           // Ignore if already released
         }
       }
+      const finalTime = timeFromClientX(event.clientX) ?? scrubTimeRef.current;
+      endScrub(finalTime);
     },
-    [onPointerUp],
+    [timeFromClientX, endScrub],
+  );
+
+  const handlePointerUp = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerUp?.(event);
+      finishScrub(event);
+    },
+    [onPointerUp, finishScrub],
+  );
+
+  const handlePointerCancel = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerCancel?.(event);
+      finishScrub(event);
+      setHoverTime(null);
+    },
+    [onPointerCancel, finishScrub, setHoverTime],
+  );
+
+  const handlePointerLeave = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerLeave?.(event);
+      if (scrubbingPointerIdRef.current === null) {
+        setHoverTime(null);
+      }
+    },
+    [onPointerLeave, setHoverTime],
   );
 
   const handleInputChange = useCallback(
@@ -1277,10 +1422,13 @@ function TimelineScrubber({
   return (
     <div
       ref={mergedRef}
+      data-timeline-scrubber=""
       data-disabled={disabled ? 'true' : undefined}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
+      onPointerCancel={handlePointerCancel}
+      onPointerLeave={handlePointerLeave}
       className={cx(scrubberWrapperStyle, className)}
       {...props}
     >
@@ -1742,6 +1890,21 @@ function TimelineMinimap({
     },
   });
 
+  // Stop native pointerdown propagation so handle drags resize instead of bubbling to windowDrag
+  useEffect(() => {
+    const startEl = startHandleDrag.ref.current;
+    const endEl = endHandleDrag.ref.current;
+    const stopBubble = (event: PointerEvent): void => {
+      event.stopPropagation();
+    };
+    startEl?.addEventListener('pointerdown', stopBubble);
+    endEl?.addEventListener('pointerdown', stopBubble);
+    return () => {
+      startEl?.removeEventListener('pointerdown', stopBubble);
+      endEl?.removeEventListener('pointerdown', stopBubble);
+    };
+  }, [startHandleDrag.ref, endHandleDrag.ref]);
+
   const handleWindowKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>): void => {
       if (disabled) return;
@@ -1794,14 +1957,14 @@ function TimelineMinimap({
         <div
           ref={startHandleDrag.ref}
           aria-hidden="true"
+          data-minimap-handle="start"
           className={cx(minimapHandleStyle, minimapHandleStartStyle)}
-          onPointerDown={(e) => e.stopPropagation()}
         />
         <div
           ref={endHandleDrag.ref}
           aria-hidden="true"
+          data-minimap-handle="end"
           className={cx(minimapHandleStyle, minimapHandleEndStyle)}
-          onPointerDown={(e) => e.stopPropagation()}
         />
       </div>
     </section>

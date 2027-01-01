@@ -337,6 +337,46 @@
       },
       "shortPropTypeName": "function"
     },
+    "onScrubEnd": {
+      "defaultValue": null,
+      "description": "Called when the user finishes a pointer scrub drag on `Timeline.Scrubber`.",
+      "name": "onScrubEnd",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((time: number) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "onScrubStart": {
+      "defaultValue": null,
+      "description": "Called when the user begins a pointer scrub drag on `Timeline.Scrubber`.",
+      "name": "onScrubStart",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "(() => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
     "onSeek": {
       "defaultValue": null,
       "description": "Called when the user seeks via scrubber, ruler, or keyboard.",
@@ -448,9 +488,9 @@
         },
         "dragToPan": {
           "defaultValue": {
-            "value": "true"
+            "value": "false"
           },
-          "description": "Enables pointer drag-to-pan when zoomed in.",
+          "description": "Enables pointer drag-to-pan when zoomed in. Defaults to `false` so pointer dragging\nover `Timeline.Track` / `Timeline.Scrubber` scrubs the playhead without fighting pan;\npanning is available via `Timeline.Minimap` and horizontal wheel/trackpad scrolling.",
           "name": "dragToPan",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Timeline.tsx",

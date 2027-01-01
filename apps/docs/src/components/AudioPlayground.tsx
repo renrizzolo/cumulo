@@ -598,11 +598,31 @@ function TimelineBridge({
   onAddComment,
 }: TimelineBridgeProps): React.ReactElement {
   const media = useMedia();
+  const wasPlayingBeforeScrubRef = React.useRef(false);
+
+  const handleScrubStart = useCallback((): void => {
+    if (media.state.playing) {
+      wasPlayingBeforeScrubRef.current = true;
+      media.pause();
+    } else {
+      wasPlayingBeforeScrubRef.current = false;
+    }
+  }, [media]);
+
+  const handleScrubEnd = useCallback((): void => {
+    if (wasPlayingBeforeScrubRef.current) {
+      wasPlayingBeforeScrubRef.current = false;
+      void media.play();
+    }
+  }, [media]);
+
   return (
     <Timeline.Root
       duration={media.state.duration || DEMO_DURATION}
       subscribeTime={media.subscribeTime}
       onSeek={media.seek}
+      onScrubStart={handleScrubStart}
+      onScrubEnd={handleScrubEnd}
       labels={labels}
     >
       <PlaygroundWorkspace

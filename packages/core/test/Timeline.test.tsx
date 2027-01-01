@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import * as Timeline from '../src/components/Timeline.js';
@@ -120,5 +121,113 @@ describe('Timeline', () => {
     minimapSlider.focus();
     await user.keyboard('{ArrowRight}');
     expect(onRangeChange).toHaveBeenCalledWith({ start: 22, end: 42 });
+  });
+
+  it('previews scrub during pointermove and commits onSeek once on pointerup, while emitting hover time on hover', () => {
+    const onSeek = vi.fn();
+    const onScrubStart = vi.fn();
+    const onScrubEnd = vi.fn();
+    const hoverListener = vi.fn();
+
+    function HoverObserver(): null {
+      const { subscribeHoverTime } = Timeline.useTimeline();
+      React.useEffect(() => subscribeHoverTime(hoverListener), [subscribeHoverTime]);
+      return null;
+    }
+
+    render(
+      <Timeline.Root
+        duration={100}
+        defaultCurrentTime={10}
+        onSeek={onSeek}
+        onScrubStart={onScrubStart}
+        onScrubEnd={onScrubEnd}
+      >
+        <HoverObserver />
+        <Timeline.Viewport>
+          <Timeline.Track>
+            <Timeline.Scrubber />
+          </Timeline.Track>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const slider = screen.getByRole('slider', { name: 'Seek timeline' });
+    const scrubber = slider.parentElement;
+    if (!(scrubber instanceof HTMLDivElement)) {
+      throw new Error('Expected scrubber wrapper div');
+    }
+
+    vi.spyOn(scrubber, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 40,
+      width: 200,
+      height: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Hovering emits hover time without seeking
+    fireEvent.pointerMove(scrubber, { clientX: 100, pointerId: 1 });
+    expect(hoverListener).toHaveBeenLastCalledWith(50);
+    expect(onSeek).not.toHaveBeenCalled();
+
+    fireEvent.pointerLeave(scrubber);
+    expect(hoverListener).toHaveBeenLastCalledWith(null);
+
+    // Dragging previews without committing onSeek until pointerup
+    fireEvent.pointerDown(scrubber, { button: 0, clientX: 40, pointerId: 1 });
+    expect(onScrubStart).toHaveBeenCalledTimes(1);
+    expect(onSeek).not.toHaveBeenCalled();
+
+    fireEvent.pointerMove(scrubber, { clientX: 120, pointerId: 1 });
+    expect(onSeek).not.toHaveBeenCalled();
+
+    fireEvent.pointerUp(scrubber, { clientX: 160, pointerId: 1 });
+    expect(onSeek).toHaveBeenCalledTimes(1);
+    expect(onSeek).toHaveBeenCalledWith(80);
+    expect(onScrubEnd).toHaveBeenCalledWith(80);
+  });
+
+  it('resizes the minimap range when dragging the start handle instead of panning', () => {
+    const onRangeChange = vi.fn();
+
+    render(
+      <Timeline.Root
+        duration={100}
+        defaultRange={{ start: 20, end: 80 }}
+        onRangeChange={onRangeChange}
+      >
+        <Timeline.Minimap />
+      </Timeline.Root>,
+    );
+
+    const minimap = screen.getByRole('region', { name: 'Timeline overview' });
+    const startHandle = minimap.querySelector('[data-minimap-handle="start"]');
+    if (!(startHandle instanceof HTMLDivElement)) {
+      throw new Error('Expected start resize handle');
+    }
+
+    vi.spyOn(minimap, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 40,
+      width: 200,
+      height: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.pointerDown(startHandle, { button: 0, clientX: 40, pointerId: 1 });
+    fireEvent.pointerMove(startHandle, { clientX: 60, pointerId: 1 });
+    fireEvent.pointerUp(startHandle, { clientX: 60, pointerId: 1 });
+
+    // Start moved +10s (20px / 200px * 100s) while end remained fixed at 80s
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 30, end: 80 });
   });
 });
