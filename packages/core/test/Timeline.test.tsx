@@ -471,4 +471,22 @@ describe('Timeline', () => {
     expect(onSeek).not.toHaveBeenCalled();
     expect(scrubber).not.toHaveAttribute('data-pan-mode');
   });
+
+  it('renders Cubase-style loop locators inside Timeline.Ruler', () => {
+    render(
+      <Timeline.Root duration={100} defaultRange={{ start: 0, end: 100 }}>
+        <Timeline.Viewport>
+          <Timeline.Ruler>
+            <Timeline.LoopRange start={20} end={60} active />
+          </Timeline.Ruler>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const loopRange = document.querySelector('[data-timeline-loop-range]');
+    expect(loopRange).toBeInTheDocument();
+    expect(loopRange).toHaveAttribute('data-active', 'true');
+    expect(document.querySelector('[data-timeline-loop-locator="start"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-timeline-loop-locator="end"]')).toBeInTheDocument();
+  });
 });

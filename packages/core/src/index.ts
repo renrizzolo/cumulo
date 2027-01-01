@@ -455,6 +455,7 @@ export {
   type TimelineTrackProps,
   type TimelineScrubberProps,
   type TimelineSelectionProps,
+  type TimelineLoopRangeProps,
   type TimelineLanesProps,
   type TimelinePlayheadProps,
   type TimelineMarkerProps,

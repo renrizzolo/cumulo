@@ -345,13 +345,22 @@ function PlaygroundWorkspace({
   );
 
   const activeSelection = timeline.selection;
+  const displayedLoopRange = activeLoopRange ?? customLoopRange;
 
   return (
     <Grid.Root columns={{ initial: 1, lg: 3 }} gap="xl">
       <Grid.Item colSpan={{ initial: 1, lg: 2 }}>
         <VStack gap="lg">
           <Timeline.Viewport>
-            <Timeline.Ruler />
+            <Timeline.Ruler>
+              {displayedLoopRange ? (
+                <Timeline.LoopRange
+                  start={displayedLoopRange.start}
+                  end={displayedLoopRange.end}
+                  active={activeLoopRange !== null}
+                />
+              ) : null}
+            </Timeline.Ruler>
             <Timeline.Track>
               <Waveform peaks={peaks} variant={variant} size="lg" />
               {DEMO_SECTIONS.map((section) => (
@@ -371,14 +380,6 @@ function PlaygroundWorkspace({
                   }}
                 />
               ))}
-              {activeLoopRange ? (
-                <Timeline.Region
-                  id="active-loop-range"
-                  start={activeLoopRange.start}
-                  end={activeLoopRange.end}
-                  intent="default"
-                />
-              ) : null}
               <Timeline.Selection />
               {clusters.map((entry) => {
                 if (entry.type === 'cluster') {

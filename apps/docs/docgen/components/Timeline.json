@@ -1061,6 +1061,109 @@
         }
       }
     },
+    "LoopRange": {
+      "name": "Timeline.LoopRange",
+      "props": {
+        "active": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "Whether cycling/looping is currently active. Inactive loop ranges render\nmuted locator markers (Cubase-style) so In/Out points stay visible.",
+          "name": "active",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "end": {
+          "defaultValue": null,
+          "description": "End timestamp of the loop/cycle range.",
+          "name": "end",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "number"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "start": {
+          "defaultValue": null,
+          "description": "Start timestamp of the loop/cycle range.",
+          "name": "start",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "number"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
     "Lanes": {
       "name": "Timeline.Lanes",
       "props": {

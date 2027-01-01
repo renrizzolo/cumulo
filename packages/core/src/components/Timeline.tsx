@@ -313,6 +313,74 @@ const rulerMinorTickStyle = style(
   { prefix: 'timeline-ruler-minor-tick', layer: 'components' },
 );
 
+const loopRangeStyle = style(
+  {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    zIndex: 2,
+    pointerEvents: 'none',
+    boxSizing: 'border-box',
+    borderTop: `3px solid ${vars.grey['400']}`,
+    selectors: {
+      '&[data-active="true"]': {
+        borderTopColor: vars.primary.DEFAULT,
+      },
+      '&::before': {
+        content: '""',
+        position: 'absolute',
+        inset: 0,
+        backgroundColor: vars.grey['300'],
+        opacity: 0.14,
+      },
+      '&[data-active="true"]::before': {
+        backgroundColor: vars.primary.DEFAULT,
+        opacity: 0.14,
+      },
+    },
+    ...forcedColors({
+      borderTopColor: 'Highlight',
+    }),
+  },
+  { prefix: 'timeline-loop-range', layer: 'components' },
+);
+
+const loopLocatorStyle = style(
+  {
+    position: 'absolute',
+    top: 0,
+    width: '9px',
+    height: '9px',
+    backgroundColor: vars.grey['400'],
+    pointerEvents: 'none',
+    selectors: {
+      '[data-timeline-loop-range][data-active="true"] &': {
+        backgroundColor: vars.primary.DEFAULT,
+      },
+    },
+    ...forcedColors({
+      backgroundColor: 'Highlight',
+    }),
+  },
+  { prefix: 'timeline-loop-locator', layer: 'components' },
+);
+
+const loopLocatorStartStyle = style(
+  {
+    insetInlineStart: 0,
+    clipPath: 'polygon(0 0, 100% 0, 0 100%)',
+  },
+  { prefix: 'timeline-loop-locator-start', layer: 'components' },
+);
+
+const loopLocatorEndStyle = style(
+  {
+    insetInlineEnd: 0,
+    clipPath: 'polygon(0 0, 100% 0, 100% 100%)',
+  },
+  { prefix: 'timeline-loop-locator-end', layer: 'components' },
+);
+
 const trackStyle = style(
   {
     position: 'relative',
@@ -1387,6 +1455,7 @@ function TimelineRuler({
   seekOnClick = true,
   onClick,
   className,
+  children,
   ref,
   ...props
 }: TimelineRulerProps): React.ReactElement {
@@ -1484,6 +1553,7 @@ function TimelineRuler({
           />
         );
       })}
+      {children}
     </div>
   );
 }
@@ -2229,6 +2299,77 @@ function TimelineSelection({
 TimelineSelection.displayName = 'Timeline.Selection';
 
 // ============================================================================
+// Timeline.LoopRange
+// ============================================================================
+
+export interface TimelineLoopRangeProps extends ElementProps<HTMLDivElement> {
+  /** Start timestamp of the loop/cycle range. */
+  start: number;
+  /** End timestamp of the loop/cycle range. */
+  end: number;
+  /**
+   * Whether cycling/looping is currently active. Inactive loop ranges render
+   * muted locator markers (Cubase-style) so In/Out points stay visible.
+   * @default true
+   */
+  active?: boolean;
+}
+
+function TimelineLoopRange({
+  start,
+  end,
+  active = true,
+  className,
+  style: inlineStyle,
+  ref,
+  ...props
+}: TimelineLoopRangeProps): React.ReactElement | null {
+  const { isRangeVisible, range, valueToPercent } = useTimeline();
+
+  const lo = Math.min(start, end);
+  const hi = Math.max(start, end);
+  if (hi - lo <= 1e-6 || !isRangeVisible(lo, hi)) {
+    return null;
+  }
+
+  const clampedStart = Math.max(lo, range.start);
+  const clampedEnd = Math.min(hi, range.end);
+  const startPct = valueToPercent(clampedStart);
+  const endPct = valueToPercent(clampedEnd);
+  const leftPct = Math.min(startPct, endPct);
+  const widthPct = Math.max(0, Math.abs(endPct - startPct));
+  const showStartFlag = lo >= range.start - 1e-6;
+  const showEndFlag = hi <= range.end + 1e-6;
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      data-timeline-loop-range=""
+      data-active={active ? 'true' : 'false'}
+      className={cx(loopRangeStyle, className)}
+      style={{ ...inlineStyle, left: `${leftPct}%`, width: `${widthPct}%` }}
+      {...props}
+    >
+      {showStartFlag ? (
+        <span
+          data-timeline-loop-locator="start"
+          className={cx(loopLocatorStyle, loopLocatorStartStyle)}
+        />
+      ) : null}
+      {showEndFlag ? (
+        <span
+          data-timeline-loop-locator="end"
+          className={cx(loopLocatorStyle, loopLocatorEndStyle)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+TimelineLoopRange.displayName = 'Timeline.LoopRange';
+
+// ============================================================================
 // Timeline.Lanes
 // ============================================================================
 
@@ -2711,6 +2852,7 @@ export {
   TimelineTrack as Track,
   TimelineScrubber as Scrubber,
   TimelineSelection as Selection,
+  TimelineLoopRange as LoopRange,
   TimelineLanes as Lanes,
   TimelinePlayhead as Playhead,
   TimelineMarker as Marker,
