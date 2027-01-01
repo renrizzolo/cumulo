@@ -250,8 +250,8 @@ importers:
         specifier: ^3.0.0-alpha.6
         version: 3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@renr/parcel-rsc-router':
-        specifier: github:renrizzolo/parcel-rsc-react#0c43c23025dc90048017c2eacd6c463fbb00eb80&path:packages/parcel-rsc-router
-        version: https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-rsc-router(@parcel/rsc@3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-server-dom-parcel@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: ^1.0.0-beta.17
+        version: 1.0.0-beta.17(@parcel/rsc@3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-server-dom-parcel@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@xstate/store':
         specifier: ^4.3.0
         version: 4.3.0
@@ -287,11 +287,11 @@ importers:
         specifier: ^0.1.0
         version: 0.1.0(supports-color@8.1.1)
       '@renr/parcel-plugin-rsc-router':
-        specifier: github:renrizzolo/parcel-rsc-react#0c43c23025dc90048017c2eacd6c463fbb00eb80&path:packages/parcel-plugin-rsc-router
-        version: https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-plugin-rsc-router(@renr/parcel-rsc-router@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-rsc-router(@parcel/rsc@3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-server-dom-parcel@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
+        specifier: 1.0.0-beta.24
+        version: 1.0.0-beta.24(@renr/parcel-rsc-router@1.0.0-beta.17(@parcel/rsc@3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-server-dom-parcel@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))
       '@renr/parcel-reporter-docgen':
-        specifier: github:renrizzolo/parcel-rsc-react#0c43c23025dc90048017c2eacd6c463fbb00eb80&path:packages/parcel-reporter-docgen
-        version: https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-reporter-docgen
+        specifier: 0.1.0-beta.17
+        version: 0.1.0-beta.17
       '@types/mdx':
         specifier: ^2.0.14
         version: 2.0.14
@@ -2165,23 +2165,124 @@ packages:
   '@quansync/fs@1.0.0':
     resolution: {integrity: sha512-4TJ3DFtlf1L5LDMaM6CanJ/0lckGNtJcMjQ1NAV6zDmA0tEHKZtxNKin8EgPaVX1YzljbxckyT2tJrpQKAtngQ==}
 
-  '@renr/parcel-plugin-rsc-router@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-plugin-rsc-router':
-    resolution: {gitHosted: true, integrity: sha512-psDR9YHY1IkxJnGaq8ECqgISwFG8hFdiEnjQph+siYhK4O/5Bg/uogYtqry0cFO0D+X1tt0en3RrG+kU1ELZag==, path: packages/parcel-plugin-rsc-router, tarball: https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80}
-    version: 1.0.0-beta.23
+  '@renr/parcel-plugin-rsc-router-darwin-arm64@1.0.0-beta.24':
+    resolution: {integrity: sha512-yEzXbxc/ClL89XjMo1O8seUtD3DHtoKqeTPq3mIJjAmZJctN8m0pjSkl+hiptJ4MyKm+Qesx5ZxlP+Ka1mTlIg==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@renr/parcel-plugin-rsc-router-darwin-x64@1.0.0-beta.24':
+    resolution: {integrity: sha512-6YvXZLU8hLnTTIY6jSmGguxv4Rj+wSYaOEehRhwlaVnHgzMOxeaA1ioMg5FbpEDVS9MZRVXVG/mrWqYFLPOaJA==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [x64]
+    os: [darwin]
+
+  '@renr/parcel-plugin-rsc-router-linux-arm64-gnu@1.0.0-beta.24':
+    resolution: {integrity: sha512-VO4LvE3PlbYJUxnj4OovgfU/Hv8kncvjAi/cUb5dfrm4oZ5eqJcAVpWreckME0D22On2rnjWFTRpfK+ytOYD7w==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@renr/parcel-plugin-rsc-router-linux-arm64-musl@1.0.0-beta.24':
+    resolution: {integrity: sha512-jZknnA+GSIfke+rOyocGKI5okKtBu25QH2tOkHX0VJoZ+0Y/nIhTu59KcTLcyULwK5ZyxhqBZji1G5vewM/0/g==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@renr/parcel-plugin-rsc-router-linux-x64-gnu@1.0.0-beta.24':
+    resolution: {integrity: sha512-kVvtJi4/aT8SpHD2zWm2Cpqw0mXM9REYbSQt/22TshlFn4M03ODKP/gLU1BlGLXqOO1bX64XB5pROQg2ziJx6A==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@renr/parcel-plugin-rsc-router-linux-x64-musl@1.0.0-beta.24':
+    resolution: {integrity: sha512-Qr2A5EK2ZDSybZ7wCYNrt3K0psFy1RSrCqYBBbvAcD1Lcgz+XmaRFaEG5BQo22YVYog0WgToQ0va6d67O4tw9g==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@renr/parcel-plugin-rsc-router-win32-arm64-msvc@1.0.0-beta.24':
+    resolution: {integrity: sha512-/MbtJgBnqjqt084yrS+z+NVQWmQeX8rDEgqR5xYmVDsRtxK5YP9R3BJ40+cCTxLdkAmI9gpZdlh9KloWCiH2uA==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [arm64]
+    os: [win32]
+
+  '@renr/parcel-plugin-rsc-router-win32-x64-msvc@1.0.0-beta.24':
+    resolution: {integrity: sha512-tVAGc6/A45bHMXxFzcpFWKy7QxSpPLg94XYaJEjrrH95hZSxE2i3mP/DNHix7xaA56CNNp5N+Z6n+dbAQEw2FA==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [x64]
+    os: [win32]
+
+  '@renr/parcel-plugin-rsc-router@1.0.0-beta.24':
+    resolution: {integrity: sha512-IIEI1bka/B1zu7NCXMRNHYR992kpElyk4opAe/WNLco7Fk/iFx383QSqF4IdXUzOpqjFW9fExagn3Odr/zy5rQ==}
     engines: {parcel: ^3.0.0-alpha.6}
     hasBin: true
     peerDependencies:
-      '@renr/parcel-rsc-router': workspace:*
+      '@renr/parcel-rsc-router': 1.0.0-beta.17
 
-  '@renr/parcel-reporter-docgen@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-reporter-docgen':
-    resolution: {gitHosted: true, integrity: sha512-psDR9YHY1IkxJnGaq8ECqgISwFG8hFdiEnjQph+siYhK4O/5Bg/uogYtqry0cFO0D+X1tt0en3RrG+kU1ELZag==, path: packages/parcel-reporter-docgen, tarball: https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80}
-    version: 0.1.0-beta.16
+  '@renr/parcel-reporter-docgen-darwin-arm64@0.1.0-beta.17':
+    resolution: {integrity: sha512-J06NP/eOQAVacEIflJZY2EGp4hcyli21AwcnY66vZ4GYcNfyWTS7bNBDB4wxtj1kWhbl8SgwHqQxjJKn0Su76g==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@renr/parcel-reporter-docgen-darwin-x64@0.1.0-beta.17':
+    resolution: {integrity: sha512-8YrtiI6+7/sj/4TBTSAJa/eZlD9uDRnudT/nZUMO6WBTidO1ZnkN51E6ywFrCG0D6ahSHDLDfcW6zbCwxokNqg==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [x64]
+    os: [darwin]
+
+  '@renr/parcel-reporter-docgen-linux-arm64-gnu@0.1.0-beta.17':
+    resolution: {integrity: sha512-Xx0TLkJtILsxrLh5aRuaml6zWHSYVd5SWEdZuvgMJiVhjjkm2O6Jff8gZe+xGK9+h+pQLMouAbzOpDqLs0WFqA==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@renr/parcel-reporter-docgen-linux-arm64-musl@0.1.0-beta.17':
+    resolution: {integrity: sha512-X3PJ1OduRHWn28rcID01Yp9j7FStdghkZ3BWvqL4aYNml2IpPjzhAt4MOH2SU6zXksfu9TlBuKCFznrXrSqp1g==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@renr/parcel-reporter-docgen-linux-x64-gnu@0.1.0-beta.17':
+    resolution: {integrity: sha512-7HP9kfpNEvwF9DThuqRoAu6Tq/Nl7ZOUyJggCRlcp/e/AH3s6KT6EcjhmG3Ul5Ttdqe3y6nvuZ/GKy9Ty3badw==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@renr/parcel-reporter-docgen-linux-x64-musl@0.1.0-beta.17':
+    resolution: {integrity: sha512-nOD6bA1VREY+4gHM/f23r+Cds0qCQR4Pu2Eze8gQNIQiJXs0/1bDNHqiO3CYQzl9RUgoPSoCodZIbrkJxb4s5w==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@renr/parcel-reporter-docgen-win32-arm64-msvc@0.1.0-beta.17':
+    resolution: {integrity: sha512-KkEVL8kzn+114mlnn+pmSwub71FaqXtagBqeWvZZsotOTU1n0+clyIlXP89cGThKTYn/OW9/4Xk9cU+Wqd3BTg==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [arm64]
+    os: [win32]
+
+  '@renr/parcel-reporter-docgen-win32-x64-msvc@0.1.0-beta.17':
+    resolution: {integrity: sha512-8o4zvMedr+/oC+ZyMaIboBJQZFd46Qx+pZ8PRMGIADbQ6Xiy6S3CtE0WJB5Ees9tC6L5d4eiIGetg00hpTN0qQ==}
+    engines: {parcel: ^3.0.0-alpha.6}
+    cpu: [x64]
+    os: [win32]
+
+  '@renr/parcel-reporter-docgen@0.1.0-beta.17':
+    resolution: {integrity: sha512-LECHlXjsR0lHnCseKAiShXRdM+11gslZtsxwsD9EpOYgyJlN7DnnDbMyOTvdW+CMHcKxgIUoxmNw3MQncuSyUg==}
     engines: {parcel: ^3.0.0-alpha.6}
     hasBin: true
 
-  '@renr/parcel-rsc-router@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-rsc-router':
-    resolution: {gitHosted: true, integrity: sha512-psDR9YHY1IkxJnGaq8ECqgISwFG8hFdiEnjQph+siYhK4O/5Bg/uogYtqry0cFO0D+X1tt0en3RrG+kU1ELZag==, path: packages/parcel-rsc-router, tarball: https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80}
-    version: 1.0.0-beta.16
+  '@renr/parcel-rsc-router@1.0.0-beta.17':
+    resolution: {integrity: sha512-mrXuGU4/tdPFcDsyv8V62voh8AIy2EfO2029mTPYj0dJtGrs7lxoUW4+pXKV3sue8NxHP4k7N0wboukPQfotNA==}
     peerDependencies:
       '@parcel/rsc': ^3.0.0-alpha.6
       react: ^19
@@ -6068,23 +6169,89 @@ snapshots:
     dependencies:
       quansync: 1.0.0
 
-  '@renr/parcel-plugin-rsc-router@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-plugin-rsc-router(@renr/parcel-rsc-router@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-rsc-router(@parcel/rsc@3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-server-dom-parcel@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))':
+  '@renr/parcel-plugin-rsc-router-darwin-arm64@1.0.0-beta.24':
+    optional: true
+
+  '@renr/parcel-plugin-rsc-router-darwin-x64@1.0.0-beta.24':
+    optional: true
+
+  '@renr/parcel-plugin-rsc-router-linux-arm64-gnu@1.0.0-beta.24':
+    optional: true
+
+  '@renr/parcel-plugin-rsc-router-linux-arm64-musl@1.0.0-beta.24':
+    optional: true
+
+  '@renr/parcel-plugin-rsc-router-linux-x64-gnu@1.0.0-beta.24':
+    optional: true
+
+  '@renr/parcel-plugin-rsc-router-linux-x64-musl@1.0.0-beta.24':
+    optional: true
+
+  '@renr/parcel-plugin-rsc-router-win32-arm64-msvc@1.0.0-beta.24':
+    optional: true
+
+  '@renr/parcel-plugin-rsc-router-win32-x64-msvc@1.0.0-beta.24':
+    optional: true
+
+  '@renr/parcel-plugin-rsc-router@1.0.0-beta.24(@renr/parcel-rsc-router@1.0.0-beta.17(@parcel/rsc@3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-server-dom-parcel@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))':
     dependencies:
-      '@renr/parcel-rsc-router': https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-rsc-router(@parcel/rsc@3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-server-dom-parcel@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      '@renr/parcel-rsc-router': 1.0.0-beta.17(@parcel/rsc@3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-server-dom-parcel@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       oxfmt: 0.75.0
       tinyglobby: 0.2.17
+    optionalDependencies:
+      '@renr/parcel-plugin-rsc-router-darwin-arm64': 1.0.0-beta.24
+      '@renr/parcel-plugin-rsc-router-darwin-x64': 1.0.0-beta.24
+      '@renr/parcel-plugin-rsc-router-linux-arm64-gnu': 1.0.0-beta.24
+      '@renr/parcel-plugin-rsc-router-linux-arm64-musl': 1.0.0-beta.24
+      '@renr/parcel-plugin-rsc-router-linux-x64-gnu': 1.0.0-beta.24
+      '@renr/parcel-plugin-rsc-router-linux-x64-musl': 1.0.0-beta.24
+      '@renr/parcel-plugin-rsc-router-win32-arm64-msvc': 1.0.0-beta.24
+      '@renr/parcel-plugin-rsc-router-win32-x64-msvc': 1.0.0-beta.24
     transitivePeerDependencies:
       - '@astrojs/compiler-rs'
       - svelte
       - vite-plus
 
-  '@renr/parcel-reporter-docgen@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-reporter-docgen':
+  '@renr/parcel-reporter-docgen-darwin-arm64@0.1.0-beta.17':
+    optional: true
+
+  '@renr/parcel-reporter-docgen-darwin-x64@0.1.0-beta.17':
+    optional: true
+
+  '@renr/parcel-reporter-docgen-linux-arm64-gnu@0.1.0-beta.17':
+    optional: true
+
+  '@renr/parcel-reporter-docgen-linux-arm64-musl@0.1.0-beta.17':
+    optional: true
+
+  '@renr/parcel-reporter-docgen-linux-x64-gnu@0.1.0-beta.17':
+    optional: true
+
+  '@renr/parcel-reporter-docgen-linux-x64-musl@0.1.0-beta.17':
+    optional: true
+
+  '@renr/parcel-reporter-docgen-win32-arm64-msvc@0.1.0-beta.17':
+    optional: true
+
+  '@renr/parcel-reporter-docgen-win32-x64-msvc@0.1.0-beta.17':
+    optional: true
+
+  '@renr/parcel-reporter-docgen@0.1.0-beta.17':
     dependencies:
       react-docgen-typescript: 2.4.0(@typescript/typescript6@6.0.2)
       tinyglobby: 0.2.17
       typescript: '@typescript/typescript6@6.0.2'
+    optionalDependencies:
+      '@renr/parcel-reporter-docgen-darwin-arm64': 0.1.0-beta.17
+      '@renr/parcel-reporter-docgen-darwin-x64': 0.1.0-beta.17
+      '@renr/parcel-reporter-docgen-linux-arm64-gnu': 0.1.0-beta.17
+      '@renr/parcel-reporter-docgen-linux-arm64-musl': 0.1.0-beta.17
+      '@renr/parcel-reporter-docgen-linux-x64-gnu': 0.1.0-beta.17
+      '@renr/parcel-reporter-docgen-linux-x64-musl': 0.1.0-beta.17
+      '@renr/parcel-reporter-docgen-win32-arm64-msvc': 0.1.0-beta.17
+      '@renr/parcel-reporter-docgen-win32-x64-msvc': 0.1.0-beta.17
 
-  '@renr/parcel-rsc-router@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/0c43c23025dc90048017c2eacd6c463fbb00eb80#path:packages/parcel-rsc-router(@parcel/rsc@3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-server-dom-parcel@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@renr/parcel-rsc-router@1.0.0-beta.17(@parcel/rsc@3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-server-dom-parcel@19.3.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@parcel/rsc': 3.0.0-alpha.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
