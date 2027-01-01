@@ -147,6 +147,23 @@ function supportsScrollEnd(): boolean {
   return typeof window !== 'undefined' && 'onscrollend' in window;
 }
 
+function supportsScrollSnapChanging(): boolean {
+  return typeof HTMLElement !== 'undefined' && 'onscrollsnapchanging' in HTMLElement.prototype;
+}
+
+function readSnapTarget(event: Event, orientation: CarouselOrientation): HTMLElement | null {
+  if (orientation === 'vertical') {
+    if ('snapTargetBlock' in event && event.snapTargetBlock instanceof HTMLElement) {
+      return event.snapTargetBlock;
+    }
+    return null;
+  }
+  if ('snapTargetInline' in event && event.snapTargetInline instanceof HTMLElement) {
+    return event.snapTargetInline;
+  }
+  return null;
+}
+
 function getScrollPos(track: HTMLElement, orientation: CarouselOrientation): number {
   return orientation === 'vertical' ? track.scrollTop : track.scrollLeft;
 }
@@ -311,12 +328,14 @@ interface CarouselInternalContextValue extends CarouselContextValue {
   slidesPerView: CarouselSlidesPerView;
   labels: ResolvedCarouselLabels;
   viewportRef: React.RefObject<HTMLDivElement | null>;
+  indicatorsRef: React.RefObject<HTMLDivElement | null>;
   prevRef: React.RefObject<HTMLElement | null>;
   nextRef: React.RefObject<HTMLElement | null>;
   registerSlide: (element: HTMLElement) => () => void;
   getSlideIndex: (element: HTMLElement | null) => number;
   handleScroll: () => void;
   handleScrollEnd: () => void;
+  handleScrollSnapChanging: (target: HTMLElement | null) => void;
   handleUserInteract: () => void;
   clearFocusRedirect: () => void;
 }
@@ -632,6 +651,24 @@ const carouselIndicatorDotRecipe = recipe(
           width: vars.spacing.xs,
           height: vars.size['2xs'],
         },
+        '[data-has-preview="true"] > &[aria-current="true"]:not([data-preview-active="true"])::before':
+          {
+            width: vars.spacing.xs,
+            height: vars.spacing.xs,
+            backgroundColor: vars.surface.subtle,
+            ...forcedColors(forcedColorsPresets.canvasDot),
+          },
+        '[data-has-preview="true"] > &[data-preview-active="true"]::before': {
+          width: vars.size['2xs'],
+          height: vars.spacing.xs,
+          backgroundColor: vars.primary['600'],
+          ...forcedColors(forcedColorsPresets.highlightFill),
+        },
+        '[data-has-preview="true"] > &[data-orientation="vertical"][data-preview-active="true"]::before':
+          {
+            width: vars.spacing.xs,
+            height: vars.size['2xs'],
+          },
       },
     },
   },
@@ -800,6 +837,7 @@ function CarouselRoot({
   const labelsRef = useRef(resolvedLabels);
 
   const viewportRef = useRef<HTMLDivElement | null>(null);
+  const indicatorsRef = useRef<HTMLDivElement | null>(null);
   const prevRef = useRef<HTMLElement | null>(null);
   const nextRef = useRef<HTMLElement | null>(null);
 
@@ -809,6 +847,8 @@ function CarouselRoot({
   const hasUserNavigatedRef = useRef(false);
   const hasAppliedInitialScrollRef = useRef(false);
   const pendingFocusRedirectRef = useRef<'prev' | 'next' | null>(null);
+  const previewIndexRef = useRef<number | null>(null);
+  const previewRafRef = useRef<number | null>(null);
 
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -844,11 +884,49 @@ function CarouselRoot({
     }
   }, []);
 
+  const clearPreviewRaf = useCallback(() => {
+    if (previewRafRef.current !== null) {
+      cancelAnimationFrame(previewRafRef.current);
+      previewRafRef.current = null;
+    }
+  }, []);
+
+  const applyIndicatorPreview = useCallback((index: number | null) => {
+    if (previewIndexRef.current === index) return;
+    previewIndexRef.current = index;
+    const container = indicatorsRef.current;
+    if (!container) return;
+    const buttons = container.querySelectorAll('button');
+    if (index === null) {
+      container.removeAttribute('data-has-preview');
+      for (const button of buttons) {
+        button.removeAttribute('data-preview-active');
+      }
+      return;
+    }
+    container.setAttribute('data-has-preview', 'true');
+    buttons.forEach((button, buttonIndex) => {
+      if (buttonIndex === index) {
+        button.setAttribute('data-preview-active', 'true');
+      } else {
+        button.removeAttribute('data-preview-active');
+      }
+    });
+  }, []);
+
+  // Clear preview attributes only after React commits the updated aria-current
+  // (or snapCount), avoiding a single-frame pill flash back to the previous dot.
+  useIsomorphicLayoutEffect(() => {
+    clearPreviewRaf();
+    applyIndicatorPreview(null);
+  }, [activeIndex, controlledSyncTick, snapCount, clearPreviewRaf, applyIndicatorPreview]);
+
   useEffect(() => {
     return () => {
       clearSettleTimer();
+      clearPreviewRaf();
     };
-  }, [clearSettleTimer]);
+  }, [clearPreviewRaf, clearSettleTimer]);
 
   const syncSlides = useCallback(() => {
     const ordered = Array.from(slideSetRef.current).toSorted(compareDomOrder);
@@ -1005,6 +1083,7 @@ function CarouselRoot({
 
   const settle = useCallback(() => {
     clearSettleTimer();
+    clearPreviewRaf();
     const track = viewportRef.current;
     const count = slideCountRef.current;
     const totalStops = snapCountRef.current;
@@ -1046,6 +1125,9 @@ function CarouselRoot({
       if (isControlledRef.current) {
         setControlledSyncTick((n) => n + 1);
       }
+    } else {
+      // Active index did not change (e.g. snapped back to origin); clear preview now.
+      applyIndicatorPreview(null);
     }
 
     if (hasUserNavigatedRef.current && settledIndex !== settledIndexRef.current) {
@@ -1061,7 +1143,13 @@ function CarouselRoot({
     } else {
       settledIndexRef.current = settledIndex;
     }
-  }, [clearSettleTimer, getNearestSlideIndex, setRawActiveIndex]);
+  }, [
+    applyIndicatorPreview,
+    clearPreviewRaf,
+    clearSettleTimer,
+    getNearestSlideIndex,
+    setRawActiveIndex,
+  ]);
 
   const scheduleFallbackSettle = useCallback(() => {
     clearSettleTimer();
@@ -1075,6 +1163,7 @@ function CarouselRoot({
     const currentTarget = pendingTargetRef.current ?? settledIndexRef.current;
     if (targetIndex === currentTarget) return;
 
+    clearPreviewRaf();
     const track = viewportRef.current;
     const axis = orientationRef.current;
     hasAppliedInitialScrollRef.current = true;
@@ -1101,6 +1190,7 @@ function CarouselRoot({
   const scrollToSlide = useCallback(
     (rawIndex: number) => {
       clearSettleTimer();
+      clearPreviewRaf();
       const count = snapCountRef.current;
       if (count === 0) return;
 
@@ -1113,6 +1203,9 @@ function CarouselRoot({
       hasAppliedInitialScrollRef.current = true;
       pendingTargetRef.current = targetIndex;
       requestedFromScrollPosRef.current = currentPos;
+      if (targetIndex === activeIndexRef.current) {
+        applyIndicatorPreview(null);
+      }
       setRawActiveIndex(targetIndex);
 
       const didScroll = performScrollToSlide(targetIndex);
@@ -1120,7 +1213,14 @@ function CarouselRoot({
         scheduleFallbackSettle();
       }
     },
-    [clearSettleTimer, performScrollToSlide, scheduleFallbackSettle, setRawActiveIndex],
+    [
+      applyIndicatorPreview,
+      clearPreviewRaf,
+      clearSettleTimer,
+      performScrollToSlide,
+      scheduleFallbackSettle,
+      setRawActiveIndex,
+    ],
   );
 
   const stepBy = useCallback(
@@ -1166,11 +1266,38 @@ function CarouselRoot({
     stepBy('next');
   }, [stepBy]);
 
+  const handleScrollSnapChanging = useCallback(
+    (target: HTMLElement | null) => {
+      if (!target || pendingTargetRef.current !== null) return;
+      clearPreviewRaf();
+      const slideIndex = slidesRef.current.indexOf(target);
+      if (slideIndex < 0) return;
+      applyIndicatorPreview(clampIndex(slideIndex, snapCountRef.current));
+    },
+    [applyIndicatorPreview, clearPreviewRaf],
+  );
+
   const handleScroll = useCallback(() => {
+    if (pendingTargetRef.current === null && !supportsScrollSnapChanging()) {
+      if (previewRafRef.current === null) {
+        let ran = false;
+        const rafId = requestAnimationFrame(() => {
+          ran = true;
+          previewRafRef.current = null;
+          if (pendingTargetRef.current !== null) return;
+          const track = viewportRef.current;
+          if (!track || !hasMeasurableLayout(track, orientationRef.current)) return;
+          applyIndicatorPreview(getNearestSlideIndex());
+        });
+        if (!ran) {
+          previewRafRef.current = rafId;
+        }
+      }
+    }
     if (!supportsScrollEnd()) {
       scheduleFallbackSettle();
     }
-  }, [scheduleFallbackSettle]);
+  }, [applyIndicatorPreview, getNearestSlideIndex, scheduleFallbackSettle]);
 
   const handleScrollEnd = useCallback(() => {
     settle();
@@ -1220,12 +1347,14 @@ function CarouselRoot({
       slidesPerView,
       labels: resolvedLabels,
       viewportRef,
+      indicatorsRef,
       prevRef,
       nextRef,
       registerSlide,
       getSlideIndex,
       handleScroll,
       handleScrollEnd,
+      handleScrollSnapChanging,
       handleUserInteract,
       clearFocusRedirect,
     }),
@@ -1238,6 +1367,7 @@ function CarouselRoot({
       getSlideIndex,
       handleScroll,
       handleScrollEnd,
+      handleScrollSnapChanging,
       handleUserInteract,
       clearFocusRedirect,
     ],
@@ -1301,6 +1431,7 @@ function CarouselViewport({
     viewportRef,
     handleScroll,
     handleScrollEnd,
+    handleScrollSnapChanging,
     handleUserInteract,
   } = useCarouselInternal();
   const mergedRef = useMergeRefs<HTMLDivElement>(viewportRef, ref);
@@ -1309,12 +1440,25 @@ function CarouselViewport({
     handleScrollEnd();
   });
 
+  const onNativeScrollSnapChanging = useEffectEvent((event: Event): void => {
+    handleScrollSnapChanging(readSnapTarget(event, orientation));
+  });
+
   useEffect(() => {
     const node = viewportRef.current;
     if (!node || !supportsScrollEnd()) return;
     node.addEventListener('scrollend', onNativeScrollEnd);
     return () => {
       node.removeEventListener('scrollend', onNativeScrollEnd);
+    };
+  }, [viewportRef]);
+
+  useEffect(() => {
+    const node = viewportRef.current;
+    if (!node || !supportsScrollSnapChanging()) return;
+    node.addEventListener('scrollsnapchanging', onNativeScrollSnapChanging);
+    return () => {
+      node.removeEventListener('scrollsnapchanging', onNativeScrollSnapChanging);
     };
   }, [viewportRef]);
 
@@ -1652,13 +1796,21 @@ function CarouselIndicators({
   'aria-label': ariaLabel,
   ...props
 }: CarouselIndicatorsProps): React.JSX.Element {
-  const { orientation, activeIndex, snapCount, labels, scrollToSlide, clearFocusRedirect } =
-    useCarouselInternal();
+  const {
+    orientation,
+    activeIndex,
+    snapCount,
+    labels,
+    indicatorsRef,
+    scrollToSlide,
+    clearFocusRedirect,
+  } = useCarouselInternal();
+  const mergedRef = useMergeRefs<HTMLDivElement>(indicatorsRef, ref);
 
   return (
     <div
       {...props}
-      ref={ref}
+      ref={mergedRef}
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
       role="group"
       aria-label={ariaLabel ?? labels.indicators}
