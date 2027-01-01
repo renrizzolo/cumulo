@@ -117,6 +117,12 @@ export interface TimelineContextValue {
   setActiveItemId: (id: string | null) => void;
   hoveredItemId: string | null;
   setHoveredItemId: (id: string | null) => void;
+  selection: ViewRange | null;
+  setSelection: (next: ViewRange | null) => void;
+  isSelecting: boolean;
+  setIsSelecting: (selecting: boolean) => void;
+  selectionMode: boolean;
+  notifySelectionEnd: (range: ViewRange) => void;
   markerRovingActiveId: string | null;
   setMarkerRovingActiveId: (id: string | null) => void;
   registerMarker: (entry: { id: string; element: HTMLElement; disabled?: boolean }) => () => void;
@@ -331,6 +337,9 @@ const scrubberWrapperStyle = style(
         outline: `2px solid ${vars.primary.DEFAULT}`,
         outlineOffset: '-2px',
       },
+      '&[data-selection-mode="true"], &[data-selecting="true"]': {
+        cursor: 'crosshair',
+      },
       '&[data-disabled="true"]': {
         cursor: 'not-allowed',
       },
@@ -472,22 +481,27 @@ const regionRecipe = recipe(
         default: {
           backgroundColor: vars.primary.subtle,
           borderTopColor: vars.primary.DEFAULT,
+          borderInlineStartColor: vars.primary.DEFAULT,
         },
         info: {
           backgroundColor: vars.info['100'],
           borderTopColor: vars.info['500'],
+          borderInlineStartColor: vars.info['500'],
         },
         success: {
           backgroundColor: vars.success['100'],
           borderTopColor: vars.success['500'],
+          borderInlineStartColor: vars.success['500'],
         },
         warning: {
           backgroundColor: vars.warning['100'],
           borderTopColor: vars.warning['500'],
+          borderInlineStartColor: vars.warning['500'],
         },
         error: {
           backgroundColor: vars.error['100'],
           borderTopColor: vars.error['500'],
+          borderInlineStartColor: vars.error['500'],
         },
       },
     },
@@ -499,6 +513,72 @@ const regionRecipe = recipe(
 );
 
 export type TimelineRegionVariants = RecipeVariants<typeof regionRecipe>;
+
+const regionLaneStyle = style(
+  {
+    bottom: 'auto',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: vars.spacing['2xs'],
+    paddingInline: vars.spacing.xs,
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: vars.border,
+    borderInlineStartWidth: '3px',
+    borderRadius: timelineContract.region.radius,
+    opacity: 0.92,
+    color: vars.fg,
+    fontSize: vars.font.size.xs,
+    fontWeight: vars.font.weight.medium,
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    textAlign: 'start',
+    selectors: {
+      '&[data-hovered="true"], &[data-interactive="true"]:hover': {
+        opacity: 1,
+        borderColor: vars.primary.DEFAULT,
+      },
+      '&[data-active="true"]': {
+        opacity: 1,
+        borderColor: vars.primary.DEFAULT,
+        boxShadow: vars.shadow['0'],
+      },
+    },
+  },
+  { prefix: 'timeline-region-lane', layer: 'components' },
+);
+
+const selectionStyle = style(
+  {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    zIndex: 2,
+    pointerEvents: 'none',
+    backgroundColor: vars.primary.subtle,
+    opacity: 0.35,
+    borderInlineStart: `1px solid ${vars.primary.DEFAULT}`,
+    borderInlineEnd: `1px solid ${vars.primary.DEFAULT}`,
+    boxSizing: 'border-box',
+    ...forcedColors({
+      borderColor: 'Highlight',
+    }),
+  },
+  { prefix: 'timeline-selection', layer: 'components' },
+);
+
+const lanesStyle = style(
+  {
+    position: 'relative',
+    width: '100%',
+    overflow: 'hidden',
+    borderTop: `1px solid ${vars.border}`,
+    backgroundColor: vars.surface.bg.x1,
+    boxSizing: 'border-box',
+  },
+  { prefix: 'timeline-lanes', layer: 'components' },
+);
 
 const minimapStyle = style(
   {
@@ -671,6 +751,20 @@ export interface TimelineRootProps extends ElementProps<HTMLElement> {
   hoveredItemId?: string | null;
   /** Called when the hovered marker or region changes. */
   onHoveredItemChange?: (id: string | null) => void;
+  /** Controlled active range selection `[start, end]`, or `null` when cleared. */
+  selection?: ViewRange | null;
+  /** Initial uncontrolled range selection. @default null */
+  defaultSelection?: ViewRange | null;
+  /** Called whenever the active range selection changes (including live drag preview). */
+  onSelectionChange?: (selection: ViewRange | null) => void;
+  /** Called once when the user finishes dragging a non-empty range selection. */
+  onSelectionEnd?: (selection: ViewRange) => void;
+  /**
+   * When `true`, dragging on `Timeline.Scrubber` selects a range instead of scrubbing.
+   * Users can also hold `Alt`/`Option` while dragging to select a range at any time.
+   * @default false
+   */
+  selectionMode?: boolean;
   /**
    * When `true` and zoomed in, automatically pans the viewport to keep the playhead
    * centered as playback advances. Pauses automatically while the user is scrubbing.
@@ -701,6 +795,11 @@ function TimelineRoot({
   onActiveItemChange,
   hoveredItemId: controlledHoveredItemId,
   onHoveredItemChange,
+  selection: controlledSelection,
+  defaultSelection = null,
+  onSelectionChange,
+  onSelectionEnd,
+  selectionMode = false,
   followPlayback = false,
   disabled = false,
   labels: userLabels,
@@ -729,6 +828,22 @@ function TimelineRoot({
     defaultValue: defaultNull,
     onChange: onHoveredItemChange,
   });
+
+  const defaultNullSelection: ViewRange | null = null;
+  const [selection, setSelection] = useControllableState({
+    value: controlledSelection,
+    defaultValue: defaultSelection ?? defaultNullSelection,
+    onChange: onSelectionChange,
+  });
+
+  const [isSelecting, setIsSelecting] = useState(false);
+
+  const notifySelectionEnd = useCallback(
+    (selectedRange: ViewRange): void => {
+      onSelectionEnd?.(selectedRange);
+    },
+    [onSelectionEnd],
+  );
 
   const [viewportWidth, setViewportWidth] = useState(0);
   const [rtl, setRtl] = useState(false);
@@ -938,6 +1053,12 @@ function TimelineRoot({
       setActiveItemId,
       hoveredItemId,
       setHoveredItemId,
+      selection,
+      setSelection,
+      isSelecting,
+      setIsSelecting,
+      selectionMode,
+      notifySelectionEnd,
       markerRovingActiveId: markerRoving.activeId,
       setMarkerRovingActiveId: markerRoving.setActiveId,
       registerMarker: markerRoving.registerItem,
@@ -966,6 +1087,11 @@ function TimelineRoot({
       setActiveItemId,
       hoveredItemId,
       setHoveredItemId,
+      selection,
+      setSelection,
+      isSelecting,
+      selectionMode,
+      notifySelectionEnd,
       markerRoving.activeId,
       markerRoving.setActiveId,
       markerRoving.registerItem,
@@ -1433,17 +1559,62 @@ function TimelineScrubber({
     previewTime,
     beginScrub,
     endScrub,
+    beginInteraction,
+    endInteraction,
     setHoverTime,
     getCurrentTime,
     currentTime,
+    selectionMode,
+    isSelecting,
+    setSelection,
+    setIsSelecting,
+    notifySelectionEnd,
   } = useTimeline();
   const announce = useOptionalAnnounce();
   const localRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const scrubbingPointerIdRef = useRef<number | null>(null);
   const scrubTimeRef = useRef(0);
+  const selectingDragRef = useRef<{
+    pointerId: number;
+    anchorTime: number;
+    anchorClientX: number;
+    currentTime: number;
+  } | null>(null);
+  const [altHeld, setAltHeld] = useState(false);
   const mergedRef = useMergeRefs(ref, localRef);
   const inputId = useId();
+
+  // Track Alt/Option key so cursor switches to crosshair when hovering the waveform
+  useEffect(() => {
+    if (disabled) return;
+    const handleKeyDown = (event: globalThis.KeyboardEvent): void => {
+      if (event.key === 'Alt') {
+        setAltHeld(true);
+      } else if (event.key === 'Escape' && selectingDragRef.current !== null) {
+        selectingDragRef.current = null;
+        setIsSelecting(false);
+        setSelection(null);
+        endInteraction();
+      }
+    };
+    const handleKeyUp = (event: globalThis.KeyboardEvent): void => {
+      if (event.key === 'Alt') {
+        setAltHeld(false);
+      }
+    };
+    const handleBlur = (): void => {
+      setAltHeld(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, [disabled, setIsSelecting, setSelection, endInteraction]);
 
   // Keep native input value synced during 60fps imperative playback without React re-renders
   useEffect(() => {
@@ -1474,8 +1645,7 @@ function TimelineScrubber({
       if (event.defaultPrevented || disabled || event.button !== 0) return;
       const targetTime = timeFromClientX(event.clientX);
       if (targetTime === null) return;
-      scrubbingPointerIdRef.current = event.pointerId;
-      scrubTimeRef.current = targetTime;
+
       if (typeof event.currentTarget.setPointerCapture === 'function') {
         try {
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -1484,10 +1654,37 @@ function TimelineScrubber({
         }
       }
       setHoverTime(null);
+
+      if (selectionMode || event.altKey) {
+        selectingDragRef.current = {
+          pointerId: event.pointerId,
+          anchorTime: targetTime,
+          anchorClientX: event.clientX,
+          currentTime: targetTime,
+        };
+        beginInteraction();
+        setIsSelecting(true);
+        setSelection({ start: targetTime, end: targetTime });
+        return;
+      }
+
+      scrubbingPointerIdRef.current = event.pointerId;
+      scrubTimeRef.current = targetTime;
       beginScrub();
       previewTime(targetTime);
     },
-    [onPointerDown, disabled, timeFromClientX, setHoverTime, beginScrub, previewTime],
+    [
+      onPointerDown,
+      disabled,
+      timeFromClientX,
+      setHoverTime,
+      selectionMode,
+      beginInteraction,
+      setIsSelecting,
+      setSelection,
+      beginScrub,
+      previewTime,
+    ],
   );
 
   const handlePointerMove = useCallback(
@@ -1497,6 +1694,16 @@ function TimelineScrubber({
       const targetTime = timeFromClientX(event.clientX);
       if (targetTime === null) return;
 
+      const selecting = selectingDragRef.current;
+      if (selecting && selecting.pointerId === event.pointerId) {
+        selecting.currentTime = targetTime;
+        setSelection({
+          start: Math.min(selecting.anchorTime, targetTime),
+          end: Math.max(selecting.anchorTime, targetTime),
+        });
+        return;
+      }
+
       if (scrubbingPointerIdRef.current === event.pointerId) {
         scrubTimeRef.current = targetTime;
         previewTime(targetTime);
@@ -1504,11 +1711,41 @@ function TimelineScrubber({
         setHoverTime(targetTime);
       }
     },
-    [onPointerMove, disabled, timeFromClientX, previewTime, setHoverTime],
+    [onPointerMove, disabled, timeFromClientX, setSelection, previewTime, setHoverTime],
   );
 
-  const finishScrub = useCallback(
-    (event: ReactPointerEvent<HTMLDivElement>): void => {
+  const finishInteraction = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>, cancelled: boolean): void => {
+      const selecting = selectingDragRef.current;
+      if (selecting && selecting.pointerId === event.pointerId) {
+        selectingDragRef.current = null;
+        if (typeof event.currentTarget.releasePointerCapture === 'function') {
+          try {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          } catch {
+            // Ignore if already released
+          }
+        }
+        setIsSelecting(false);
+        endInteraction();
+        if (cancelled) {
+          setSelection(null);
+          return;
+        }
+        const finalTime = timeFromClientX(event.clientX) ?? selecting.currentTime;
+        const start = Math.min(selecting.anchorTime, finalTime);
+        const end = Math.max(selecting.anchorTime, finalTime);
+        const movedPx = Math.abs(event.clientX - selecting.anchorClientX);
+        if (movedPx >= 4 && end - start > 1e-4) {
+          const committed: ViewRange = { start, end };
+          setSelection(committed);
+          notifySelectionEnd(committed);
+        } else {
+          setSelection(null);
+        }
+        return;
+      }
+
       if (scrubbingPointerIdRef.current !== event.pointerId) return;
       scrubbingPointerIdRef.current = null;
       if (typeof event.currentTarget.releasePointerCapture === 'function') {
@@ -1521,30 +1758,30 @@ function TimelineScrubber({
       const finalTime = timeFromClientX(event.clientX) ?? scrubTimeRef.current;
       endScrub(finalTime);
     },
-    [timeFromClientX, endScrub],
+    [timeFromClientX, setIsSelecting, endInteraction, setSelection, notifySelectionEnd, endScrub],
   );
 
   const handlePointerUp = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): void => {
       onPointerUp?.(event);
-      finishScrub(event);
+      finishInteraction(event, false);
     },
-    [onPointerUp, finishScrub],
+    [onPointerUp, finishInteraction],
   );
 
   const handlePointerCancel = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): void => {
       onPointerCancel?.(event);
-      finishScrub(event);
+      finishInteraction(event, true);
       setHoverTime(null);
     },
-    [onPointerCancel, finishScrub, setHoverTime],
+    [onPointerCancel, finishInteraction, setHoverTime],
   );
 
   const handlePointerLeave = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): void => {
       onPointerLeave?.(event);
-      if (scrubbingPointerIdRef.current === null) {
+      if (scrubbingPointerIdRef.current === null && selectingDragRef.current === null) {
         setHoverTime(null);
       }
     },
@@ -1580,11 +1817,14 @@ function TimelineScrubber({
   );
 
   const valueText = labels.formatValueText(currentTime, duration);
+  const isSelectionModeActive = selectionMode || altHeld;
 
   return (
     <div
       ref={mergedRef}
       data-timeline-scrubber=""
+      data-selection-mode={isSelectionModeActive ? 'true' : undefined}
+      data-selecting={isSelecting ? 'true' : undefined}
       data-disabled={disabled ? 'true' : undefined}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -1847,17 +2087,144 @@ function TimelineMarker({
 TimelineMarker.displayName = 'Timeline.Marker';
 
 // ============================================================================
+// Timeline.Selection
+// ============================================================================
+
+export interface TimelineSelectionProps extends ElementProps<HTMLDivElement> {
+  /** Optional explicit range override; defaults to `Timeline.Root`'s active `selection`. */
+  selection?: ViewRange | null;
+}
+
+function TimelineSelection({
+  selection: propSelection,
+  className,
+  style: inlineStyle,
+  ref,
+  ...props
+}: TimelineSelectionProps): React.ReactElement | null {
+  const {
+    selection: ctxSelection,
+    isSelecting,
+    isRangeVisible,
+    range,
+    valueToPercent,
+  } = useTimeline();
+
+  const activeSelection = propSelection !== undefined ? propSelection : ctxSelection;
+  if (!activeSelection) return null;
+
+  const lo = Math.min(activeSelection.start, activeSelection.end);
+  const hi = Math.max(activeSelection.start, activeSelection.end);
+  if (hi - lo <= 1e-6 || !isRangeVisible(lo, hi)) {
+    return null;
+  }
+
+  const clampedStart = Math.max(lo, range.start);
+  const clampedEnd = Math.min(hi, range.end);
+  const startPct = valueToPercent(clampedStart);
+  const endPct = valueToPercent(clampedEnd);
+  const leftPct = Math.min(startPct, endPct);
+  const widthPct = Math.max(0, Math.abs(endPct - startPct));
+
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      data-timeline-selection=""
+      data-selecting={isSelecting ? 'true' : 'false'}
+      className={cx(selectionStyle, className)}
+      style={{ ...inlineStyle, left: `${leftPct}%`, width: `${widthPct}%` }}
+      {...props}
+    />
+  );
+}
+
+TimelineSelection.displayName = 'Timeline.Selection';
+
+// ============================================================================
+// Timeline.Lanes
+// ============================================================================
+
+interface TimelineLanesContextValue {
+  readonly laneHeight: number;
+  readonly laneGap: number;
+  readonly paddingY: number;
+}
+
+const TimelineLanesContext = createContext<TimelineLanesContextValue | null>(null);
+
+export interface TimelineLanesProps extends ElementProps<HTMLDivElement> {
+  /**
+   * Number of stacked rows (typically `laneCount` returned by `useTimelineLanes`).
+   * @default 1
+   */
+  laneCount?: number;
+  /** Height of each lane row in CSS pixels. @default 26 */
+  laneHeight?: number;
+  /** Vertical gap between adjacent lane rows in CSS pixels. @default 4 */
+  laneGap?: number;
+  /** Vertical padding inside the lanes container in CSS pixels. @default 6 */
+  paddingY?: number;
+}
+
+function TimelineLanes({
+  laneCount = 1,
+  laneHeight = 26,
+  laneGap = 4,
+  paddingY = 6,
+  className,
+  style: inlineStyle,
+  children,
+  ref,
+  ...props
+}: TimelineLanesProps): React.ReactElement | null {
+  const safeCount = Math.max(0, Math.floor(laneCount));
+  const lanesCtx = useMemo(
+    (): TimelineLanesContextValue => ({ laneHeight, laneGap, paddingY }),
+    [laneHeight, laneGap, paddingY],
+  );
+
+  if (safeCount === 0) {
+    return null;
+  }
+
+  const totalHeight = paddingY * 2 + safeCount * laneHeight + Math.max(0, safeCount - 1) * laneGap;
+
+  return (
+    <TimelineLanesContext value={lanesCtx}>
+      <div
+        ref={ref}
+        data-timeline-lanes=""
+        data-lane-count={safeCount}
+        className={cx(lanesStyle, className)}
+        style={{ ...inlineStyle, height: `${totalHeight}px` }}
+        {...props}
+      >
+        {children}
+      </div>
+    </TimelineLanesContext>
+  );
+}
+
+TimelineLanes.displayName = 'Timeline.Lanes';
+
+// ============================================================================
 // Timeline.Region
 // ============================================================================
 
 export interface TimelineRegionProps
-  extends Omit<ElementProps<HTMLDivElement>, 'id' | 'onSelect'>, TimelineRegionVariants {
+  extends Omit<ElementProps<HTMLElement>, 'id' | 'onSelect'>, TimelineRegionVariants {
   /** Unique identifier for this region (used for active/hover sync with external panels). */
   id: string;
   /** Start timestamp of the region. */
   start: number;
   /** End timestamp of the region. */
   end: number;
+  /**
+   * Optional zero-based row index (e.g. from `useTimelineLanes`) for calendar-style
+   * stacked multi-row layout inside `Timeline.Lanes`.
+   */
+  lane?: number;
   /**
    * Whether the region is interactive/selectable.
    * @default false
@@ -1871,9 +2238,13 @@ function TimelineRegion({
   id,
   start,
   end,
+  lane,
   intent = 'default',
   interactive = false,
   onSelect,
+  onClick,
+  onPointerEnter,
+  onPointerLeave,
   className,
   style: inlineStyle,
   children,
@@ -1890,18 +2261,42 @@ function TimelineRegion({
     range,
     valueToPercent,
   } = useTimeline();
+  const lanesCtx = use(TimelineLanesContext);
 
+  const mergedRef = useMergeRefs(ref);
   const lo = Math.min(start, end);
   const hi = Math.max(start, end);
 
   const isActive = activeItemId === id;
   const isHovered = hoveredItemId === id;
 
-  const handleActivate = useCallback((): void => {
-    if (!interactive || disabled) return;
-    setActiveItemId(id);
-    onSelect?.(id, { start: lo, end: hi });
-  }, [interactive, disabled, setActiveItemId, id, onSelect, lo, hi]);
+  const handleActivate = useCallback(
+    (event: MouseEvent<HTMLButtonElement>): void => {
+      onClick?.(event);
+      if (event.defaultPrevented || !interactive || disabled) return;
+      setActiveItemId(id);
+      onSelect?.(id, { start: lo, end: hi });
+    },
+    [onClick, interactive, disabled, setActiveItemId, id, onSelect, lo, hi],
+  );
+
+  const handlePointerEnter = useCallback(
+    (event: ReactPointerEvent<HTMLButtonElement>): void => {
+      onPointerEnter?.(event);
+      setHoveredItemId(id);
+    },
+    [onPointerEnter, setHoveredItemId, id],
+  );
+
+  const handlePointerLeave = useCallback(
+    (event: ReactPointerEvent<HTMLButtonElement>): void => {
+      onPointerLeave?.(event);
+      if (hoveredItemId === id) {
+        setHoveredItemId(null);
+      }
+    },
+    [onPointerLeave, hoveredItemId, id, setHoveredItemId],
+  );
 
   if (!isRangeVisible(lo, hi)) {
     return null;
@@ -1914,17 +2309,39 @@ function TimelineRegion({
   const leftPct = Math.min(startPct, endPct);
   const widthPct = Math.max(0, Math.abs(endPct - startPct));
 
-  const regionStyle = { ...inlineStyle, left: `${leftPct}%`, width: `${widthPct}%` };
+  const isLaneMode = lane !== undefined;
+  const laneHeight = lanesCtx?.laneHeight ?? 26;
+  const laneGap = lanesCtx?.laneGap ?? 4;
+  const paddingY = lanesCtx?.paddingY ?? 6;
+  const laneInlineStyle = isLaneMode
+    ? {
+        top: `${paddingY + Math.max(0, lane) * (laneHeight + laneGap)}px`,
+        height: `${laneHeight}px`,
+      }
+    : undefined;
+
+  const regionStyle = {
+    ...inlineStyle,
+    ...laneInlineStyle,
+    left: `${leftPct}%`,
+    width: `${widthPct}%`,
+  };
+  const regionClassName = cx(
+    regionRecipe({ intent }),
+    isLaneMode ? regionLaneStyle : undefined,
+    className,
+  );
 
   if (!interactive) {
     return (
       <div
-        ref={ref}
+        ref={mergedRef}
         data-timeline-region-id={id}
+        data-timeline-lane={isLaneMode ? lane : undefined}
         data-interactive="false"
         data-active={isActive ? 'true' : 'false'}
         data-hovered={isHovered ? 'true' : 'false'}
-        className={cx(regionRecipe({ intent }), className)}
+        className={regionClassName}
         style={regionStyle}
         {...props}
       >
@@ -1935,24 +2352,21 @@ function TimelineRegion({
 
   return (
     <button
+      ref={mergedRef}
       type="button"
       disabled={disabled}
       aria-pressed={isActive}
-      aria-label={props['aria-label']}
-      aria-labelledby={props['aria-labelledby']}
       data-timeline-region-id={id}
+      data-timeline-lane={isLaneMode ? lane : undefined}
       data-interactive="true"
       data-active={isActive ? 'true' : 'false'}
       data-hovered={isHovered ? 'true' : 'false'}
-      onClick={() => handleActivate()}
-      onPointerEnter={() => setHoveredItemId(id)}
-      onPointerLeave={() => {
-        if (hoveredItemId === id) {
-          setHoveredItemId(null);
-        }
-      }}
-      className={cx(regionRecipe({ intent }), className)}
+      onClick={handleActivate}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      className={regionClassName}
       style={regionStyle}
+      {...props}
     >
       {children}
     </button>
@@ -2209,6 +2623,8 @@ export {
   TimelineRuler as Ruler,
   TimelineTrack as Track,
   TimelineScrubber as Scrubber,
+  TimelineSelection as Selection,
+  TimelineLanes as Lanes,
   TimelinePlayhead as Playhead,
   TimelineMarker as Marker,
   TimelineRegion as Region,

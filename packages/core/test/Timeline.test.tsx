@@ -347,4 +347,89 @@ describe('Timeline', () => {
 
     fireEvent.pointerUp(minimap, { clientX: 150, pointerId: 1 });
   });
+
+  it('selects a range without seeking when dragging with Alt/Option or in selectionMode', () => {
+    const onSeek = vi.fn();
+    const onSelectionEnd = vi.fn();
+
+    render(
+      <Timeline.Root duration={100} onSeek={onSeek} onSelectionEnd={onSelectionEnd}>
+        <Timeline.Viewport>
+          <Timeline.Track>
+            <Timeline.Selection />
+            <Timeline.Scrubber />
+          </Timeline.Track>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const slider = screen.getByRole('slider', { name: 'Seek timeline' });
+    const scrubber = slider.parentElement;
+    if (!(scrubber instanceof HTMLDivElement)) {
+      throw new Error('Expected scrubber wrapper div');
+    }
+
+    vi.spyOn(scrubber, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 40,
+      width: 200,
+      height: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.pointerDown(scrubber, { button: 0, clientX: 40, altKey: true, pointerId: 1 });
+    fireEvent.pointerMove(scrubber, { clientX: 120, altKey: true, pointerId: 1 });
+    expect(document.querySelector('[data-timeline-selection]')).toBeInTheDocument();
+
+    fireEvent.pointerUp(scrubber, { clientX: 120, altKey: true, pointerId: 1 });
+    expect(onSeek).not.toHaveBeenCalled();
+    expect(onSelectionEnd).toHaveBeenCalledWith({ start: 20, end: 60 });
+  });
+
+  it('renders calendar-style stacked lanes in Timeline.Lanes', () => {
+    const onSelect = vi.fn();
+
+    render(
+      <Timeline.Root duration={100}>
+        <Timeline.Viewport>
+          <Timeline.Lanes laneCount={2} laneHeight={24} laneGap={4} paddingY={6}>
+            <Timeline.Region
+              id="r1"
+              start={10}
+              end={50}
+              lane={0}
+              interactive
+              aria-label="First range"
+              onSelect={onSelect}
+            >
+              First range
+            </Timeline.Region>
+            <Timeline.Region
+              id="r2"
+              start={20}
+              end={60}
+              lane={1}
+              interactive
+              aria-label="Second range"
+              onSelect={onSelect}
+            >
+              Second range
+            </Timeline.Region>
+          </Timeline.Lanes>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const first = screen.getByRole('button', { name: 'First range' });
+    const second = screen.getByRole('button', { name: 'Second range' });
+    expect(first).toHaveAttribute('data-timeline-lane', '0');
+    expect(second).toHaveAttribute('data-timeline-lane', '1');
+
+    fireEvent.click(second);
+    expect(onSelect).toHaveBeenCalledWith('r2', { start: 20, end: 60 });
+  });
 });

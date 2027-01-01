@@ -139,6 +139,32 @@
       },
       "shortPropTypeName": null
     },
+    "defaultSelection": {
+      "defaultValue": {
+        "value": "null"
+      },
+      "description": "Initial uncontrolled range selection.",
+      "name": "defaultSelection",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ViewRange | null | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "{\n  end: number;\n  start: number;\n} | null"
+        }
+      },
+      "shortPropTypeName": null
+    },
     "disabled": {
       "defaultValue": {
         "value": "false"
@@ -419,6 +445,54 @@
       },
       "shortPropTypeName": "function"
     },
+    "onSelectionChange": {
+      "defaultValue": null,
+      "description": "Called whenever the active range selection changes (including live drag preview).",
+      "name": "onSelectionChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((selection: ViewRange | null) => void) | undefined",
+        "expanded": {
+          "kind": "function",
+          "formatted": "(selection: {\n  end: number;\n  start: number;\n} | null) => void"
+        }
+      },
+      "shortPropTypeName": "function"
+    },
+    "onSelectionEnd": {
+      "defaultValue": null,
+      "description": "Called once when the user finishes dragging a non-empty range selection.",
+      "name": "onSelectionEnd",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((selection: ViewRange) => void) | undefined",
+        "expanded": {
+          "kind": "function",
+          "formatted": "(selection: {\n  end: number;\n  start: number;\n}) => void"
+        }
+      },
+      "shortPropTypeName": "function"
+    },
     "range": {
       "defaultValue": null,
       "description": "Controlled visible range `[start, end]`.",
@@ -456,6 +530,52 @@
       "required": false,
       "type": {
         "name": "Ref<HTMLElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "selection": {
+      "defaultValue": null,
+      "description": "Controlled active range selection `[start, end]`, or `null` when cleared.",
+      "name": "selection",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ViewRange | null | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "{\n  end: number;\n  start: number;\n} | null"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "selectionMode": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "When `true`, dragging on `Timeline.Scrubber` selects a range instead of scrubbing.\nUsers can also hold `Alt`/`Option` while dragging to select a range at any time.",
+      "name": "selectionMode",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
       },
       "shortPropTypeName": null
     },
@@ -876,6 +996,200 @@
         }
       }
     },
+    "Selection": {
+      "name": "Timeline.Selection",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "selection": {
+          "defaultValue": null,
+          "description": "Optional explicit range override; defaults to `Timeline.Root`'s active `selection`.",
+          "name": "selection",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineSelectionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineSelectionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ViewRange | null | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "{\n  end: number;\n  start: number;\n} | null"
+            }
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Lanes": {
+      "name": "Timeline.Lanes",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "laneCount": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "Number of stacked rows (typically `laneCount` returned by `useTimelineLanes`).",
+          "name": "laneCount",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "laneGap": {
+          "defaultValue": {
+            "value": "4"
+          },
+          "description": "Vertical gap between adjacent lane rows in CSS pixels.",
+          "name": "laneGap",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "laneHeight": {
+          "defaultValue": {
+            "value": "26"
+          },
+          "description": "Height of each lane row in CSS pixels.",
+          "name": "laneHeight",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "paddingY": {
+          "defaultValue": {
+            "value": "6"
+          },
+          "description": "Vertical padding inside the lanes container in CSS pixels.",
+          "name": "paddingY",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
     "Playhead": {
       "name": "Timeline.Playhead",
       "props": {
@@ -1183,6 +1497,26 @@
           },
           "shortPropTypeName": null
         },
+        "lane": {
+          "defaultValue": null,
+          "description": "Optional zero-based row index (e.g. from `useTimelineLanes`) for calendar-style\nstacked multi-row layout inside `Timeline.Lanes`.",
+          "name": "lane",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
         "onSelect": {
           "defaultValue": null,
           "description": "Called when an interactive region is selected.",
@@ -1219,7 +1553,7 @@
           ],
           "required": false,
           "type": {
-            "name": "Ref<HTMLDivElement> | undefined"
+            "name": "Ref<HTMLElement> | undefined"
           },
           "shortPropTypeName": null
         },

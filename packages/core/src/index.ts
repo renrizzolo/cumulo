@@ -454,6 +454,8 @@ export {
   type TimelineRulerProps,
   type TimelineTrackProps,
   type TimelineScrubberProps,
+  type TimelineSelectionProps,
+  type TimelineLanesProps,
   type TimelinePlayheadProps,
   type TimelineMarkerProps,
   type TimelineMarkerRenderProps,
@@ -480,3 +482,11 @@ export {
   type TimelineClusterResult,
   type ClusterTimelineOptions,
 } from './hooks/useTimelineClusters.js';
+export {
+  useTimelineLanes,
+  packTimelineLanes,
+  type TimelineLaneItem,
+  type PackedTimelineLaneItem,
+  type TimelineLanesOptions,
+  type TimelineLanesResult,
+} from './hooks/useTimelineLanes.js';

@@ -9,6 +9,7 @@ import * as Grid from '@cumulo/core/components/Grid';
 import { Header } from '@cumulo/core/components/Header';
 import { Heading } from '@cumulo/core/components/Heading';
 import { Input } from '@cumulo/core/components/Input';
+import { Kbd } from '@cumulo/core/components/Kbd';
 import * as Popover from '@cumulo/core/components/Popover';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
@@ -20,6 +21,7 @@ import {
   findActiveTimelineItem,
   useTimelineClusters,
 } from '@cumulo/core/hooks/useTimelineClusters';
+import { useTimelineLanes } from '@cumulo/core/hooks/useTimelineLanes';
 import { style } from '@cumulo/css';
 import * as Media from '@cumulo/media/components/Media';
 import { useMedia, useMediaTime } from '@cumulo/media/components/Media';
@@ -35,6 +37,8 @@ interface TrackComment {
   readonly author: string;
   readonly initials: string;
   readonly time: number;
+  readonly endTime?: number;
+  readonly intent?: 'default' | 'info' | 'success' | 'warning';
   readonly text: string;
 }
 
@@ -71,11 +75,38 @@ const INITIAL_COMMENTS: readonly TrackComment[] = [
     text: 'Agreed, subtle high-pass on the pad will leave room for the bass entrance.',
   },
   {
+    id: 'c-range-1',
+    author: 'Maya Lin',
+    initials: 'ML',
+    time: 6.5,
+    endTime: 14.5,
+    intent: 'info',
+    text: 'Automate filter cutoff slowly across the intro-to-groove transition.',
+  },
+  {
+    id: 'c-range-2',
+    author: 'Devon Cole',
+    initials: 'DC',
+    time: 10.0,
+    endTime: 18.0,
+    intent: 'default',
+    text: 'Keep bass mono below 120Hz through this entire groove phrase.',
+  },
+  {
     id: 'c3',
     author: 'Sora Takahashi',
     initials: 'ST',
     time: 10.5,
     text: 'Love the harmonic swell right as the groove locks in.',
+  },
+  {
+    id: 'c-range-3',
+    author: 'Sora Takahashi',
+    initials: 'ST',
+    time: 16.0,
+    endTime: 23.5,
+    intent: 'warning',
+    text: 'Subtle tape saturation lift leading into the bridge.',
   },
   {
     id: 'c4',
@@ -190,7 +221,9 @@ interface PlaygroundWorkspaceProps {
   comments: readonly TrackComment[];
   followPlayback: boolean;
   onToggleFollow: () => void;
-  onAddComment: (time: number, text: string) => void;
+  selectionMode: boolean;
+  onToggleSelectionMode: () => void;
+  onAddComment: (time: number, text: string, endTime?: number) => void;
 }
 
 function PlaygroundWorkspace({
@@ -199,6 +232,8 @@ function PlaygroundWorkspace({
   comments,
   followPlayback,
   onToggleFollow,
+  selectionMode,
+  onToggleSelectionMode,
   onAddComment,
 }: PlaygroundWorkspaceProps): React.ReactElement {
   const media = useMedia();
@@ -251,7 +286,27 @@ function PlaygroundWorkspace({
     [comments],
   );
 
-  const clusters = useTimelineClusters(sortedComments, {
+  const pointComments = useMemo(
+    (): readonly TrackComment[] => sortedComments.filter((c) => c.endTime === undefined),
+    [sortedComments],
+  );
+
+  const rangeLaneInputs = useMemo(
+    () =>
+      sortedComments
+        .filter((c): c is TrackComment & { readonly endTime: number } => c.endTime !== undefined)
+        .map((comment) => ({
+          id: comment.id,
+          start: comment.time,
+          end: comment.endTime,
+          comment,
+        })),
+    [sortedComments],
+  );
+
+  const packedRangeComments = useTimelineLanes(rangeLaneInputs, { minGap: 0.25 });
+
+  const clusters = useTimelineClusters(pointComments, {
     viewStart: timeline.range.start,
     viewEnd: timeline.range.end,
     viewportWidth: timeline.viewportWidth,
@@ -259,8 +314,8 @@ function PlaygroundWorkspace({
   });
 
   const playingComment = useMemo(
-    (): TrackComment | null => findActiveTimelineItem(sortedComments, throttledTime, 0.75),
-    [sortedComments, throttledTime],
+    (): TrackComment | null => findActiveTimelineItem(pointComments, throttledTime, 0.75),
+    [pointComments, throttledTime],
   );
 
   const handleSelectComment = useCallback(
@@ -277,11 +332,18 @@ function PlaygroundWorkspace({
       event.preventDefault();
       const trimmed = draftText.trim();
       if (!trimmed) return;
-      onAddComment(media.getCurrentTime(), trimmed);
+      if (timeline.selection && timeline.selection.end - timeline.selection.start > 0.05) {
+        onAddComment(timeline.selection.start, trimmed, timeline.selection.end);
+        timeline.setSelection(null);
+      } else {
+        onAddComment(media.getCurrentTime(), trimmed);
+      }
       setDraftText('');
     },
-    [draftText, onAddComment, media],
+    [draftText, onAddComment, media, timeline],
   );
+
+  const activeSelection = timeline.selection;
 
   return (
     <Grid.Root columns={{ initial: 1, lg: 3 }} gap="xl">
@@ -316,6 +378,7 @@ function PlaygroundWorkspace({
                   intent="default"
                 />
               ) : null}
+              <Timeline.Selection />
               {clusters.map((entry) => {
                 if (entry.type === 'cluster') {
                   return (
@@ -412,6 +475,54 @@ function PlaygroundWorkspace({
               <Timeline.Scrubber step={0.5} largeStep={4} />
               <Timeline.Playhead />
             </Timeline.Track>
+            <Timeline.Lanes laneCount={packedRangeComments.laneCount}>
+              {packedRangeComments.items.map((entry) => {
+                const { comment } = entry.item;
+                return (
+                  <Popover.Root key={comment.id}>
+                    <Popover.Trigger
+                      render={
+                        <Timeline.Region
+                          id={comment.id}
+                          start={entry.start}
+                          end={entry.end}
+                          lane={entry.lane}
+                          intent={comment.intent ?? 'info'}
+                          interactive
+                          aria-label={`${comment.author} (${formatTime(entry.start)} to ${formatTime(entry.end)}): ${comment.text}`}
+                          onSelect={() => {
+                            media.seek(entry.start);
+                          }}
+                        >
+                          {comment.initials}: {comment.text}
+                        </Timeline.Region>
+                      }
+                    />
+                    <Popover.Content placement="bottom">
+                      <VStack gap="sm" className={popoverBodyStyle.className}>
+                        <HStack gap="xs" align="center" justify="between">
+                          <HStack gap="xs" align="center">
+                            <Avatar.Root size="xs">
+                              <Avatar.Fallback>{comment.initials}</Avatar.Fallback>
+                            </Avatar.Root>
+                            <Text size="xs" weight="semibold">
+                              {comment.author}
+                            </Text>
+                          </HStack>
+                          <Badge size="sm" variant="secondary">
+                            {formatTime(entry.start)} – {formatTime(entry.end)}
+                          </Badge>
+                        </HStack>
+                        <Text size="xs" color="muted">
+                          {comment.text}
+                        </Text>
+                      </VStack>
+                    </Popover.Content>
+                  </Popover.Root>
+                );
+              })}
+              <Timeline.Playhead />
+            </Timeline.Lanes>
           </Timeline.Viewport>
 
           <Timeline.Minimap>
@@ -443,6 +554,14 @@ function PlaygroundWorkspace({
 
               <HStack justify="between" align="center" wrap="wrap" gap="sm">
                 <HStack gap="xs" wrap="wrap" align="center">
+                  <Button
+                    size="xs"
+                    variant={selectionMode ? 'primary' : 'outline'}
+                    aria-pressed={selectionMode}
+                    onClick={onToggleSelectionMode}
+                  >
+                    Select range <Kbd>Alt</Kbd>
+                  </Button>
                   <Button
                     size="xs"
                     variant={followPlayback ? 'primary' : 'outline'}
@@ -508,20 +627,32 @@ function PlaygroundWorkspace({
                   Timed Comments ({sortedComments.length})
                 </Heading>
               }
-              description="Synced with timeline pins — hover or click to navigate."
+              description="Drag with Alt/Option or toggle Select range to comment on a span."
             />
           </Card.Header>
           <Card.Body>
             <VStack gap="sm">
               {sortedComments.map((comment) => {
+                const isRange = comment.endTime !== undefined;
+                const isPlayingInRange =
+                  isRange &&
+                  comment.endTime !== undefined &&
+                  throttledTime >= comment.time &&
+                  throttledTime <= comment.endTime;
                 const isActive =
-                  timeline.activeItemId === comment.id || playingComment?.id === comment.id;
+                  timeline.activeItemId === comment.id ||
+                  playingComment?.id === comment.id ||
+                  isPlayingInRange;
                 const isHovered = timeline.hoveredItemId === comment.id;
+                const timeBadge =
+                  comment.endTime !== undefined
+                    ? `${formatTime(comment.time)} – ${formatTime(comment.endTime)}`
+                    : formatTime(comment.time);
                 return (
                   <button
                     key={comment.id}
                     type="button"
-                    aria-label={`${comment.author} at ${formatTime(comment.time)}: ${comment.text}`}
+                    aria-label={`${comment.author} at ${timeBadge}: ${comment.text}`}
                     data-active={isActive ? 'true' : 'false'}
                     data-hovered={isHovered ? 'true' : 'false'}
                     className={commentRowStyle.className}
@@ -544,7 +675,7 @@ function PlaygroundWorkspace({
                           </Text>
                         </HStack>
                         <Badge size="sm" variant={isActive ? 'primary' : 'secondary'}>
-                          {formatTime(comment.time)}
+                          {timeBadge}
                         </Badge>
                       </HStack>
                       <Text size="xs" color="muted">
@@ -559,18 +690,54 @@ function PlaygroundWorkspace({
           <Divider />
           <Card.Footer>
             <form onSubmit={handleSubmitDraft} style={{ width: '100%' }}>
-              <HStack gap="xs" align="center">
-                <Input
-                  size="sm"
-                  value={draftText}
-                  onChange={(e) => setDraftText(e.target.value)}
-                  placeholder={`Comment at ${formatTime(throttledTime)}...`}
-                  aria-label="Add a comment at the current timestamp"
-                />
-                <Button type="submit" size="sm" disabled={!draftText.trim()}>
-                  Post
-                </Button>
-              </HStack>
+              <VStack gap="xs">
+                {activeSelection && activeSelection.end - activeSelection.start > 0.05 ? (
+                  <HStack justify="between" align="center" gap="xs">
+                    <Badge size="sm" variant="primary">
+                      Range {formatTime(activeSelection.start)} – {formatTime(activeSelection.end)}
+                    </Badge>
+                    <HStack gap="xs">
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => {
+                          setLoopIn(activeSelection.start);
+                          setLoopOut(activeSelection.end);
+                          media.seek(activeSelection.start);
+                          media.setLoop(activeSelection);
+                        }}
+                      >
+                        Loop
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => timeline.setSelection(null)}
+                      >
+                        Clear
+                      </Button>
+                    </HStack>
+                  </HStack>
+                ) : null}
+                <HStack gap="xs" align="center">
+                  <Input
+                    size="sm"
+                    value={draftText}
+                    onChange={(e) => setDraftText(e.target.value)}
+                    placeholder={
+                      activeSelection && activeSelection.end - activeSelection.start > 0.05
+                        ? `Comment on ${formatTime(activeSelection.start)} – ${formatTime(activeSelection.end)}...`
+                        : `Comment at ${formatTime(throttledTime)}...`
+                    }
+                    aria-label="Add a comment"
+                  />
+                  <Button type="submit" size="sm" disabled={!draftText.trim()}>
+                    Post
+                  </Button>
+                </HStack>
+              </VStack>
             </form>
           </Card.Footer>
         </Card.Root>
@@ -589,6 +756,7 @@ export function AudioPlayground(): React.ReactElement {
   const [peaks, setPeaks] = useState((): PeakPyramid => buildFallbackPeaks());
   const [variant, setVariant] = useState((): WaveformRenderVariant => 'bars');
   const [followPlayback, setFollowPlayback] = useState(false);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [comments, setComments] = useState((): readonly TrackComment[] => INITIAL_COMMENTS);
 
   useEffect(() => {
@@ -612,7 +780,7 @@ export function AudioPlayground(): React.ReactElement {
     };
   }, []);
 
-  const handleAddComment = useCallback((time: number, text: string): void => {
+  const handleAddComment = useCallback((time: number, text: string, endTime?: number): void => {
     setComments((prev) => [
       ...prev,
       {
@@ -620,6 +788,8 @@ export function AudioPlayground(): React.ReactElement {
         author: 'You',
         initials: 'YO',
         time,
+        endTime,
+        intent: endTime !== undefined ? 'success' : undefined,
         text,
       },
     ]);
@@ -627,6 +797,10 @@ export function AudioPlayground(): React.ReactElement {
 
   const handleToggleFollow = useCallback((): void => {
     setFollowPlayback((prev) => !prev);
+  }, []);
+
+  const handleToggleSelectionMode = useCallback((): void => {
+    setSelectionMode((prev) => !prev);
   }, []);
 
   const timelineLabels = useMemo(
@@ -646,7 +820,7 @@ export function AudioPlayground(): React.ReactElement {
             Audio &amp; Timeline Playground
           </Heading>
         }
-        description="Interactive scratchpad composing @cumulo/core Timeline primitives with @cumulo/media playback, multi-resolution Waveform rendering, clustered markers, and a synced comment panel."
+        description="Interactive scratchpad composing @cumulo/core Timeline primitives with @cumulo/media playback, multi-resolution Waveform rendering, clustered markers, range selection, and calendar-style overlapping comment lanes."
         actions={
           <HStack gap="xs">
             <Button
@@ -674,6 +848,8 @@ export function AudioPlayground(): React.ReactElement {
           comments={comments}
           followPlayback={followPlayback}
           onToggleFollow={handleToggleFollow}
+          selectionMode={selectionMode}
+          onToggleSelectionMode={handleToggleSelectionMode}
           labels={timelineLabels}
           onAddComment={handleAddComment}
         />
@@ -692,6 +868,8 @@ function TimelineBridge({
   comments,
   followPlayback,
   onToggleFollow,
+  selectionMode,
+  onToggleSelectionMode,
   labels,
   onAddComment,
 }: TimelineBridgeProps): React.ReactElement {
@@ -722,6 +900,7 @@ function TimelineBridge({
       onScrubStart={handleScrubStart}
       onScrubEnd={handleScrubEnd}
       followPlayback={followPlayback}
+      selectionMode={selectionMode}
       labels={labels}
     >
       <PlaygroundWorkspace
@@ -730,6 +909,8 @@ function TimelineBridge({
         comments={comments}
         followPlayback={followPlayback}
         onToggleFollow={onToggleFollow}
+        selectionMode={selectionMode}
+        onToggleSelectionMode={onToggleSelectionMode}
         onAddComment={onAddComment}
       />
     </Timeline.Root>
