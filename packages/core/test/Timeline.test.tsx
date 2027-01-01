@@ -643,17 +643,97 @@ describe('Timeline', () => {
     expect(onRangeChange).toHaveBeenLastCalledWith({ start: 50, end: 70 });
   });
 
-  it('formats zoomed ruler ticks using DAW HH:MM:SS.000 timecode without repeating seconds', () => {
+  it('does not pan the zoomed timeline when dragging the loop bar or locators past the ruler threshold', () => {
+    const onViewportRangeChange = vi.fn();
+    const onLoopChange = vi.fn();
+
     render(
-      <Timeline.Root duration={30} defaultRange={{ start: 10, end: 11 }}>
+      <Timeline.Root
+        duration={100}
+        defaultRange={{ start: 20, end: 40 }}
+        onRangeChange={onViewportRangeChange}
+      >
+        <Timeline.Viewport>
+          <Timeline.Ruler>
+            <Timeline.LoopRange start={24} end={32} active onRangeChange={onLoopChange} />
+          </Timeline.Ruler>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const loopRange = document.querySelector('[data-timeline-loop-range]');
+    const startLocator = document.querySelector('[data-timeline-loop-locator="start"]');
+    if (
+      !(loopRange instanceof HTMLDivElement) ||
+      !(startLocator instanceof HTMLSpanElement) ||
+      !(loopRange.parentElement instanceof HTMLDivElement)
+    ) {
+      throw new Error('Expected loop range and start locator inside ruler');
+    }
+
+    const ruler = loopRange.parentElement;
+    vi.spyOn(ruler, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 32,
+      width: 200,
+      height: 32,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Drag start locator by 30px (well past ruler's 4px drag threshold), firing pointermove on ruler/window
+    fireEvent.pointerDown(startLocator, { button: 0, clientX: 40, pointerId: 1 });
+    fireEvent.pointerMove(ruler, { clientX: 70, pointerId: 1 });
+    fireEvent.pointerUp(window, { clientX: 70, pointerId: 1 });
+
+    expect(onLoopChange).toHaveBeenLastCalledWith({ start: 27, end: 32 });
+    expect(onViewportRangeChange).not.toHaveBeenCalled();
+
+    // Drag loop bar itself by 20px, firing pointermove on ruler/window
+    fireEvent.pointerDown(loopRange, { button: 0, clientX: 80, pointerId: 2 });
+    fireEvent.pointerMove(ruler, { clientX: 100, pointerId: 2 });
+    fireEvent.pointerUp(window, { clientX: 100, pointerId: 2 });
+
+    expect(onLoopChange).toHaveBeenLastCalledWith({ start: 26, end: 34 });
+    expect(onViewportRangeChange).not.toHaveBeenCalled();
+  });
+
+  it('formats ruler ticks with only necessary time parts (SS.000, MM:SS.000, HH:MM:SS.000)', () => {
+    const { rerender } = render(
+      <Timeline.Root duration={4000} maxZoom={5000} range={{ start: 10, end: 11 }}>
         <Timeline.Viewport>
           <Timeline.Ruler />
         </Timeline.Viewport>
       </Timeline.Root>,
     );
 
-    expect(screen.getByText('00:00:10.000')).toBeInTheDocument();
-    expect(screen.getByText('00:00:10.250')).toBeInTheDocument();
-    expect(screen.getByText('00:00:10.500')).toBeInTheDocument();
+    expect(screen.getByText('10.000')).toBeInTheDocument();
+    expect(screen.getByText('10.250')).toBeInTheDocument();
+    expect(screen.getByText('10.500')).toBeInTheDocument();
+
+    rerender(
+      <Timeline.Root duration={4000} maxZoom={5000} range={{ start: 60, end: 61 }}>
+        <Timeline.Viewport>
+          <Timeline.Ruler />
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    expect(screen.getByText('01:00.000')).toBeInTheDocument();
+    expect(screen.getByText('01:00.250')).toBeInTheDocument();
+
+    rerender(
+      <Timeline.Root duration={4000} maxZoom={5000} range={{ start: 3600, end: 3601 }}>
+        <Timeline.Viewport>
+          <Timeline.Ruler />
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    expect(screen.getByText('01:00:00.000')).toBeInTheDocument();
+    expect(screen.getByText('01:00:00.250')).toBeInTheDocument();
   });
 });

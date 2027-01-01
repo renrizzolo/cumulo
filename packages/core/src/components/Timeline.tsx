@@ -151,17 +151,26 @@ export function useOptionalTimeline(): TimelineContextValue | null {
 }
 
 /**
- * Standard DAW timecode formatter (`HH:MM:SS.000`) for ruler ticks so sub-second
- * zoomed ticks always display distinct millisecond precision.
+ * Adaptive DAW timecode formatter showing only necessary time parts:
+ * - Under 1 minute: `SS.000` (e.g. `01.100`)
+ * - Under 1 hour: `MM:SS.000` (e.g. `01:00.000`)
+ * - 1 hour and above: `HH:MM:SS.000` (e.g. `01:00:00.000`)
  */
 function defaultFormatTick(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return '00:00:00.000';
+  if (!Number.isFinite(seconds) || seconds < 0) return '00.000';
   const totalMs = Math.round(seconds * 1000);
   const hours = Math.floor(totalMs / 3_600_000);
   const mins = Math.floor((totalMs % 3_600_000) / 60_000);
   const secs = Math.floor((totalMs % 60_000) / 1000);
   const ms = totalMs % 1000;
-  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+  const secStr = `${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+  if (hours > 0) {
+    return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${secStr}`;
+  }
+  if (mins > 0) {
+    return `${String(mins).padStart(2, '0')}:${secStr}`;
+  }
+  return secStr;
 }
 
 function formatCompactTime(seconds: number): string {
@@ -1765,9 +1774,33 @@ function TimelineRuler({
   const localRef = useRef<HTMLDivElement | null>(null);
   const lastDragDeltaRef = useRef(0);
   const justDraggedRef = useRef(false);
+  const pointerDownOnLoopRef = useRef(false);
   const ignoreDragRef = useRef(false);
 
   usePointerInteractionPause(localRef, disabled, beginInteraction, endInteraction);
+
+  // Capture pointerdown target before useDrag fires onDragStart (which runs on pointermove
+  // after the 4px threshold, when event.target may already have moved off the loop locator).
+  useEffect(() => {
+    const el = localRef.current;
+    if (!el) return;
+    const handlePointerDown = (event: PointerEvent): void => {
+      pointerDownOnLoopRef.current =
+        event.target instanceof Element &&
+        event.target.closest('[data-timeline-loop-range]') !== null;
+    };
+    const handlePointerReset = (): void => {
+      pointerDownOnLoopRef.current = false;
+    };
+    el.addEventListener('pointerdown', handlePointerDown, { capture: true });
+    window.addEventListener('pointerup', handlePointerReset);
+    window.addEventListener('pointercancel', handlePointerReset);
+    return () => {
+      el.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      window.removeEventListener('pointerup', handlePointerReset);
+      window.removeEventListener('pointercancel', handlePointerReset);
+    };
+  }, []);
 
   const rulerDrag = useDrag({
     axis: 'x',
@@ -1775,8 +1808,9 @@ function TimelineRuler({
     disabled: disabled || !isZoomed,
     onDragStart: (_state: DragState, event: PointerEvent) => {
       ignoreDragRef.current =
-        event.target instanceof Element &&
-        event.target.closest('[data-timeline-loop-range]') !== null;
+        pointerDownOnLoopRef.current ||
+        (event.target instanceof Element &&
+          event.target.closest('[data-timeline-loop-range]') !== null);
       if (ignoreDragRef.current) return;
       lastDragDeltaRef.current = 0;
       justDraggedRef.current = true;
@@ -1789,10 +1823,12 @@ function TimelineRuler({
     },
     onDragEnd: () => {
       ignoreDragRef.current = false;
+      pointerDownOnLoopRef.current = false;
       lastDragDeltaRef.current = 0;
     },
     onDragCancel: () => {
       ignoreDragRef.current = false;
+      pointerDownOnLoopRef.current = false;
       lastDragDeltaRef.current = 0;
     },
   });
