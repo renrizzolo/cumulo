@@ -268,4 +268,46 @@ describe('Timeline', () => {
     // 20s window centered around 50s => [40, 60]
     expect(onRangeChange).toHaveBeenLastCalledWith({ start: 40, end: 60 });
   });
+
+  it('pauses followPlayback during minimap pointer interaction and resumes after pointer release', () => {
+    const onRangeChange = vi.fn();
+    let emitTime: ((t: number) => void) | null = null;
+
+    render(
+      <Timeline.Root
+        duration={100}
+        defaultRange={{ start: 0, end: 20 }}
+        followPlayback
+        subscribeTime={(listener) => {
+          emitTime = listener;
+          return () => {
+            emitTime = null;
+          };
+        }}
+        onRangeChange={onRangeChange}
+      >
+        <Timeline.Minimap />
+      </Timeline.Root>,
+    );
+
+    const minimapSlider = screen.getByRole('slider', { name: 'Visible timeline window' });
+    if (!emitTime) {
+      throw new Error('Expected subscribeTime listener to be registered');
+    }
+    const emit: (t: number) => void = emitTime;
+
+    // Hold pointer down on minimap window: followPlayback should pause
+    fireEvent.pointerDown(minimapSlider, { button: 0, clientX: 20, pointerId: 1 });
+    act(() => {
+      emit(50);
+    });
+    expect(onRangeChange).not.toHaveBeenCalled();
+
+    // Release pointer: subsequent ticks should resume centering
+    fireEvent.pointerUp(window, { clientX: 20, pointerId: 1 });
+    act(() => {
+      emit(60);
+    });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 50, end: 70 });
+  });
 });

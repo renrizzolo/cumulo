@@ -4,6 +4,7 @@ import { useOptionalTimeline } from '@cumulo/core/components/Timeline';
 import { vars } from '@cumulo/core/contract';
 import type { ElementProps } from '@cumulo/core/ElementProps';
 import { createSharedResizeObserver } from '@cumulo/core/hooks/useAppFrame';
+import { useIsomorphicLayoutEffect } from '@cumulo/core/hooks/useIsomorphicLayoutEffect';
 import { useMergeRefs } from '@cumulo/core/hooks/useMergeRefs';
 import {
   createTheme,
@@ -449,26 +450,43 @@ export function Waveform({
     ctx.restore();
   }, [peaks, variant, barWidth, barGap, barRadius, duration, viewStart, viewEnd, buffered]);
 
+  const drawNowRef = useRef(drawNow);
+
+  const drawImmediate = useCallback((): void => {
+    if (rafRef.current !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    drawNowRef.current();
+  }, []);
+
   const scheduleDraw = useCallback((): void => {
     if (isOffscreenRef.current) return;
     if (rafRef.current !== null) return;
     if (typeof requestAnimationFrame !== 'function') {
-      drawNow();
+      drawNowRef.current();
       return;
     }
     rafRef.current = requestAnimationFrame(() => {
       rafRef.current = null;
-      drawNow();
+      drawNowRef.current();
     });
-  }, [drawNow]);
+  }, []);
+
+  // Sync synchronously with React's DOM commit whenever viewStart/viewEnd/peaks/visual props change
+  // so the canvas stays locked to Timeline.Playhead, Timeline.Ruler, and Timeline.Marker in the same frame.
+  useIsomorphicLayoutEffect(() => {
+    drawNowRef.current = drawNow;
+    drawImmediate();
+  }, [drawNow, drawImmediate]);
 
   // Sync explicit currentTime prop
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (propCurrentTime !== undefined) {
       currentTimeRef.current = propCurrentTime;
-      scheduleDraw();
+      drawImmediate();
     }
-  }, [propCurrentTime, scheduleDraw]);
+  }, [propCurrentTime, drawImmediate]);
 
   // Subscribe to imperative 60fps time updates (prefers Timeline so scrub previews stay synced, falls back to Media)
   useEffect(() => {
@@ -478,11 +496,11 @@ export function Waveform({
     if (get) {
       currentTimeRef.current = get();
     }
-    scheduleDraw();
+    drawImmediate();
     if (!sub) return;
     return sub((time) => {
       currentTimeRef.current = time;
-      scheduleDraw();
+      drawImmediate();
     });
   }, [
     propCurrentTime,
@@ -490,23 +508,25 @@ export function Waveform({
     timeline?.getCurrentTime,
     media?.subscribeTime,
     media?.getCurrentTime,
-    scheduleDraw,
+    drawImmediate,
   ]);
 
   // Subscribe to imperative hover-time updates from Timeline.Scrubber (zero React re-renders)
+  const timelineGetHoverTime = timeline?.getHoverTime;
+  const timelineSubscribeHoverTime = timeline?.subscribeHoverTime;
   useEffect(() => {
-    if (!timeline) return;
-    hoverTimeRef.current = timeline.getHoverTime();
-    return timeline.subscribeHoverTime((time) => {
+    if (!timelineSubscribeHoverTime || !timelineGetHoverTime) return;
+    hoverTimeRef.current = timelineGetHoverTime();
+    return timelineSubscribeHoverTime((time) => {
       hoverTimeRef.current = time;
-      scheduleDraw();
+      drawImmediate();
     });
-  }, [timeline, scheduleDraw]);
+  }, [timelineGetHoverTime, timelineSubscribeHoverTime, drawImmediate]);
 
   // Re-read theme tokens on mount and when [data-theme] / colorScheme changes
   useEffect(() => {
     readThemeColors();
-    scheduleDraw();
+    drawImmediate();
 
     if (typeof MutationObserver === 'undefined') return;
     const rootEl = document.documentElement;
@@ -533,7 +553,7 @@ export function Waveform({
       mutationObserver.disconnect();
       mql?.removeEventListener('change', onSchemeChange);
     };
-  }, [readThemeColors, scheduleDraw]);
+  }, [readThemeColors, drawImmediate, scheduleDraw]);
 
   // Observe container resizes
   useEffect(() => {
@@ -595,11 +615,6 @@ export function Waveform({
       }
     };
   }, []);
-
-  // Redraw when visual props change
-  useEffect(() => {
-    scheduleDraw();
-  }, [scheduleDraw]);
 
   return (
     <div

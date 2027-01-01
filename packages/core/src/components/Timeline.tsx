@@ -29,6 +29,7 @@ import { isRtlElement } from '../hooks/listNavigation.js';
 import { createSharedResizeObserver } from '../hooks/useAppFrame.js';
 import { useControllableState } from '../hooks/useControllableState.js';
 import { useDrag, type DragState } from '../hooks/useDrag.js';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect.js';
 import { useMergeRefs } from '../hooks/useMergeRefs.js';
 import { useRender, type RenderProp } from '../hooks/useRender.js';
 import { useRovingList } from '../hooks/useRovingList.js';
@@ -83,6 +84,8 @@ export interface TimelineContextValue {
   previewTime: (time: number) => void;
   beginScrub: () => void;
   endScrub: (time: number) => void;
+  beginInteraction: () => void;
+  endInteraction: () => void;
   getHoverTime: () => number | null;
   subscribeHoverTime: HoverTimeSubscriber;
   setHoverTime: (time: number | null) => void;
@@ -723,19 +726,23 @@ function TimelineRoot({
 
   const latestTimeRef = useRef(currentTime);
   const isScrubbingRef = useRef(false);
+  const interactionCountRef = useRef(0);
   const internalListenersRef = useRef(new Set<(time: number) => void>());
 
   const hoverTimeRef = useRef<number | null>(null);
   const hoverListenersRef = useRef(new Set<(time: number | null) => void>());
 
+  const { isZoomed: zoomPanIsZoomed, scrollToValue: zoomPanScrollToValue } = zoomPan;
+
   // Keep playhead centered during playback when followPlayback is enabled
+  // and no user scrub/pan/resize interaction is active.
   useEffect(() => {
-    if (!followPlayback || !zoomPan.isZoomed || !externalSubscribeTime) return;
+    if (!followPlayback || !zoomPanIsZoomed || !externalSubscribeTime) return;
     return externalSubscribeTime((time) => {
-      if (isScrubbingRef.current) return;
-      zoomPan.scrollToValue(time, 'center');
+      if (isScrubbingRef.current || interactionCountRef.current > 0) return;
+      zoomPanScrollToValue(time, 'center');
     });
-  }, [followPlayback, zoomPan, externalSubscribeTime]);
+  }, [followPlayback, zoomPanIsZoomed, zoomPanScrollToValue, externalSubscribeTime]);
 
   // Keep imperative subscribers notified when controlled/uncontrolled currentTime prop updates
   useEffect(() => {
@@ -806,6 +813,14 @@ function TimelineRoot({
     [disabled, safeDuration, seek, onScrubEnd],
   );
 
+  const beginInteraction = useCallback((): void => {
+    interactionCountRef.current += 1;
+  }, []);
+
+  const endInteraction = useCallback((): void => {
+    interactionCountRef.current = Math.max(0, interactionCountRef.current - 1);
+  }, []);
+
   const getHoverTime = useCallback((): number | null => hoverTimeRef.current, []);
 
   const subscribeHoverTime: HoverTimeSubscriber = useCallback(
@@ -861,6 +876,8 @@ function TimelineRoot({
       previewTime,
       beginScrub,
       endScrub,
+      beginInteraction,
+      endInteraction,
       getHoverTime,
       subscribeHoverTime,
       setHoverTime,
@@ -907,6 +924,8 @@ function TimelineRoot({
       previewTime,
       beginScrub,
       endScrub,
+      beginInteraction,
+      endInteraction,
       getHoverTime,
       subscribeHoverTime,
       setHoverTime,
@@ -972,6 +991,41 @@ export interface TimelineViewportProps extends ElementProps<HTMLDivElement> {
   onTimelineClick?: (time: number, event: MouseEvent<HTMLDivElement>) => void;
 }
 
+function usePointerInteractionPause(
+  elementRef: React.RefObject<HTMLElement | null>,
+  disabled: boolean,
+  beginInteraction: () => void,
+  endInteraction: () => void,
+): void {
+  useEffect(() => {
+    const el = elementRef.current;
+    if (!el || disabled) return;
+    let active = false;
+
+    const release = (): void => {
+      if (!active) return;
+      active = false;
+      window.removeEventListener('pointerup', release);
+      window.removeEventListener('pointercancel', release);
+      endInteraction();
+    };
+
+    const handlePointerDown = (): void => {
+      if (active) return;
+      active = true;
+      beginInteraction();
+      window.addEventListener('pointerup', release);
+      window.addEventListener('pointercancel', release);
+    };
+
+    el.addEventListener('pointerdown', handlePointerDown, { capture: true });
+    return () => {
+      el.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      release();
+    };
+  }, [elementRef, disabled, beginInteraction, endInteraction]);
+}
+
 function TimelineViewport({
   wheelMode = 'ctrl-zoom',
   dragToPan = false,
@@ -998,6 +1052,7 @@ function TimelineViewport({
         event.target instanceof Element &&
         event.target.closest('[data-timeline-scrubber]') !== null;
       if (ignoreDragRef.current) return;
+      ctx.beginInteraction();
       lastDragDeltaRef.current = 0;
       justDraggedRef.current = true;
     },
@@ -1009,10 +1064,16 @@ function TimelineViewport({
       ctx.panByPx(-incrementalPx);
     },
     onDragEnd: () => {
+      if (!ignoreDragRef.current) {
+        ctx.endInteraction();
+      }
       ignoreDragRef.current = false;
       lastDragDeltaRef.current = 0;
     },
     onDragCancel: () => {
+      if (!ignoreDragRef.current) {
+        ctx.endInteraction();
+      }
       ignoreDragRef.current = false;
       lastDragDeltaRef.current = 0;
     },
@@ -1186,10 +1247,14 @@ function TimelineRuler({
     panByPx,
     seek,
     valueToPercent,
+    beginInteraction,
+    endInteraction,
   } = useTimeline();
   const localRef = useRef<HTMLDivElement | null>(null);
   const lastDragDeltaRef = useRef(0);
   const justDraggedRef = useRef(false);
+
+  usePointerInteractionPause(localRef, disabled, beginInteraction, endInteraction);
 
   const rulerDrag = useDrag({
     axis: 'x',
@@ -1538,7 +1603,6 @@ function TimelinePlayhead({
     useTimeline();
   const localRef = useRef<HTMLDivElement | null>(null);
   const mergedRef = useMergeRefs(ref, localRef);
-  const rafRef = useRef<number | null>(null);
 
   const applyPosition = useCallback(
     (time: number): void => {
@@ -1549,7 +1613,7 @@ function TimelinePlayhead({
       if (!inView) return;
       if (viewportWidth > 0) {
         const px = valueToPx(time);
-        el.style.transform = `translateX(${px}px)`;
+        el.style.transform = `translate3d(${px}px, 0, 0)`;
       } else {
         const pct = valueToPercent(time);
         el.style.left = `${pct}%`;
@@ -1559,25 +1623,19 @@ function TimelinePlayhead({
     [range.start, range.end, viewportWidth, valueToPx, valueToPercent],
   );
 
-  useEffect(() => {
+  const applyPositionRef = useRef(applyPosition);
+
+  // Sync synchronously with React's DOM commit whenever range/viewport changes (prevents 1-frame follow jitter)
+  useIsomorphicLayoutEffect(() => {
+    applyPositionRef.current = applyPosition;
     applyPosition(getCurrentTime());
-    const unsub = subscribeTime((time) => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-      }
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = null;
-        applyPosition(time);
-      });
+  }, [getCurrentTime, applyPosition]);
+
+  useEffect(() => {
+    return subscribeTime((time) => {
+      applyPositionRef.current(time);
     });
-    return () => {
-      unsub();
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-    };
-  }, [getCurrentTime, subscribeTime, applyPosition]);
+  }, [subscribeTime]);
 
   return (
     <div
@@ -1886,10 +1944,28 @@ function TimelineMinimap({
   ref,
   ...props
 }: TimelineMinimapProps): React.ReactElement {
-  const { range, disabled, duration, rtl, setRange, panBy, zoomIn, zoomOut, labels } =
-    useTimeline();
+  const {
+    range,
+    disabled,
+    duration,
+    rtl,
+    setRange,
+    panBy,
+    zoomIn,
+    zoomOut,
+    beginInteraction,
+    endInteraction,
+    labels,
+  } = useTimeline();
   const containerRef = useRef<HTMLElement | null>(null);
   const mergedRef = useMergeRefs(ref, containerRef);
+
+  usePointerInteractionPause(
+    containerRef,
+    disabled || duration <= 0,
+    beginInteraction,
+    endInteraction,
+  );
 
   const dragStartRangeRef = useRef<ViewRange>(range);
 

@@ -1,6 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
+
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect.js';
 
 export interface ViewRange {
   /** Inclusive start of the visible window in domain units (e.g. seconds). */
@@ -215,7 +217,7 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
 
   const rangeRef = useRef(range);
   const onRangeChangeRef = useRef(onRangeChange);
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     rangeRef.current = range;
     onRangeChangeRef.current = onRangeChange;
   }, [range, onRangeChange]);
@@ -232,6 +234,7 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
         return;
       }
       if (!isControlled) {
+        rangeRef.current = clamped;
         setUncontrolledRange(clamped);
       }
       onRangeChangeRef.current?.(clamped);
@@ -247,13 +250,12 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
 
   const valueToPercent = useCallback(
     (value: number): number => {
-      const current = rangeRef.current;
-      const span = current.end - current.start;
+      const span = range.end - range.start;
       if (span <= 0) return 0;
-      const ratio = (value - current.start) / span;
+      const ratio = (value - range.start) / span;
       return (rtl ? 1 - ratio : ratio) * 100;
     },
-    [rtl],
+    [range.start, range.end, rtl],
   );
 
   const valueToPx = useCallback(
@@ -266,27 +268,29 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
 
   const pxToValue = useCallback(
     (px: number): number => {
-      const current = rangeRef.current;
-      const span = current.end - current.start;
-      if (viewportWidth <= 0 || span <= 0) return current.start;
+      const span = range.end - range.start;
+      if (viewportWidth <= 0 || span <= 0) return range.start;
       const rawRatio = px / viewportWidth;
       const ratio = rtl ? 1 - rawRatio : rawRatio;
-      return current.start + ratio * span;
+      return range.start + ratio * span;
     },
-    [viewportWidth, rtl],
+    [range.start, range.end, viewportWidth, rtl],
   );
 
-  const isVisible = useCallback((value: number, padding = 0): boolean => {
-    const current = rangeRef.current;
-    return value >= current.start - padding && value <= current.end + padding;
-  }, []);
+  const isVisible = useCallback(
+    (value: number, padding = 0): boolean =>
+      value >= range.start - padding && value <= range.end + padding,
+    [range.start, range.end],
+  );
 
-  const isRangeVisible = useCallback((start: number, end: number): boolean => {
-    const current = rangeRef.current;
-    const lo = Math.min(start, end);
-    const hi = Math.max(start, end);
-    return hi >= current.start && lo <= current.end;
-  }, []);
+  const isRangeVisible = useCallback(
+    (start: number, end: number): boolean => {
+      const lo = Math.min(start, end);
+      const hi = Math.max(start, end);
+      return hi >= range.start && lo <= range.end;
+    },
+    [range.start, range.end],
+  );
 
   const zoomTo = useCallback(
     (targetZoom: number, anchorValue?: number): void => {
