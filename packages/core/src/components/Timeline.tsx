@@ -192,8 +192,8 @@ const timelineTheme = createTheme(
   timelineContract,
   {
     playhead: {
-      width: '2px',
-      color: vars.primary.DEFAULT,
+      width: '1px',
+      color: vars.fg,
     },
     ruler: {
       height: vars.size.sm,
@@ -365,6 +365,22 @@ const playheadStyle = style(
     pointerEvents: 'none',
     zIndex: 3,
     willChange: 'transform',
+    selectors: {
+      '&::before': {
+        content: '""',
+        position: 'absolute',
+        top: 0,
+        left: '50%',
+        width: '9px',
+        height: '8px',
+        transform: 'translateX(-50%)',
+        backgroundColor: timelineContract.playhead.color,
+        clipPath: 'polygon(0 0, 100% 0, 100% 50%, 50% 100%, 0 50%)',
+        ...forcedColors({
+          backgroundColor: 'Highlight',
+        }),
+      },
+    },
     ...forcedColors({
       backgroundColor: 'Highlight',
     }),
@@ -497,7 +513,13 @@ const minimapStyle = style(
     overflow: 'hidden',
     userSelect: 'none',
     touchAction: 'pan-y',
+    cursor: 'pointer',
     boxSizing: 'border-box',
+    selectors: {
+      '&[data-dragging="true"]': {
+        cursor: 'grabbing',
+      },
+    },
   },
   { prefix: 'timeline-minimap', layer: 'components' },
 );
@@ -2056,6 +2078,57 @@ function TimelineMinimap({
     };
   }, [startHandleDrag.ref, endHandleDrag.ref]);
 
+  const [isOuterDragging, setIsOuterDragging] = useState(false);
+  const outerDragRef = useRef<{ pointerId: number; span: number } | null>(null);
+
+  const moveWindowToClientX = useCallback(
+    (clientX: number, span: number): void => {
+      const container = containerRef.current;
+      if (!container || duration <= 0) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const rawRatio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const ratio = rtl ? 1 - rawRatio : rawRatio;
+      const targetTime = ratio * duration;
+      setRange({ start: targetTime - span / 2, end: targetTime + span / 2 });
+    },
+    [duration, rtl, setRange],
+  );
+
+  const handleContainerPointerDown = useCallback(
+    (event: React.PointerEvent<HTMLElement>): void => {
+      if (disabled || duration <= 0 || event.button !== 0) return;
+      if (event.target instanceof Node && windowDrag.ref.current?.contains(event.target)) {
+        return;
+      }
+      const span = range.end - range.start;
+      outerDragRef.current = { pointerId: event.pointerId, span };
+      setIsOuterDragging(true);
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      moveWindowToClientX(event.clientX, span);
+    },
+    [disabled, duration, range.start, range.end, windowDrag.ref, moveWindowToClientX],
+  );
+
+  const handleContainerPointerMove = useCallback(
+    (event: React.PointerEvent<HTMLElement>): void => {
+      const active = outerDragRef.current;
+      if (!active || active.pointerId !== event.pointerId) return;
+      moveWindowToClientX(event.clientX, active.span);
+    },
+    [moveWindowToClientX],
+  );
+
+  const handleContainerPointerEnd = useCallback((event: React.PointerEvent<HTMLElement>): void => {
+    const active = outerDragRef.current;
+    if (!active || active.pointerId !== event.pointerId) return;
+    outerDragRef.current = null;
+    setIsOuterDragging(false);
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }, []);
+
   const handleWindowKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>): void => {
       if (disabled) return;
@@ -2081,11 +2154,17 @@ function TimelineMinimap({
   const endPct = duration > 0 ? (range.end / duration) * 100 : 100;
   const leftPct = rtl ? 100 - endPct : startPct;
   const widthPct = Math.max(2, endPct - startPct);
+  const isAnyWindowDragging = windowDrag.isDragging || isOuterDragging;
 
   return (
     <section
       ref={mergedRef}
       aria-label={props['aria-labelledby'] ? undefined : (props['aria-label'] ?? labels.minimap)}
+      data-dragging={isAnyWindowDragging ? 'true' : 'false'}
+      onPointerDown={handleContainerPointerDown}
+      onPointerMove={handleContainerPointerMove}
+      onPointerUp={handleContainerPointerEnd}
+      onPointerCancel={handleContainerPointerEnd}
       className={cx(minimapStyle, className)}
       {...props}
     >
@@ -2100,7 +2179,7 @@ function TimelineMinimap({
         aria-valuemax={duration}
         aria-valuenow={Math.round(range.start * 100) / 100}
         aria-valuetext={`${labels.formatTick(range.start)} to ${labels.formatTick(range.end)}`}
-        data-dragging={windowDrag.isDragging ? 'true' : 'false'}
+        data-dragging={isAnyWindowDragging ? 'true' : 'false'}
         onKeyDown={handleWindowKeyDown}
         className={minimapWindowStyle.className}
         style={{ left: `${leftPct}%`, width: `${widthPct}%` }}

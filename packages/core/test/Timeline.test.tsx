@@ -310,4 +310,41 @@ describe('Timeline', () => {
     });
     expect(onRangeChange).toHaveBeenLastCalledWith({ start: 50, end: 70 });
   });
+
+  it('centers and drags the minimap preview window when clicking on the outer minimap track', () => {
+    const onRangeChange = vi.fn();
+
+    render(
+      <Timeline.Root
+        duration={100}
+        defaultRange={{ start: 0, end: 20 }}
+        onRangeChange={onRangeChange}
+      >
+        <Timeline.Minimap />
+      </Timeline.Root>,
+    );
+
+    const minimap = screen.getByRole('region', { name: 'Timeline overview' });
+    vi.spyOn(minimap, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 40,
+      width: 200,
+      height: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Click at 50% (100px => 50s): 20s window centers to [40, 60]
+    fireEvent.pointerDown(minimap, { button: 0, clientX: 100, pointerId: 1 });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 40, end: 60 });
+
+    // Drag to 75% (150px => 75s): 20s window moves to [65, 85]
+    fireEvent.pointerMove(minimap, { clientX: 150, pointerId: 1 });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 65, end: 85 });
+
+    fireEvent.pointerUp(minimap, { clientX: 150, pointerId: 1 });
+  });
 });
