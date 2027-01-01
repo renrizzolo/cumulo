@@ -1,5 +1,20 @@
 # @cumulo/core
 
+## 0.2.0-alpha.8
+
+### Minor Changes
+
+- 6bcb679: Add accessible CSS scroll-snap `Carousel` compound component (`Carousel.Root`, `Carousel.Viewport`, `Carousel.Slide`, `Carousel.Prev`, `Carousel.Next`, `Carousel.Indicators`, `useCarousel`, `carouselContract`) with immutable-DOM wrap-around looping (no cloning or CSS reordering), reachable snap stops for multi-slide views, axis-specific overscroll containment, WCAG 2.5.8 24px+ hit targets, shape-and-color active indicators, focus redirection on finite ends, RTL support, and polite settled-scroll announcements.
+- 9cacfae: Support responsive breakpoint objects on `Carousel.Root` for `slidesPerView` (`ResponsiveValue<CarouselSlidesPerView>`) and `gap` (`ResponsiveValue<CarouselGap>`) via `responsiveVariants` on `carouselSlideRecipe` and `carouselRootRecipe`, precompute `slideClassName` with stable responsive keys to avoid unnecessary slide re-renders or `ResizeObserver` re-subscriptions, use the `initial` breakpoint for pre-effect snap counts, and infer visible slide counts from measured layout for `announceSlide`.
+- 24e14c4: Add nested submenu support to `Menu` with `Menu.Sub`, `Menu.SubTrigger`, and `Menu.SubContent`, including shared lateral anchor placements (`left-start`, `left-end`, `right-start`, `right-end` across `Menu`, `Popover`, and `Tooltip`), top-down submenu path and hover-intent coordination with delayed close/switch grace period, keyboard navigation (`ArrowRight`/`ArrowLeft` with RTL mirroring and scoped `Escape` dismissal), sibling submenu switching, `closeAll()` cascading on leaf item selection, and declarative roving tabindex via an internal `useRovingList` collection hook.
+- c414e15: Add the `Tag` compound component (`Tag.Group`, `Tag.Item`, `useTagGroup`) for removable and selectable pill chips with single/multiple selection modes, horizontal roving arrow-key navigation, `Backspace`/`Delete` removal, semantic intents, palette colors, variants, sizes, and non-nested accessible button semantics.
+
+### Patch Changes
+
+- 6a7b0b0: Move the active `Carousel` indicator pill immediately during scroll via native `scrollsnapchanging` (with a `requestAnimationFrame`-throttled `scroll` fallback) using DOM-direct preview attributes (`data-has-preview` / `data-preview-active`) so slides do not re-render mid-scroll, while keeping `activeIndex`, `aria-current`, `onActiveIndexChange`, focus redirects, and live-region announcements strictly on settle.
+- 9759ffa: Prevent `Menu` (including `Menu.Sub`), `Popover`, overlay `Sidebar`, `SidePanel`, and other `useDismissible`/`useFocus` overlays from stealing focus back to their trigger when dismissed via outside pointer-down or tab-out: remove `preventDefault()` on outside `pointerdown`/`mousedown` in `useDismissible`, stabilize its document listeners with `useEffectEvent`, and suppress focus restoration on outside pointer interactions or `onTabOut` while keeping `Escape`/keyboard dismissal restoring focus.
+- d3c2633: Migrate `Tabs`, `ButtonGroup`, and `Tag.Group` to the shared declarative `useRovingList` collection primitive (plus `useRovingListItem` for `Tabs` and `ButtonGroup` and shared `isElementNavigable` checks), removing DOM-querying navigation from all three components and supporting selected-value initial tab stops via `fallbackActiveId`.
+
 ## 0.2.0-alpha.7
 
 ### Minor Changes
