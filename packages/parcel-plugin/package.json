@@ -15,7 +15,9 @@
     "directory": "packages/parcel-plugin"
   },
   "files": [
-    "dist"
+    "dist",
+    "parcelrc.json",
+    "rsc.parcelrc.json"
   ],
   "type": "module",
   "main": "./dist/index.mjs",
@@ -27,6 +29,8 @@
       "import": "./dist/index.mjs",
       "default": "./dist/index.mjs"
     },
+    "./parcelrc.json": "./parcelrc.json",
+    "./rsc.parcelrc.json": "./rsc.parcelrc.json",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -46,11 +50,11 @@
   },
   "devDependencies": {
     "@cumulo/core": "workspace:*",
-    "@parcel/rsc": "3.0.0-alpha.3",
+    "@parcel/rsc": "3.0.0-alpha.6",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "parcel": "3.0.0-alpha.3",
+    "parcel": "3.0.0-alpha.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-server-dom-parcel": "^19.3.1",
@@ -58,7 +62,7 @@
   },
   "engines": {
     "node": ">=22",
-    "parcel": "^3.0.0-alpha.3"
+    "parcel": "^3.0.0-alpha.6"
   },
   "parcel": {
     "abi": 1,

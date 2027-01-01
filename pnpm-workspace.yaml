@@ -5,9 +5,6 @@ packages:
 allowBuilds:
   '@parcel/watcher': true
   '@swc/core': true
-  '@renr/parcel-plugin-rsc-router@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/6171c8c237e70da53888c09e81c38cced9fb2994#path:packages/parcel-plugin-rsc-router': true
-  '@renr/parcel-reporter-docgen@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/6171c8c237e70da53888c09e81c38cced9fb2994#path:packages/parcel-reporter-docgen': true
-  '@renr/parcel-rsc-router@https://codeload.github.com/renrizzolo/parcel-rsc-react/tar.gz/6171c8c237e70da53888c09e81c38cced9fb2994#path:packages/parcel-rsc-router': true
   esbuild: true
   lmdb: true
   msgpackr-extract: true
@@ -19,8 +16,17 @@ minimumReleaseAgeExclude:
   - '@ai-sdk/provider-utils@5.0.94'
   - '@ai-sdk/provider@4.0.42'
   - ai@7.1.9
+  - '@parcel/parcel3-darwin-arm64@3.0.0-alpha.6'
+  - '@parcel/parcel3-darwin-x64@3.0.0-alpha.6'
+  - '@parcel/parcel3-linux-arm64-musl@3.0.0-alpha.6'
+  - '@parcel/parcel3-linux-arm64@3.0.0-alpha.6'
+  - '@parcel/parcel3-linux-x64-musl@3.0.0-alpha.6'
+  - '@parcel/parcel3-linux-x64@3.0.0-alpha.6'
+  - '@parcel/parcel3-win32-arm64@3.0.0-alpha.6'
+  - '@parcel/parcel3-win32-x64@3.0.0-alpha.6'
+  - '@parcel/rsc@3.0.0-alpha.6'
+  - parcel@3.0.0-alpha.6
 
 patchedDependencies:
   '@parcel/fs': patches/@parcel__fs.patch
-  'parcel@3.0.0-alpha.3': patches/parcel@3.0.0-alpha.3.patch
-  'parcel@3.0.0-alpha.5': patches/parcel@3.0.0-alpha.5.patch
+  'parcel@3.0.0-alpha.6': patches/parcel@3.0.0-alpha.6.patch

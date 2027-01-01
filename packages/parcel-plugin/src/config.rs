@@ -112,6 +112,8 @@ pub(crate) struct PluginConfig {
 
 #[derive(Debug, Default, Clone, Deserialize)]
 pub(crate) struct PackageJson {
+  #[serde(default)]
+  pub(crate) name: Option<String>,
   #[serde(rename = "@cumulo/parcel-plugin")]
   pub(crate) plugin_config: Option<PluginConfig>,
 }

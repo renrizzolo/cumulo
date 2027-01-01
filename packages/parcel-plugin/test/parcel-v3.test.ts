@@ -353,7 +353,6 @@ if (root) {
           source: 'src/server.tsx',
           targets: {
             default: {
-              context: 'react-server',
               distDir: 'dist',
             },
           },
@@ -388,7 +387,7 @@ if (root) {
       path.join(dir, '.parcelrc'),
       JSON.stringify(
         {
-          extends: '@parcel/config-default',
+          extends: '@parcel/config-rsc',
           transformers: {
             '*.{js,mjs,jsx,ts,tsx}': ['@cumulo/parcel-plugin', '...', '@cumulo/parcel-plugin'],
             'cumulo-css:*': ['@cumulo/parcel-plugin'],
@@ -1151,6 +1150,220 @@ document.body.className = layoutRecipe({
     expect(allCss).not.toContain('640px');
     expect(allCss).not.toContain('1024px');
     expect(allCss).not.toContain('1280px');
+    expect(allCss).not.toContain('1440px');
+  }, 60000);
+
+  it('supports @cumulo/parcel-plugin/parcelrc.json preset with configBindings and preserves CSS under export splitting', () => {
+    const dir = path.join(TEMP_ROOT, 'preset-and-splitting');
+    const srcDir = path.join(dir, 'src');
+    const distDir = path.join(dir, 'dist');
+    cleanDir(dir);
+    fs.mkdirSync(srcDir, { recursive: true });
+    setupFixtureNodeModules(dir);
+
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'parcel-v3-preset-fixture', private: true, type: 'module' }, null, 2),
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(dir, '.parcelrc'),
+      JSON.stringify(
+        {
+          extends: {
+            preset: '@cumulo/parcel-plugin/parcelrc.json',
+            config: {
+              responsiveSafelist: {
+                breakpoints: ['lg'],
+              },
+            },
+          },
+        },
+        null,
+        2,
+      ),
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(srcDir, 'shared.ts'),
+      `import { recipe, style } from '@cumulo/css';
+
+export const layoutRecipe = recipe(
+  {
+    base: { display: 'flex' },
+    variants: {
+      direction: {
+        row: { flexDirection: 'row' },
+        column: { flexDirection: 'column' },
+      },
+    },
+    responsiveVariants: ['direction'],
+  },
+  'preset-layout',
+);
+
+export const alphaStyle = style({ color: '#010203' }, 'preset-alpha');
+export const betaStyle = style({ color: '#040506' }, 'preset-beta');
+`,
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(srcDir, 'a.ts'),
+      `import { alphaStyle, layoutRecipe } from './shared';
+document.body.className = alphaStyle.className + ' ' + layoutRecipe({ direction: { initial: 'column', md: 'row' } });
+`,
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(srcDir, 'b.ts'),
+      `import { betaStyle } from './shared';
+document.body.className = betaStyle.className;
+`,
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(srcDir, 'a.html'),
+      `<!DOCTYPE html><html><head></head><body><script type="module" src="./a.ts"></script></body></html>`,
+      'utf-8',
+    );
+    fs.writeFileSync(
+      path.join(srcDir, 'b.html'),
+      `<!DOCTYPE html><html><head></head><body><script type="module" src="./b.ts"></script></body></html>`,
+      'utf-8',
+    );
+
+    runParcelBuild(['src/a.html', 'src/b.html', '--dist-dir', distDir], dir);
+
+    const allCss = collectFilesByExt(distDir, '.css')
+      .map((f) => fs.readFileSync(f, 'utf-8'))
+      .join('\n');
+
+    expect(allCss).toContain('.preset-alpha-');
+    expect(allCss).toContain('.preset-beta-');
+    // md used in a.ts -> kept
+    expect(allCss).toContain('768px');
+    // lg safelisted via preset configBindings -> kept
+    expect(allCss).toContain('1024px');
+    // sm/xl/2xl neither used nor safelisted -> pruned via tagged asset lookup
+    expect(allCss).not.toContain('640px');
+    expect(allCss).not.toContain('1280px');
+    expect(allCss).not.toContain('1440px');
+  }, 60000);
+
+  it('resolves package.json config fallback and relative theme paths when extending a preset', () => {
+    const dir = path.join(TEMP_ROOT, 'preset-pkg-fallback-and-theme');
+    const srcDir = path.join(dir, 'src');
+    const distDir = path.join(dir, 'dist');
+    cleanDir(dir);
+    fs.mkdirSync(srcDir, { recursive: true });
+    setupFixtureNodeModules(dir);
+
+    fs.writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify(
+        {
+          name: 'parcel-v3-preset-fallback-fixture',
+          private: true,
+          type: 'module',
+          '@cumulo/parcel-plugin': {
+            theme: {
+              css: './src/theme.css',
+              out: './src/vars.ts',
+              includeCustomVars: true,
+            },
+            responsiveSafelist: {
+              breakpoints: ['xl'],
+            },
+          },
+        },
+        null,
+        2,
+      ),
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(dir, '.parcelrc'),
+      JSON.stringify(
+        {
+          extends: '@cumulo/parcel-plugin/parcelrc.json',
+        },
+        null,
+        2,
+      ),
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(srcDir, 'theme.css'),
+      `:root {\n  --brand-accent: #123456;\n}\n`,
+      'utf-8',
+    );
+
+    // Note: src/vars.ts does NOT exist yet — @cumulo/parcel-plugin must resolve
+    // relative theme paths from the consumer project root, not the preset dir.
+    fs.writeFileSync(
+      path.join(srcDir, 'styles.ts'),
+      `import { recipe, style } from '@cumulo/css';
+import { vars } from './vars';
+
+export const cardStyle = style({ color: vars.brand.accent }, 'preset-fallback-card');
+export const stackRecipe = recipe(
+  {
+    base: { display: 'flex' },
+    variants: {
+      direction: {
+        row: { flexDirection: 'row' },
+        column: { flexDirection: 'column' },
+      },
+    },
+    responsiveVariants: ['direction'],
+  },
+  'preset-fallback-stack',
+);
+`,
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(srcDir, 'app.ts'),
+      `import { cardStyle, stackRecipe } from './styles';
+document.body.className = cardStyle.className + ' ' + stackRecipe({ direction: { initial: 'column', sm: 'row' } });
+`,
+      'utf-8',
+    );
+
+    fs.writeFileSync(
+      path.join(srcDir, 'index.html'),
+      `<!DOCTYPE html><html><head></head><body><script type="module" src="./app.ts"></script></body></html>`,
+      'utf-8',
+    );
+
+    runParcelBuild(['src/index.html', '--dist-dir', distDir], dir);
+
+    const varsPath = path.join(srcDir, 'vars.ts');
+    expect(fs.existsSync(varsPath)).toBe(true);
+    const syncedVars = fs.readFileSync(varsPath, 'utf-8');
+    expect(syncedVars).toContain('--brand-accent');
+
+    const allCss = collectFilesByExt(distDir, '.css')
+      .map((f) => fs.readFileSync(f, 'utf-8'))
+      .join('\n');
+
+    expect(allCss).toContain('.preset-fallback-card-');
+    expect(allCss).toContain('var(--brand-accent)');
+    // sm used in app.ts -> kept
+    expect(allCss).toContain('640px');
+    // xl safelisted via consumer package.json fallback -> kept
+    expect(allCss).toContain('1280px');
+    // md/lg/2xl neither used nor safelisted -> pruned
+    expect(allCss).not.toContain('768px');
+    expect(allCss).not.toContain('1024px');
     expect(allCss).not.toContain('1440px');
   }, 60000);
 });
