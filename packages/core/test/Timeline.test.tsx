@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -229,5 +229,43 @@ describe('Timeline', () => {
 
     // Start moved +10s (20px / 200px * 100s) while end remained fixed at 80s
     expect(onRangeChange).toHaveBeenLastCalledWith({ start: 30, end: 80 });
+  });
+
+  it('centers the visible range around playback time when followPlayback is enabled', () => {
+    const onRangeChange = vi.fn();
+    let emitTime: ((t: number) => void) | null = null;
+
+    render(
+      <Timeline.Root
+        duration={100}
+        defaultRange={{ start: 0, end: 20 }}
+        followPlayback
+        subscribeTime={(listener) => {
+          emitTime = listener;
+          return () => {
+            emitTime = null;
+          };
+        }}
+        onRangeChange={onRangeChange}
+      >
+        <Timeline.Viewport>
+          <Timeline.Ruler />
+          <Timeline.Track>
+            <Timeline.Playhead />
+          </Timeline.Track>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    if (!emitTime) {
+      throw new Error('Expected subscribeTime listener to be registered');
+    }
+    const emit: (t: number) => void = emitTime;
+    act(() => {
+      emit(50);
+    });
+
+    // 20s window centered around 50s => [40, 60]
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 40, end: 60 });
   });
 });

@@ -25,7 +25,8 @@ export const waveformContract = createThemeContract({
   color: {
     played: null,
     unplayed: null,
-    hover: null,
+    hoverUnplayed: null,
+    hoverPlayed: null,
     buffered: null,
     centerLine: null,
   },
@@ -38,11 +39,12 @@ const waveformTheme = createTheme(
     color: {
       played: vars.primary.DEFAULT,
       unplayed: vars.grey['300'],
-      hover: vars.primary['300'],
+      hoverUnplayed: vars.grey['500'],
+      hoverPlayed: vars.primary.hover,
       buffered: vars.grey['400'],
       centerLine: vars.border,
     },
-    height: vars.size.xl,
+    height: `calc(${vars.size.xl} * 1.75)`,
   },
   { layer: 'components' },
 );
@@ -60,9 +62,9 @@ const waveformContainerRecipe = recipe(
     },
     variants: {
       size: {
-        sm: waveformContract.$set({ height: vars.size.md }),
-        md: waveformContract.$set({ height: vars.size.xl }),
-        lg: waveformContract.$set({ height: `calc(${vars.size.xl} * 1.5)` }),
+        sm: waveformContract.$set({ height: vars.size.lg }),
+        md: waveformContract.$set({ height: `calc(${vars.size.xl} * 1.75)` }),
+        lg: waveformContract.$set({ height: `calc(${vars.size.xl} * 2.25)` }),
       },
     },
   },
@@ -104,9 +106,14 @@ const unplayedProbeStyle = style(
   { prefix: 'waveform-probe-unplayed', layer: 'components' },
 );
 
-const hoverProbeStyle = style(
-  { color: waveformContract.color.hover },
-  { prefix: 'waveform-probe-hover', layer: 'components' },
+const hoverUnplayedProbeStyle = style(
+  { color: waveformContract.color.hoverUnplayed },
+  { prefix: 'waveform-probe-hover-unplayed', layer: 'components' },
+);
+
+const hoverPlayedProbeStyle = style(
+  { color: waveformContract.color.hoverPlayed },
+  { prefix: 'waveform-probe-hover-played', layer: 'components' },
 );
 
 const bufferedProbeStyle = style(
@@ -152,7 +159,8 @@ export interface WaveformProps extends ElementProps<HTMLDivElement>, WaveformVar
 interface ResolvedColors {
   played: string;
   unplayed: string;
-  hover: string;
+  hoverUnplayed: string;
+  hoverPlayed: string;
   buffered: string;
   centerLine: string;
 }
@@ -206,7 +214,8 @@ export function Waveform({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const playedProbeRef = useRef<HTMLSpanElement | null>(null);
   const unplayedProbeRef = useRef<HTMLSpanElement | null>(null);
-  const hoverProbeRef = useRef<HTMLSpanElement | null>(null);
+  const hoverUnplayedProbeRef = useRef<HTMLSpanElement | null>(null);
+  const hoverPlayedProbeRef = useRef<HTMLSpanElement | null>(null);
   const bufferedProbeRef = useRef<HTMLSpanElement | null>(null);
   const centerLineProbeRef = useRef<HTMLSpanElement | null>(null);
   const mergedRef = useMergeRefs(ref, containerRef);
@@ -225,7 +234,8 @@ export function Waveform({
   const colorsRef = useRef<ResolvedColors>({
     played: 'currentColor',
     unplayed: 'currentColor',
-    hover: 'currentColor',
+    hoverUnplayed: 'currentColor',
+    hoverPlayed: 'currentColor',
     buffered: 'currentColor',
     centerLine: 'currentColor',
   });
@@ -241,7 +251,8 @@ export function Waveform({
     colorsRef.current = {
       played: read(playedProbeRef.current, 'currentColor'),
       unplayed: read(unplayedProbeRef.current, 'currentColor'),
-      hover: read(hoverProbeRef.current, 'currentColor'),
+      hoverUnplayed: read(hoverUnplayedProbeRef.current, 'currentColor'),
+      hoverPlayed: read(hoverPlayedProbeRef.current, 'currentColor'),
       buffered: read(bufferedProbeRef.current, 'currentColor'),
       centerLine: read(centerLineProbeRef.current, 'currentColor'),
     };
@@ -274,8 +285,9 @@ export function Waveform({
     ctx.clearRect(0, 0, width, height);
 
     const colors = colorsRef.current;
+    const verticalPadding = Math.min(16, Math.floor(height * 0.14));
     const midY = height / 2;
-    const maxHalfHeight = Math.max(2, midY - 2);
+    const maxHalfHeight = Math.max(2, midY - verticalPadding);
     const visibleSpan = viewEnd - viewStart;
 
     // Subtle center baseline
@@ -316,9 +328,6 @@ export function Waveform({
       const startBucket = startNorm * level.length;
       const bucketSpan = (endNorm - startNorm) * level.length;
 
-      const hoverMinX = hoverX !== null ? Math.min(playedX, hoverX) : -1;
-      const hoverMaxX = hoverX !== null ? Math.max(playedX, hoverX) : -1;
-
       for (let col = 0; col < columnCount; col++) {
         const bStart = Math.floor(startBucket + (col / columnCount) * bucketSpan);
         const bEnd = Math.min(
@@ -340,8 +349,12 @@ export function Waveform({
         const y = midY - barH / 2;
         const colTime = viewStart + ((col + 0.5) / columnCount) * visibleSpan;
 
-        if (hoverX !== null && barRight > hoverMinX && x < hoverMaxX) {
-          ctx.fillStyle = colors.hover;
+        if (hoverX !== null && hoverX > playedX && barRight > playedX && x < hoverX) {
+          // Hovering to the right of the played cursor: grey highlight
+          ctx.fillStyle = colors.hoverUnplayed;
+        } else if (hoverX !== null && hoverX < playedX && barRight > hoverX && x < playedX) {
+          // Hovering to the left of the played cursor: primary hover tint
+          ctx.fillStyle = colors.hoverPlayed;
         } else if (barRight <= playedX) {
           ctx.fillStyle = colors.played;
         } else if (buffered.length > 0 && isBufferedTime(colTime)) {
@@ -401,11 +414,15 @@ export function Waveform({
       const clampedPlayedX = Math.max(0, Math.min(width, playedX));
       if (hoverX !== null) {
         const clampedHoverX = Math.max(0, Math.min(width, hoverX));
-        const loX = Math.min(clampedPlayedX, clampedHoverX);
-        const hiX = Math.max(clampedPlayedX, clampedHoverX);
-        drawEnvelope(colors.played, 0, loX);
-        drawEnvelope(colors.hover, loX, hiX);
-        drawEnvelope(colors.unplayed, hiX, width);
+        if (clampedHoverX > clampedPlayedX) {
+          drawEnvelope(colors.played, 0, clampedPlayedX);
+          drawEnvelope(colors.hoverUnplayed, clampedPlayedX, clampedHoverX);
+          drawEnvelope(colors.unplayed, clampedHoverX, width);
+        } else {
+          drawEnvelope(colors.played, 0, clampedHoverX);
+          drawEnvelope(colors.hoverPlayed, clampedHoverX, clampedPlayedX);
+          drawEnvelope(colors.unplayed, clampedPlayedX, width);
+        }
       } else {
         drawEnvelope(colors.unplayed, clampedPlayedX, width);
         drawEnvelope(colors.played, 0, clampedPlayedX);
@@ -577,7 +594,8 @@ export function Waveform({
       <span aria-hidden="true" className={colorProbeStyle.className}>
         <span ref={playedProbeRef} className={playedProbeStyle.className} />
         <span ref={unplayedProbeRef} className={unplayedProbeStyle.className} />
-        <span ref={hoverProbeRef} className={hoverProbeStyle.className} />
+        <span ref={hoverUnplayedProbeRef} className={hoverUnplayedProbeStyle.className} />
+        <span ref={hoverPlayedProbeRef} className={hoverPlayedProbeStyle.className} />
         <span ref={bufferedProbeRef} className={bufferedProbeStyle.className} />
         <span ref={centerLineProbeRef} className={centerLineProbeStyle.className} />
       </span>

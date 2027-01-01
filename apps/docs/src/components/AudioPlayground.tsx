@@ -188,6 +188,8 @@ interface PlaygroundWorkspaceProps {
   peaks: PeakPyramid;
   variant: WaveformRenderVariant;
   comments: readonly TrackComment[];
+  followPlayback: boolean;
+  onToggleFollow: () => void;
   onAddComment: (time: number, text: string) => void;
 }
 
@@ -195,12 +197,54 @@ function PlaygroundWorkspace({
   peaks,
   variant,
   comments,
+  followPlayback,
+  onToggleFollow,
   onAddComment,
 }: PlaygroundWorkspaceProps): React.ReactElement {
   const media = useMedia();
   const timeline = useTimeline();
   const throttledTime = useMediaTime(250);
   const [draftText, setDraftText] = useState('');
+  const [loopIn, setLoopIn] = useState((): number | null => null);
+  const [loopOut, setLoopOut] = useState((): number | null => null);
+
+  const customLoopRange = useMemo((): { start: number; end: number } | undefined => {
+    if (loopIn !== null && loopOut !== null && loopOut > loopIn + 0.1) {
+      return { start: loopIn, end: loopOut };
+    }
+    return undefined;
+  }, [loopIn, loopOut]);
+
+  const activeLoopRange = useMemo((): { start: number; end: number } | null => {
+    if (typeof media.state.loop === 'object') {
+      return media.state.loop;
+    }
+    return null;
+  }, [media.state.loop]);
+
+  const handleSetLoopIn = useCallback((): void => {
+    const t = Math.round(media.getCurrentTime() * 10) / 10;
+    setLoopIn(t);
+    if (loopOut !== null && loopOut > t + 0.1) {
+      media.setLoop({ start: t, end: loopOut });
+    }
+  }, [media, loopOut]);
+
+  const handleSetLoopOut = useCallback((): void => {
+    const t = Math.round(media.getCurrentTime() * 10) / 10;
+    const start = loopIn ?? 0;
+    if (t > start + 0.1) {
+      setLoopIn(start);
+      setLoopOut(t);
+      media.setLoop({ start, end: t });
+    }
+  }, [media, loopIn]);
+
+  const handleClearLoop = useCallback((): void => {
+    setLoopIn(null);
+    setLoopOut(null);
+    media.setLoop(false);
+  }, [media]);
 
   const sortedComments = useMemo(
     (): readonly TrackComment[] => comments.toSorted((a, b) => a.time - b.time),
@@ -240,9 +284,9 @@ function PlaygroundWorkspace({
   );
 
   return (
-    <Grid.Root columns={{ initial: 1, lg: 3 }} gap="lg">
+    <Grid.Root columns={{ initial: 1, lg: 3 }} gap="xl">
       <Grid.Item colSpan={{ initial: 1, lg: 2 }}>
-        <VStack gap="md">
+        <VStack gap="lg">
           <Timeline.Viewport>
             <Timeline.Ruler />
             <Timeline.Track>
@@ -257,11 +301,21 @@ function PlaygroundWorkspace({
                   interactive
                   aria-label={`${section.label} (${formatTime(section.start)} to ${formatTime(section.end)})`}
                   onSelect={(_id, range) => {
+                    setLoopIn(range.start);
+                    setLoopOut(range.end);
                     media.seek(range.start);
                     media.setLoop(range);
                   }}
                 />
               ))}
+              {activeLoopRange ? (
+                <Timeline.Region
+                  id="active-loop-range"
+                  start={activeLoopRange.start}
+                  end={activeLoopRange.end}
+                  intent="default"
+                />
+              ) : null}
               {clusters.map((entry) => {
                 if (entry.type === 'cluster') {
                   return (
@@ -370,22 +424,60 @@ function PlaygroundWorkspace({
             />
           </Timeline.Minimap>
 
-          <Surface level={1} padding="sm" radius="md" bordered>
-            <Transport.Root>
-              <Transport.SkipButton direction="back" seconds={5} />
-              <Transport.PlayButton />
-              <Transport.SkipButton direction="forward" seconds={5} />
-              <Transport.Time mode="elapsed-duration" />
-              <Transport.LoopButton />
-              <Transport.PlaybackRate />
-              <Transport.Volume />
-              <Transport.ZoomControls />
-            </Transport.Root>
+          <Surface level={1} padding="md" radius="md" bordered>
+            <VStack gap="md">
+              <HStack justify="between" align="center" wrap="wrap" gap="sm">
+                <Transport.Root>
+                  <Transport.SkipButton direction="back" seconds={5} />
+                  <Transport.PlayButton />
+                  <Transport.SkipButton direction="forward" seconds={5} />
+                  <Transport.Time mode="elapsed-duration" />
+                  <Transport.LoopButton range={customLoopRange} />
+                  <Transport.PlaybackRate />
+                  <Transport.Volume />
+                  <Transport.ZoomControls />
+                </Transport.Root>
+              </HStack>
+
+              <Divider />
+
+              <HStack justify="between" align="center" wrap="wrap" gap="sm">
+                <HStack gap="xs" wrap="wrap" align="center">
+                  <Button
+                    size="xs"
+                    variant={followPlayback ? 'primary' : 'outline'}
+                    aria-pressed={followPlayback}
+                    onClick={onToggleFollow}
+                  >
+                    Follow playback
+                  </Button>
+                  <Button size="xs" variant="outline" onClick={handleSetLoopIn}>
+                    Loop In{loopIn !== null ? ` (${formatTime(loopIn)})` : ''}
+                  </Button>
+                  <Button size="xs" variant="outline" onClick={handleSetLoopOut}>
+                    Loop Out{loopOut !== null ? ` (${formatTime(loopOut)})` : ''}
+                  </Button>
+                  {media.state.loop !== false || loopIn !== null || loopOut !== null ? (
+                    <Button size="xs" variant="ghost" onClick={handleClearLoop}>
+                      Clear loop
+                    </Button>
+                  ) : null}
+                </HStack>
+
+                {media.state.loop !== false ? (
+                  <Badge size="sm" variant="primary">
+                    {activeLoopRange
+                      ? `Loop ${formatTime(activeLoopRange.start)} – ${formatTime(activeLoopRange.end)}`
+                      : 'Looping full track'}
+                  </Badge>
+                ) : null}
+              </HStack>
+            </VStack>
           </Surface>
 
           <HStack gap="xs" wrap="wrap" align="center">
             <Text size="xs" color="muted">
-              Sections (click to loop):
+              Sections:
             </Text>
             {DEMO_SECTIONS.map((sec) => (
               <Button
@@ -393,6 +485,8 @@ function PlaygroundWorkspace({
                 size="xs"
                 variant="outline"
                 onClick={() => {
+                  setLoopIn(sec.start);
+                  setLoopOut(sec.end);
                   media.seek(sec.start);
                   media.setLoop({ start: sec.start, end: sec.end });
                   timeline.zoomToRange(sec.start, sec.end);
@@ -401,11 +495,6 @@ function PlaygroundWorkspace({
                 {sec.label}
               </Button>
             ))}
-            {media.state.loop !== false ? (
-              <Button size="xs" variant="ghost" onClick={() => media.setLoop(false)}>
-                Clear loop
-              </Button>
-            ) : null}
           </HStack>
         </VStack>
       </Grid.Item>
@@ -499,6 +588,7 @@ export function AudioPlayground(): React.ReactElement {
   const [engine, setEngine] = useState((): WebAudioBufferEngine | null => null);
   const [peaks, setPeaks] = useState((): PeakPyramid => buildFallbackPeaks());
   const [variant, setVariant] = useState((): WaveformRenderVariant => 'bars');
+  const [followPlayback, setFollowPlayback] = useState(false);
   const [comments, setComments] = useState((): readonly TrackComment[] => INITIAL_COMMENTS);
 
   useEffect(() => {
@@ -535,6 +625,10 @@ export function AudioPlayground(): React.ReactElement {
     ]);
   }, []);
 
+  const handleToggleFollow = useCallback((): void => {
+    setFollowPlayback((prev) => !prev);
+  }, []);
+
   const timelineLabels = useMemo(
     () => ({
       formatValueText: (time: number, duration: number): string =>
@@ -545,7 +639,7 @@ export function AudioPlayground(): React.ReactElement {
   );
 
   return (
-    <VStack gap="lg">
+    <VStack gap="xl">
       <Header
         title={
           <Heading as="h1" size="xl">
@@ -578,6 +672,8 @@ export function AudioPlayground(): React.ReactElement {
           peaks={peaks}
           variant={variant}
           comments={comments}
+          followPlayback={followPlayback}
+          onToggleFollow={handleToggleFollow}
           labels={timelineLabels}
           onAddComment={handleAddComment}
         />
@@ -594,6 +690,8 @@ function TimelineBridge({
   peaks,
   variant,
   comments,
+  followPlayback,
+  onToggleFollow,
   labels,
   onAddComment,
 }: TimelineBridgeProps): React.ReactElement {
@@ -623,12 +721,15 @@ function TimelineBridge({
       onSeek={media.seek}
       onScrubStart={handleScrubStart}
       onScrubEnd={handleScrubEnd}
+      followPlayback={followPlayback}
       labels={labels}
     >
       <PlaygroundWorkspace
         peaks={peaks}
         variant={variant}
         comments={comments}
+        followPlayback={followPlayback}
+        onToggleFollow={onToggleFollow}
         onAddComment={onAddComment}
       />
     </Timeline.Root>

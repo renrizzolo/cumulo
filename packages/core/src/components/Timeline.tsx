@@ -193,10 +193,10 @@ const timelineTheme = createTheme(
       color: vars.primary.DEFAULT,
     },
     ruler: {
-      height: vars.size.xs,
+      height: vars.size.sm,
     },
     track: {
-      minHeight: vars.size.xl,
+      minHeight: `calc(${vars.size.xl} * 2)`,
     },
     marker: {
       size: vars.size['2xs'],
@@ -261,6 +261,14 @@ const rulerStyle = style(
     cursor: 'pointer',
     boxSizing: 'border-box',
     flexShrink: 0,
+    selectors: {
+      '&[data-zoomed="true"]': {
+        cursor: 'grab',
+      },
+      '&[data-panning="true"]': {
+        cursor: 'grabbing',
+      },
+    },
   },
   { prefix: 'timeline-ruler', layer: 'components' },
 );
@@ -268,14 +276,13 @@ const rulerStyle = style(
 const rulerTickStyle = style(
   {
     position: 'absolute',
-    top: 0,
+    top: vars.spacing['2xs'],
     bottom: 0,
     display: 'flex',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     pointerEvents: 'none',
-    borderInlineStart: `1px solid ${vars.border}`,
-    paddingInlineStart: vars.spacing['2xs'],
-    paddingBottom: vars.spacing['3xs'],
+    borderInlineStart: `1px solid ${vars.grey['400']}`,
+    paddingInlineStart: vars.spacing.xs,
     fontSize: vars.font.size['2xs'],
     fontFamily: vars.font.mono,
     fontVariantNumeric: 'tabular-nums',
@@ -290,9 +297,8 @@ const rulerMinorTickStyle = style(
   {
     position: 'absolute',
     bottom: 0,
-    height: vars.spacing['2xs'],
-    borderInlineStart: `1px solid ${vars.border}`,
-    opacity: 0.5,
+    height: vars.spacing.xs,
+    borderInlineStart: `1px solid ${vars.grey['300']}`,
     pointerEvents: 'none',
   },
   { prefix: 'timeline-ruler-minor-tick', layer: 'components' },
@@ -364,7 +370,7 @@ const playheadStyle = style(
 const markerBaseStyle = style(
   {
     position: 'absolute',
-    top: vars.spacing['2xs'],
+    top: vars.spacing.xs,
     zIndex: 4,
     transform: 'translateX(-50%)',
     display: 'inline-flex',
@@ -411,11 +417,14 @@ const regionRecipe = recipe(
       top: 0,
       bottom: 0,
       zIndex: 1,
-      borderRadius: timelineContract.region.radius,
-      boxSizing: 'border-box',
-      borderInline: `1px solid ${vars.primary.border}`,
+      padding: 0,
+      border: 'none',
+      borderTopWidth: '2px',
+      borderTopStyle: 'solid',
+      borderTopColor: vars.primary.DEFAULT,
       backgroundColor: vars.primary.subtle,
-      opacity: 0.45,
+      opacity: 0.22,
+      boxSizing: 'border-box',
       transition: `opacity ${vars.duration.fast} ${vars.ease.default}`,
       selectors: {
         '&[data-interactive="true"]': {
@@ -426,11 +435,10 @@ const regionRecipe = recipe(
           pointerEvents: 'none',
         },
         '&[data-hovered="true"], &[data-interactive="true"]:hover': {
-          opacity: 0.65,
+          opacity: 0.36,
         },
         '&[data-active="true"]': {
-          opacity: 0.8,
-          borderInlineWidth: '2px',
+          opacity: 0.45,
         },
         '&:focus-visible': {
           outline: `2px solid ${vars.primary.focus}`,
@@ -442,23 +450,23 @@ const regionRecipe = recipe(
       intent: {
         default: {
           backgroundColor: vars.primary.subtle,
-          borderInlineColor: vars.primary.border,
+          borderTopColor: vars.primary.DEFAULT,
         },
         info: {
           backgroundColor: vars.info['100'],
-          borderInlineColor: vars.info['300'],
+          borderTopColor: vars.info['500'],
         },
         success: {
           backgroundColor: vars.success['100'],
-          borderInlineColor: vars.success['300'],
+          borderTopColor: vars.success['500'],
         },
         warning: {
           backgroundColor: vars.warning['100'],
-          borderInlineColor: vars.warning['300'],
+          borderTopColor: vars.warning['500'],
         },
         error: {
           backgroundColor: vars.error['100'],
-          borderInlineColor: vars.error['300'],
+          borderTopColor: vars.error['500'],
         },
       },
     },
@@ -475,8 +483,8 @@ const minimapStyle = style(
   {
     position: 'relative',
     width: '100%',
-    height: vars.size.md,
-    borderRadius: vars.radius.control,
+    height: vars.size.lg,
+    borderRadius: vars.radius.md,
     border: `1px solid ${vars.border}`,
     backgroundColor: vars.surface.bg.x1,
     overflow: 'hidden',
@@ -634,6 +642,12 @@ export interface TimelineRootProps extends ElementProps<HTMLElement> {
   hoveredItemId?: string | null;
   /** Called when the hovered marker or region changes. */
   onHoveredItemChange?: (id: string | null) => void;
+  /**
+   * When `true` and zoomed in, automatically pans the viewport to keep the playhead
+   * centered as playback advances. Pauses automatically while the user is scrubbing.
+   * @default false
+   */
+  followPlayback?: boolean;
   /** Disables seeking, zooming, panning, and interactive markers. @default false */
   disabled?: boolean;
   /** Customizable accessible labels and formatters. */
@@ -658,6 +672,7 @@ function TimelineRoot({
   onActiveItemChange,
   hoveredItemId: controlledHoveredItemId,
   onHoveredItemChange,
+  followPlayback = false,
   disabled = false,
   labels: userLabels,
   className,
@@ -708,6 +723,15 @@ function TimelineRoot({
 
   const hoverTimeRef = useRef<number | null>(null);
   const hoverListenersRef = useRef(new Set<(time: number | null) => void>());
+
+  // Keep playhead centered during playback when followPlayback is enabled
+  useEffect(() => {
+    if (!followPlayback || !zoomPan.isZoomed || !externalSubscribeTime) return;
+    return externalSubscribeTime((time) => {
+      if (isScrubbingRef.current) return;
+      zoomPan.scrollToValue(time, 'center');
+    });
+  }, [followPlayback, zoomPan, externalSubscribeTime]);
 
   // Keep imperative subscribers notified when controlled/uncontrolled currentTime prop updates
   useEffect(() => {
@@ -1148,9 +1172,43 @@ function TimelineRuler({
   ref,
   ...props
 }: TimelineRulerProps): React.ReactElement {
-  const { range, viewportWidth, labels, disabled, pxToValue, seek, valueToPercent } = useTimeline();
+  const {
+    range,
+    viewportWidth,
+    labels,
+    disabled,
+    isZoomed,
+    pxToValue,
+    panByPx,
+    seek,
+    valueToPercent,
+  } = useTimeline();
   const localRef = useRef<HTMLDivElement | null>(null);
-  const mergedRef = useMergeRefs(ref, localRef);
+  const lastDragDeltaRef = useRef(0);
+  const justDraggedRef = useRef(false);
+
+  const rulerDrag = useDrag({
+    axis: 'x',
+    threshold: 4,
+    disabled: disabled || !isZoomed,
+    onDragStart: () => {
+      lastDragDeltaRef.current = 0;
+      justDraggedRef.current = true;
+    },
+    onDragMove: (state: DragState) => {
+      const incrementalPx = state.deltaX - lastDragDeltaRef.current;
+      lastDragDeltaRef.current = state.deltaX;
+      panByPx(-incrementalPx);
+    },
+    onDragEnd: () => {
+      lastDragDeltaRef.current = 0;
+    },
+    onDragCancel: () => {
+      lastDragDeltaRef.current = 0;
+    },
+  });
+
+  const mergedRef = useMergeRefs(ref, localRef, rulerDrag.ref);
   const formatter = formatTick ?? labels.formatTick;
 
   const ticks = useMemo(
@@ -1162,6 +1220,10 @@ function TimelineRuler({
   const handleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
       onClick?.(event);
+      if (justDraggedRef.current) {
+        justDraggedRef.current = false;
+        return;
+      }
       if (event.defaultPrevented || !seekOnClick || disabled || !localRef.current) return;
       const rect = localRef.current.getBoundingClientRect();
       const time = pxToValue(event.clientX - rect.left);
@@ -1175,6 +1237,8 @@ function TimelineRuler({
       ref={mergedRef}
       role="presentation"
       aria-hidden="true"
+      data-zoomed={isZoomed ? 'true' : 'false'}
+      data-panning={rulerDrag.isDragging ? 'true' : 'false'}
       onClick={handleClick}
       className={cx(rulerStyle, className)}
       {...props}

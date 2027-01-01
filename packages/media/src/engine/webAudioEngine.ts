@@ -316,7 +316,16 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
     if (this.destroyed) return;
     this.patchState({ loop });
     if (this.state.playing) {
-      this.startSource(this.getCurrentTime());
+      let target = this.getCurrentTime();
+      if (
+        isRangeLoop(loop) &&
+        loop.end > loop.start &&
+        (target < loop.start || target >= loop.end)
+      ) {
+        target = loop.start;
+      }
+      this.startSource(target);
+      this.emitTime(target);
     }
   }
 

@@ -181,6 +181,28 @@
       },
       "shortPropTypeName": null
     },
+    "followPlayback": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "When `true` and zoomed in, automatically pans the viewport to keep the playhead\ncentered as playback advances. Pauses automatically while the user is scrubbing.",
+      "name": "followPlayback",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
     "hoveredItemId": {
       "defaultValue": null,
       "description": "Controlled hovered item ID (for bidirectional hover highlight with external lists/panels).",
