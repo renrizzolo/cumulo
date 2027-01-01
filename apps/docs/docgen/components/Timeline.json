@@ -790,6 +790,46 @@
           },
           "shortPropTypeName": null
         },
+        "onSetRangeEnd": {
+          "defaultValue": null,
+          "description": "Called on `Alt+Click` / `Option+Click` in the ruler (Cubase-style right locator / Loop Out).\nDoes not seek the playhead when provided.",
+          "name": "onSetRangeEnd",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRulerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRulerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((time: number, event: MouseEvent<HTMLDivElement, MouseEvent>) => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
+        "onSetRangeStart": {
+          "defaultValue": null,
+          "description": "Called on `Ctrl+Click` / `Cmd+Click` in the ruler (Cubase-style left locator / Loop In).\nDoes not seek the playhead when provided.",
+          "name": "onSetRangeStart",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRulerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRulerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((time: number, event: MouseEvent<HTMLDivElement, MouseEvent>) => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
         "ref": {
           "defaultValue": null,
           "description": "",

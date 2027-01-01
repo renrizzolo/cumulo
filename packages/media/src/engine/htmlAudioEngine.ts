@@ -270,12 +270,17 @@ export class HtmlAudioEngine implements MediaPlaybackEngine {
     }
   }
 
+  private lastTickTime = 0;
+
   private checkRegionLoop(): void {
     const loop = this.state.loop;
-    if (!isRangeLoop(loop)) return;
-    const t = this.element.currentTime;
-    if (t >= loop.end && loop.end > loop.start) {
+    const t = this.getCurrentTime();
+    const prev = this.lastTickTime;
+    this.lastTickTime = t;
+    if (!isRangeLoop(loop) || loop.end <= loop.start) return;
+    if (prev < loop.end && t >= loop.end) {
       this.element.currentTime = loop.start;
+      this.lastTickTime = loop.start;
     }
   }
 
@@ -283,6 +288,7 @@ export class HtmlAudioEngine implements MediaPlaybackEngine {
     if (this.destroyed || this.rafId !== null || typeof requestAnimationFrame !== 'function') {
       return;
     }
+    this.lastTickTime = this.getCurrentTime();
     const tick = (): void => {
       if (this.destroyed || !this.state.playing) {
         this.rafId = null;
@@ -327,13 +333,7 @@ export class HtmlAudioEngine implements MediaPlaybackEngine {
 
   async play(): Promise<void> {
     if (this.destroyed) return;
-    const loop = this.state.loop;
-    if (
-      isRangeLoop(loop) &&
-      (this.element.currentTime < loop.start || this.element.currentTime >= loop.end)
-    ) {
-      this.element.currentTime = loop.start;
-    }
+    this.lastTickTime = this.getCurrentTime();
     await this.element.play();
   }
 
@@ -356,6 +356,7 @@ export class HtmlAudioEngine implements MediaPlaybackEngine {
     const target =
       duration > 0 ? clamp(time, 0, duration) : Math.max(0, Number.isFinite(time) ? time : 0);
     this.element.currentTime = target;
+    this.lastTickTime = target;
     this.emitTime(target);
   }
 

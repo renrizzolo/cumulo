@@ -135,12 +135,13 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
     source.buffer = this.buffer;
     source.playbackRate.value = this.state.playbackRate;
 
+    const clampedStart = clamp(fromSeconds, 0, this.state.duration);
     const loop = this.state.loop;
     if (loop === true) {
       source.loop = true;
       source.loopStart = 0;
       source.loopEnd = this.state.duration;
-    } else if (isRangeLoop(loop) && loop.end > loop.start) {
+    } else if (isRangeLoop(loop) && loop.end > loop.start && clampedStart < loop.end) {
       source.loop = true;
       source.loopStart = clamp(loop.start, 0, this.state.duration);
       source.loopEnd = clamp(loop.end, 0, this.state.duration);
@@ -150,7 +151,6 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
 
     source.connect(gain);
 
-    const clampedStart = clamp(fromSeconds, 0, this.state.duration);
     this.offsetSeconds = clampedStart;
     this.startedAtContextTime = ctx.currentTime;
 
@@ -206,7 +206,7 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
     const raw = this.offsetSeconds + elapsed;
     const loop = this.state.loop;
 
-    if (isRangeLoop(loop) && loop.end > loop.start) {
+    if (isRangeLoop(loop) && loop.end > loop.start && this.offsetSeconds < loop.end) {
       const loopLen = loop.end - loop.start;
       if (raw >= loop.start) {
         return loop.start + ((raw - loop.start) % loopLen);
@@ -240,11 +240,8 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
     if (ctx.state === 'suspended') {
       await ctx.resume();
     }
-    const loop = this.state.loop;
     let startAt = this.offsetSeconds;
-    if (isRangeLoop(loop) && (startAt < loop.start || startAt >= loop.end)) {
-      startAt = loop.start;
-    } else if (startAt >= this.state.duration) {
+    if (startAt >= this.state.duration) {
       startAt = 0;
     }
     this.startSource(startAt);
@@ -314,18 +311,10 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
 
   setLoop(loop: boolean | TimeRange): void {
     if (this.destroyed) return;
+    const current = this.getCurrentTime();
     this.patchState({ loop });
     if (this.state.playing) {
-      let target = this.getCurrentTime();
-      if (
-        isRangeLoop(loop) &&
-        loop.end > loop.start &&
-        (target < loop.start || target >= loop.end)
-      ) {
-        target = loop.start;
-      }
-      this.startSource(target);
-      this.emitTime(target);
+      this.startSource(current);
     }
   }
 

@@ -387,10 +387,43 @@ function PlaygroundWorkspace({
       }
       setLoopIn(start);
       setLoopOut(end);
-      media.seek(start);
       media.setLoop({ start, end });
     },
     [isLoopMatching, media],
+  );
+
+  const handleRulerSetLoopIn = useCallback(
+    (time: number): void => {
+      const clampedIn = Math.max(0, Math.min(timeline.duration, time));
+      const existingOut = loopOut ?? activeLoopRange?.end ?? null;
+      const nextOut =
+        existingOut !== null && existingOut > clampedIn + 0.1
+          ? existingOut
+          : Math.min(timeline.duration, clampedIn + 4);
+      setLoopIn(clampedIn);
+      setLoopOut(nextOut);
+      if (activeLoopRange !== null && nextOut > clampedIn + 0.1) {
+        media.setLoop({ start: clampedIn, end: nextOut });
+      }
+    },
+    [timeline.duration, loopOut, activeLoopRange, media],
+  );
+
+  const handleRulerSetLoopOut = useCallback(
+    (time: number): void => {
+      const clampedOut = Math.max(0, Math.min(timeline.duration, time));
+      const existingIn = loopIn ?? activeLoopRange?.start ?? null;
+      const nextIn =
+        existingIn !== null && existingIn < clampedOut - 0.1
+          ? existingIn
+          : Math.max(0, clampedOut - 4);
+      setLoopIn(nextIn);
+      setLoopOut(clampedOut);
+      if (activeLoopRange !== null && clampedOut > nextIn + 0.1) {
+        media.setLoop({ start: nextIn, end: clampedOut });
+      }
+    },
+    [timeline.duration, loopIn, activeLoopRange, media],
   );
 
   return (
@@ -398,7 +431,10 @@ function PlaygroundWorkspace({
       <Grid.Item colSpan={{ initial: 1, lg: 2 }}>
         <VStack gap="lg">
           <Timeline.Viewport>
-            <Timeline.Ruler>
+            <Timeline.Ruler
+              onSetRangeStart={handleRulerSetLoopIn}
+              onSetRangeEnd={handleRulerSetLoopOut}
+            >
               {displayedLoopRange ? (
                 <Timeline.LoopRange
                   start={displayedLoopRange.start}

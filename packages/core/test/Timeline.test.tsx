@@ -736,4 +736,67 @@ describe('Timeline', () => {
     expect(screen.getByText('01:00:00.000')).toBeInTheDocument();
     expect(screen.getByText('01:00:00.250')).toBeInTheDocument();
   });
+
+  it('prevents cursor seek after releasing a loop drag over the ruler and supports Ctrl/Cmd+click (In) and Alt+click (Out)', () => {
+    const onSeek = vi.fn();
+    const onLoopChange = vi.fn();
+    const onSetRangeStart = vi.fn();
+    const onSetRangeEnd = vi.fn();
+
+    render(
+      <Timeline.Root duration={100} defaultRange={{ start: 0, end: 100 }} onSeek={onSeek}>
+        <Timeline.Viewport>
+          <Timeline.Ruler onSetRangeStart={onSetRangeStart} onSetRangeEnd={onSetRangeEnd}>
+            <Timeline.LoopRange start={20} end={60} active onRangeChange={onLoopChange} />
+          </Timeline.Ruler>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const loopRange = document.querySelector('[data-timeline-loop-range]');
+    const startLocator = document.querySelector('[data-timeline-loop-locator="start"]');
+    if (
+      !(loopRange instanceof HTMLDivElement) ||
+      !(startLocator instanceof HTMLSpanElement) ||
+      !(loopRange.parentElement instanceof HTMLDivElement)
+    ) {
+      throw new Error('Expected loop range and start locator inside ruler');
+    }
+
+    const ruler = loopRange.parentElement;
+    vi.spyOn(ruler, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 32,
+      width: 200,
+      height: 32,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Drag start locator and release on ruler, followed by browser's synthetic click on ruler
+    fireEvent.pointerDown(startLocator, { button: 0, clientX: 40, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 60, pointerId: 1 });
+    fireEvent.pointerUp(window, { clientX: 60, pointerId: 1 });
+    fireEvent.click(ruler, { clientX: 60 });
+    expect(onLoopChange).toHaveBeenLastCalledWith({ start: 30, end: 60 });
+    expect(onSeek).not.toHaveBeenCalled();
+
+    // Ctrl+click in ruler sets range start (Loop In) without seeking
+    fireEvent.click(ruler, { clientX: 50, ctrlKey: true });
+    expect(onSetRangeStart).toHaveBeenLastCalledWith(25, expect.anything());
+    expect(onSeek).not.toHaveBeenCalled();
+
+    // Cmd+click in ruler also sets range start (Mac Cubase) without seeking
+    fireEvent.click(ruler, { clientX: 70, metaKey: true });
+    expect(onSetRangeStart).toHaveBeenLastCalledWith(35, expect.anything());
+    expect(onSeek).not.toHaveBeenCalled();
+
+    // Alt+click in ruler sets range end (Loop Out) without seeking
+    fireEvent.click(ruler, { clientX: 150, altKey: true });
+    expect(onSetRangeEnd).toHaveBeenLastCalledWith(75, expect.anything());
+    expect(onSeek).not.toHaveBeenCalled();
+  });
 });

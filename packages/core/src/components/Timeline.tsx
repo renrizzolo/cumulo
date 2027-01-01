@@ -1746,12 +1746,24 @@ export interface TimelineRulerProps extends ElementProps<HTMLDivElement> {
    * @default true
    */
   seekOnClick?: boolean;
+  /**
+   * Called on `Ctrl+Click` / `Cmd+Click` in the ruler (Cubase-style left locator / Loop In).
+   * Does not seek the playhead when provided.
+   */
+  onSetRangeStart?: (time: number, event: MouseEvent<HTMLDivElement>) => void;
+  /**
+   * Called on `Alt+Click` / `Option+Click` in the ruler (Cubase-style right locator / Loop Out).
+   * Does not seek the playhead when provided.
+   */
+  onSetRangeEnd?: (time: number, event: MouseEvent<HTMLDivElement>) => void;
 }
 
 function TimelineRuler({
   minTickSpacingPx = 108,
   formatTick,
   seekOnClick = true,
+  onSetRangeStart,
+  onSetRangeEnd,
   onClick,
   className,
   children,
@@ -1761,6 +1773,7 @@ function TimelineRuler({
   const {
     range,
     viewportWidth,
+    rtl,
     labels,
     disabled,
     isZoomed,
@@ -1775,22 +1788,42 @@ function TimelineRuler({
   const lastDragDeltaRef = useRef(0);
   const justDraggedRef = useRef(false);
   const pointerDownOnLoopRef = useRef(false);
+  const suppressNextClickRef = useRef(false);
   const ignoreDragRef = useRef(false);
 
   usePointerInteractionPause(localRef, disabled, beginInteraction, endInteraction);
 
   // Capture pointerdown target before useDrag fires onDragStart (which runs on pointermove
   // after the 4px threshold, when event.target may already have moved off the loop locator).
+  // Also suppress the subsequent synthetic click on the ruler when a loop drag releases over it.
   useEffect(() => {
     const el = localRef.current;
     if (!el) return;
+    let resetTimer: ReturnType<typeof setTimeout> | null = null;
     const handlePointerDown = (event: PointerEvent): void => {
-      pointerDownOnLoopRef.current =
+      const onLoop =
         event.target instanceof Element &&
         event.target.closest('[data-timeline-loop-range]') !== null;
+      pointerDownOnLoopRef.current = onLoop;
+      if (onLoop) {
+        suppressNextClickRef.current = true;
+        if (resetTimer !== null) {
+          clearTimeout(resetTimer);
+          resetTimer = null;
+        }
+      }
     };
     const handlePointerReset = (): void => {
+      const wasOnLoop = pointerDownOnLoopRef.current;
       pointerDownOnLoopRef.current = false;
+      if (wasOnLoop) {
+        // Clear suppression on next macrotask in case pointerup occurred outside the ruler
+        // and no click event is dispatched.
+        resetTimer = setTimeout(() => {
+          suppressNextClickRef.current = false;
+          resetTimer = null;
+        }, 0);
+      }
     };
     el.addEventListener('pointerdown', handlePointerDown, { capture: true });
     window.addEventListener('pointerup', handlePointerReset);
@@ -1799,6 +1832,9 @@ function TimelineRuler({
       el.removeEventListener('pointerdown', handlePointerDown, { capture: true });
       window.removeEventListener('pointerup', handlePointerReset);
       window.removeEventListener('pointercancel', handlePointerReset);
+      if (resetTimer !== null) {
+        clearTimeout(resetTimer);
+      }
     };
   }, []);
 
@@ -1845,6 +1881,10 @@ function TimelineRuler({
   const handleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
       onClick?.(event);
+      if (suppressNextClickRef.current) {
+        suppressNextClickRef.current = false;
+        return;
+      }
       if (
         event.target instanceof Element &&
         event.target.closest('[data-timeline-loop-range]') !== null
@@ -1855,12 +1895,43 @@ function TimelineRuler({
         justDraggedRef.current = false;
         return;
       }
-      if (event.defaultPrevented || !seekOnClick || disabled || !localRef.current) return;
+      if (event.defaultPrevented || disabled || !localRef.current) return;
       const rect = localRef.current.getBoundingClientRect();
-      const time = pxToValue(event.clientX - rect.left);
+      let time: number;
+      if (rect.width > 0) {
+        const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+        const adjusted = rtl ? 1 - ratio : ratio;
+        time = range.start + adjusted * (range.end - range.start);
+      } else {
+        time = pxToValue(event.clientX - rect.left);
+      }
+
+      if ((event.ctrlKey || event.metaKey) && onSetRangeStart) {
+        event.preventDefault();
+        onSetRangeStart(time, event);
+        return;
+      }
+      if (event.altKey && onSetRangeEnd) {
+        event.preventDefault();
+        onSetRangeEnd(time, event);
+        return;
+      }
+
+      if (!seekOnClick) return;
       seek(time);
     },
-    [onClick, seekOnClick, disabled, pxToValue, seek],
+    [
+      onClick,
+      disabled,
+      rtl,
+      range.start,
+      range.end,
+      pxToValue,
+      onSetRangeStart,
+      onSetRangeEnd,
+      seekOnClick,
+      seek,
+    ],
   );
 
   return (
