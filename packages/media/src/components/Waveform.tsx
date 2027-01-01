@@ -55,16 +55,33 @@ const waveformContainerRecipe = recipe(
     base: {
       position: 'relative',
       width: '100%',
-      height: waveformContract.height,
+      height: '100%',
+      minHeight: waveformContract.height,
+      alignSelf: 'stretch',
       overflow: 'hidden',
       contentVisibility: 'auto',
       containIntrinsicSize: `auto none auto ${waveformContract.height}`,
     },
     variants: {
       size: {
-        sm: waveformContract.$set({ height: vars.size.lg }),
-        md: waveformContract.$set({ height: `calc(${vars.size.xl} * 1.75)` }),
-        lg: waveformContract.$set({ height: `calc(${vars.size.xl} * 2.25)` }),
+        sm: {
+          ...waveformContract.$set({ height: vars.size.lg }),
+          height: waveformContract.height,
+          minHeight: 0,
+          alignSelf: 'center',
+        },
+        md: {
+          ...waveformContract.$set({ height: `calc(${vars.size.xl} * 1.75)` }),
+          height: waveformContract.height,
+          minHeight: 0,
+          alignSelf: 'center',
+        },
+        lg: {
+          ...waveformContract.$set({ height: `calc(${vars.size.xl} * 2.25)` }),
+          height: waveformContract.height,
+          minHeight: 0,
+          alignSelf: 'center',
+        },
       },
     },
   },

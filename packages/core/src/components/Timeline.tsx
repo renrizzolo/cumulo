@@ -307,6 +307,8 @@ const rulerMinorTickStyle = style(
 const trackStyle = style(
   {
     position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
     width: '100%',
     minHeight: timelineContract.track.minHeight,
     overflow: 'hidden',
@@ -482,6 +484,8 @@ export type TimelineRegionVariants = RecipeVariants<typeof regionRecipe>;
 const minimapStyle = style(
   {
     position: 'relative',
+    display: 'flex',
+    alignItems: 'center',
     width: '100%',
     height: vars.size.lg,
     borderRadius: vars.radius.md,
