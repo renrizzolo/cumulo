@@ -44,7 +44,12 @@ const FEATURES: readonly FeatureSlide[] = [
 
 export function MultiSlideCarouselExample(): React.JSX.Element {
   return (
-    <Carousel.Root aria-label="Release highlights" slidesPerView={2} gap="md" loop={false}>
+    <Carousel.Root
+      aria-label="Release highlights"
+      slidesPerView={{ initial: 2, lg: 3 }}
+      gap="md"
+      loop={false}
+    >
       <HStack justify="between" align="center" gap="sm">
         <Text size="sm" weight="medium">
           Two slides per view
