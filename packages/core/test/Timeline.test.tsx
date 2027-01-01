@@ -784,19 +784,24 @@ describe('Timeline', () => {
     expect(onLoopChange).toHaveBeenLastCalledWith({ start: 30, end: 60 });
     expect(onSeek).not.toHaveBeenCalled();
 
-    // Ctrl+click in ruler sets range start (Loop In) without seeking
-    fireEvent.click(ruler, { clientX: 50, ctrlKey: true });
-    expect(onSetRangeStart).toHaveBeenLastCalledWith(25, expect.anything());
+    // Ctrl+pointerdown and drag anywhere (including inside loopRange) moves range start without seeking
+    fireEvent.pointerDown(loopRange, { button: 0, clientX: 50, ctrlKey: true, pointerId: 2 });
+    expect(onSetRangeStart).toHaveBeenLastCalledWith(25);
+    fireEvent.pointerMove(window, { clientX: 70, ctrlKey: true, pointerId: 2 });
+    expect(onSetRangeStart).toHaveBeenLastCalledWith(35);
+    fireEvent.pointerUp(window, { clientX: 70, ctrlKey: true, pointerId: 2 });
+    fireEvent.click(ruler, { clientX: 70, ctrlKey: true });
+    expect(onLoopChange).toHaveBeenCalledTimes(1); // did not trigger bar move
     expect(onSeek).not.toHaveBeenCalled();
 
-    // Cmd+click in ruler also sets range start (Mac Cubase) without seeking
-    fireEvent.click(ruler, { clientX: 70, metaKey: true });
-    expect(onSetRangeStart).toHaveBeenLastCalledWith(35, expect.anything());
-    expect(onSeek).not.toHaveBeenCalled();
-
-    // Alt+click in ruler sets range end (Loop Out) without seeking
+    // Alt+pointerdown and drag anywhere (including inside loopRange) moves range end without seeking
+    fireEvent.pointerDown(loopRange, { button: 0, clientX: 90, altKey: true, pointerId: 3 });
+    expect(onSetRangeEnd).toHaveBeenLastCalledWith(45);
+    fireEvent.pointerMove(window, { clientX: 150, altKey: true, pointerId: 3 });
+    expect(onSetRangeEnd).toHaveBeenLastCalledWith(75);
+    fireEvent.pointerUp(window, { clientX: 150, altKey: true, pointerId: 3 });
     fireEvent.click(ruler, { clientX: 150, altKey: true });
-    expect(onSetRangeEnd).toHaveBeenLastCalledWith(75, expect.anything());
+    expect(onLoopChange).toHaveBeenCalledTimes(1); // did not trigger bar move
     expect(onSeek).not.toHaveBeenCalled();
   });
 });

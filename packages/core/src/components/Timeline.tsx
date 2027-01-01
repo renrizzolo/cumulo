@@ -1747,15 +1747,15 @@ export interface TimelineRulerProps extends ElementProps<HTMLDivElement> {
    */
   seekOnClick?: boolean;
   /**
-   * Called on `Ctrl+Click` / `Cmd+Click` in the ruler (Cubase-style left locator / Loop In).
-   * Does not seek the playhead when provided.
+   * Called on `Ctrl` / `Cmd` + pointerdown and drag anywhere in the ruler
+   * (Cubase-style left locator / Loop In). Does not seek or pan.
    */
-  onSetRangeStart?: (time: number, event: MouseEvent<HTMLDivElement>) => void;
+  onSetRangeStart?: (time: number) => void;
   /**
-   * Called on `Alt+Click` / `Option+Click` in the ruler (Cubase-style right locator / Loop Out).
-   * Does not seek the playhead when provided.
+   * Called on `Alt` / `Option` + pointerdown and drag anywhere in the ruler
+   * (Cubase-style right locator / Loop Out). Does not seek or pan.
    */
-  onSetRangeEnd?: (time: number, event: MouseEvent<HTMLDivElement>) => void;
+  onSetRangeEnd?: (time: number) => void;
 }
 
 function TimelineRuler({
@@ -1791,16 +1791,111 @@ function TimelineRuler({
   const suppressNextClickRef = useRef(false);
   const ignoreDragRef = useRef(false);
 
+  const locatorStateRef = useRef({
+    disabled,
+    rtl,
+    rangeStart: range.start,
+    rangeEnd: range.end,
+    pxToValue,
+    onSetRangeStart,
+    onSetRangeEnd,
+  });
+  useIsomorphicLayoutEffect(() => {
+    locatorStateRef.current = {
+      disabled,
+      rtl,
+      rangeStart: range.start,
+      rangeEnd: range.end,
+      pxToValue,
+      onSetRangeStart,
+      onSetRangeEnd,
+    };
+  }, [disabled, rtl, range.start, range.end, pxToValue, onSetRangeStart, onSetRangeEnd]);
+
   usePointerInteractionPause(localRef, disabled, beginInteraction, endInteraction);
 
   // Capture pointerdown target before useDrag fires onDragStart (which runs on pointermove
   // after the 4px threshold, when event.target may already have moved off the loop locator).
-  // Also suppress the subsequent synthetic click on the ruler when a loop drag releases over it.
+  // Also handles Cubase-style Ctrl/Cmd+drag (range start) and Alt/Option+drag (range end)
+  // anywhere in the ruler—including over an existing Timeline.LoopRange—and suppresses the
+  // subsequent click so the playhead cursor never seeks.
   useEffect(() => {
     const el = localRef.current;
     if (!el) return;
     let resetTimer: ReturnType<typeof setTimeout> | null = null;
+    let activeModifierCleanup: (() => void) | null = null;
+
+    const timeFromClientX = (clientX: number): number => {
+      const cur = locatorStateRef.current;
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0) {
+        const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        const adjusted = cur.rtl ? 1 - ratio : ratio;
+        return cur.rangeStart + adjusted * (cur.rangeEnd - cur.rangeStart);
+      }
+      return cur.pxToValue(clientX - rect.left);
+    };
+
     const handlePointerDown = (event: PointerEvent): void => {
+      const cur = locatorStateRef.current;
+      const isStartMod =
+        !cur.disabled &&
+        event.button === 0 &&
+        (event.ctrlKey || event.metaKey) &&
+        cur.onSetRangeStart !== undefined;
+      const isEndMod =
+        !cur.disabled &&
+        event.button === 0 &&
+        !isStartMod &&
+        event.altKey &&
+        cur.onSetRangeEnd !== undefined;
+
+      if (isStartMod || isEndMod) {
+        event.preventDefault();
+        pointerDownOnLoopRef.current = true;
+        suppressNextClickRef.current = true;
+        if (resetTimer !== null) {
+          clearTimeout(resetTimer);
+          resetTimer = null;
+        }
+        activeModifierCleanup?.();
+
+        const mode: 'start' | 'end' = isStartMod ? 'start' : 'end';
+        const pointerId = event.pointerId;
+        const emitTime = (clientX: number): void => {
+          const latest = locatorStateRef.current;
+          const t = timeFromClientX(clientX);
+          if (mode === 'start') {
+            latest.onSetRangeStart?.(t);
+          } else {
+            latest.onSetRangeEnd?.(t);
+          }
+        };
+
+        emitTime(event.clientX);
+
+        const handleModMove = (moveEvent: PointerEvent): void => {
+          if (moveEvent.pointerId !== pointerId) return;
+          emitTime(moveEvent.clientX);
+        };
+        const stopModDrag = (endEvent: PointerEvent): void => {
+          if (endEvent.pointerId !== pointerId) return;
+          activeModifierCleanup?.();
+        };
+
+        activeModifierCleanup = () => {
+          window.removeEventListener('pointermove', handleModMove);
+          window.removeEventListener('pointerup', stopModDrag);
+          window.removeEventListener('pointercancel', stopModDrag);
+          activeModifierCleanup = null;
+        };
+
+        window.addEventListener('pointermove', handleModMove);
+        window.addEventListener('pointerup', stopModDrag);
+        window.addEventListener('pointercancel', stopModDrag);
+        return;
+      }
+
       const onLoop =
         event.target instanceof Element &&
         event.target.closest('[data-timeline-loop-range]') !== null;
@@ -1813,6 +1908,7 @@ function TimelineRuler({
         }
       }
     };
+
     const handlePointerReset = (): void => {
       const wasOnLoop = pointerDownOnLoopRef.current;
       pointerDownOnLoopRef.current = false;
@@ -1825,6 +1921,7 @@ function TimelineRuler({
         }, 0);
       }
     };
+
     el.addEventListener('pointerdown', handlePointerDown, { capture: true });
     window.addEventListener('pointerup', handlePointerReset);
     window.addEventListener('pointercancel', handlePointerReset);
@@ -1832,6 +1929,7 @@ function TimelineRuler({
       el.removeEventListener('pointerdown', handlePointerDown, { capture: true });
       window.removeEventListener('pointerup', handlePointerReset);
       window.removeEventListener('pointercancel', handlePointerReset);
+      activeModifierCleanup?.();
       if (resetTimer !== null) {
         clearTimeout(resetTimer);
       }
@@ -1895,7 +1993,7 @@ function TimelineRuler({
         justDraggedRef.current = false;
         return;
       }
-      if (event.defaultPrevented || disabled || !localRef.current) return;
+      if (event.defaultPrevented || disabled || !localRef.current || !seekOnClick) return;
       const rect = localRef.current.getBoundingClientRect();
       let time: number;
       if (rect.width > 0) {
@@ -1905,33 +2003,9 @@ function TimelineRuler({
       } else {
         time = pxToValue(event.clientX - rect.left);
       }
-
-      if ((event.ctrlKey || event.metaKey) && onSetRangeStart) {
-        event.preventDefault();
-        onSetRangeStart(time, event);
-        return;
-      }
-      if (event.altKey && onSetRangeEnd) {
-        event.preventDefault();
-        onSetRangeEnd(time, event);
-        return;
-      }
-
-      if (!seekOnClick) return;
       seek(time);
     },
-    [
-      onClick,
-      disabled,
-      rtl,
-      range.start,
-      range.end,
-      pxToValue,
-      onSetRangeStart,
-      onSetRangeEnd,
-      seekOnClick,
-      seek,
-    ],
+    [onClick, disabled, seekOnClick, rtl, range.start, range.end, pxToValue, seek],
   );
 
   return (
@@ -2789,6 +2863,14 @@ function TimelineLoopRange({
     onInteractionEnd: endInteraction,
   });
 
+  const handleRangePointerDown = useCallback(
+    (mode: RangeDragMode, event: ReactPointerEvent<HTMLElement>): void => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      rangeDrag.startDrag(mode, event);
+    },
+    [rangeDrag],
+  );
+
   const handleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
       if (isInteractive) {
@@ -2856,7 +2938,7 @@ function TimelineLoopRange({
       data-active={active ? 'true' : 'false'}
       data-interactive="true"
       data-dragging={rangeDrag.isDragging ? 'true' : 'false'}
-      onPointerDown={(event) => rangeDrag.startDrag('move', event)}
+      onPointerDown={(event) => handleRangePointerDown('move', event)}
       onKeyDown={(event) => {
         rangeDrag.handleKeyDown('move', event);
       }}
@@ -2876,7 +2958,7 @@ function TimelineLoopRange({
           aria-valuenow={Math.round(lo * 100) / 100}
           aria-valuetext={labels.formatTick(lo)}
           data-timeline-loop-locator="start"
-          onPointerDown={(event) => rangeDrag.startDrag('start', event)}
+          onPointerDown={(event) => handleRangePointerDown('start', event)}
           onKeyDown={(event) => {
             rangeDrag.handleKeyDown('start', event);
           }}
@@ -2894,7 +2976,7 @@ function TimelineLoopRange({
           aria-valuenow={Math.round(hi * 100) / 100}
           aria-valuetext={labels.formatTick(hi)}
           data-timeline-loop-locator="end"
-          onPointerDown={(event) => rangeDrag.startDrag('end', event)}
+          onPointerDown={(event) => handleRangePointerDown('end', event)}
           onKeyDown={(event) => {
             rangeDrag.handleKeyDown('end', event);
           }}

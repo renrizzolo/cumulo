@@ -792,7 +792,7 @@
         },
         "onSetRangeEnd": {
           "defaultValue": null,
-          "description": "Called on `Alt+Click` / `Option+Click` in the ruler (Cubase-style right locator / Loop Out).\nDoes not seek the playhead when provided.",
+          "description": "Called on `Alt` / `Option` + pointerdown and drag anywhere in the ruler\n(Cubase-style right locator / Loop Out). Does not seek or pan.",
           "name": "onSetRangeEnd",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
@@ -806,13 +806,13 @@
           ],
           "required": false,
           "type": {
-            "name": "((time: number, event: MouseEvent<HTMLDivElement, MouseEvent>) => void) | undefined"
+            "name": "((time: number) => void) | undefined"
           },
           "shortPropTypeName": "function"
         },
         "onSetRangeStart": {
           "defaultValue": null,
-          "description": "Called on `Ctrl+Click` / `Cmd+Click` in the ruler (Cubase-style left locator / Loop In).\nDoes not seek the playhead when provided.",
+          "description": "Called on `Ctrl` / `Cmd` + pointerdown and drag anywhere in the ruler\n(Cubase-style left locator / Loop In). Does not seek or pan.",
           "name": "onSetRangeStart",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
@@ -826,7 +826,7 @@
           ],
           "required": false,
           "type": {
-            "name": "((time: number, event: MouseEvent<HTMLDivElement, MouseEvent>) => void) | undefined"
+            "name": "((time: number) => void) | undefined"
           },
           "shortPropTypeName": "function"
         },
