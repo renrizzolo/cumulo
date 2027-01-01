@@ -1,0 +1,156 @@
+import '@testing-library/jest-dom/vitest';
+import * as Timeline from '@cumulo/core/components/Timeline';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import * as Media from '../src/components/Media.js';
+import * as Transport from '../src/components/Transport.js';
+import { Waveform } from '../src/components/Waveform.js';
+import type {
+  MediaPlaybackEngine,
+  MediaPlaybackState,
+  StateListener,
+  TimeListener,
+  TimeRange,
+} from '../src/engine/types.js';
+import { normalizePeaks } from '../src/waveform/peaks.js';
+
+function createMockEngine(initial: Partial<MediaPlaybackState> = {}): {
+  engine: MediaPlaybackEngine;
+  emitTime: (t: number) => void;
+  seekSpy: ReturnType<typeof vi.fn>;
+} {
+  let currentTime = 0;
+  let state: MediaPlaybackState = {
+    status: 'ready',
+    playing: false,
+    duration: 120,
+    volume: 0.8,
+    muted: false,
+    playbackRate: 1,
+    loop: false,
+    buffered: [{ start: 0, end: 60 }],
+    error: null,
+    ...initial,
+  };
+  const stateListeners = new Set<StateListener>();
+  const timeListeners = new Set<TimeListener>();
+
+  const update = (patch: Partial<MediaPlaybackState>): void => {
+    state = { ...state, ...patch };
+    for (const l of stateListeners) l();
+  };
+
+  const emitTime = (t: number): void => {
+    currentTime = t;
+    for (const l of timeListeners) l(t);
+  };
+
+  const seekSpy = vi.fn((t: number) => emitTime(Math.max(0, Math.min(state.duration, t))));
+
+  const engine: MediaPlaybackEngine = {
+    getState: () => state,
+    getCurrentTime: () => currentTime,
+    subscribe: (l) => {
+      stateListeners.add(l);
+      return () => stateListeners.delete(l);
+    },
+    subscribeTime: (l) => {
+      timeListeners.add(l);
+      return () => timeListeners.delete(l);
+    },
+    play: vi.fn(async () => update({ playing: true })),
+    pause: vi.fn(() => update({ playing: false })),
+    toggle: vi.fn(async () => update({ playing: !state.playing })),
+    seek: seekSpy,
+    setVolume: vi.fn((v: number) => update({ volume: v, muted: v === 0 ? state.muted : false })),
+    setMuted: vi.fn((m: boolean) => update({ muted: m })),
+    setPlaybackRate: vi.fn((r: number) => update({ playbackRate: r })),
+    setLoop: vi.fn((loop: boolean | TimeRange) => update({ loop })),
+    destroy: vi.fn(),
+  };
+
+  return { engine, emitTime, seekSpy };
+}
+
+describe('Media + Transport + Waveform', () => {
+  it('wires playback transport controls and timeline zoom controls with proper ARIA states', async () => {
+    const user = userEvent.setup();
+    const { engine, seekSpy } = createMockEngine();
+    const peaks = normalizePeaks([0.2, 0.5, 0.9, 0.3, 0.7], { duration: 120 });
+
+    render(
+      <Media.Root engine={engine}>
+        <Timeline.Root
+          duration={120}
+          subscribeTime={(listener) => engine.subscribeTime(listener)}
+          onSeek={(time) => engine.seek(time)}
+        >
+          <Timeline.Viewport>
+            <Timeline.Track>
+              <Waveform peaks={peaks} />
+              <Timeline.Scrubber />
+            </Timeline.Track>
+          </Timeline.Viewport>
+          <Transport.Root>
+            <Transport.SkipButton direction="back" seconds={10} />
+            <Transport.PlayButton />
+            <Transport.SkipButton direction="forward" seconds={10} />
+            <Transport.Time mode="elapsed-duration" />
+            <Transport.LoopButton />
+            <Transport.PlaybackRate />
+            <Transport.Volume />
+            <Transport.ZoomControls />
+          </Transport.Root>
+        </Timeline.Root>
+      </Media.Root>,
+    );
+
+    // Canvas is decorative (aria-hidden) while native range scrubber handles accessibility
+    const canvas = document.querySelector('canvas');
+    if (!(canvas instanceof HTMLCanvasElement)) {
+      throw new Error('Expected Waveform to render a canvas element');
+    }
+    expect(canvas).toHaveAttribute('aria-hidden', 'true');
+
+    // Play/Pause toggle
+    const playBtn = screen.getByRole('button', { name: 'Play' });
+    expect(playBtn).toHaveAttribute('aria-pressed', 'false');
+    await user.click(playBtn);
+    const pauseBtn = screen.getByRole('button', { name: 'Pause' });
+    expect(pauseBtn).toHaveAttribute('aria-pressed', 'true');
+
+    // Skip forward 10s
+    await user.click(screen.getByRole('button', { name: 'Skip forward 10 seconds' }));
+    expect(seekSpy).toHaveBeenCalledWith(10);
+
+    // Loop toggle
+    const loopBtn = screen.getByRole('button', { name: 'Enable loop' });
+    await user.click(loopBtn);
+    expect(screen.getByRole('button', { name: 'Disable loop' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    // Playback rate cycle (1x -> 1.25x)
+    const rateBtn = screen.getByRole('button', { name: 'Playback speed 1x' });
+    await user.click(rateBtn);
+    expect(screen.getByRole('button', { name: 'Playback speed 1.25x' })).toBeInTheDocument();
+
+    // Volume mute toggle
+    const muteBtn = screen.getByRole('button', { name: 'Mute' });
+    await user.click(muteBtn);
+    expect(screen.getByRole('button', { name: 'Unmute' })).toHaveAttribute('aria-pressed', 'true');
+
+    // Zoom in enables zoom out & reset zoom
+    const zoomOutBtn = screen.getByRole('button', { name: 'Zoom out' });
+    const resetZoomBtn = screen.getByRole('button', { name: 'Reset zoom' });
+    expect(zoomOutBtn).toBeDisabled();
+    expect(resetZoomBtn).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(zoomOutBtn).toBeEnabled();
+    expect(resetZoomBtn).toBeEnabled();
+  });
+});

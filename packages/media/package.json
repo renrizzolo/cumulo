@@ -1,0 +1,81 @@
+{
+  "name": "@cumulo/media",
+  "version": "0.1.0-alpha.0",
+  "description": "Audio playback engines, waveform peak extraction, and media UI primitives for Cumulo",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/renrizzolo/cumulo.git",
+    "directory": "packages/media"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
+      "default": "./dist/index.mjs"
+    },
+    "./engine/*": {
+      "types": "./dist/engine/*.d.mts",
+      "import": "./dist/engine/*.mjs",
+      "default": "./dist/engine/*.mjs"
+    },
+    "./waveform/*": {
+      "types": "./dist/waveform/*.d.mts",
+      "import": "./dist/waveform/*.mjs",
+      "default": "./dist/waveform/*.mjs"
+    },
+    "./utils/*": {
+      "types": "./dist/utils/*.d.mts",
+      "import": "./dist/utils/*.mjs",
+      "default": "./dist/utils/*.mjs"
+    },
+    "./components/*": {
+      "types": "./dist/components/*.d.mts",
+      "import": "./dist/components/*.mjs",
+      "default": "./dist/components/*.mjs"
+    },
+    "./icons": {
+      "types": "./dist/icons.d.mts",
+      "import": "./dist/icons.mjs",
+      "default": "./dist/icons.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "dev": "tsdown --watch",
+    "build": "tsdown",
+    "type-check": "oxlint"
+  },
+  "dependencies": {
+    "@cumulo/core": "workspace:*",
+    "@cumulo/css": "workspace:*"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26",
+    "@types/react": "^19.3.4",
+    "jsdom": "^31.3.0",
+    "tsdown": "^0.23.10"
+  },
+  "peerDependencies": {
+    "react": "^19.2.8"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

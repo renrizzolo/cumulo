@@ -4,6 +4,7 @@ export default defineConfig({
   entry: [
     'src/index.ts',
     'src/components/*.tsx',
+    'src/hooks/*.ts',
     '!src/**/*.test.*',
     'src/theme.css',
     'src/icons.ts',

@@ -21,6 +21,12 @@ declare module "@renr/parcel-rsc-router" {
     interface Routes {
       "/": { slug: "index"; path: "/"; rsc: "/index.rsc"; html: "/index.html" };
       "/ai": { slug: "ai"; path: "/ai"; rsc: "/ai.rsc"; html: "/ai.html" };
+      "/audio-playground": {
+        slug: "audio-playground";
+        path: "/audio-playground";
+        rsc: "/audio-playground.rsc";
+        html: "/audio-playground.html";
+      };
       "/bundlers": {
         slug: "bundlers";
         path: "/bundlers";
@@ -410,6 +416,12 @@ export const flatRoutes = [
     slug: "ai",
     rsc: "/ai.rsc",
     html: "/ai.html",
+  },
+  {
+    path: "/audio-playground",
+    slug: "audio-playground",
+    rsc: "/audio-playground.rsc",
+    html: "/audio-playground.html",
   },
   {
     path: "/bundlers",
@@ -802,6 +814,13 @@ export const routeTree = {
       slug: "ai",
       html: "/ai.html",
       rsc: "/ai.rsc",
+      children: [],
+    },
+    {
+      path: "/audio-playground",
+      slug: "audio-playground",
+      html: "/audio-playground.html",
+      rsc: "/audio-playground.rsc",
       children: [],
     },
     {
@@ -1261,6 +1280,12 @@ export const routesByPage = {
     slug: "ai",
     rsc: "/ai.rsc",
     html: "/ai.html",
+  },
+  "/audio-playground.html": {
+    path: "/audio-playground",
+    slug: "audio-playground",
+    rsc: "/audio-playground.rsc",
+    html: "/audio-playground.html",
   },
   "/bundlers.html": {
     path: "/bundlers",

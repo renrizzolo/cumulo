@@ -1,0 +1,1823 @@
+'use client';
+
+import {
+  createTheme,
+  createThemeContract,
+  cx,
+  recipe,
+  style,
+  type RecipeVariants,
+} from '@cumulo/css';
+import React, {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
+
+import { vars } from '../contract.js';
+import type { ElementProps } from '../ElementProps.js';
+import { forcedColors, forcedColorsPresets } from '../forcedColors.js';
+import { isRtlElement } from '../hooks/listNavigation.js';
+import { createSharedResizeObserver } from '../hooks/useAppFrame.js';
+import { useControllableState } from '../hooks/useControllableState.js';
+import { useDrag, type DragState } from '../hooks/useDrag.js';
+import { useMergeRefs } from '../hooks/useMergeRefs.js';
+import { useRender, type RenderProp } from '../hooks/useRender.js';
+import { useRovingList } from '../hooks/useRovingList.js';
+import {
+  useZoomPan,
+  type ScrollAlign,
+  type ViewRange,
+  type WheelZoomMode,
+} from '../hooks/useZoomPan.js';
+import { useOptionalAnnounce } from './LiveAnnouncer.js';
+
+export type TimeSubscriber = (listener: (time: number) => void) => () => void;
+
+export interface TimelineLabels {
+  /**
+   * Default accessible name for `Timeline.Root`.
+   * @default 'Timeline'
+   */
+  timeline?: string;
+  /**
+   * Default accessible name for `Timeline.Scrubber`.
+   * @default 'Seek timeline'
+   */
+  scrubber?: string;
+  /**
+   * Default accessible name for `Timeline.Minimap`.
+   * @default 'Timeline overview'
+   */
+  minimap?: string;
+  /**
+   * Default accessible name for the minimap viewport window.
+   * @default 'Visible timeline window'
+   */
+  minimapWindow?: string;
+  /**
+   * Formatter for `Timeline.Scrubber` `aria-valuetext`.
+   */
+  formatValueText?: (time: number, duration: number) => string;
+  /**
+   * Formatter for ruler tick labels.
+   */
+  formatTick?: (time: number) => string;
+}
+
+export interface TimelineContextValue {
+  duration: number;
+  currentTime: number;
+  getCurrentTime: () => number;
+  subscribeTime: TimeSubscriber;
+  seek: (time: number) => void;
+  range: ViewRange;
+  zoom: number;
+  isZoomed: boolean;
+  canZoomIn: boolean;
+  canZoomOut: boolean;
+  viewportWidth: number;
+  setViewportWidth: (width: number) => void;
+  rtl: boolean;
+  setRtl: (rtl: boolean) => void;
+  disabled: boolean;
+  valueToPx: (value: number) => number;
+  pxToValue: (px: number) => number;
+  valueToPercent: (value: number) => number;
+  isVisible: (value: number, padding?: number) => boolean;
+  isRangeVisible: (start: number, end: number) => boolean;
+  setRange: (next: ViewRange) => void;
+  zoomTo: (targetZoom: number, anchorValue?: number) => void;
+  zoomIn: (factor?: number, anchorValue?: number) => void;
+  zoomOut: (factor?: number, anchorValue?: number) => void;
+  panBy: (deltaValue: number) => void;
+  panByPx: (deltaPx: number) => void;
+  zoomToRange: (start: number, end: number) => void;
+  scrollToTime: (time: number, align?: ScrollAlign) => void;
+  resetZoom: () => void;
+  activeItemId: string | null;
+  setActiveItemId: (id: string | null) => void;
+  hoveredItemId: string | null;
+  setHoveredItemId: (id: string | null) => void;
+  markerRovingActiveId: string | null;
+  setMarkerRovingActiveId: (id: string | null) => void;
+  registerMarker: (entry: { id: string; element: HTMLElement; disabled?: boolean }) => () => void;
+  handleMarkerKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
+  labels: Required<TimelineLabels>;
+}
+
+const TimelineContext = createContext<TimelineContextValue | null>(null);
+
+/**
+ * Returns the nearest `Timeline` context value, throwing if called outside `Timeline.Root`.
+ */
+export function useTimeline(): TimelineContextValue {
+  const ctx = use(TimelineContext);
+  if (!ctx) {
+    throw new Error('useTimeline must be used within a Timeline.Root');
+  }
+  return ctx;
+}
+
+/**
+ * Returns the nearest `Timeline` context value, or `null` when outside `Timeline.Root`.
+ */
+export function useOptionalTimeline(): TimelineContextValue | null {
+  return use(TimelineContext);
+}
+
+/**
+ * Default concise timestamp formatter (`MM:SS` or `HH:MM:SS`).
+ */
+function defaultFormatTick(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const paddedSecs = secs < 10 ? `0${secs}` : `${secs}`;
+  if (hours > 0) {
+    const paddedMins = mins < 10 ? `0${mins}` : `${mins}`;
+    return `${hours}:${paddedMins}:${paddedSecs}`;
+  }
+  return `${mins}:${paddedSecs}`;
+}
+
+function defaultFormatValueText(time: number, duration: number): string {
+  return `${defaultFormatTick(time)} of ${defaultFormatTick(duration)}`;
+}
+
+// ============================================================================
+// Theme Contract & Styles
+// ============================================================================
+
+export const timelineContract = createThemeContract({
+  playhead: {
+    width: null,
+    color: null,
+  },
+  ruler: {
+    height: null,
+  },
+  track: {
+    minHeight: null,
+  },
+  marker: {
+    size: null,
+  },
+  region: {
+    radius: null,
+  },
+});
+
+const timelineTheme = createTheme(
+  timelineContract,
+  {
+    playhead: {
+      width: '2px',
+      color: vars.primary.DEFAULT,
+    },
+    ruler: {
+      height: vars.size.xs,
+    },
+    track: {
+      minHeight: vars.size.xl,
+    },
+    marker: {
+      size: vars.size['2xs'],
+    },
+    region: {
+      radius: vars.radius.control,
+    },
+  },
+  { layer: 'components' },
+);
+
+const rootStyle = style(
+  {
+    position: 'relative',
+    display: 'flex',
+    flexDirection: 'column',
+    width: '100%',
+    minWidth: 0,
+    boxSizing: 'border-box',
+  },
+  { prefix: 'timeline-root', layer: 'components' },
+);
+
+const viewportStyle = style(
+  {
+    position: 'relative',
+    display: 'flex',
+    flexDirection: 'column',
+    width: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
+    userSelect: 'none',
+    touchAction: 'pan-y',
+    borderRadius: vars.radius.md,
+    border: `1px solid ${vars.border}`,
+    backgroundColor: vars.surface.bg.DEFAULT,
+    boxSizing: 'border-box',
+    selectors: {
+      '&[data-panning="true"]': {
+        cursor: 'grabbing',
+      },
+      '&[data-zoomed="true"]:not([data-panning="true"])': {
+        cursor: 'grab',
+      },
+      '&[data-disabled="true"]': {
+        opacity: vars.disabled.opacity,
+        cursor: 'not-allowed',
+      },
+    },
+  },
+  { prefix: 'timeline-viewport', layer: 'components' },
+);
+
+const rulerStyle = style(
+  {
+    position: 'relative',
+    width: '100%',
+    height: timelineContract.ruler.height,
+    borderBottom: `1px solid ${vars.border}`,
+    backgroundColor: vars.surface.bg.x1,
+    overflow: 'hidden',
+    cursor: 'pointer',
+    boxSizing: 'border-box',
+    flexShrink: 0,
+  },
+  { prefix: 'timeline-ruler', layer: 'components' },
+);
+
+const rulerTickStyle = style(
+  {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    display: 'flex',
+    alignItems: 'flex-end',
+    pointerEvents: 'none',
+    borderInlineStart: `1px solid ${vars.border}`,
+    paddingInlineStart: vars.spacing['2xs'],
+    paddingBottom: vars.spacing['3xs'],
+    fontSize: vars.font.size['2xs'],
+    fontFamily: vars.font.mono,
+    fontVariantNumeric: 'tabular-nums',
+    lineHeight: 1,
+    color: vars.muted,
+    whiteSpace: 'nowrap',
+  },
+  { prefix: 'timeline-ruler-tick', layer: 'components' },
+);
+
+const rulerMinorTickStyle = style(
+  {
+    position: 'absolute',
+    bottom: 0,
+    height: vars.spacing['2xs'],
+    borderInlineStart: `1px solid ${vars.border}`,
+    opacity: 0.5,
+    pointerEvents: 'none',
+  },
+  { prefix: 'timeline-ruler-minor-tick', layer: 'components' },
+);
+
+const trackStyle = style(
+  {
+    position: 'relative',
+    width: '100%',
+    minHeight: timelineContract.track.minHeight,
+    overflow: 'hidden',
+    boxSizing: 'border-box',
+  },
+  { prefix: 'timeline-track', layer: 'components' },
+);
+
+const scrubberWrapperStyle = style(
+  {
+    position: 'absolute',
+    inset: 0,
+    zIndex: 2,
+    cursor: 'pointer',
+    selectors: {
+      '&:has(input:focus-visible)': {
+        outline: `2px solid ${vars.primary.DEFAULT}`,
+        outlineOffset: '-2px',
+      },
+      '&[data-disabled="true"]': {
+        cursor: 'not-allowed',
+      },
+    },
+  },
+  { prefix: 'timeline-scrubber', layer: 'components' },
+);
+
+const scrubberInputStyle = style(
+  {
+    position: 'absolute',
+    inset: 0,
+    width: '100%',
+    height: '100%',
+    margin: 0,
+    padding: 0,
+    opacity: 0,
+    cursor: 'inherit',
+    pointerEvents: 'none',
+  },
+  { prefix: 'timeline-scrubber-input', layer: 'components' },
+);
+
+const playheadStyle = style(
+  {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: timelineContract.playhead.width,
+    backgroundColor: timelineContract.playhead.color,
+    pointerEvents: 'none',
+    zIndex: 3,
+    willChange: 'transform',
+    ...forcedColors({
+      backgroundColor: 'Highlight',
+    }),
+  },
+  { prefix: 'timeline-playhead', layer: 'components' },
+);
+
+const markerBaseStyle = style(
+  {
+    position: 'absolute',
+    top: vars.spacing['2xs'],
+    zIndex: 4,
+    transform: 'translateX(-50%)',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minInlineSize: '24px',
+    minBlockSize: '24px',
+    padding: 0,
+    border: `1px solid ${vars.border}`,
+    borderRadius: vars.radius.full,
+    backgroundColor: vars.surface.bg.x2,
+    color: vars.fg,
+    cursor: 'pointer',
+    fontSize: vars.font.size['2xs'],
+    fontWeight: vars.font.weight.semibold,
+    transition: `transform ${vars.duration.fast} ${vars.ease.default}, background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}`,
+    selectors: {
+      '&:hover, &[data-hovered="true"]': {
+        transform: 'translateX(-50%) scale(1.1)',
+        borderColor: vars.primary.DEFAULT,
+        zIndex: 5,
+      },
+      '&[data-active="true"]': {
+        backgroundColor: vars.primary.DEFAULT,
+        borderColor: vars.primary.DEFAULT,
+        color: vars.primary.fg,
+        zIndex: 6,
+      },
+      '&:focus-visible': {
+        outline: `2px solid ${vars.primary.focus}`,
+        outlineOffset: '2px',
+      },
+    },
+    ...forcedColors(forcedColorsPresets.highlightOutline),
+  },
+  { prefix: 'timeline-marker', layer: 'components' },
+);
+
+const regionRecipe = recipe(
+  {
+    layer: 'components',
+    base: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      zIndex: 1,
+      borderRadius: timelineContract.region.radius,
+      boxSizing: 'border-box',
+      borderInline: `1px solid ${vars.primary.border}`,
+      backgroundColor: vars.primary.subtle,
+      opacity: 0.45,
+      transition: `opacity ${vars.duration.fast} ${vars.ease.default}`,
+      selectors: {
+        '&[data-interactive="true"]': {
+          cursor: 'pointer',
+          pointerEvents: 'auto',
+        },
+        '&[data-interactive="false"]': {
+          pointerEvents: 'none',
+        },
+        '&[data-hovered="true"], &[data-interactive="true"]:hover': {
+          opacity: 0.65,
+        },
+        '&[data-active="true"]': {
+          opacity: 0.8,
+          borderInlineWidth: '2px',
+        },
+        '&:focus-visible': {
+          outline: `2px solid ${vars.primary.focus}`,
+          outlineOffset: '-2px',
+        },
+      },
+    },
+    variants: {
+      intent: {
+        default: {
+          backgroundColor: vars.primary.subtle,
+          borderInlineColor: vars.primary.border,
+        },
+        info: {
+          backgroundColor: vars.info['100'],
+          borderInlineColor: vars.info['300'],
+        },
+        success: {
+          backgroundColor: vars.success['100'],
+          borderInlineColor: vars.success['300'],
+        },
+        warning: {
+          backgroundColor: vars.warning['100'],
+          borderInlineColor: vars.warning['300'],
+        },
+        error: {
+          backgroundColor: vars.error['100'],
+          borderInlineColor: vars.error['300'],
+        },
+      },
+    },
+    defaultVariants: {
+      intent: 'default',
+    },
+  },
+  'timeline-region',
+);
+
+export type TimelineRegionVariants = RecipeVariants<typeof regionRecipe>;
+
+const minimapStyle = style(
+  {
+    position: 'relative',
+    width: '100%',
+    height: vars.size.md,
+    borderRadius: vars.radius.control,
+    border: `1px solid ${vars.border}`,
+    backgroundColor: vars.surface.bg.x1,
+    overflow: 'hidden',
+    userSelect: 'none',
+    touchAction: 'pan-y',
+    boxSizing: 'border-box',
+  },
+  { prefix: 'timeline-minimap', layer: 'components' },
+);
+
+const minimapWindowStyle = style(
+  {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    zIndex: 2,
+    border: `1px solid ${vars.primary.DEFAULT}`,
+    borderRadius: vars.radius.control,
+    backgroundColor: vars.primary.subtle,
+    opacity: 0.4,
+    cursor: 'grab',
+    boxSizing: 'border-box',
+    selectors: {
+      '&[data-dragging="true"]': {
+        cursor: 'grabbing',
+        opacity: 0.55,
+      },
+      '&:focus-visible': {
+        outline: `2px solid ${vars.primary.focus}`,
+        outlineOffset: '-2px',
+      },
+    },
+  },
+  { prefix: 'timeline-minimap-window', layer: 'components' },
+);
+
+const minimapHandleStyle = style(
+  {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: vars.spacing.xs,
+    cursor: 'ew-resize',
+    backgroundColor: vars.primary.DEFAULT,
+    opacity: 0.85,
+  },
+  { prefix: 'timeline-minimap-handle', layer: 'components' },
+);
+
+const minimapHandleStartStyle = style(
+  {
+    insetInlineStart: 0,
+    borderStartStartRadius: vars.radius.control,
+    borderEndStartRadius: vars.radius.control,
+  },
+  { prefix: 'timeline-minimap-handle-start', layer: 'components' },
+);
+
+const minimapHandleEndStyle = style(
+  {
+    insetInlineEnd: 0,
+    borderStartEndRadius: vars.radius.control,
+    borderEndEndRadius: vars.radius.control,
+  },
+  { prefix: 'timeline-minimap-handle-end', layer: 'components' },
+);
+
+// ============================================================================
+// Ruler Interval Calculation
+// ============================================================================
+
+const NICE_INTERVALS = [
+  0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600,
+] as const;
+
+interface RulerTick {
+  readonly time: number;
+  readonly major: boolean;
+}
+
+function computeRulerTicks(
+  viewStart: number,
+  viewEnd: number,
+  viewportWidth: number,
+  minMajorTickPx = 80,
+): readonly RulerTick[] {
+  const span = viewEnd - viewStart;
+  if (span <= 0) return [];
+  const effectiveWidth = viewportWidth > 0 ? viewportWidth : 600;
+  const maxMajorTicks = Math.max(2, Math.floor(effectiveWidth / minMajorTickPx));
+  const rawStep = span / maxMajorTicks;
+
+  let majorStep: number = NICE_INTERVALS[NICE_INTERVALS.length - 1];
+  for (const candidate of NICE_INTERVALS) {
+    if (candidate >= rawStep) {
+      majorStep = candidate;
+      break;
+    }
+  }
+
+  const minorStep = majorStep / 4;
+  const firstMinor = Math.ceil(viewStart / minorStep) * minorStep;
+  const ticks: RulerTick[] = [];
+
+  for (let t = firstMinor; t <= viewEnd + 1e-6; t += minorStep) {
+    const rounded = Math.round(t * 1000) / 1000;
+    const majorMod = Math.abs(rounded / majorStep - Math.round(rounded / majorStep));
+    const major = majorMod < 1e-4;
+    ticks.push({ time: rounded, major });
+  }
+
+  return ticks;
+}
+
+// ============================================================================
+// Timeline.Root
+// ============================================================================
+
+export interface TimelineRootProps extends ElementProps<HTMLElement> {
+  /** Total timeline duration in domain units (e.g. seconds). */
+  duration: number;
+  /** Controlled playhead position. */
+  currentTime?: number;
+  /** Initial uncontrolled playhead position. @default 0 */
+  defaultCurrentTime?: number;
+  /** Called when the user seeks via scrubber, ruler, or keyboard. */
+  onSeek?: (time: number) => void;
+  /**
+   * Optional high-frequency time subscription channel (e.g. from `@cumulo/media` `Media.Root`)
+   * so `Timeline.Playhead` updates at 60fps without triggering React re-renders.
+   */
+  subscribeTime?: TimeSubscriber;
+  /** Controlled visible range `[start, end]`. */
+  range?: ViewRange;
+  /** Initial uncontrolled visible range. */
+  defaultRange?: ViewRange;
+  /** Called when zoom or pan changes the visible range. */
+  onRangeChange?: (range: ViewRange) => void;
+  /** Minimum zoom multiplier. @default 1 */
+  minZoom?: number;
+  /** Maximum zoom multiplier. @default 100 */
+  maxZoom?: number;
+  /** Controlled active/selected marker or region ID (for syncing with external lists/panels). */
+  activeItemId?: string | null;
+  /** Initial uncontrolled active item ID. @default null */
+  defaultActiveItemId?: string | null;
+  /** Called when the active marker or region changes. */
+  onActiveItemChange?: (id: string | null) => void;
+  /** Controlled hovered item ID (for bidirectional hover highlight with external lists/panels). */
+  hoveredItemId?: string | null;
+  /** Called when the hovered marker or region changes. */
+  onHoveredItemChange?: (id: string | null) => void;
+  /** Disables seeking, zooming, panning, and interactive markers. @default false */
+  disabled?: boolean;
+  /** Customizable accessible labels and formatters. */
+  labels?: TimelineLabels;
+}
+
+function TimelineRoot({
+  duration,
+  currentTime: controlledTime,
+  defaultCurrentTime = 0,
+  onSeek,
+  subscribeTime: externalSubscribeTime,
+  range: controlledRange,
+  defaultRange,
+  onRangeChange,
+  minZoom = 1,
+  maxZoom = 100,
+  activeItemId: controlledActiveItemId,
+  defaultActiveItemId = null,
+  onActiveItemChange,
+  hoveredItemId: controlledHoveredItemId,
+  onHoveredItemChange,
+  disabled = false,
+  labels: userLabels,
+  className,
+  children,
+  ref,
+  ...props
+}: TimelineRootProps): React.ReactElement {
+  const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+
+  const [currentTime, setCurrentTime] = useControllableState({
+    value: controlledTime,
+    defaultValue: defaultCurrentTime,
+    onChange: onSeek,
+  });
+
+  const defaultNull: string | null = null;
+  const [activeItemId, setActiveItemId] = useControllableState({
+    value: controlledActiveItemId,
+    defaultValue: defaultActiveItemId ?? defaultNull,
+    onChange: onActiveItemChange,
+  });
+
+  const [hoveredItemId, setHoveredItemId] = useControllableState({
+    value: controlledHoveredItemId,
+    defaultValue: defaultNull,
+    onChange: onHoveredItemChange,
+  });
+
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const [rtl, setRtl] = useState(false);
+
+  const zoomPan = useZoomPan({
+    min: 0,
+    max: safeDuration,
+    range: controlledRange,
+    defaultRange,
+    onRangeChange,
+    minZoom,
+    maxZoom,
+    viewportWidth,
+    rtl,
+    disabled,
+  });
+
+  const latestTimeRef = useRef(currentTime);
+  const internalListenersRef = useRef(new Set<(time: number) => void>());
+
+  // Keep imperative subscribers notified when controlled/uncontrolled currentTime prop updates
+  useEffect(() => {
+    latestTimeRef.current = currentTime;
+    for (const listener of internalListenersRef.current) {
+      listener(currentTime);
+    }
+  }, [currentTime]);
+
+  const subscribeTime: TimeSubscriber = useCallback(
+    (listener: (time: number) => void): (() => void) => {
+      internalListenersRef.current.add(listener);
+      const unsubExternal = externalSubscribeTime?.((time) => {
+        latestTimeRef.current = time;
+        listener(time);
+      });
+      return () => {
+        internalListenersRef.current.delete(listener);
+        unsubExternal?.();
+      };
+    },
+    [externalSubscribeTime],
+  );
+
+  const getCurrentTime = useCallback((): number => latestTimeRef.current, []);
+
+  const seek = useCallback(
+    (rawTime: number): void => {
+      if (disabled) return;
+      const clamped = Math.min(safeDuration, Math.max(0, Number.isFinite(rawTime) ? rawTime : 0));
+      latestTimeRef.current = clamped;
+      setCurrentTime(clamped);
+      for (const listener of internalListenersRef.current) {
+        listener(clamped);
+      }
+    },
+    [disabled, safeDuration, setCurrentTime],
+  );
+
+  const markerRoving = useRovingList({
+    orientation: 'horizontal',
+    loop: false,
+    fallbackActiveId: activeItemId,
+  });
+
+  const mergedLabels = useMemo(
+    (): Required<TimelineLabels> => ({
+      timeline: userLabels?.timeline ?? 'Timeline',
+      scrubber: userLabels?.scrubber ?? 'Seek timeline',
+      minimap: userLabels?.minimap ?? 'Timeline overview',
+      minimapWindow: userLabels?.minimapWindow ?? 'Visible timeline window',
+      formatValueText: userLabels?.formatValueText ?? defaultFormatValueText,
+      formatTick: userLabels?.formatTick ?? defaultFormatTick,
+    }),
+    [userLabels],
+  );
+
+  const contextValue = useMemo(
+    (): TimelineContextValue => ({
+      duration: safeDuration,
+      currentTime,
+      getCurrentTime,
+      subscribeTime,
+      seek,
+      range: zoomPan.range,
+      zoom: zoomPan.zoom,
+      isZoomed: zoomPan.isZoomed,
+      canZoomIn: zoomPan.canZoomIn,
+      canZoomOut: zoomPan.canZoomOut,
+      viewportWidth,
+      setViewportWidth,
+      rtl,
+      setRtl,
+      disabled,
+      valueToPx: zoomPan.valueToPx,
+      pxToValue: zoomPan.pxToValue,
+      valueToPercent: zoomPan.valueToPercent,
+      isVisible: zoomPan.isVisible,
+      isRangeVisible: zoomPan.isRangeVisible,
+      setRange: zoomPan.setRange,
+      zoomTo: zoomPan.zoomTo,
+      zoomIn: zoomPan.zoomIn,
+      zoomOut: zoomPan.zoomOut,
+      panBy: zoomPan.panBy,
+      panByPx: zoomPan.panByPx,
+      zoomToRange: zoomPan.zoomToRange,
+      scrollToTime: zoomPan.scrollToValue,
+      resetZoom: zoomPan.resetZoom,
+      activeItemId,
+      setActiveItemId,
+      hoveredItemId,
+      setHoveredItemId,
+      markerRovingActiveId: markerRoving.activeId,
+      setMarkerRovingActiveId: markerRoving.setActiveId,
+      registerMarker: markerRoving.registerItem,
+      handleMarkerKeyDown: markerRoving.handleKeyDown,
+      labels: mergedLabels,
+    }),
+    [
+      safeDuration,
+      currentTime,
+      getCurrentTime,
+      subscribeTime,
+      seek,
+      zoomPan,
+      viewportWidth,
+      rtl,
+      disabled,
+      activeItemId,
+      setActiveItemId,
+      hoveredItemId,
+      setHoveredItemId,
+      markerRoving.activeId,
+      markerRoving.setActiveId,
+      markerRoving.registerItem,
+      markerRoving.handleKeyDown,
+      mergedLabels,
+    ],
+  );
+
+  return (
+    <TimelineContext value={contextValue}>
+      <section
+        ref={ref}
+        aria-label={
+          props['aria-labelledby'] ? undefined : (props['aria-label'] ?? mergedLabels.timeline)
+        }
+        data-disabled={disabled ? 'true' : undefined}
+        className={cx(timelineTheme, rootStyle, className)}
+        {...props}
+      >
+        {children}
+      </section>
+    </TimelineContext>
+  );
+}
+
+TimelineRoot.displayName = 'Timeline.Root';
+
+// ============================================================================
+// Timeline.Viewport
+// ============================================================================
+
+export interface TimelineViewportProps extends ElementProps<HTMLDivElement> {
+  /**
+   * Controls how vertical mouse wheel / trackpad scroll behaves on the viewport.
+   * - `'ctrl-zoom'` (default): Ctrl/Cmd+wheel (and trackpad pinch) zooms; horizontal wheel pans.
+   * - `'zoom'`: vertical wheel zooms directly; horizontal wheel pans.
+   * - `'pan'`: wheel pans horizontally when zoomed.
+   * @default 'ctrl-zoom'
+   */
+  wheelMode?: WheelZoomMode;
+  /**
+   * Enables pointer drag-to-pan when zoomed in.
+   * @default true
+   */
+  dragToPan?: boolean;
+  /**
+   * Called when the user clicks on the timeline viewport background (not dragging),
+   * useful for attaching a new comment or marker at that timestamp.
+   */
+  onTimelineClick?: (time: number, event: MouseEvent<HTMLDivElement>) => void;
+}
+
+function TimelineViewport({
+  wheelMode = 'ctrl-zoom',
+  dragToPan = true,
+  onTimelineClick,
+  onClick,
+  onKeyDown,
+  className,
+  children,
+  ref,
+  ...props
+}: TimelineViewportProps): React.ReactElement {
+  const ctx = useTimeline();
+  const localRef = useRef<HTMLDivElement | null>(null);
+  const lastDragDeltaRef = useRef(0);
+  const justDraggedRef = useRef(false);
+
+  const drag = useDrag({
+    axis: 'x',
+    threshold: 5,
+    disabled: ctx.disabled || !dragToPan || !ctx.isZoomed,
+    onDragStart: () => {
+      lastDragDeltaRef.current = 0;
+      justDraggedRef.current = true;
+    },
+    onDragMove: (state: DragState) => {
+      const incrementalPx = state.deltaX - lastDragDeltaRef.current;
+      lastDragDeltaRef.current = state.deltaX;
+      // Dragging right pulls earlier content into view
+      ctx.panByPx(-incrementalPx);
+    },
+    onDragEnd: () => {
+      lastDragDeltaRef.current = 0;
+    },
+    onDragCancel: () => {
+      lastDragDeltaRef.current = 0;
+    },
+  });
+
+  const mergedRef = useMergeRefs(ref, localRef, drag.ref);
+
+  const {
+    setRtl,
+    setViewportWidth,
+    disabled,
+    isZoomed,
+    pxToValue,
+    zoomIn,
+    zoomOut,
+    panByPx,
+    duration,
+    resetZoom,
+  } = ctx;
+
+  useEffect(() => {
+    const el = localRef.current;
+    if (!el) return;
+    setRtl(isRtlElement(el));
+    const initialWidth = el.getBoundingClientRect().width;
+    if (initialWidth > 0) {
+      setViewportWidth(initialWidth);
+    }
+    const observer = createSharedResizeObserver();
+    return observer.observe(el, (entry) => {
+      const width = entry.contentRect.width;
+      if (width > 0) {
+        setViewportWidth(width);
+      }
+      setRtl(isRtlElement(el));
+    });
+  }, [setViewportWidth, setRtl]);
+
+  useEffect(() => {
+    const el = localRef.current;
+    if (!el || disabled) return;
+
+    const handleWheel = (event: WheelEvent): void => {
+      const wantsZoom =
+        wheelMode === 'zoom' || (wheelMode === 'ctrl-zoom' && (event.ctrlKey || event.metaKey));
+
+      if (wantsZoom && event.deltaY !== 0) {
+        event.preventDefault();
+        const rect = el.getBoundingClientRect();
+        const pointerX = event.clientX - rect.left;
+        const anchorTime = pxToValue(pointerX);
+        const factor = Math.pow(1.002, Math.abs(event.deltaY));
+        if (event.deltaY < 0) {
+          zoomIn(factor, anchorTime);
+        } else {
+          zoomOut(factor, anchorTime);
+        }
+        return;
+      }
+
+      const horizontalDelta =
+        event.deltaX !== 0
+          ? event.deltaX
+          : event.shiftKey || wheelMode === 'pan'
+            ? event.deltaY
+            : 0;
+
+      if (horizontalDelta !== 0 && isZoomed) {
+        event.preventDefault();
+        panByPx(horizontalDelta);
+      }
+    };
+
+    el.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', handleWheel);
+    };
+  }, [wheelMode, disabled, isZoomed, pxToValue, zoomIn, zoomOut, panByPx]);
+
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>): void => {
+      onClick?.(event);
+      if (event.defaultPrevented || disabled) return;
+      if (justDraggedRef.current) {
+        justDraggedRef.current = false;
+        return;
+      }
+      if (onTimelineClick && localRef.current) {
+        const rect = localRef.current.getBoundingClientRect();
+        const time = pxToValue(event.clientX - rect.left);
+        onTimelineClick(Math.min(duration, Math.max(0, time)), event);
+      }
+    },
+    [onClick, disabled, pxToValue, duration, onTimelineClick],
+  );
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>): void => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented || disabled) return;
+      if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        zoomIn();
+      } else if (event.key === '-' || event.key === '_') {
+        event.preventDefault();
+        zoomOut();
+      } else if (event.key === '0' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        resetZoom();
+      }
+    },
+    [onKeyDown, disabled, zoomIn, zoomOut, resetZoom],
+  );
+
+  return (
+    <div
+      ref={mergedRef}
+      role="presentation"
+      data-zoomed={isZoomed ? 'true' : 'false'}
+      data-panning={drag.isDragging ? 'true' : 'false'}
+      data-disabled={disabled ? 'true' : undefined}
+      onClick={handleClick}
+      onKeyDown={handleKeyDown}
+      className={cx(viewportStyle, className)}
+      {...props}
+    >
+      {children}
+    </div>
+  );
+}
+
+TimelineViewport.displayName = 'Timeline.Viewport';
+
+// ============================================================================
+// Timeline.Ruler
+// ============================================================================
+
+export interface TimelineRulerProps extends ElementProps<HTMLDivElement> {
+  /**
+   * Minimum pixel spacing between major tick labels.
+   * @default 80
+   */
+  minTickSpacingPx?: number;
+  /**
+   * Optional custom formatter for major tick labels. Defaults to `Timeline.Root` `labels.formatTick`.
+   */
+  formatTick?: (time: number) => string;
+  /**
+   * Whether clicking the ruler seeks the timeline.
+   * @default true
+   */
+  seekOnClick?: boolean;
+}
+
+function TimelineRuler({
+  minTickSpacingPx = 80,
+  formatTick,
+  seekOnClick = true,
+  onClick,
+  className,
+  ref,
+  ...props
+}: TimelineRulerProps): React.ReactElement {
+  const { range, viewportWidth, labels, disabled, pxToValue, seek, valueToPercent } = useTimeline();
+  const localRef = useRef<HTMLDivElement | null>(null);
+  const mergedRef = useMergeRefs(ref, localRef);
+  const formatter = formatTick ?? labels.formatTick;
+
+  const ticks = useMemo(
+    (): readonly RulerTick[] =>
+      computeRulerTicks(range.start, range.end, viewportWidth, minTickSpacingPx),
+    [range.start, range.end, viewportWidth, minTickSpacingPx],
+  );
+
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>): void => {
+      onClick?.(event);
+      if (event.defaultPrevented || !seekOnClick || disabled || !localRef.current) return;
+      const rect = localRef.current.getBoundingClientRect();
+      const time = pxToValue(event.clientX - rect.left);
+      seek(time);
+    },
+    [onClick, seekOnClick, disabled, pxToValue, seek],
+  );
+
+  return (
+    <div
+      ref={mergedRef}
+      role="presentation"
+      aria-hidden="true"
+      onClick={handleClick}
+      className={cx(rulerStyle, className)}
+      {...props}
+    >
+      {ticks.map((tick) => {
+        const leftPercent = valueToPercent(tick.time);
+        if (leftPercent < -5 || leftPercent > 105) return null;
+        return tick.major ? (
+          <span
+            key={tick.time}
+            className={rulerTickStyle.className}
+            style={{ left: `${leftPercent}%` }}
+          >
+            {formatter(tick.time)}
+          </span>
+        ) : (
+          <span
+            key={tick.time}
+            className={rulerMinorTickStyle.className}
+            style={{ left: `${leftPercent}%` }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+TimelineRuler.displayName = 'Timeline.Ruler';
+
+// ============================================================================
+// Timeline.Track
+// ============================================================================
+
+export interface TimelineTrackProps extends ElementProps<HTMLDivElement> {}
+
+function TimelineTrack({
+  className,
+  children,
+  ref,
+  ...props
+}: TimelineTrackProps): React.ReactElement {
+  return (
+    <div ref={ref} className={cx(trackStyle, className)} {...props}>
+      {children}
+    </div>
+  );
+}
+
+TimelineTrack.displayName = 'Timeline.Track';
+
+// ============================================================================
+// Timeline.Scrubber
+// ============================================================================
+
+export interface TimelineScrubberProps extends Omit<ElementProps<HTMLDivElement>, 'children'> {
+  /**
+   * Keyboard step increment in domain units (e.g. seconds).
+   * @default 1
+   */
+  step?: number;
+  /**
+   * Large step increment for `PageUp`/`PageDown` or `Shift+Arrow`.
+   * @default 10
+   */
+  largeStep?: number;
+  /** Accessible name for the underlying native `<input type="range">`. */
+  'aria-label'?: string;
+  /** Accessible labelledby for the underlying native `<input type="range">`. */
+  'aria-labelledby'?: string;
+}
+
+function TimelineScrubber({
+  step = 1,
+  largeStep = 10,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  className,
+  ref,
+  ...props
+}: TimelineScrubberProps): React.ReactElement {
+  const {
+    subscribeTime,
+    duration,
+    labels,
+    disabled,
+    rtl,
+    range,
+    seek,
+    getCurrentTime,
+    currentTime,
+  } = useTimeline();
+  const announce = useOptionalAnnounce();
+  const localRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const scrubbingPointerIdRef = useRef<number | null>(null);
+  const mergedRef = useMergeRefs(ref, localRef);
+  const inputId = useId();
+
+  // Keep native input value synced during 60fps imperative playback without React re-renders
+  useEffect(() => {
+    return subscribeTime((time) => {
+      const input = inputRef.current;
+      if (!input || document.activeElement === input) return;
+      input.value = String(time);
+      input.setAttribute('aria-valuetext', labels.formatValueText(time, duration));
+    });
+  }, [subscribeTime, duration, labels]);
+
+  const seekFromClientX = useCallback(
+    (clientX: number): void => {
+      const el = localRef.current;
+      if (!el || disabled) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const adjusted = rtl ? 1 - ratio : ratio;
+      const targetTime = range.start + adjusted * (range.end - range.start);
+      seek(targetTime);
+    },
+    [disabled, rtl, range.start, range.end, seek],
+  );
+
+  const handlePointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerDown?.(event);
+      if (event.defaultPrevented || disabled || event.button !== 0) return;
+      scrubbingPointerIdRef.current = event.pointerId;
+      if (typeof event.currentTarget.setPointerCapture === 'function') {
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore synthetic environments
+        }
+      }
+      seekFromClientX(event.clientX);
+    },
+    [onPointerDown, disabled, seekFromClientX],
+  );
+
+  const handlePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerMove?.(event);
+      if (scrubbingPointerIdRef.current !== event.pointerId) return;
+      seekFromClientX(event.clientX);
+    },
+    [onPointerMove, seekFromClientX],
+  );
+
+  const handlePointerUp = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerUp?.(event);
+      if (scrubbingPointerIdRef.current !== event.pointerId) return;
+      scrubbingPointerIdRef.current = null;
+      if (typeof event.currentTarget.releasePointerCapture === 'function') {
+        try {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        } catch {
+          // Ignore if already released
+        }
+      }
+    },
+    [onPointerUp],
+  );
+
+  const handleInputChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>): void => {
+      const next = Number(event.target.value);
+      if (Number.isFinite(next)) {
+        seek(next);
+      }
+    },
+    [seek],
+  );
+
+  const handleInputKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>): void => {
+      if (disabled) return;
+      if (event.key === 'PageUp' || (event.shiftKey && event.key === 'ArrowRight')) {
+        event.preventDefault();
+        const next = Math.min(duration, getCurrentTime() + largeStep);
+        seek(next);
+        announce?.(labels.formatValueText(next, duration));
+      } else if (event.key === 'PageDown' || (event.shiftKey && event.key === 'ArrowLeft')) {
+        event.preventDefault();
+        const next = Math.max(0, getCurrentTime() - largeStep);
+        seek(next);
+        announce?.(labels.formatValueText(next, duration));
+      }
+    },
+    [disabled, duration, getCurrentTime, seek, labels, largeStep, announce],
+  );
+
+  const valueText = labels.formatValueText(currentTime, duration);
+
+  return (
+    <div
+      ref={mergedRef}
+      data-disabled={disabled ? 'true' : undefined}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerUp}
+      className={cx(scrubberWrapperStyle, className)}
+      {...props}
+    >
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="range"
+        min={0}
+        max={duration}
+        step={step}
+        value={currentTime}
+        disabled={disabled}
+        aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labels.scrubber)}
+        aria-labelledby={ariaLabelledBy}
+        aria-valuetext={valueText}
+        onChange={handleInputChange}
+        onKeyDown={handleInputKeyDown}
+        className={scrubberInputStyle.className}
+      />
+    </div>
+  );
+}
+
+TimelineScrubber.displayName = 'Timeline.Scrubber';
+
+// ============================================================================
+// Timeline.Playhead
+// ============================================================================
+
+export interface TimelinePlayheadProps extends ElementProps<HTMLDivElement> {}
+
+function TimelinePlayhead({
+  className,
+  style: inlineStyle,
+  ref,
+  ...props
+}: TimelinePlayheadProps): React.ReactElement {
+  const { range, viewportWidth, valueToPx, valueToPercent, getCurrentTime, subscribeTime } =
+    useTimeline();
+  const localRef = useRef<HTMLDivElement | null>(null);
+  const mergedRef = useMergeRefs(ref, localRef);
+  const rafRef = useRef<number | null>(null);
+
+  const applyPosition = useCallback(
+    (time: number): void => {
+      const el = localRef.current;
+      if (!el) return;
+      const inView = time >= range.start && time <= range.end;
+      el.style.visibility = inView ? 'visible' : 'hidden';
+      if (!inView) return;
+      if (viewportWidth > 0) {
+        const px = valueToPx(time);
+        el.style.transform = `translateX(${px}px)`;
+      } else {
+        const pct = valueToPercent(time);
+        el.style.left = `${pct}%`;
+        el.style.transform = '';
+      }
+    },
+    [range.start, range.end, viewportWidth, valueToPx, valueToPercent],
+  );
+
+  useEffect(() => {
+    applyPosition(getCurrentTime());
+    const unsub = subscribeTime((time) => {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+      }
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        applyPosition(time);
+      });
+    });
+    return () => {
+      unsub();
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+    };
+  }, [getCurrentTime, subscribeTime, applyPosition]);
+
+  return (
+    <div
+      ref={mergedRef}
+      aria-hidden="true"
+      className={cx(playheadStyle, className)}
+      style={inlineStyle}
+      {...props}
+    />
+  );
+}
+
+TimelinePlayhead.displayName = 'Timeline.Playhead';
+
+// ============================================================================
+// Timeline.Marker
+// ============================================================================
+
+export interface TimelineMarkerRenderProps {
+  id: string;
+  time: number;
+  active: boolean;
+  hovered: boolean;
+  passed: boolean;
+  disabled: boolean;
+}
+
+export interface TimelineMarkerProps extends Omit<
+  ElementProps<HTMLButtonElement>,
+  'id' | 'onSelect'
+> {
+  /** Unique identifier for this marker (used for roving focus and external list sync). */
+  id: string;
+  /** Timestamp position on the timeline. */
+  time: number;
+  /** Whether clicking the marker also seeks the timeline to `time`. @default true */
+  seekOnSelect?: boolean;
+  /** Called when the marker is clicked/activated. */
+  onSelect?: (id: string, time: number) => void;
+  /** Polymorphic render prop (e.g. for composing with `Popover.Trigger` or custom pin UI). */
+  render?: RenderProp<ElementProps<HTMLButtonElement>>;
+}
+
+function TimelineMarker({
+  id,
+  time,
+  seekOnSelect = true,
+  onSelect,
+  render,
+  disabled: propDisabled = false,
+  onClick,
+  onFocus,
+  onKeyDown,
+  onPointerEnter,
+  onPointerLeave,
+  className,
+  style: inlineStyle,
+  children,
+  ref,
+  ...props
+}: TimelineMarkerProps): React.ReactElement | null {
+  const {
+    disabled: timelineDisabled,
+    activeItemId,
+    hoveredItemId,
+    currentTime,
+    markerRovingActiveId,
+    registerMarker,
+    setActiveItemId,
+    seek,
+    setMarkerRovingActiveId,
+    handleMarkerKeyDown,
+    setHoveredItemId,
+    valueToPercent,
+  } = useTimeline();
+  const isDisabled = timelineDisabled || propDisabled;
+
+  const isActive = activeItemId === id;
+  const isHovered = hoveredItemId === id;
+  const isPassed = currentTime >= time;
+  const isTabStop = markerRovingActiveId === null || markerRovingActiveId === id;
+
+  const registerRef = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node) return;
+      return registerMarker({ id, element: node, disabled: isDisabled });
+    },
+    [registerMarker, id, isDisabled],
+  );
+
+  const mergedRef = useMergeRefs(ref, registerRef);
+
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLButtonElement>): void => {
+      onClick?.(event);
+      if (event.defaultPrevented || isDisabled) return;
+      setActiveItemId(id);
+      if (seekOnSelect) {
+        seek(time);
+      }
+      onSelect?.(id, time);
+    },
+    [onClick, isDisabled, setActiveItemId, seek, id, seekOnSelect, time, onSelect],
+  );
+
+  const handleFocus = useCallback(
+    (event: React.FocusEvent<HTMLButtonElement>): void => {
+      onFocus?.(event);
+      setMarkerRovingActiveId(id);
+    },
+    [onFocus, setMarkerRovingActiveId, id],
+  );
+
+  const handleKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLButtonElement>): void => {
+      onKeyDown?.(event);
+      if (!event.defaultPrevented) {
+        handleMarkerKeyDown(event);
+      }
+    },
+    [onKeyDown, handleMarkerKeyDown],
+  );
+
+  const handlePointerEnter = useCallback(
+    (event: ReactPointerEvent<HTMLButtonElement>): void => {
+      onPointerEnter?.(event);
+      setHoveredItemId(id);
+    },
+    [onPointerEnter, setHoveredItemId, id],
+  );
+
+  const handlePointerLeave = useCallback(
+    (event: ReactPointerEvent<HTMLButtonElement>): void => {
+      onPointerLeave?.(event);
+      if (hoveredItemId === id) {
+        setHoveredItemId(null);
+      }
+    },
+    [onPointerLeave, hoveredItemId, setHoveredItemId, id],
+  );
+
+  const positionPercent = valueToPercent(time);
+  const isOutOfBounds = positionPercent < -5 || positionPercent > 105;
+
+  const markerProps: ElementProps<HTMLButtonElement> & Record<`data-${string}`, string> = {
+    type: 'button',
+    disabled: isDisabled,
+    tabIndex: isDisabled ? -1 : isTabStop ? 0 : -1,
+    'aria-pressed': isActive,
+    'data-timeline-marker-id': id,
+    'data-active': isActive ? 'true' : 'false',
+    'data-hovered': isHovered ? 'true' : 'false',
+    'data-passed': isPassed ? 'true' : 'false',
+    className: cx(markerBaseStyle, className),
+    style: { ...inlineStyle, left: `${positionPercent}%` },
+    onClick: handleClick,
+    onFocus: handleFocus,
+    onKeyDown: handleKeyDown,
+    onPointerEnter: handlePointerEnter,
+    onPointerLeave: handlePointerLeave,
+    ref: mergedRef,
+    children,
+    ...props,
+  };
+
+  const rendered = useRender({
+    render,
+    props: markerProps,
+    eventHandlerOrder: isDisabled ? 'base-first' : 'element-first',
+    defaultRender: (defaultProps) => <button {...defaultProps} />,
+  });
+
+  if (isOutOfBounds) {
+    return null;
+  }
+
+  return rendered;
+}
+
+TimelineMarker.displayName = 'Timeline.Marker';
+
+// ============================================================================
+// Timeline.Region
+// ============================================================================
+
+export interface TimelineRegionProps
+  extends Omit<ElementProps<HTMLDivElement>, 'id' | 'onSelect'>, TimelineRegionVariants {
+  /** Unique identifier for this region (used for active/hover sync with external panels). */
+  id: string;
+  /** Start timestamp of the region. */
+  start: number;
+  /** End timestamp of the region. */
+  end: number;
+  /**
+   * Whether the region is interactive/selectable.
+   * @default false
+   */
+  interactive?: boolean;
+  /** Called when an interactive region is selected. */
+  onSelect?: (id: string, range: ViewRange) => void;
+}
+
+function TimelineRegion({
+  id,
+  start,
+  end,
+  intent = 'default',
+  interactive = false,
+  onSelect,
+  className,
+  style: inlineStyle,
+  children,
+  ref,
+  ...props
+}: TimelineRegionProps): React.ReactElement | null {
+  const {
+    activeItemId,
+    hoveredItemId,
+    disabled,
+    setActiveItemId,
+    setHoveredItemId,
+    isRangeVisible,
+    range,
+    valueToPercent,
+  } = useTimeline();
+
+  const lo = Math.min(start, end);
+  const hi = Math.max(start, end);
+
+  const isActive = activeItemId === id;
+  const isHovered = hoveredItemId === id;
+
+  const handleActivate = useCallback((): void => {
+    if (!interactive || disabled) return;
+    setActiveItemId(id);
+    onSelect?.(id, { start: lo, end: hi });
+  }, [interactive, disabled, setActiveItemId, id, onSelect, lo, hi]);
+
+  if (!isRangeVisible(lo, hi)) {
+    return null;
+  }
+
+  const clampedStart = Math.max(lo, range.start);
+  const clampedEnd = Math.min(hi, range.end);
+  const startPct = valueToPercent(clampedStart);
+  const endPct = valueToPercent(clampedEnd);
+  const leftPct = Math.min(startPct, endPct);
+  const widthPct = Math.max(0, Math.abs(endPct - startPct));
+
+  const regionStyle = { ...inlineStyle, left: `${leftPct}%`, width: `${widthPct}%` };
+
+  if (!interactive) {
+    return (
+      <div
+        ref={ref}
+        data-timeline-region-id={id}
+        data-interactive="false"
+        data-active={isActive ? 'true' : 'false'}
+        data-hovered={isHovered ? 'true' : 'false'}
+        className={cx(regionRecipe({ intent }), className)}
+        style={regionStyle}
+        {...props}
+      >
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-pressed={isActive}
+      aria-label={props['aria-label']}
+      aria-labelledby={props['aria-labelledby']}
+      data-timeline-region-id={id}
+      data-interactive="true"
+      data-active={isActive ? 'true' : 'false'}
+      data-hovered={isHovered ? 'true' : 'false'}
+      onClick={() => handleActivate()}
+      onPointerEnter={() => setHoveredItemId(id)}
+      onPointerLeave={() => {
+        if (hoveredItemId === id) {
+          setHoveredItemId(null);
+        }
+      }}
+      className={cx(regionRecipe({ intent }), className)}
+      style={regionStyle}
+    >
+      {children}
+    </button>
+  );
+}
+
+TimelineRegion.displayName = 'Timeline.Region';
+
+// ============================================================================
+// Timeline.Minimap
+// ============================================================================
+
+export interface TimelineMinimapProps extends ElementProps<HTMLElement> {}
+
+function TimelineMinimap({
+  className,
+  children,
+  ref,
+  ...props
+}: TimelineMinimapProps): React.ReactElement {
+  const { range, disabled, duration, rtl, setRange, panBy, zoomIn, zoomOut, labels } =
+    useTimeline();
+  const containerRef = useRef<HTMLElement | null>(null);
+  const mergedRef = useMergeRefs(ref, containerRef);
+
+  const dragStartRangeRef = useRef<ViewRange>(range);
+
+  const windowDrag = useDrag({
+    axis: 'x',
+    threshold: 2,
+    disabled: disabled || duration <= 0,
+    onDragStart: () => {
+      dragStartRangeRef.current = range;
+    },
+    onDragMove: (state: DragState) => {
+      const container = containerRef.current;
+      if (!container || duration <= 0) return;
+      const width = container.getBoundingClientRect().width;
+      if (width <= 0) return;
+      const signedDeltaPx = rtl ? -state.deltaX : state.deltaX;
+      const deltaTime = (signedDeltaPx / width) * duration;
+      setRange({
+        start: dragStartRangeRef.current.start + deltaTime,
+        end: dragStartRangeRef.current.end + deltaTime,
+      });
+    },
+  });
+
+  const startHandleDrag = useDrag({
+    axis: 'x',
+    threshold: 1,
+    disabled: disabled || duration <= 0,
+    onDragStart: () => {
+      dragStartRangeRef.current = range;
+    },
+    onDragMove: (state: DragState) => {
+      const container = containerRef.current;
+      if (!container || duration <= 0) return;
+      const width = container.getBoundingClientRect().width;
+      if (width <= 0) return;
+      const signedDeltaPx = rtl ? -state.deltaX : state.deltaX;
+      const deltaTime = (signedDeltaPx / width) * duration;
+      const nextStart = Math.min(
+        dragStartRangeRef.current.end - 0.01,
+        dragStartRangeRef.current.start + deltaTime,
+      );
+      setRange({ start: nextStart, end: dragStartRangeRef.current.end });
+    },
+  });
+
+  const endHandleDrag = useDrag({
+    axis: 'x',
+    threshold: 1,
+    disabled: disabled || duration <= 0,
+    onDragStart: () => {
+      dragStartRangeRef.current = range;
+    },
+    onDragMove: (state: DragState) => {
+      const container = containerRef.current;
+      if (!container || duration <= 0) return;
+      const width = container.getBoundingClientRect().width;
+      if (width <= 0) return;
+      const signedDeltaPx = rtl ? -state.deltaX : state.deltaX;
+      const deltaTime = (signedDeltaPx / width) * duration;
+      const nextEnd = Math.max(
+        dragStartRangeRef.current.start + 0.01,
+        dragStartRangeRef.current.end + deltaTime,
+      );
+      setRange({ start: dragStartRangeRef.current.start, end: nextEnd });
+    },
+  });
+
+  const handleWindowKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>): void => {
+      if (disabled) return;
+      const step = (range.end - range.start) * 0.1;
+      if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        panBy(-step);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        panBy(step);
+      } else if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        zoomIn();
+      } else if (event.key === '-' || event.key === '_') {
+        event.preventDefault();
+        zoomOut();
+      }
+    },
+    [disabled, range.start, range.end, panBy, zoomIn, zoomOut],
+  );
+
+  const startPct = duration > 0 ? (range.start / duration) * 100 : 0;
+  const endPct = duration > 0 ? (range.end / duration) * 100 : 100;
+  const leftPct = rtl ? 100 - endPct : startPct;
+  const widthPct = Math.max(2, endPct - startPct);
+
+  return (
+    <section
+      ref={mergedRef}
+      aria-label={props['aria-labelledby'] ? undefined : (props['aria-label'] ?? labels.minimap)}
+      className={cx(minimapStyle, className)}
+      {...props}
+    >
+      {children}
+      <div
+        ref={windowDrag.ref}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- composite 2-handle viewport window cannot use <input type="range">
+        role="slider"
+        tabIndex={disabled ? -1 : 0}
+        aria-label={labels.minimapWindow}
+        aria-valuemin={0}
+        aria-valuemax={duration}
+        aria-valuenow={Math.round(range.start * 100) / 100}
+        aria-valuetext={`${labels.formatTick(range.start)} to ${labels.formatTick(range.end)}`}
+        data-dragging={windowDrag.isDragging ? 'true' : 'false'}
+        onKeyDown={handleWindowKeyDown}
+        className={minimapWindowStyle.className}
+        style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+      >
+        <div
+          ref={startHandleDrag.ref}
+          aria-hidden="true"
+          className={cx(minimapHandleStyle, minimapHandleStartStyle)}
+          onPointerDown={(e) => e.stopPropagation()}
+        />
+        <div
+          ref={endHandleDrag.ref}
+          aria-hidden="true"
+          className={cx(minimapHandleStyle, minimapHandleEndStyle)}
+          onPointerDown={(e) => e.stopPropagation()}
+        />
+      </div>
+    </section>
+  );
+}
+
+TimelineMinimap.displayName = 'Timeline.Minimap';
+
+export {
+  TimelineRoot as Root,
+  TimelineViewport as Viewport,
+  TimelineRuler as Ruler,
+  TimelineTrack as Track,
+  TimelineScrubber as Scrubber,
+  TimelinePlayhead as Playhead,
+  TimelineMarker as Marker,
+  TimelineRegion as Region,
+  TimelineMinimap as Minimap,
+};

@@ -439,3 +439,43 @@ export {
   type UseRegisterSkipLinkOptions,
 } from './hooks/useAppFrame.js';
 export { type RenderProp } from './hooks/useRender.js';
+
+export * as Timeline from './components/Timeline.js';
+export {
+  timelineContract,
+  useTimeline,
+  useOptionalTimeline,
+  type TimeSubscriber,
+  type TimelineLabels,
+  type TimelineContextValue,
+  type TimelineRootProps,
+  type TimelineViewportProps,
+  type TimelineRulerProps,
+  type TimelineTrackProps,
+  type TimelineScrubberProps,
+  type TimelinePlayheadProps,
+  type TimelineMarkerProps,
+  type TimelineMarkerRenderProps,
+  type TimelineRegionProps,
+  type TimelineRegionVariants,
+  type TimelineMinimapProps,
+} from './components/Timeline.js';
+export {
+  useZoomPan,
+  clampViewRange,
+  type ViewRange,
+  type ScrollAlign,
+  type WheelZoomMode,
+  type UseZoomPanOptions,
+  type UseZoomPanReturn,
+} from './hooks/useZoomPan.js';
+export {
+  useTimelineClusters,
+  clusterTimelineItems,
+  findActiveTimelineItem,
+  type TimelineItemLike,
+  type TimelineSingleEntry,
+  type TimelineClusterEntry,
+  type TimelineClusterResult,
+  type ClusterTimelineOptions,
+} from './hooks/useTimelineClusters.js';

@@ -1,0 +1,437 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+export interface ViewRange {
+  /** Inclusive start of the visible window in domain units (e.g. seconds). */
+  readonly start: number;
+  /** Inclusive end of the visible window in domain units (e.g. seconds). */
+  readonly end: number;
+}
+
+export type ScrollAlign = 'center' | 'start' | 'end' | 'nearest';
+
+export type WheelZoomMode = 'ctrl-zoom' | 'zoom' | 'pan';
+
+export interface UseZoomPanOptions {
+  /**
+   * Minimum domain bound.
+   * @default 0
+   */
+  min?: number;
+  /**
+   * Maximum domain bound (e.g. total duration in seconds).
+   */
+  max: number;
+  /**
+   * Controlled visible window.
+   */
+  range?: ViewRange;
+  /**
+   * Initial uncontrolled visible window. Defaults to `{ start: min, end: max }`.
+   */
+  defaultRange?: ViewRange;
+  /**
+   * Called whenever the visible window changes due to zoom, pan, or programmatic navigation.
+   */
+  onRangeChange?: (range: ViewRange) => void;
+  /**
+   * Minimum zoom multiplier (`1` = full domain fits in viewport).
+   * @default 1
+   */
+  minZoom?: number;
+  /**
+   * Maximum zoom multiplier.
+   * @default 100
+   */
+  maxZoom?: number;
+  /**
+   * Current viewport inline size in CSS pixels, used for pixel/value coordinate conversion.
+   * @default 0
+   */
+  viewportWidth?: number;
+  /**
+   * Whether coordinates are mirrored for right-to-left layouts.
+   * @default false
+   */
+  rtl?: boolean;
+  /**
+   * Disables interactive mutations when true.
+   * @default false
+   */
+  disabled?: boolean;
+}
+
+export interface UseZoomPanReturn {
+  /** Current clamped visible range `[start, end]`. */
+  range: ViewRange;
+  /** Current zoom multiplier (`domainSpan / visibleSpan`). */
+  zoom: number;
+  /** Whether the viewport is currently zoomed in beyond `minZoom`. */
+  isZoomed: boolean;
+  /** Whether zooming in further is possible. */
+  canZoomIn: boolean;
+  /** Whether zooming out further is possible. */
+  canZoomOut: boolean;
+  /** Converts a domain value to a CSS pixel offset within the viewport. */
+  valueToPx: (value: number) => number;
+  /** Converts a CSS pixel offset within the viewport to a domain value. */
+  pxToValue: (px: number) => number;
+  /** Converts a domain value to a percentage (`0`–`100`) within the visible window. */
+  valueToPercent: (value: number) => number;
+  /** Returns true if a point value falls within `[range.start, range.end]`. */
+  isVisible: (value: number, padding?: number) => boolean;
+  /** Returns true if `[start, end]` overlaps `[range.start, range.end]`. */
+  isRangeVisible: (start: number, end: number) => boolean;
+  /** Directly sets the visible range (clamped to `[min, max]` and zoom bounds). */
+  setRange: (next: ViewRange) => void;
+  /** Zooms to a specific multiplier around an optional anchor domain value (defaults to center). */
+  zoomTo: (targetZoom: number, anchorValue?: number) => void;
+  /** Zooms in by `factor` (default `1.5`) around an optional anchor domain value. */
+  zoomIn: (factor?: number, anchorValue?: number) => void;
+  /** Zooms out by `factor` (default `1.5`) around an optional anchor domain value. */
+  zoomOut: (factor?: number, anchorValue?: number) => void;
+  /** Pans the visible window by `deltaValue` domain units. */
+  panBy: (deltaValue: number) => void;
+  /** Pans the visible window by `deltaPx` CSS pixels. */
+  panByPx: (deltaPx: number) => void;
+  /** Fits the visible window to `[start, end]`. */
+  zoomToRange: (start: number, end: number) => void;
+  /** Scrolls the visible window to bring `value` into view using `align` (default `'center'`). */
+  scrollToValue: (value: number, align?: ScrollAlign) => void;
+  /** Resets the visible window back to the full `[min, max]` domain. */
+  resetZoom: () => void;
+}
+
+const EPSILON = 1e-6;
+
+/**
+ * Pure helper that clamps a candidate `{ start, end }` range to `[min, max]` and `[minZoom, maxZoom]`.
+ */
+export function clampViewRange(
+  candidate: ViewRange,
+  min: number,
+  max: number,
+  minZoom: number,
+  maxZoom: number,
+): ViewRange {
+  const safeMin = Number.isFinite(min) ? min : 0;
+  const safeMax = Number.isFinite(max) && max > safeMin ? max : safeMin;
+  const domainSpan = safeMax - safeMin;
+
+  if (domainSpan <= 0) {
+    return { start: safeMin, end: safeMin };
+  }
+
+  const safeMinZoom = Math.max(1, Number.isFinite(minZoom) ? minZoom : 1);
+  const safeMaxZoom = Math.max(safeMinZoom, Number.isFinite(maxZoom) ? maxZoom : 100);
+
+  const minVisibleSpan = domainSpan / safeMaxZoom;
+  const maxVisibleSpan = domainSpan / safeMinZoom;
+
+  const rawStart = Number.isFinite(candidate.start) ? candidate.start : safeMin;
+  const rawEnd = Number.isFinite(candidate.end) ? candidate.end : safeMax;
+  const orderedStart = Math.min(rawStart, rawEnd);
+  const orderedEnd = Math.max(rawStart, rawEnd);
+
+  const requestedSpan = orderedEnd - orderedStart;
+  const clampedSpan = Math.min(maxVisibleSpan, Math.max(minVisibleSpan, requestedSpan));
+
+  let start = orderedStart;
+  let end = start + clampedSpan;
+
+  if (start < safeMin) {
+    start = safeMin;
+    end = safeMin + clampedSpan;
+  }
+  if (end > safeMax) {
+    end = safeMax;
+    start = safeMax - clampedSpan;
+  }
+
+  return {
+    start: Math.max(safeMin, start),
+    end: Math.min(safeMax, end),
+  };
+}
+
+/**
+ * Headless 1D viewport zoom/pan controller over a numeric domain `[min, max]`.
+ *
+ * Provides clamped `[start, end]` window management, cursor-anchored zooming,
+ * panning, and coordinate conversion helpers (`valueToPx`, `pxToValue`, `valueToPercent`).
+ */
+export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
+  const {
+    min = 0,
+    max,
+    range: controlledRange,
+    defaultRange,
+    onRangeChange,
+    minZoom = 1,
+    maxZoom = 100,
+    viewportWidth = 0,
+    rtl = false,
+    disabled = false,
+  } = options;
+
+  const isControlled = controlledRange !== undefined;
+
+  const [uncontrolledRange, setUncontrolledRange] = useState((): ViewRange => {
+    const initial = defaultRange ?? { start: min, end: max };
+    return clampViewRange(initial, min, max, minZoom, maxZoom);
+  });
+
+  const [prevDomain, setPrevDomain] = useState({ min, max });
+  let effectiveUncontrolled = uncontrolledRange;
+  if (!isControlled && (prevDomain.min !== min || prevDomain.max !== max)) {
+    const wasFullSpan =
+      prevDomain.max <= prevDomain.min ||
+      (Math.abs(uncontrolledRange.start - prevDomain.min) <= EPSILON &&
+        Math.abs(uncontrolledRange.end - prevDomain.max) <= EPSILON);
+    setPrevDomain({ min, max });
+    effectiveUncontrolled = wasFullSpan
+      ? clampViewRange({ start: min, end: max }, min, max, minZoom, maxZoom)
+      : clampViewRange(uncontrolledRange, min, max, minZoom, maxZoom);
+    if (
+      effectiveUncontrolled.start !== uncontrolledRange.start ||
+      effectiveUncontrolled.end !== uncontrolledRange.end
+    ) {
+      setUncontrolledRange(effectiveUncontrolled);
+    }
+  }
+
+  const range = useMemo(
+    (): ViewRange =>
+      clampViewRange(
+        isControlled ? controlledRange : effectiveUncontrolled,
+        min,
+        max,
+        minZoom,
+        maxZoom,
+      ),
+    [isControlled, controlledRange, effectiveUncontrolled, min, max, minZoom, maxZoom],
+  );
+
+  const rangeRef = useRef(range);
+  const onRangeChangeRef = useRef(onRangeChange);
+  useEffect(() => {
+    rangeRef.current = range;
+    onRangeChangeRef.current = onRangeChange;
+  }, [range, onRangeChange]);
+
+  const commitRange = useCallback(
+    (candidate: ViewRange): void => {
+      if (disabled) return;
+      const clamped = clampViewRange(candidate, min, max, minZoom, maxZoom);
+      const current = rangeRef.current;
+      if (
+        Math.abs(clamped.start - current.start) <= EPSILON &&
+        Math.abs(clamped.end - current.end) <= EPSILON
+      ) {
+        return;
+      }
+      if (!isControlled) {
+        setUncontrolledRange(clamped);
+      }
+      onRangeChangeRef.current?.(clamped);
+    },
+    [disabled, isControlled, min, max, minZoom, maxZoom],
+  );
+
+  const domainSpan = Math.max(0, max - min);
+  const visibleSpan = Math.max(0, range.end - range.start);
+  const zoom = domainSpan > 0 && visibleSpan > 0 ? domainSpan / visibleSpan : 1;
+  const safeMinZoom = Math.max(1, minZoom);
+  const safeMaxZoom = Math.max(safeMinZoom, maxZoom);
+
+  const valueToPercent = useCallback(
+    (value: number): number => {
+      const current = rangeRef.current;
+      const span = current.end - current.start;
+      if (span <= 0) return 0;
+      const ratio = (value - current.start) / span;
+      return (rtl ? 1 - ratio : ratio) * 100;
+    },
+    [rtl],
+  );
+
+  const valueToPx = useCallback(
+    (value: number): number => {
+      if (viewportWidth <= 0) return 0;
+      return (valueToPercent(value) / 100) * viewportWidth;
+    },
+    [valueToPercent, viewportWidth],
+  );
+
+  const pxToValue = useCallback(
+    (px: number): number => {
+      const current = rangeRef.current;
+      const span = current.end - current.start;
+      if (viewportWidth <= 0 || span <= 0) return current.start;
+      const rawRatio = px / viewportWidth;
+      const ratio = rtl ? 1 - rawRatio : rawRatio;
+      return current.start + ratio * span;
+    },
+    [viewportWidth, rtl],
+  );
+
+  const isVisible = useCallback((value: number, padding = 0): boolean => {
+    const current = rangeRef.current;
+    return value >= current.start - padding && value <= current.end + padding;
+  }, []);
+
+  const isRangeVisible = useCallback((start: number, end: number): boolean => {
+    const current = rangeRef.current;
+    const lo = Math.min(start, end);
+    const hi = Math.max(start, end);
+    return hi >= current.start && lo <= current.end;
+  }, []);
+
+  const zoomTo = useCallback(
+    (targetZoom: number, anchorValue?: number): void => {
+      if (domainSpan <= 0) return;
+      const current = rangeRef.current;
+      const currentSpan = current.end - current.start;
+      const clampedZoom = Math.min(safeMaxZoom, Math.max(safeMinZoom, targetZoom));
+      const nextSpan = domainSpan / clampedZoom;
+
+      const anchor =
+        anchorValue !== undefined && Number.isFinite(anchorValue)
+          ? anchorValue
+          : current.start + currentSpan / 2;
+      const anchorRatio = currentSpan > 0 ? (anchor - current.start) / currentSpan : 0.5;
+      const nextStart = anchor - anchorRatio * nextSpan;
+      commitRange({ start: nextStart, end: nextStart + nextSpan });
+    },
+    [domainSpan, safeMinZoom, safeMaxZoom, commitRange],
+  );
+
+  const zoomIn = useCallback(
+    (factor = 1.5, anchorValue?: number): void => {
+      if (domainSpan <= 0) return;
+      const current = rangeRef.current;
+      const currentSpan = current.end - current.start;
+      const currentZoom = currentSpan > 0 ? domainSpan / currentSpan : 1;
+      zoomTo(currentZoom * Math.max(1.01, factor), anchorValue);
+    },
+    [domainSpan, zoomTo],
+  );
+
+  const zoomOut = useCallback(
+    (factor = 1.5, anchorValue?: number): void => {
+      if (domainSpan <= 0) return;
+      const current = rangeRef.current;
+      const currentSpan = current.end - current.start;
+      const currentZoom = currentSpan > 0 ? domainSpan / currentSpan : 1;
+      zoomTo(currentZoom / Math.max(1.01, factor), anchorValue);
+    },
+    [domainSpan, zoomTo],
+  );
+
+  const panBy = useCallback(
+    (deltaValue: number): void => {
+      if (!Number.isFinite(deltaValue) || deltaValue === 0) return;
+      const current = rangeRef.current;
+      commitRange({ start: current.start + deltaValue, end: current.end + deltaValue });
+    },
+    [commitRange],
+  );
+
+  const panByPx = useCallback(
+    (deltaPx: number): void => {
+      if (viewportWidth <= 0 || !Number.isFinite(deltaPx) || deltaPx === 0) return;
+      const current = rangeRef.current;
+      const span = current.end - current.start;
+      const signedDelta = rtl ? -deltaPx : deltaPx;
+      panBy((signedDelta / viewportWidth) * span);
+    },
+    [viewportWidth, rtl, panBy],
+  );
+
+  const zoomToRange = useCallback(
+    (start: number, end: number): void => {
+      commitRange({ start, end });
+    },
+    [commitRange],
+  );
+
+  const scrollToValue = useCallback(
+    (value: number, align: ScrollAlign = 'center'): void => {
+      if (!Number.isFinite(value)) return;
+      const current = rangeRef.current;
+      const span = current.end - current.start;
+      if (span <= 0) return;
+
+      if (align === 'nearest') {
+        if (value >= current.start && value <= current.end) return;
+        const nextStart = value < current.start ? value : value - span;
+        commitRange({ start: nextStart, end: nextStart + span });
+        return;
+      }
+
+      if (align === 'start') {
+        commitRange({ start: value, end: value + span });
+        return;
+      }
+
+      if (align === 'end') {
+        commitRange({ start: value - span, end: value });
+        return;
+      }
+
+      const nextStart = value - span / 2;
+      commitRange({ start: nextStart, end: nextStart + span });
+    },
+    [commitRange],
+  );
+
+  const resetZoom = useCallback((): void => {
+    commitRange({ start: min, end: max });
+  }, [commitRange, min, max]);
+
+  return useMemo(
+    (): UseZoomPanReturn => ({
+      range,
+      zoom,
+      isZoomed: zoom > safeMinZoom + 0.001,
+      canZoomIn: domainSpan > 0 && zoom < safeMaxZoom - 0.001,
+      canZoomOut: domainSpan > 0 && zoom > safeMinZoom + 0.001,
+      valueToPx,
+      pxToValue,
+      valueToPercent,
+      isVisible,
+      isRangeVisible,
+      setRange: commitRange,
+      zoomTo,
+      zoomIn,
+      zoomOut,
+      panBy,
+      panByPx,
+      zoomToRange,
+      scrollToValue,
+      resetZoom,
+    }),
+    [
+      range,
+      zoom,
+      safeMinZoom,
+      safeMaxZoom,
+      domainSpan,
+      valueToPx,
+      pxToValue,
+      valueToPercent,
+      isVisible,
+      isRangeVisible,
+      commitRange,
+      zoomTo,
+      zoomIn,
+      zoomOut,
+      panBy,
+      panByPx,
+      zoomToRange,
+      scrollToValue,
+      resetZoom,
+    ],
+  );
+}
