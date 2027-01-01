@@ -73,15 +73,22 @@ impl CumuloPlugin {
       .path()
       .parent()
       .filter(|p| !p.as_os_str().is_empty())
-      .map(Path::to_path_buf);
+      .map(Path::to_path_buf)
+      .filter(|dir| {
+        let pkg = load_package_json(&dir.join("package.json"), options);
+        !is_own_or_node_modules_dir(dir, pkg.as_ref())
+      });
 
     let project_root = options.project_root();
 
     let pkg_config = config_dir
       .as_deref()
       .and_then(|dir| load_package_json(&dir.join("package.json"), options))
-      .or_else(|| load_package_json(&project_root.join("package.json"), options))
       .and_then(|pkg| pkg.plugin_config)
+      .or_else(|| {
+        load_package_json(&project_root.join("package.json"), options)
+          .and_then(|pkg| pkg.plugin_config)
+      })
       .unwrap_or_default();
 
     let merged = PluginConfig {
@@ -472,53 +479,67 @@ impl CumuloPlugin {
     let mut seen_user_paths: std::collections::HashSet<String> = std::collections::HashSet::new();
     let mut hasher = DefaultHasher::new();
 
+    for asset in bundle_graph.assets_tagged(RESPONSIVE_RECIPE) {
+      if asset.asset_type() != "js" {
+        continue;
+      }
+      let file_path = asset.file_path();
+      let path_str = file_path.to_string_lossy().replace('\\', "/");
+      if !seen_recipe_paths.insert(path_str.clone()) {
+        continue;
+      }
+      let Ok(compiled_code) = asset.content() else {
+        continue;
+      };
+      if compiled_code.contains("rv-") && compiled_code.contains("responsive") {
+        path_str.hash(&mut hasher);
+        compiled_code.len().hash(&mut hasher);
+        hash_str(&compiled_code).hash(&mut hasher);
+        recipe_sources.push(JsSourcePayload {
+          file_path: to_compiled_js_virtual_path(&path_str),
+          code: compiled_code,
+        });
+      }
+    }
+
+    if recipe_sources.is_empty() {
+      return Ok(Vec::new());
+    }
+
     for asset in bundle_graph.assets() {
       if asset.asset_type() != "js" {
         continue;
       }
       let file_path = asset.file_path();
       let path_str = file_path.to_string_lossy().replace('\\', "/");
-      let is_user_source = is_scannable_user_js_path(&path_str);
-
-      let Ok(compiled_code) = asset.content() else {
+      if !is_scannable_user_js_path(&path_str) || !seen_user_paths.insert(path_str.clone()) {
         continue;
+      }
+
+      let (scan_path, scan_code) = if is_js_ts_source_path(&file_path) {
+        match options.read_to_string(&file_path) {
+          Ok(disk_code) => (path_str.clone(), disk_code),
+          Err(_) => match asset.content() {
+            Ok(compiled_code) => (to_compiled_js_virtual_path(&path_str), compiled_code),
+            Err(_) => continue,
+          },
+        }
+      } else {
+        match asset.content() {
+          Ok(compiled_code) => (to_compiled_js_virtual_path(&path_str), compiled_code),
+          Err(_) => continue,
+        }
       };
 
-      let has_recipe_meta = compiled_code.contains("rv-") && compiled_code.contains("responsive");
-      if has_recipe_meta && seen_recipe_paths.insert(path_str.clone()) {
-        path_str.hash(&mut hasher);
-        compiled_code.len().hash(&mut hasher);
-        hash_str(&compiled_code).hash(&mut hasher);
-        recipe_sources.push(JsSourcePayload {
-          file_path: to_compiled_js_virtual_path(&path_str),
-          code: compiled_code.clone(),
+      if scan_code.contains('{') {
+        scan_path.hash(&mut hasher);
+        scan_code.len().hash(&mut hasher);
+        hash_str(&scan_code).hash(&mut hasher);
+        user_sources.push(JsSourcePayload {
+          file_path: scan_path,
+          code: scan_code,
         });
       }
-
-      if is_user_source && seen_user_paths.insert(path_str.clone()) {
-        let (scan_path, scan_code) = if is_js_ts_source_path(&file_path) {
-          match options.read_to_string(&file_path) {
-            Ok(disk_code) => (path_str.clone(), disk_code),
-            Err(_) => (to_compiled_js_virtual_path(&path_str), compiled_code),
-          }
-        } else {
-          (to_compiled_js_virtual_path(&path_str), compiled_code)
-        };
-
-        if scan_code.contains('{') {
-          scan_path.hash(&mut hasher);
-          scan_code.len().hash(&mut hasher);
-          hash_str(&scan_code).hash(&mut hasher);
-          user_sources.push(JsSourcePayload {
-            file_path: scan_path,
-            code: scan_code,
-          });
-        }
-      }
-    }
-
-    if recipe_sources.is_empty() {
-      return Ok(Vec::new());
     }
 
     if let Some(breakpoints) = &self.config.breakpoints {
@@ -659,6 +680,16 @@ register_plugin!(CumuloPlugin);
 fn load_package_json(path: &Path, options: &Options) -> Option<PackageJson> {
   let content = options.read_to_string(path).ok()?;
   serde_json::from_str(&content).ok()
+}
+
+fn is_own_or_node_modules_dir(dir: &Path, pkg: Option<&PackageJson>) -> bool {
+  if dir
+    .components()
+    .any(|c| c == std::path::Component::Normal("node_modules".as_ref()))
+  {
+    return true;
+  }
+  pkg.and_then(|p| p.name.as_deref()) == Some(PACKAGE_NAME)
 }
 
 fn track_dependencies(dependencies: &[String], options: &Options) {
@@ -998,5 +1029,31 @@ mod tests {
     assert_eq!(guard.get(&202), Some(&vec!["rv-md-b".to_owned()]));
     guard.remove(&101);
     guard.remove(&202);
+  }
+
+  #[test]
+  fn test_is_own_or_node_modules_dir() {
+    let own_pkg = PackageJson {
+      name: Some(PACKAGE_NAME.to_owned()),
+      plugin_config: None,
+    };
+    let app_pkg = PackageJson {
+      name: Some("my-app".to_owned()),
+      plugin_config: None,
+    };
+
+    assert!(is_own_or_node_modules_dir(
+      Path::new("/app/node_modules/@cumulo/parcel-plugin"),
+      None
+    ));
+    assert!(is_own_or_node_modules_dir(
+      Path::new("/monorepo/packages/parcel-plugin"),
+      Some(&own_pkg)
+    ));
+    assert!(!is_own_or_node_modules_dir(
+      Path::new("/monorepo/apps/docs"),
+      Some(&app_pkg)
+    ));
+    assert!(!is_own_or_node_modules_dir(Path::new("/app"), None));
   }
 }
