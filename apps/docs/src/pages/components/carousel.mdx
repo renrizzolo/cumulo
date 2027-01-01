@@ -113,7 +113,19 @@ By default, `Carousel` loops when two or more slides are mounted. Slides stay in
 
 ### Multi-slide view
 
-Set `slidesPerView` to `2`, `3`, or `"auto"` to show multiple slides at once with start-aligned snapping.
+Set `slidesPerView` to `2`, `3`, or `"auto"` to show multiple slides at once with start-aligned snapping. Both `slidesPerView` and `gap` also accept responsive breakpoint objects:
+
+```tsx
+<Carousel.Root
+  aria-label="Featured cards"
+  slidesPerView={{ initial: 1, md: 2, lg: 3 }}
+  gap={{ initial: 'sm', lg: 'lg' }}
+>
+  ...
+</Carousel.Root>
+```
+
+> > > > > > > e3105b7 (feat(core): support responsive slidesPerView and gap on Carousel)
 
 <ComponentPreview title="Multi-slide carousel" code={multiSlideCarouselCode}>
   <MultiSlideCarouselExample />

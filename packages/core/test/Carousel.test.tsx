@@ -1761,3 +1761,162 @@ describe('Carousel instant indicator preview', () => {
     });
   });
 });
+
+describe('Carousel responsive props', () => {
+  it('uses the initial breakpoint for pre-effect snap counts and defaults to 1 when omitted', () => {
+    let initialWithExplicit: Carousel.CarouselContextValue | null = null;
+    const { unmount } = render(
+      <Carousel.Root
+        aria-label="Responsive explicit initial"
+        slidesPerView={{ initial: 2, lg: 3 }}
+        gap={{ initial: 'sm', lg: 'lg' }}
+      >
+        <CarouselContextProbe
+          onContext={(ctx) => {
+            if (initialWithExplicit === null) {
+              initialWithExplicit = ctx;
+            }
+          }}
+        />
+        <Carousel.Viewport>
+          <Carousel.Slide>One</Carousel.Slide>
+          <Carousel.Slide>Two</Carousel.Slide>
+          <Carousel.Slide>Three</Carousel.Slide>
+          <Carousel.Slide>Four</Carousel.Slide>
+        </Carousel.Viewport>
+        <Carousel.Indicators />
+      </Carousel.Root>,
+    );
+
+    expect(initialWithExplicit).toMatchObject({
+      slideCount: 4,
+      snapCount: 3,
+    });
+    expect(screen.getAllByRole('button', { name: /^Go to slide / })).toHaveLength(3);
+
+    unmount();
+
+    let initialWithOmitted: Carousel.CarouselContextValue | null = null;
+    render(
+      <Carousel.Root
+        aria-label="Responsive omitted initial"
+        slidesPerView={{ md: 2, lg: 3 }}
+        gap={{ md: 'md', lg: 'lg' }}
+      >
+        <CarouselContextProbe
+          onContext={(ctx) => {
+            if (initialWithOmitted === null) {
+              initialWithOmitted = ctx;
+            }
+          }}
+        />
+        <Carousel.Viewport>
+          <Carousel.Slide>One</Carousel.Slide>
+          <Carousel.Slide>Two</Carousel.Slide>
+          <Carousel.Slide>Three</Carousel.Slide>
+          <Carousel.Slide>Four</Carousel.Slide>
+        </Carousel.Viewport>
+        <Carousel.Indicators />
+      </Carousel.Root>,
+    );
+
+    expect(initialWithOmitted).toMatchObject({
+      slideCount: 4,
+      snapCount: 4,
+    });
+    expect(screen.getAllByRole('button', { name: /^Go to slide / })).toHaveLength(4);
+  });
+
+  it('infers visible slide range for announcements from measured layout with responsive slidesPerView', () => {
+    withScrollEnd(() => {
+      withResizeObserverMock((triggerResize) => {
+        render(
+          <Carousel.Root
+            aria-label="Responsive measured gallery"
+            slidesPerView={{ initial: 1, md: 2, lg: 3 }}
+            gap={{ initial: 'sm', lg: 'lg' }}
+            loop={false}
+          >
+            <Carousel.Prev />
+            <Carousel.Next />
+            <Carousel.Viewport>
+              <Carousel.Slide>One</Carousel.Slide>
+              <Carousel.Slide>Two</Carousel.Slide>
+              <Carousel.Slide>Three</Carousel.Slide>
+              <Carousel.Slide>Four</Carousel.Slide>
+            </Carousel.Viewport>
+            <Carousel.Indicators />
+          </Carousel.Root>,
+        );
+
+        const viewport = screen.getByRole('group', { name: 'Slides' });
+        if (!(viewport instanceof HTMLDivElement)) {
+          throw new Error('Expected viewport to be an HTMLDivElement');
+        }
+        const slides = getSlides();
+        const mock = setupVariableWidthTrackMock(
+          viewport,
+          slides,
+          SLIDE_WIDTH * 2,
+          [0, SLIDE_WIDTH, SLIDE_WIDTH * 2, SLIDE_WIDTH * 3],
+          [SLIDE_WIDTH, SLIDE_WIDTH, SLIDE_WIDTH, SLIDE_WIDTH],
+        );
+        triggerResize();
+
+        expect(screen.getAllByRole('button', { name: /^Go to slide / })).toHaveLength(3);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+        mock.setScrollPos(SLIDE_WIDTH);
+        fireEvent(viewport, new Event('scrollend'));
+        expect(screen.getByRole('status')).toHaveTextContent('Slides 2–3 of 4');
+
+        // Resize to 3 visible slides per view (2 stops total) and move back to start.
+        setupVariableWidthTrackMock(
+          viewport,
+          slides,
+          SLIDE_WIDTH * 3,
+          [0, SLIDE_WIDTH, SLIDE_WIDTH * 2, SLIDE_WIDTH * 3],
+          [SLIDE_WIDTH, SLIDE_WIDTH, SLIDE_WIDTH, SLIDE_WIDTH],
+        );
+        triggerResize();
+
+        expect(screen.getAllByRole('button', { name: /^Go to slide / })).toHaveLength(2);
+        fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
+        fireEvent(viewport, new Event('scrollend'));
+        expect(screen.getByRole('status')).toHaveTextContent('Slides 1–3 of 4');
+      });
+    });
+  });
+
+  it('does not re-render slides when inline responsive slidesPerView and gap objects are unchanged', () => {
+    const onRender = vi.fn();
+    const RenderCounter = React.memo(function RenderCounter({ report }: { report: () => void }) {
+      report();
+      return <span>Counted</span>;
+    });
+    const MemoizedViewport = React.memo(function MemoizedViewport() {
+      return (
+        <Carousel.Viewport>
+          <Carousel.Slide>
+            <RenderCounter report={onRender} />
+          </Carousel.Slide>
+          <Carousel.Slide>Two</Carousel.Slide>
+        </Carousel.Viewport>
+      );
+    });
+
+    const { rerender } = render(
+      <Carousel.Root slidesPerView={{ initial: 1, md: 2, lg: 3 }} gap={{ initial: 'sm', lg: 'lg' }}>
+        <MemoizedViewport />
+      </Carousel.Root>,
+    );
+    expect(onRender).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Carousel.Root slidesPerView={{ lg: 3, md: 2, initial: 1 }} gap={{ lg: 'lg', initial: 'sm' }}>
+        <MemoizedViewport />
+      </Carousel.Root>,
+    );
+    expect(onRender).toHaveBeenCalledTimes(1);
+  });
+});
