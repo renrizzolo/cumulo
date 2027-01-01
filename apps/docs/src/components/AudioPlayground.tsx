@@ -148,6 +148,19 @@ const commentRowStyle = style(
   'audio-playground-comment-row',
 );
 
+const commentSelectButtonStyle = style(
+  {
+    width: '100%',
+    padding: 0,
+    border: 'none',
+    backgroundColor: 'transparent',
+    textAlign: 'start',
+    cursor: 'pointer',
+    color: 'inherit',
+  },
+  'audio-playground-comment-select',
+);
+
 const popoverBodyStyle = style(
   {
     maxWidth: '18rem',
@@ -347,6 +360,39 @@ function PlaygroundWorkspace({
   const activeSelection = timeline.selection;
   const displayedLoopRange = activeLoopRange ?? customLoopRange;
 
+  const isLoopMatching = useCallback(
+    (start: number, end: number): boolean =>
+      activeLoopRange !== null &&
+      Math.abs(activeLoopRange.start - start) < 0.05 &&
+      Math.abs(activeLoopRange.end - end) < 0.05,
+    [activeLoopRange],
+  );
+
+  const handleLoopRangeChange = useCallback(
+    (nextRange: { start: number; end: number }): void => {
+      setLoopIn(nextRange.start);
+      setLoopOut(nextRange.end);
+      if (activeLoopRange !== null) {
+        media.setLoop(nextRange);
+      }
+    },
+    [activeLoopRange, media],
+  );
+
+  const handleToggleRangeLoop = useCallback(
+    (start: number, end: number): void => {
+      if (isLoopMatching(start, end)) {
+        media.setLoop(false);
+        return;
+      }
+      setLoopIn(start);
+      setLoopOut(end);
+      media.seek(start);
+      media.setLoop({ start, end });
+    },
+    [isLoopMatching, media],
+  );
+
   return (
     <Grid.Root columns={{ initial: 1, lg: 3 }} gap="xl">
       <Grid.Item colSpan={{ initial: 1, lg: 2 }}>
@@ -358,6 +404,7 @@ function PlaygroundWorkspace({
                   start={displayedLoopRange.start}
                   end={displayedLoopRange.end}
                   active={activeLoopRange !== null}
+                  onRangeChange={handleLoopRangeChange}
                 />
               ) : null}
             </Timeline.Ruler>
@@ -480,6 +527,7 @@ function PlaygroundWorkspace({
             <Timeline.Lanes laneCount={packedRangeComments.laneCount}>
               {packedRangeComments.items.map((entry) => {
                 const { comment } = entry.item;
+                const isLoopingThis = isLoopMatching(entry.start, entry.end);
                 return (
                   <Popover.Root key={comment.id}>
                     <Popover.Trigger
@@ -518,6 +566,16 @@ function PlaygroundWorkspace({
                         <Text size="xs" color="muted">
                           {comment.text}
                         </Text>
+                        <HStack justify="end">
+                          <Button
+                            size="xs"
+                            variant={isLoopingThis ? 'primary' : 'outline'}
+                            aria-pressed={isLoopingThis}
+                            onClick={() => handleToggleRangeLoop(entry.start, entry.end)}
+                          >
+                            {isLoopingThis ? 'Looping' : 'Loop'}
+                          </Button>
+                        </HStack>
                       </VStack>
                     </Popover.Content>
                   </Popover.Root>
@@ -649,15 +707,15 @@ function PlaygroundWorkspace({
                   comment.endTime !== undefined
                     ? `${formatTime(comment.time)} – ${formatTime(comment.endTime)}`
                     : formatTime(comment.time);
+                const endTime = comment.endTime;
+                const isLoopingThis =
+                  endTime !== undefined && isLoopMatching(comment.time, endTime);
                 return (
-                  <button
+                  <div
                     key={comment.id}
-                    type="button"
-                    aria-label={`${comment.author} at ${timeBadge}: ${comment.text}`}
                     data-active={isActive ? 'true' : 'false'}
                     data-hovered={isHovered ? 'true' : 'false'}
                     className={commentRowStyle.className}
-                    onClick={() => handleSelectComment(comment)}
                     onPointerEnter={() => timeline.setHoveredItemId(comment.id)}
                     onPointerLeave={() => {
                       if (timeline.hoveredItemId === comment.id) {
@@ -666,24 +724,46 @@ function PlaygroundWorkspace({
                     }}
                   >
                     <VStack gap="sm">
-                      <HStack justify="between" align="center" gap="xs">
-                        <HStack gap="xs" align="center">
-                          <Avatar.Root size="xs">
-                            <Avatar.Fallback>{comment.initials}</Avatar.Fallback>
-                          </Avatar.Root>
-                          <Text size="xs" weight="semibold">
-                            {comment.author}
+                      <button
+                        type="button"
+                        aria-label={`${comment.author} at ${timeBadge}: ${comment.text}`}
+                        className={commentSelectButtonStyle.className}
+                        onClick={() => handleSelectComment(comment)}
+                      >
+                        <VStack gap="sm">
+                          <HStack justify="between" align="center" gap="xs">
+                            <HStack gap="xs" align="center">
+                              <Avatar.Root size="xs">
+                                <Avatar.Fallback>{comment.initials}</Avatar.Fallback>
+                              </Avatar.Root>
+                              <Text size="xs" weight="semibold">
+                                {comment.author}
+                              </Text>
+                            </HStack>
+                            <Badge size="sm" variant={isActive ? 'primary' : 'secondary'}>
+                              {timeBadge}
+                            </Badge>
+                          </HStack>
+                          <Text size="xs" color="muted">
+                            {comment.text}
                           </Text>
+                        </VStack>
+                      </button>
+                      {endTime !== undefined ? (
+                        <HStack justify="end">
+                          <Button
+                            size="xs"
+                            variant={isLoopingThis ? 'primary' : 'outline'}
+                            aria-pressed={isLoopingThis}
+                            aria-label={`Loop ${comment.author} range ${timeBadge}`}
+                            onClick={() => handleToggleRangeLoop(comment.time, endTime)}
+                          >
+                            {isLoopingThis ? 'Looping' : 'Loop'}
+                          </Button>
                         </HStack>
-                        <Badge size="sm" variant={isActive ? 'primary' : 'secondary'}>
-                          {timeBadge}
-                        </Badge>
-                      </HStack>
-                      <Text size="xs" color="muted">
-                        {comment.text}
-                      </Text>
+                      ) : null}
                     </VStack>
-                  </button>
+                  </div>
                 );
               })}
             </VStack>

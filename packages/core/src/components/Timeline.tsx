@@ -323,6 +323,13 @@ const loopRangeStyle = style(
     boxSizing: 'border-box',
     borderTop: `3px solid ${vars.grey['400']}`,
     selectors: {
+      '&[data-interactive="true"]': {
+        pointerEvents: 'auto',
+        cursor: 'grab',
+      },
+      '&[data-dragging="true"]': {
+        cursor: 'grabbing',
+      },
       '&[data-active="true"]': {
         borderTopColor: vars.primary.DEFAULT,
       },
@@ -332,6 +339,7 @@ const loopRangeStyle = style(
         inset: 0,
         backgroundColor: vars.grey['300'],
         opacity: 0.14,
+        pointerEvents: 'none',
       },
       '&[data-active="true"]::before': {
         backgroundColor: vars.primary.DEFAULT,
@@ -349,18 +357,29 @@ const loopLocatorStyle = style(
   {
     position: 'absolute',
     top: 0,
-    width: '9px',
-    height: '9px',
-    backgroundColor: vars.grey['400'],
+    width: '14px',
+    height: '14px',
     pointerEvents: 'none',
     selectors: {
-      '[data-timeline-loop-range][data-active="true"] &': {
+      '[data-timeline-loop-range][data-interactive="true"] &': {
+        pointerEvents: 'auto',
+        cursor: 'ew-resize',
+      },
+      '&::before': {
+        content: '""',
+        position: 'absolute',
+        top: 0,
+        width: '9px',
+        height: '9px',
+        backgroundColor: vars.grey['400'],
+        ...forcedColors({
+          backgroundColor: 'Highlight',
+        }),
+      },
+      '[data-timeline-loop-range][data-active="true"] &::before': {
         backgroundColor: vars.primary.DEFAULT,
       },
     },
-    ...forcedColors({
-      backgroundColor: 'Highlight',
-    }),
   },
   { prefix: 'timeline-loop-locator', layer: 'components' },
 );
@@ -368,7 +387,12 @@ const loopLocatorStyle = style(
 const loopLocatorStartStyle = style(
   {
     insetInlineStart: 0,
-    clipPath: 'polygon(0 0, 100% 0, 0 100%)',
+    selectors: {
+      '&::before': {
+        insetInlineStart: 0,
+        clipPath: 'polygon(0 0, 100% 0, 0 100%)',
+      },
+    },
   },
   { prefix: 'timeline-loop-locator-start', layer: 'components' },
 );
@@ -376,7 +400,12 @@ const loopLocatorStartStyle = style(
 const loopLocatorEndStyle = style(
   {
     insetInlineEnd: 0,
-    clipPath: 'polygon(0 0, 100% 0, 100% 100%)',
+    selectors: {
+      '&::before': {
+        insetInlineEnd: 0,
+        clipPath: 'polygon(0 0, 100% 0, 100% 100%)',
+      },
+    },
   },
   { prefix: 'timeline-loop-locator-end', layer: 'components' },
 );
@@ -1475,6 +1504,7 @@ function TimelineRuler({
   const localRef = useRef<HTMLDivElement | null>(null);
   const lastDragDeltaRef = useRef(0);
   const justDraggedRef = useRef(false);
+  const ignoreDragRef = useRef(false);
 
   usePointerInteractionPause(localRef, disabled, beginInteraction, endInteraction);
 
@@ -1482,19 +1512,26 @@ function TimelineRuler({
     axis: 'x',
     threshold: 4,
     disabled: disabled || !isZoomed,
-    onDragStart: () => {
+    onDragStart: (_state: DragState, event: PointerEvent) => {
+      ignoreDragRef.current =
+        event.target instanceof Element &&
+        event.target.closest('[data-timeline-loop-range]') !== null;
+      if (ignoreDragRef.current) return;
       lastDragDeltaRef.current = 0;
       justDraggedRef.current = true;
     },
     onDragMove: (state: DragState) => {
+      if (ignoreDragRef.current) return;
       const incrementalPx = state.deltaX - lastDragDeltaRef.current;
       lastDragDeltaRef.current = state.deltaX;
       panByPx(-incrementalPx);
     },
     onDragEnd: () => {
+      ignoreDragRef.current = false;
       lastDragDeltaRef.current = 0;
     },
     onDragCancel: () => {
+      ignoreDragRef.current = false;
       lastDragDeltaRef.current = 0;
     },
   });
@@ -1511,6 +1548,12 @@ function TimelineRuler({
   const handleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
       onClick?.(event);
+      if (
+        event.target instanceof Element &&
+        event.target.closest('[data-timeline-loop-range]') !== null
+      ) {
+        return;
+      }
       if (justDraggedRef.current) {
         justDraggedRef.current = false;
         return;
@@ -2313,21 +2356,153 @@ export interface TimelineLoopRangeProps extends ElementProps<HTMLDivElement> {
    * @default true
    */
   active?: boolean;
+  /**
+   * Minimum allowed span in domain units when resizing the loop locators.
+   * @default 0.1
+   */
+  minSpan?: number;
+  /** Called continuously while dragging the loop bar or resizing start/end locators. */
+  onRangeChange?: (nextRange: ViewRange) => void;
+  /** Called once when the user releases a drag or resize interaction. */
+  onRangeChangeEnd?: (nextRange: ViewRange) => void;
 }
 
 function TimelineLoopRange({
   start,
   end,
   active = true,
+  minSpan = 0.1,
+  onRangeChange,
+  onRangeChangeEnd,
+  onClick,
   className,
   style: inlineStyle,
   ref,
   ...props
 }: TimelineLoopRangeProps): React.ReactElement | null {
-  const { isRangeVisible, range, valueToPercent } = useTimeline();
+  const {
+    isRangeVisible,
+    range,
+    duration,
+    viewportWidth,
+    rtl,
+    disabled,
+    valueToPercent,
+    beginInteraction,
+    endInteraction,
+  } = useTimeline();
+
+  const localRef = useRef<HTMLDivElement | null>(null);
+  const mergedRef = useMergeRefs(ref, localRef);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragRef = useRef<{
+    mode: 'move' | 'start' | 'end';
+    pointerId: number;
+    startClientX: number;
+    initialLo: number;
+    initialHi: number;
+    lastRange: ViewRange;
+  } | null>(null);
 
   const lo = Math.min(start, end);
   const hi = Math.max(start, end);
+  const isInteractive = !disabled && onRangeChange !== undefined;
+  const safeMinSpan = Math.max(0.01, Math.min(minSpan, duration > 0 ? duration : minSpan));
+
+  const startDrag = useCallback(
+    (mode: 'move' | 'start' | 'end', event: ReactPointerEvent<HTMLElement>): void => {
+      if (!isInteractive || event.button !== 0) return;
+      event.stopPropagation();
+      dragRef.current = {
+        mode,
+        pointerId: event.pointerId,
+        startClientX: event.clientX,
+        initialLo: lo,
+        initialHi: hi,
+        lastRange: { start: lo, end: hi },
+      };
+      setIsDragging(true);
+      beginInteraction();
+      if (typeof event.currentTarget.setPointerCapture === 'function') {
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore synthetic environments
+        }
+      }
+    },
+    [isInteractive, lo, hi, beginInteraction],
+  );
+
+  const handlePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLElement>): void => {
+      const drag = dragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId || !onRangeChange) return;
+      event.stopPropagation();
+
+      const parentWidth = localRef.current?.parentElement?.getBoundingClientRect().width ?? 0;
+      const width = parentWidth > 0 ? parentWidth : viewportWidth;
+      const visibleSpan = range.end - range.start;
+      if (width <= 0 || visibleSpan <= 0) return;
+
+      const deltaPx = event.clientX - drag.startClientX;
+      const signedDeltaPx = rtl ? -deltaPx : deltaPx;
+      const deltaTime = (signedDeltaPx / width) * visibleSpan;
+
+      let nextRange: ViewRange;
+      if (drag.mode === 'move') {
+        const span = drag.initialHi - drag.initialLo;
+        const maxStart = Math.max(0, duration - span);
+        const nextStart = Math.min(maxStart, Math.max(0, drag.initialLo + deltaTime));
+        nextRange = { start: nextStart, end: nextStart + span };
+      } else if (drag.mode === 'start') {
+        const maxStart = Math.max(0, drag.initialHi - safeMinSpan);
+        const nextStart = Math.min(maxStart, Math.max(0, drag.initialLo + deltaTime));
+        nextRange = { start: nextStart, end: drag.initialHi };
+      } else {
+        const minEnd = Math.min(duration, drag.initialLo + safeMinSpan);
+        const nextEnd = Math.max(minEnd, Math.min(duration, drag.initialHi + deltaTime));
+        nextRange = { start: drag.initialLo, end: nextEnd };
+      }
+
+      drag.lastRange = nextRange;
+      onRangeChange(nextRange);
+    },
+    [onRangeChange, viewportWidth, range.start, range.end, rtl, duration, safeMinSpan],
+  );
+
+  const finishDrag = useCallback(
+    (event: ReactPointerEvent<HTMLElement>, cancelled: boolean): void => {
+      const drag = dragRef.current;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      event.stopPropagation();
+      dragRef.current = null;
+      setIsDragging(false);
+      endInteraction();
+      if (typeof event.currentTarget.releasePointerCapture === 'function') {
+        try {
+          event.currentTarget.releasePointerCapture(event.pointerId);
+        } catch {
+          // Ignore if already released
+        }
+      }
+      if (!cancelled) {
+        onRangeChangeEnd?.(drag.lastRange);
+      }
+    },
+    [endInteraction, onRangeChangeEnd],
+  );
+
+  const handleClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>): void => {
+      if (isInteractive) {
+        event.stopPropagation();
+      }
+      onClick?.(event);
+    },
+    [isInteractive, onClick],
+  );
+
   if (hi - lo <= 1e-6 || !isRangeVisible(lo, hi)) {
     return null;
   }
@@ -2343,10 +2518,17 @@ function TimelineLoopRange({
 
   return (
     <div
-      ref={ref}
+      ref={mergedRef}
       aria-hidden="true"
       data-timeline-loop-range=""
       data-active={active ? 'true' : 'false'}
+      data-interactive={isInteractive ? 'true' : 'false'}
+      data-dragging={isDragging ? 'true' : 'false'}
+      onPointerDown={(event) => startDrag('move', event)}
+      onPointerMove={handlePointerMove}
+      onPointerUp={(event) => finishDrag(event, false)}
+      onPointerCancel={(event) => finishDrag(event, true)}
+      onClick={handleClick}
       className={cx(loopRangeStyle, className)}
       style={{ ...inlineStyle, left: `${leftPct}%`, width: `${widthPct}%` }}
       {...props}
@@ -2354,12 +2536,20 @@ function TimelineLoopRange({
       {showStartFlag ? (
         <span
           data-timeline-loop-locator="start"
+          onPointerDown={(event) => startDrag('start', event)}
+          onPointerMove={handlePointerMove}
+          onPointerUp={(event) => finishDrag(event, false)}
+          onPointerCancel={(event) => finishDrag(event, true)}
           className={cx(loopLocatorStyle, loopLocatorStartStyle)}
         />
       ) : null}
       {showEndFlag ? (
         <span
           data-timeline-loop-locator="end"
+          onPointerDown={(event) => startDrag('end', event)}
+          onPointerMove={handlePointerMove}
+          onPointerUp={(event) => finishDrag(event, false)}
+          onPointerCancel={(event) => finishDrag(event, true)}
           className={cx(loopLocatorStyle, loopLocatorEndStyle)}
         />
       ) : null}

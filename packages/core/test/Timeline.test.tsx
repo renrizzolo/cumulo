@@ -472,21 +472,62 @@ describe('Timeline', () => {
     expect(scrubber).not.toHaveAttribute('data-pan-mode');
   });
 
-  it('renders Cubase-style loop locators inside Timeline.Ruler', () => {
+  it('renders draggable and resizable Cubase-style loop locators inside Timeline.Ruler', () => {
+    const onRangeChange = vi.fn();
+
     render(
       <Timeline.Root duration={100} defaultRange={{ start: 0, end: 100 }}>
         <Timeline.Viewport>
           <Timeline.Ruler>
-            <Timeline.LoopRange start={20} end={60} active />
+            <Timeline.LoopRange start={20} end={60} active onRangeChange={onRangeChange} />
           </Timeline.Ruler>
         </Timeline.Viewport>
       </Timeline.Root>,
     );
 
     const loopRange = document.querySelector('[data-timeline-loop-range]');
-    expect(loopRange).toBeInTheDocument();
+    const startLocator = document.querySelector('[data-timeline-loop-locator="start"]');
+    const endLocator = document.querySelector('[data-timeline-loop-locator="end"]');
+    if (
+      !(loopRange instanceof HTMLDivElement) ||
+      !(startLocator instanceof HTMLSpanElement) ||
+      !(endLocator instanceof HTMLSpanElement) ||
+      !(loopRange.parentElement instanceof HTMLDivElement)
+    ) {
+      throw new Error('Expected loop range and start/end locators inside ruler');
+    }
+
     expect(loopRange).toHaveAttribute('data-active', 'true');
-    expect(document.querySelector('[data-timeline-loop-locator="start"]')).toBeInTheDocument();
-    expect(document.querySelector('[data-timeline-loop-locator="end"]')).toBeInTheDocument();
+    expect(loopRange).toHaveAttribute('data-interactive', 'true');
+
+    vi.spyOn(loopRange.parentElement, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 32,
+      width: 200,
+      height: 32,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Drag bar +20px (+10s on 200px width for 100s span) => [30, 70]
+    fireEvent.pointerDown(loopRange, { button: 0, clientX: 60, pointerId: 1 });
+    fireEvent.pointerMove(loopRange, { clientX: 80, pointerId: 1 });
+    fireEvent.pointerUp(loopRange, { clientX: 80, pointerId: 1 });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 30, end: 70 });
+
+    // Resize start locator +10px (+5s) => [25, 60]
+    fireEvent.pointerDown(startLocator, { button: 0, clientX: 40, pointerId: 2 });
+    fireEvent.pointerMove(startLocator, { clientX: 50, pointerId: 2 });
+    fireEvent.pointerUp(startLocator, { clientX: 50, pointerId: 2 });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 25, end: 60 });
+
+    // Resize end locator +20px (+10s) => [20, 70]
+    fireEvent.pointerDown(endLocator, { button: 0, clientX: 120, pointerId: 3 });
+    fireEvent.pointerMove(endLocator, { clientX: 140, pointerId: 3 });
+    fireEvent.pointerUp(endLocator, { clientX: 140, pointerId: 3 });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 20, end: 70 });
   });
 });

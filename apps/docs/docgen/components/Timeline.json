@@ -1126,6 +1126,76 @@
           },
           "shortPropTypeName": null
         },
+        "minSpan": {
+          "defaultValue": {
+            "value": "0.1"
+          },
+          "description": "Minimum allowed span in domain units when resizing the loop locators.",
+          "name": "minSpan",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "onRangeChange": {
+          "defaultValue": null,
+          "description": "Called continuously while dragging the loop bar or resizing start/end locators.",
+          "name": "onRangeChange",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((nextRange: ViewRange) => void) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(nextRange: {\n  end: number;\n  start: number;\n}) => void"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
+        "onRangeChangeEnd": {
+          "defaultValue": null,
+          "description": "Called once when the user releases a drag or resize interaction.",
+          "name": "onRangeChangeEnd",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((nextRange: ViewRange) => void) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(nextRange: {\n  end: number;\n  start: number;\n}) => void"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
         "ref": {
           "defaultValue": null,
           "description": "",
