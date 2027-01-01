@@ -245,6 +245,7 @@ const rootStyle = style(
     width: '100%',
     minWidth: 0,
     boxSizing: 'border-box',
+    WebkitTapHighlightColor: 'transparent',
   },
   { prefix: 'timeline-root', layer: 'components' },
 );
@@ -290,6 +291,7 @@ const rulerStyle = style(
     cursor: 'pointer',
     boxSizing: 'border-box',
     flexShrink: 0,
+    WebkitTapHighlightColor: 'transparent',
     selectors: {
       '&[data-zoomed="true"]': {
         cursor: 'grab',
@@ -381,8 +383,9 @@ const loopLocatorStyle = style(
   {
     position: 'absolute',
     top: 0,
+    bottom: 0,
     width: '14px',
-    height: '14px',
+    height: '100%',
     pointerEvents: 'none',
     selectors: {
       '[data-timeline-loop-range][data-interactive="true"] &': {

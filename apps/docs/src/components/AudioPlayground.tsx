@@ -714,7 +714,7 @@ function PlaygroundWorkspace({
       </Grid.Item>
 
       <Grid.Item colSpan={{ initial: 1, lg: 1 }}>
-        <Card.Root>
+        <Card.Root gap="md">
           <Card.Header>
             <Header
               title={
@@ -725,84 +725,81 @@ function PlaygroundWorkspace({
               description="Drag with Alt/Option or toggle Select range to comment on a span."
             />
           </Card.Header>
-          <Card.Body>
-            <VStack gap="sm">
-              {sortedComments.map((comment) => {
-                const isRange = comment.endTime !== undefined;
-                const isPlayingInRange =
-                  isRange &&
-                  comment.endTime !== undefined &&
-                  throttledTime >= comment.time &&
-                  throttledTime <= comment.endTime;
-                const isActive =
-                  timeline.activeItemId === comment.id ||
-                  playingComment?.id === comment.id ||
-                  isPlayingInRange;
-                const isHovered = timeline.hoveredItemId === comment.id;
-                const timeBadge =
-                  comment.endTime !== undefined
-                    ? `${formatTime(comment.time)} – ${formatTime(comment.endTime)}`
-                    : formatTime(comment.time);
-                const endTime = comment.endTime;
-                const isLoopingThis =
-                  endTime !== undefined && isLoopMatching(comment.time, endTime);
-                return (
-                  <div
-                    key={comment.id}
-                    data-active={isActive ? 'true' : 'false'}
-                    data-hovered={isHovered ? 'true' : 'false'}
-                    className={commentRowStyle.className}
-                    onPointerEnter={() => timeline.setHoveredItemId(comment.id)}
-                    onPointerLeave={() => {
-                      if (timeline.hoveredItemId === comment.id) {
-                        timeline.setHoveredItemId(null);
-                      }
-                    }}
-                  >
-                    <VStack gap="sm">
-                      <button
-                        type="button"
-                        aria-label={`${comment.author} at ${timeBadge}: ${comment.text}`}
-                        className={commentSelectButtonStyle.className}
-                        onClick={() => handleSelectComment(comment)}
-                      >
-                        <VStack gap="sm">
-                          <HStack justify="between" align="center" gap="xs">
-                            <HStack gap="xs" align="center">
-                              <Avatar.Root size="xs">
-                                <Avatar.Fallback>{comment.initials}</Avatar.Fallback>
-                              </Avatar.Root>
-                              <Text size="xs" weight="semibold">
-                                {comment.author}
-                              </Text>
-                            </HStack>
-                            <Badge size="sm" variant={isActive ? 'primary' : 'secondary'}>
-                              {timeBadge}
-                            </Badge>
+          <Card.Body gap="sm">
+            {sortedComments.map((comment) => {
+              const isRange = comment.endTime !== undefined;
+              const isPlayingInRange =
+                isRange &&
+                comment.endTime !== undefined &&
+                throttledTime >= comment.time &&
+                throttledTime <= comment.endTime;
+              const isActive =
+                timeline.activeItemId === comment.id ||
+                playingComment?.id === comment.id ||
+                isPlayingInRange;
+              const isHovered = timeline.hoveredItemId === comment.id;
+              const timeBadge =
+                comment.endTime !== undefined
+                  ? `${formatTime(comment.time)} – ${formatTime(comment.endTime)}`
+                  : formatTime(comment.time);
+              const endTime = comment.endTime;
+              const isLoopingThis = endTime !== undefined && isLoopMatching(comment.time, endTime);
+              return (
+                <div
+                  key={comment.id}
+                  data-active={isActive ? 'true' : 'false'}
+                  data-hovered={isHovered ? 'true' : 'false'}
+                  className={commentRowStyle.className}
+                  onPointerEnter={() => timeline.setHoveredItemId(comment.id)}
+                  onPointerLeave={() => {
+                    if (timeline.hoveredItemId === comment.id) {
+                      timeline.setHoveredItemId(null);
+                    }
+                  }}
+                >
+                  <VStack gap="sm">
+                    <button
+                      type="button"
+                      aria-label={`${comment.author} at ${timeBadge}: ${comment.text}`}
+                      className={commentSelectButtonStyle.className}
+                      onClick={() => handleSelectComment(comment)}
+                    >
+                      <VStack gap="sm">
+                        <HStack justify="between" align="center" gap="xs">
+                          <HStack gap="xs" align="center">
+                            <Avatar.Root size="xs">
+                              <Avatar.Fallback>{comment.initials}</Avatar.Fallback>
+                            </Avatar.Root>
+                            <Text size="xs" weight="semibold">
+                              {comment.author}
+                            </Text>
                           </HStack>
-                          <Text size="xs" color="muted">
-                            {comment.text}
-                          </Text>
-                        </VStack>
-                      </button>
-                      {endTime !== undefined ? (
-                        <HStack justify="end">
-                          <Button
-                            size="xs"
-                            variant={isLoopingThis ? 'primary' : 'outline'}
-                            aria-pressed={isLoopingThis}
-                            aria-label={`Loop ${comment.author} range ${timeBadge}`}
-                            onClick={() => handleToggleRangeLoop(comment.time, endTime)}
-                          >
-                            {isLoopingThis ? 'Looping' : 'Loop'}
-                          </Button>
+                          <Badge size="sm" variant={isActive ? 'primary' : 'secondary'}>
+                            {timeBadge}
+                          </Badge>
                         </HStack>
-                      ) : null}
-                    </VStack>
-                  </div>
-                );
-              })}
-            </VStack>
+                        <Text size="xs" color="muted">
+                          {comment.text}
+                        </Text>
+                      </VStack>
+                    </button>
+                    {endTime !== undefined ? (
+                      <HStack justify="end">
+                        <Button
+                          size="xs"
+                          variant={isLoopingThis ? 'primary' : 'outline'}
+                          aria-pressed={isLoopingThis}
+                          aria-label={`Loop ${comment.author} range ${timeBadge}`}
+                          onClick={() => handleToggleRangeLoop(comment.time, endTime)}
+                        >
+                          {isLoopingThis ? 'Looping' : 'Loop'}
+                        </Button>
+                      </HStack>
+                    ) : null}
+                  </VStack>
+                </div>
+              );
+            })}
           </Card.Body>
           <Divider />
           <Card.Footer>
