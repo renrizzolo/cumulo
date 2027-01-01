@@ -475,10 +475,14 @@ export function Waveform({
 
   // Sync synchronously with React's DOM commit whenever viewStart/viewEnd/peaks/visual props change
   // so the canvas stays locked to Timeline.Playhead, Timeline.Ruler, and Timeline.Marker in the same frame.
+  const contextGetCurrentTime = timeline?.getCurrentTime ?? media?.getCurrentTime;
   useIsomorphicLayoutEffect(() => {
     drawNowRef.current = drawNow;
+    if (propCurrentTime === undefined && contextGetCurrentTime) {
+      currentTimeRef.current = contextGetCurrentTime();
+    }
     drawImmediate();
-  }, [drawNow, drawImmediate]);
+  }, [drawNow, drawImmediate, propCurrentTime, contextGetCurrentTime]);
 
   // Sync explicit currentTime prop
   useIsomorphicLayoutEffect(() => {

@@ -99,8 +99,8 @@ export interface UseZoomPanReturn {
   panByPx: (deltaPx: number) => void;
   /** Fits the visible window to `[start, end]`. */
   zoomToRange: (start: number, end: number) => void;
-  /** Scrolls the visible window to bring `value` into view using `align` (default `'center'`). */
-  scrollToValue: (value: number, align?: ScrollAlign) => void;
+  /** Scrolls the visible window to bring `value` into view using `align` (default `'center'`). Returns `true` if a range update was scheduled. */
+  scrollToValue: (value: number, align?: ScrollAlign) => boolean;
   /** Resets the visible window back to the full `[min, max]` domain. */
   resetZoom: () => void;
 }
@@ -223,21 +223,27 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
   }, [range, onRangeChange]);
 
   const commitRange = useCallback(
-    (candidate: ViewRange): void => {
-      if (disabled) return;
+    (candidate: ViewRange): boolean => {
+      if (disabled) return false;
       const clamped = clampViewRange(candidate, min, max, minZoom, maxZoom);
       const current = rangeRef.current;
       if (
         Math.abs(clamped.start - current.start) <= EPSILON &&
         Math.abs(clamped.end - current.end) <= EPSILON
       ) {
-        return;
+        return false;
       }
       if (!isControlled) {
         rangeRef.current = clamped;
         setUncontrolledRange(clamped);
+        onRangeChangeRef.current?.(clamped);
+        return true;
       }
-      onRangeChangeRef.current?.(clamped);
+      if (onRangeChangeRef.current) {
+        onRangeChangeRef.current(clamped);
+        return true;
+      }
+      return false;
     },
     [disabled, isControlled, min, max, minZoom, maxZoom],
   );
@@ -361,31 +367,28 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
   );
 
   const scrollToValue = useCallback(
-    (value: number, align: ScrollAlign = 'center'): void => {
-      if (!Number.isFinite(value)) return;
+    (value: number, align: ScrollAlign = 'center'): boolean => {
+      if (!Number.isFinite(value)) return false;
       const current = rangeRef.current;
       const span = current.end - current.start;
-      if (span <= 0) return;
+      if (span <= 0) return false;
 
       if (align === 'nearest') {
-        if (value >= current.start && value <= current.end) return;
+        if (value >= current.start && value <= current.end) return false;
         const nextStart = value < current.start ? value : value - span;
-        commitRange({ start: nextStart, end: nextStart + span });
-        return;
+        return commitRange({ start: nextStart, end: nextStart + span });
       }
 
       if (align === 'start') {
-        commitRange({ start: value, end: value + span });
-        return;
+        return commitRange({ start: value, end: value + span });
       }
 
       if (align === 'end') {
-        commitRange({ start: value - span, end: value });
-        return;
+        return commitRange({ start: value - span, end: value });
       }
 
       const nextStart = value - span / 2;
-      commitRange({ start: nextStart, end: nextStart + span });
+      return commitRange({ start: nextStart, end: nextStart + span });
     },
     [commitRange],
   );

@@ -734,15 +734,28 @@ function TimelineRoot({
 
   const { isZoomed: zoomPanIsZoomed, scrollToValue: zoomPanScrollToValue } = zoomPan;
 
-  // Keep playhead centered during playback when followPlayback is enabled
-  // and no user scrub/pan/resize interaction is active.
+  // Single coordinated subscription to external 60fps time updates.
+  // When followPlayback schedules a new range, skip the immediate imperative notify
+  // against the previous range so Timeline.Playhead and Waveform paint synchronously
+  // in useIsomorphicLayoutEffect with the committed range + latestTimeRef (zero jitter).
   useEffect(() => {
-    if (!followPlayback || !zoomPanIsZoomed || !externalSubscribeTime) return;
+    if (!externalSubscribeTime) return;
     return externalSubscribeTime((time) => {
-      if (isScrubbingRef.current || interactionCountRef.current > 0) return;
-      zoomPanScrollToValue(time, 'center');
+      if (isScrubbingRef.current) return;
+      latestTimeRef.current = time;
+
+      let rangeChanged = false;
+      if (followPlayback && zoomPanIsZoomed && interactionCountRef.current === 0) {
+        rangeChanged = zoomPanScrollToValue(time, 'center');
+      }
+
+      if (!rangeChanged) {
+        for (const listener of internalListenersRef.current) {
+          listener(time);
+        }
+      }
     });
-  }, [followPlayback, zoomPanIsZoomed, zoomPanScrollToValue, externalSubscribeTime]);
+  }, [externalSubscribeTime, followPlayback, zoomPanIsZoomed, zoomPanScrollToValue]);
 
   // Keep imperative subscribers notified when controlled/uncontrolled currentTime prop updates
   useEffect(() => {
@@ -756,17 +769,11 @@ function TimelineRoot({
   const subscribeTime: TimeSubscriber = useCallback(
     (listener: (time: number) => void): (() => void) => {
       internalListenersRef.current.add(listener);
-      const unsubExternal = externalSubscribeTime?.((time) => {
-        if (isScrubbingRef.current) return;
-        latestTimeRef.current = time;
-        listener(time);
-      });
       return () => {
         internalListenersRef.current.delete(listener);
-        unsubExternal?.();
       };
     },
-    [externalSubscribeTime],
+    [],
   );
 
   const getCurrentTime = useCallback((): number => latestTimeRef.current, []);
