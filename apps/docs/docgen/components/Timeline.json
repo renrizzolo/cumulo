@@ -770,7 +770,7 @@
         },
         "minTickSpacingPx": {
           "defaultValue": {
-            "value": "80"
+            "value": "108"
           },
           "description": "Minimum pixel spacing between major tick labels.",
           "name": "minTickSpacingPx",

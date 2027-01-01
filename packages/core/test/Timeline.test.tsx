@@ -514,20 +514,146 @@ describe('Timeline', () => {
 
     // Drag bar +20px (+10s on 200px width for 100s span) => [30, 70]
     fireEvent.pointerDown(loopRange, { button: 0, clientX: 60, pointerId: 1 });
-    fireEvent.pointerMove(loopRange, { clientX: 80, pointerId: 1 });
-    fireEvent.pointerUp(loopRange, { clientX: 80, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 80, pointerId: 1 });
+    fireEvent.pointerUp(window, { clientX: 80, pointerId: 1 });
     expect(onRangeChange).toHaveBeenLastCalledWith({ start: 30, end: 70 });
 
     // Resize start locator +10px (+5s) => [25, 60]
     fireEvent.pointerDown(startLocator, { button: 0, clientX: 40, pointerId: 2 });
-    fireEvent.pointerMove(startLocator, { clientX: 50, pointerId: 2 });
-    fireEvent.pointerUp(startLocator, { clientX: 50, pointerId: 2 });
+    fireEvent.pointerMove(window, { clientX: 50, pointerId: 2 });
+    fireEvent.pointerUp(window, { clientX: 50, pointerId: 2 });
     expect(onRangeChange).toHaveBeenLastCalledWith({ start: 25, end: 60 });
 
     // Resize end locator +20px (+10s) => [20, 70]
     fireEvent.pointerDown(endLocator, { button: 0, clientX: 120, pointerId: 3 });
-    fireEvent.pointerMove(endLocator, { clientX: 140, pointerId: 3 });
-    fireEvent.pointerUp(endLocator, { clientX: 140, pointerId: 3 });
+    fireEvent.pointerMove(window, { clientX: 140, pointerId: 3 });
+    fireEvent.pointerUp(window, { clientX: 140, pointerId: 3 });
     expect(onRangeChange).toHaveBeenLastCalledWith({ start: 20, end: 70 });
+  });
+
+  it('supports keyboard move and edge resize on both Timeline.LoopRange and Timeline.Minimap', async () => {
+    const user = userEvent.setup();
+    const onLoopChange = vi.fn();
+    const onRangeChange = vi.fn();
+
+    render(
+      <Timeline.Root
+        duration={100}
+        defaultRange={{ start: 20, end: 40 }}
+        onRangeChange={onRangeChange}
+      >
+        <Timeline.Viewport>
+          <Timeline.Ruler>
+            <Timeline.LoopRange start={25} end={35} active onRangeChange={onLoopChange} />
+          </Timeline.Ruler>
+        </Timeline.Viewport>
+        <Timeline.Minimap />
+      </Timeline.Root>,
+    );
+
+    const loopBar = screen.getByRole('slider', { name: 'Loop range' });
+    loopBar.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(onLoopChange).toHaveBeenLastCalledWith({ start: 26, end: 36 });
+
+    const loopStart = screen.getByRole('slider', { name: 'Loop start' });
+    loopStart.focus();
+    await user.keyboard('{ArrowLeft}');
+    expect(onLoopChange).toHaveBeenLastCalledWith({ start: 24, end: 35 });
+
+    const minimapEnd = screen.getByRole('slider', { name: 'Resize visible end' });
+    minimapEnd.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 20, end: 42 });
+  });
+
+  it('releases drag cleanly and resumes followPlayback when dragging loop start past the left zoomed edge', () => {
+    const onRangeChange = vi.fn();
+    let emitTime: ((t: number) => void) | null = null;
+
+    function StatefulLoop(): React.ReactElement {
+      const [loop, setLoop] = React.useState({ start: 22, end: 30 });
+      return (
+        <Timeline.Root
+          duration={100}
+          defaultRange={{ start: 20, end: 40 }}
+          followPlayback
+          subscribeTime={(listener) => {
+            emitTime = listener;
+            return () => {
+              emitTime = null;
+            };
+          }}
+          onRangeChange={onRangeChange}
+        >
+          <Timeline.Viewport>
+            <Timeline.Ruler>
+              <Timeline.LoopRange
+                start={loop.start}
+                end={loop.end}
+                active
+                onRangeChange={setLoop}
+              />
+            </Timeline.Ruler>
+          </Timeline.Viewport>
+        </Timeline.Root>
+      );
+    }
+
+    render(<StatefulLoop />);
+
+    const loopRange = document.querySelector('[data-timeline-loop-range]');
+    const startLocator = document.querySelector('[data-timeline-loop-locator="start"]');
+    if (
+      !(loopRange instanceof HTMLDivElement) ||
+      !(startLocator instanceof HTMLSpanElement) ||
+      !(loopRange.parentElement instanceof HTMLDivElement)
+    ) {
+      throw new Error('Expected loop range and start locator');
+    }
+
+    vi.spyOn(loopRange.parentElement, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 32,
+      width: 200,
+      height: 32,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Drag start locator past the left edge (20s -> 15s), which unmounts the start flag mid-drag
+    fireEvent.pointerDown(startLocator, { button: 0, clientX: 20, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: -50, pointerId: 1 });
+    expect(document.querySelector('[data-timeline-loop-locator="start"]')).not.toBeInTheDocument();
+
+    // Releasing pointer on window ends dragging cleanly and resumes followPlayback
+    fireEvent.pointerUp(window, { clientX: -50, pointerId: 1 });
+    expect(loopRange).toHaveAttribute('data-dragging', 'false');
+
+    if (!emitTime) {
+      throw new Error('Expected subscribeTime listener');
+    }
+    const emit: (t: number) => void = emitTime;
+    act(() => {
+      emit(60);
+    });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 50, end: 70 });
+  });
+
+  it('formats zoomed ruler ticks using DAW HH:MM:SS.000 timecode without repeating seconds', () => {
+    render(
+      <Timeline.Root duration={30} defaultRange={{ start: 10, end: 11 }}>
+        <Timeline.Viewport>
+          <Timeline.Ruler />
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    expect(screen.getByText('00:00:10.000')).toBeInTheDocument();
+    expect(screen.getByText('00:00:10.250')).toBeInTheDocument();
+    expect(screen.getByText('00:00:10.500')).toBeInTheDocument();
   });
 });

@@ -888,7 +888,6 @@ export function AudioPlayground(): React.ReactElement {
     () => ({
       formatValueText: (time: number, duration: number): string =>
         `${formatSpokenTime(time)} of ${formatSpokenTime(duration)}`,
-      formatTick: (time: number): string => formatTime(time),
     }),
     [],
   );

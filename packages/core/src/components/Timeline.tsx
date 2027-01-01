@@ -151,9 +151,20 @@ export function useOptionalTimeline(): TimelineContextValue | null {
 }
 
 /**
- * Default concise timestamp formatter (`MM:SS` or `HH:MM:SS`).
+ * Standard DAW timecode formatter (`HH:MM:SS.000`) for ruler ticks so sub-second
+ * zoomed ticks always display distinct millisecond precision.
  */
 function defaultFormatTick(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '00:00:00.000';
+  const totalMs = Math.round(seconds * 1000);
+  const hours = Math.floor(totalMs / 3_600_000);
+  const mins = Math.floor((totalMs % 3_600_000) / 60_000);
+  const secs = Math.floor((totalMs % 60_000) / 1000);
+  const ms = totalMs % 1000;
+  return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
+}
+
+function formatCompactTime(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const total = Math.floor(seconds);
   const hours = Math.floor(total / 3600);
@@ -168,7 +179,7 @@ function defaultFormatTick(seconds: number): string {
 }
 
 function defaultFormatValueText(time: number, duration: number): string {
-  return `${defaultFormatTick(time)} of ${defaultFormatTick(duration)}`;
+  return `${formatCompactTime(time)} of ${formatCompactTime(duration)}`;
 }
 
 // ============================================================================
@@ -333,6 +344,10 @@ const loopRangeStyle = style(
       '&[data-active="true"]': {
         borderTopColor: vars.primary.DEFAULT,
       },
+      '&:focus-visible': {
+        outline: `2px solid ${vars.primary.focus}`,
+        outlineOffset: '-2px',
+      },
       '&::before': {
         content: '""',
         position: 'absolute',
@@ -364,6 +379,10 @@ const loopLocatorStyle = style(
       '[data-timeline-loop-range][data-interactive="true"] &': {
         pointerEvents: 'auto',
         cursor: 'ew-resize',
+      },
+      '&:focus-visible': {
+        outline: `2px solid ${vars.primary.focus}`,
+        outlineOffset: '-2px',
       },
       '&::before': {
         content: '""',
@@ -735,6 +754,13 @@ const minimapHandleStyle = style(
     cursor: 'ew-resize',
     backgroundColor: vars.primary.DEFAULT,
     opacity: 0.85,
+    selectors: {
+      '&:focus-visible': {
+        outline: `2px solid ${vars.primary.focus}`,
+        outlineOffset: '-2px',
+        opacity: 1,
+      },
+    },
   },
   { prefix: 'timeline-minimap-handle', layer: 'components' },
 );
@@ -1461,10 +1487,245 @@ TimelineViewport.displayName = 'Timeline.Viewport';
 // Timeline.Ruler
 // ============================================================================
 
+type RangeDragMode = 'move' | 'start' | 'end';
+
+interface UseResizableRangeDragOptions {
+  readonly start: number;
+  readonly end: number;
+  readonly domainMax: number;
+  readonly trackSpan: number;
+  readonly minSpan: number;
+  readonly rtl: boolean;
+  readonly disabled: boolean;
+  readonly getTrackWidth: () => number;
+  readonly onChange?: (nextRange: ViewRange) => void;
+  readonly onChangeEnd?: (nextRange: ViewRange) => void;
+  readonly onInteractionStart?: () => void;
+  readonly onInteractionEnd?: () => void;
+}
+
+interface UseResizableRangeDragReturn {
+  readonly isDragging: boolean;
+  readonly startDrag: (mode: RangeDragMode, event: ReactPointerEvent<HTMLElement>) => void;
+  readonly handleKeyDown: (mode: RangeDragMode, event: KeyboardEvent<HTMLElement>) => boolean;
+}
+
+/**
+ * Shared edge-resize + main-bar move + keyboard controller used by both
+ * `Timeline.Minimap` and `Timeline.LoopRange`. Attaches move/up/cancel listeners
+ * on `window` so drags never get stuck if a handle unmounts past the viewport edge,
+ * and always releases active interactions on unmount.
+ */
+function useResizableRangeDrag({
+  start,
+  end,
+  domainMax,
+  trackSpan,
+  minSpan,
+  rtl,
+  disabled,
+  getTrackWidth,
+  onChange,
+  onChangeEnd,
+  onInteractionStart,
+  onInteractionEnd,
+}: UseResizableRangeDragOptions): UseResizableRangeDragReturn {
+  const [isDragging, setIsDragging] = useState(false);
+
+  const latestRef = useRef({
+    start,
+    end,
+    domainMax,
+    trackSpan,
+    minSpan,
+    rtl,
+    getTrackWidth,
+    onChange,
+    onChangeEnd,
+    onInteractionEnd,
+  });
+  useIsomorphicLayoutEffect(() => {
+    latestRef.current = {
+      start,
+      end,
+      domainMax,
+      trackSpan,
+      minSpan,
+      rtl,
+      getTrackWidth,
+      onChange,
+      onChangeEnd,
+      onInteractionEnd,
+    };
+  }, [
+    start,
+    end,
+    domainMax,
+    trackSpan,
+    minSpan,
+    rtl,
+    getTrackWidth,
+    onChange,
+    onChangeEnd,
+    onInteractionEnd,
+  ]);
+
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+    };
+  }, []);
+
+  const startDrag = useCallback(
+    (mode: RangeDragMode, event: ReactPointerEvent<HTMLElement>): void => {
+      if (disabled || !onChange || event.button !== 0) return;
+      event.stopPropagation();
+
+      cleanupRef.current?.();
+
+      const lo = Math.min(start, end);
+      const hi = Math.max(start, end);
+      const pointerId = event.pointerId;
+      const startClientX = event.clientX;
+      let lastRange: ViewRange = { start: lo, end: hi };
+      let active = true;
+
+      setIsDragging(true);
+      onInteractionStart?.();
+
+      const handleMove = (moveEvent: PointerEvent): void => {
+        if (!active || moveEvent.pointerId !== pointerId) return;
+        const cur = latestRef.current;
+        if (!cur.onChange || cur.trackSpan <= 0 || cur.domainMax <= 0) return;
+        const width = cur.getTrackWidth();
+        if (width <= 0) return;
+
+        const safeMinSpan = Math.max(0.01, Math.min(cur.minSpan, cur.domainMax));
+        const deltaPx = moveEvent.clientX - startClientX;
+        const signedDeltaPx = cur.rtl ? -deltaPx : deltaPx;
+        const deltaTime = (signedDeltaPx / width) * cur.trackSpan;
+
+        let nextRange: ViewRange;
+        if (mode === 'move') {
+          const span = hi - lo;
+          const maxStart = Math.max(0, cur.domainMax - span);
+          const nextStart = Math.min(maxStart, Math.max(0, lo + deltaTime));
+          nextRange = { start: nextStart, end: nextStart + span };
+        } else if (mode === 'start') {
+          const maxStart = Math.max(0, hi - safeMinSpan);
+          const nextStart = Math.min(maxStart, Math.max(0, lo + deltaTime));
+          nextRange = { start: nextStart, end: hi };
+        } else {
+          const minEnd = Math.min(cur.domainMax, lo + safeMinSpan);
+          const nextEnd = Math.max(minEnd, Math.min(cur.domainMax, hi + deltaTime));
+          nextRange = { start: lo, end: nextEnd };
+        }
+
+        lastRange = nextRange;
+        cur.onChange(nextRange);
+      };
+
+      const finish = (cancelled: boolean): void => {
+        if (!active) return;
+        active = false;
+        window.removeEventListener('pointermove', handleMove);
+        window.removeEventListener('pointerup', handleUp);
+        window.removeEventListener('pointercancel', handleCancel);
+        cleanupRef.current = null;
+        setIsDragging(false);
+        latestRef.current.onInteractionEnd?.();
+        if (!cancelled) {
+          latestRef.current.onChangeEnd?.(lastRange);
+        }
+      };
+
+      const handleUp = (upEvent: PointerEvent): void => {
+        if (upEvent.pointerId !== pointerId) return;
+        finish(false);
+      };
+
+      const handleCancel = (cancelEvent: PointerEvent): void => {
+        if (cancelEvent.pointerId !== pointerId) return;
+        finish(true);
+      };
+
+      cleanupRef.current = () => {
+        finish(true);
+      };
+
+      window.addEventListener('pointermove', handleMove);
+      window.addEventListener('pointerup', handleUp);
+      window.addEventListener('pointercancel', handleCancel);
+    },
+    [disabled, onChange, start, end, onInteractionStart],
+  );
+
+  const handleKeyDown = useCallback(
+    (mode: RangeDragMode, event: KeyboardEvent<HTMLElement>): boolean => {
+      if (disabled || !onChange || domainMax <= 0) return false;
+      const lo = Math.min(start, end);
+      const hi = Math.max(start, end);
+      const span = hi - lo;
+      const safeMinSpan = Math.max(0.01, Math.min(minSpan, domainMax));
+      const baseStep = Math.max(safeMinSpan, span * 0.1);
+      const step = event.shiftKey ? baseStep * 3 : baseStep;
+      const dir = rtl ? -1 : 1;
+
+      let nextRange: ViewRange | null = null;
+
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        const delta = (event.key === 'ArrowRight' ? step : -step) * dir;
+        if (mode === 'move') {
+          const maxStart = Math.max(0, domainMax - span);
+          const nextStart = Math.min(maxStart, Math.max(0, lo + delta));
+          nextRange = { start: nextStart, end: nextStart + span };
+        } else if (mode === 'start') {
+          const maxStart = Math.max(0, hi - safeMinSpan);
+          const nextStart = Math.min(maxStart, Math.max(0, lo + delta));
+          nextRange = { start: nextStart, end: hi };
+        } else {
+          const minEnd = Math.min(domainMax, lo + safeMinSpan);
+          const nextEnd = Math.max(minEnd, Math.min(domainMax, hi + delta));
+          nextRange = { start: lo, end: nextEnd };
+        }
+      } else if (event.key === 'Home') {
+        if (mode === 'move') {
+          nextRange = { start: 0, end: Math.min(domainMax, span) };
+        } else if (mode === 'start') {
+          nextRange = { start: 0, end: hi };
+        } else {
+          nextRange = { start: lo, end: Math.min(domainMax, lo + safeMinSpan) };
+        }
+      } else if (event.key === 'End') {
+        if (mode === 'move') {
+          nextRange = { start: Math.max(0, domainMax - span), end: domainMax };
+        } else if (mode === 'start') {
+          nextRange = { start: Math.max(0, hi - safeMinSpan), end: hi };
+        } else {
+          nextRange = { start: lo, end: domainMax };
+        }
+      }
+
+      if (!nextRange) return false;
+      event.preventDefault();
+      event.stopPropagation();
+      onChange(nextRange);
+      onChangeEnd?.(nextRange);
+      return true;
+    },
+    [disabled, onChange, onChangeEnd, domainMax, start, end, minSpan, rtl],
+  );
+
+  return { isDragging, startDrag, handleKeyDown };
+}
+
 export interface TimelineRulerProps extends ElementProps<HTMLDivElement> {
   /**
    * Minimum pixel spacing between major tick labels.
-   * @default 80
+   * @default 108
    */
   minTickSpacingPx?: number;
   /**
@@ -1479,7 +1740,7 @@ export interface TimelineRulerProps extends ElementProps<HTMLDivElement> {
 }
 
 function TimelineRuler({
-  minTickSpacingPx = 80,
+  minTickSpacingPx = 108,
   formatTick,
   seekOnClick = true,
   onClick,
@@ -1570,7 +1831,6 @@ function TimelineRuler({
     <div
       ref={mergedRef}
       role="presentation"
-      aria-hidden="true"
       data-zoomed={isZoomed ? 'true' : 'false'}
       data-panning={rulerDrag.isDragging ? 'true' : 'false'}
       onClick={handleClick}
@@ -1583,6 +1843,7 @@ function TimelineRuler({
         return tick.major ? (
           <span
             key={tick.time}
+            aria-hidden="true"
             className={rulerTickStyle.className}
             style={{ left: `${leftPercent}%` }}
           >
@@ -1591,6 +1852,7 @@ function TimelineRuler({
         ) : (
           <span
             key={tick.time}
+            aria-hidden="true"
             className={rulerMinorTickStyle.className}
             style={{ left: `${leftPercent}%` }}
           />
@@ -2387,6 +2649,7 @@ function TimelineLoopRange({
     viewportWidth,
     rtl,
     disabled,
+    labels,
     valueToPercent,
     beginInteraction,
     endInteraction,
@@ -2394,104 +2657,30 @@ function TimelineLoopRange({
 
   const localRef = useRef<HTMLDivElement | null>(null);
   const mergedRef = useMergeRefs(ref, localRef);
-  const [isDragging, setIsDragging] = useState(false);
-  const dragRef = useRef<{
-    mode: 'move' | 'start' | 'end';
-    pointerId: number;
-    startClientX: number;
-    initialLo: number;
-    initialHi: number;
-    lastRange: ViewRange;
-  } | null>(null);
 
   const lo = Math.min(start, end);
   const hi = Math.max(start, end);
   const isInteractive = !disabled && onRangeChange !== undefined;
-  const safeMinSpan = Math.max(0.01, Math.min(minSpan, duration > 0 ? duration : minSpan));
 
-  const startDrag = useCallback(
-    (mode: 'move' | 'start' | 'end', event: ReactPointerEvent<HTMLElement>): void => {
-      if (!isInteractive || event.button !== 0) return;
-      event.stopPropagation();
-      dragRef.current = {
-        mode,
-        pointerId: event.pointerId,
-        startClientX: event.clientX,
-        initialLo: lo,
-        initialHi: hi,
-        lastRange: { start: lo, end: hi },
-      };
-      setIsDragging(true);
-      beginInteraction();
-      if (typeof event.currentTarget.setPointerCapture === 'function') {
-        try {
-          event.currentTarget.setPointerCapture(event.pointerId);
-        } catch {
-          // Ignore synthetic environments
-        }
-      }
-    },
-    [isInteractive, lo, hi, beginInteraction],
-  );
+  const getTrackWidth = useCallback((): number => {
+    const parentWidth = localRef.current?.parentElement?.getBoundingClientRect().width ?? 0;
+    return parentWidth > 0 ? parentWidth : viewportWidth;
+  }, [viewportWidth]);
 
-  const handlePointerMove = useCallback(
-    (event: ReactPointerEvent<HTMLElement>): void => {
-      const drag = dragRef.current;
-      if (!drag || drag.pointerId !== event.pointerId || !onRangeChange) return;
-      event.stopPropagation();
-
-      const parentWidth = localRef.current?.parentElement?.getBoundingClientRect().width ?? 0;
-      const width = parentWidth > 0 ? parentWidth : viewportWidth;
-      const visibleSpan = range.end - range.start;
-      if (width <= 0 || visibleSpan <= 0) return;
-
-      const deltaPx = event.clientX - drag.startClientX;
-      const signedDeltaPx = rtl ? -deltaPx : deltaPx;
-      const deltaTime = (signedDeltaPx / width) * visibleSpan;
-
-      let nextRange: ViewRange;
-      if (drag.mode === 'move') {
-        const span = drag.initialHi - drag.initialLo;
-        const maxStart = Math.max(0, duration - span);
-        const nextStart = Math.min(maxStart, Math.max(0, drag.initialLo + deltaTime));
-        nextRange = { start: nextStart, end: nextStart + span };
-      } else if (drag.mode === 'start') {
-        const maxStart = Math.max(0, drag.initialHi - safeMinSpan);
-        const nextStart = Math.min(maxStart, Math.max(0, drag.initialLo + deltaTime));
-        nextRange = { start: nextStart, end: drag.initialHi };
-      } else {
-        const minEnd = Math.min(duration, drag.initialLo + safeMinSpan);
-        const nextEnd = Math.max(minEnd, Math.min(duration, drag.initialHi + deltaTime));
-        nextRange = { start: drag.initialLo, end: nextEnd };
-      }
-
-      drag.lastRange = nextRange;
-      onRangeChange(nextRange);
-    },
-    [onRangeChange, viewportWidth, range.start, range.end, rtl, duration, safeMinSpan],
-  );
-
-  const finishDrag = useCallback(
-    (event: ReactPointerEvent<HTMLElement>, cancelled: boolean): void => {
-      const drag = dragRef.current;
-      if (!drag || drag.pointerId !== event.pointerId) return;
-      event.stopPropagation();
-      dragRef.current = null;
-      setIsDragging(false);
-      endInteraction();
-      if (typeof event.currentTarget.releasePointerCapture === 'function') {
-        try {
-          event.currentTarget.releasePointerCapture(event.pointerId);
-        } catch {
-          // Ignore if already released
-        }
-      }
-      if (!cancelled) {
-        onRangeChangeEnd?.(drag.lastRange);
-      }
-    },
-    [endInteraction, onRangeChangeEnd],
-  );
+  const rangeDrag = useResizableRangeDrag({
+    start: lo,
+    end: hi,
+    domainMax: duration,
+    trackSpan: range.end - range.start,
+    minSpan,
+    rtl,
+    disabled: !isInteractive,
+    getTrackWidth,
+    onChange: onRangeChange,
+    onChangeEnd: onRangeChangeEnd,
+    onInteractionStart: beginInteraction,
+    onInteractionEnd: endInteraction,
+  });
 
   const handleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
@@ -2516,18 +2705,54 @@ function TimelineLoopRange({
   const showStartFlag = lo >= range.start - 1e-6;
   const showEndFlag = hi <= range.end + 1e-6;
 
+  if (!isInteractive) {
+    return (
+      <div
+        ref={mergedRef}
+        aria-hidden="true"
+        data-timeline-loop-range=""
+        data-active={active ? 'true' : 'false'}
+        data-interactive="false"
+        data-dragging="false"
+        className={cx(loopRangeStyle, className)}
+        style={{ ...inlineStyle, left: `${leftPct}%`, width: `${widthPct}%` }}
+        {...props}
+      >
+        {showStartFlag ? (
+          <span
+            data-timeline-loop-locator="start"
+            className={cx(loopLocatorStyle, loopLocatorStartStyle)}
+          />
+        ) : null}
+        {showEndFlag ? (
+          <span
+            data-timeline-loop-locator="end"
+            className={cx(loopLocatorStyle, loopLocatorEndStyle)}
+          />
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     <div
       ref={mergedRef}
-      aria-hidden="true"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- composite 2-handle loop bar cannot use <input type="range">
+      role="slider"
+      tabIndex={0}
+      aria-label={props['aria-label'] ?? 'Loop range'}
+      aria-valuemin={0}
+      aria-valuemax={duration}
+      aria-valuenow={Math.round(lo * 100) / 100}
+      aria-valuetext={`${labels.formatTick(lo)} to ${labels.formatTick(hi)}`}
       data-timeline-loop-range=""
       data-active={active ? 'true' : 'false'}
-      data-interactive={isInteractive ? 'true' : 'false'}
-      data-dragging={isDragging ? 'true' : 'false'}
-      onPointerDown={(event) => startDrag('move', event)}
-      onPointerMove={handlePointerMove}
-      onPointerUp={(event) => finishDrag(event, false)}
-      onPointerCancel={(event) => finishDrag(event, true)}
+      data-interactive="true"
+      data-dragging={rangeDrag.isDragging ? 'true' : 'false'}
+      onPointerDown={(event) => rangeDrag.startDrag('move', event)}
+      onKeyDown={(event) => {
+        rangeDrag.handleKeyDown('move', event);
+      }}
       onClick={handleClick}
       className={cx(loopRangeStyle, className)}
       style={{ ...inlineStyle, left: `${leftPct}%`, width: `${widthPct}%` }}
@@ -2535,21 +2760,37 @@ function TimelineLoopRange({
     >
       {showStartFlag ? (
         <span
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- edge resize handle for composite loop range
+          role="slider"
+          tabIndex={0}
+          aria-label="Loop start"
+          aria-valuemin={0}
+          aria-valuemax={hi}
+          aria-valuenow={Math.round(lo * 100) / 100}
+          aria-valuetext={labels.formatTick(lo)}
           data-timeline-loop-locator="start"
-          onPointerDown={(event) => startDrag('start', event)}
-          onPointerMove={handlePointerMove}
-          onPointerUp={(event) => finishDrag(event, false)}
-          onPointerCancel={(event) => finishDrag(event, true)}
+          onPointerDown={(event) => rangeDrag.startDrag('start', event)}
+          onKeyDown={(event) => {
+            rangeDrag.handleKeyDown('start', event);
+          }}
           className={cx(loopLocatorStyle, loopLocatorStartStyle)}
         />
       ) : null}
       {showEndFlag ? (
         <span
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- edge resize handle for composite loop range
+          role="slider"
+          tabIndex={0}
+          aria-label="Loop end"
+          aria-valuemin={lo}
+          aria-valuemax={duration}
+          aria-valuenow={Math.round(hi * 100) / 100}
+          aria-valuetext={labels.formatTick(hi)}
           data-timeline-loop-locator="end"
-          onPointerDown={(event) => startDrag('end', event)}
-          onPointerMove={handlePointerMove}
-          onPointerUp={(event) => finishDrag(event, false)}
-          onPointerCancel={(event) => finishDrag(event, true)}
+          onPointerDown={(event) => rangeDrag.startDrag('end', event)}
+          onKeyDown={(event) => {
+            rangeDrag.handleKeyDown('end', event);
+          }}
           className={cx(loopLocatorStyle, loopLocatorEndStyle)}
         />
       ) : null}
@@ -2811,7 +3052,6 @@ function TimelineMinimap({
     duration,
     rtl,
     setRange,
-    panBy,
     zoomIn,
     zoomOut,
     beginInteraction,
@@ -2819,6 +3059,7 @@ function TimelineMinimap({
     labels,
   } = useTimeline();
   const containerRef = useRef<HTMLElement | null>(null);
+  const windowRef = useRef<HTMLDivElement | null>(null);
   const mergedRef = useMergeRefs(ref, containerRef);
 
   usePointerInteractionPause(
@@ -2828,87 +3069,22 @@ function TimelineMinimap({
     endInteraction,
   );
 
-  const dragStartRangeRef = useRef<ViewRange>(range);
+  const getTrackWidth = useCallback(
+    (): number => containerRef.current?.getBoundingClientRect().width ?? 0,
+    [],
+  );
 
-  const windowDrag = useDrag({
-    axis: 'x',
-    threshold: 2,
+  const rangeDrag = useResizableRangeDrag({
+    start: range.start,
+    end: range.end,
+    domainMax: duration,
+    trackSpan: duration,
+    minSpan: 0.01,
+    rtl,
     disabled: disabled || duration <= 0,
-    onDragStart: () => {
-      dragStartRangeRef.current = range;
-    },
-    onDragMove: (state: DragState) => {
-      const container = containerRef.current;
-      if (!container || duration <= 0) return;
-      const width = container.getBoundingClientRect().width;
-      if (width <= 0) return;
-      const signedDeltaPx = rtl ? -state.deltaX : state.deltaX;
-      const deltaTime = (signedDeltaPx / width) * duration;
-      setRange({
-        start: dragStartRangeRef.current.start + deltaTime,
-        end: dragStartRangeRef.current.end + deltaTime,
-      });
-    },
+    getTrackWidth,
+    onChange: setRange,
   });
-
-  const startHandleDrag = useDrag({
-    axis: 'x',
-    threshold: 1,
-    disabled: disabled || duration <= 0,
-    onDragStart: () => {
-      dragStartRangeRef.current = range;
-    },
-    onDragMove: (state: DragState) => {
-      const container = containerRef.current;
-      if (!container || duration <= 0) return;
-      const width = container.getBoundingClientRect().width;
-      if (width <= 0) return;
-      const signedDeltaPx = rtl ? -state.deltaX : state.deltaX;
-      const deltaTime = (signedDeltaPx / width) * duration;
-      const nextStart = Math.min(
-        dragStartRangeRef.current.end - 0.01,
-        dragStartRangeRef.current.start + deltaTime,
-      );
-      setRange({ start: nextStart, end: dragStartRangeRef.current.end });
-    },
-  });
-
-  const endHandleDrag = useDrag({
-    axis: 'x',
-    threshold: 1,
-    disabled: disabled || duration <= 0,
-    onDragStart: () => {
-      dragStartRangeRef.current = range;
-    },
-    onDragMove: (state: DragState) => {
-      const container = containerRef.current;
-      if (!container || duration <= 0) return;
-      const width = container.getBoundingClientRect().width;
-      if (width <= 0) return;
-      const signedDeltaPx = rtl ? -state.deltaX : state.deltaX;
-      const deltaTime = (signedDeltaPx / width) * duration;
-      const nextEnd = Math.max(
-        dragStartRangeRef.current.start + 0.01,
-        dragStartRangeRef.current.end + deltaTime,
-      );
-      setRange({ start: dragStartRangeRef.current.start, end: nextEnd });
-    },
-  });
-
-  // Stop native pointerdown propagation so handle drags resize instead of bubbling to windowDrag
-  useEffect(() => {
-    const startEl = startHandleDrag.ref.current;
-    const endEl = endHandleDrag.ref.current;
-    const stopBubble = (event: PointerEvent): void => {
-      event.stopPropagation();
-    };
-    startEl?.addEventListener('pointerdown', stopBubble);
-    endEl?.addEventListener('pointerdown', stopBubble);
-    return () => {
-      startEl?.removeEventListener('pointerdown', stopBubble);
-      endEl?.removeEventListener('pointerdown', stopBubble);
-    };
-  }, [startHandleDrag.ref, endHandleDrag.ref]);
 
   const [isOuterDragging, setIsOuterDragging] = useState(false);
   const outerDragRef = useRef<{ pointerId: number; span: number } | null>(null);
@@ -2930,7 +3106,7 @@ function TimelineMinimap({
   const handleContainerPointerDown = useCallback(
     (event: React.PointerEvent<HTMLElement>): void => {
       if (disabled || duration <= 0 || event.button !== 0) return;
-      if (event.target instanceof Node && windowDrag.ref.current?.contains(event.target)) {
+      if (event.target instanceof Node && windowRef.current?.contains(event.target)) {
         return;
       }
       const span = range.end - range.start;
@@ -2939,7 +3115,7 @@ function TimelineMinimap({
       event.currentTarget.setPointerCapture?.(event.pointerId);
       moveWindowToClientX(event.clientX, span);
     },
-    [disabled, duration, range.start, range.end, windowDrag.ref, moveWindowToClientX],
+    [disabled, duration, range.start, range.end, moveWindowToClientX],
   );
 
   const handleContainerPointerMove = useCallback(
@@ -2964,14 +3140,8 @@ function TimelineMinimap({
   const handleWindowKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>): void => {
       if (disabled) return;
-      const step = (range.end - range.start) * 0.1;
-      if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        panBy(-step);
-      } else if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        panBy(step);
-      } else if (event.key === '+' || event.key === '=') {
+      if (rangeDrag.handleKeyDown('move', event)) return;
+      if (event.key === '+' || event.key === '=') {
         event.preventDefault();
         zoomIn();
       } else if (event.key === '-' || event.key === '_') {
@@ -2979,14 +3149,14 @@ function TimelineMinimap({
         zoomOut();
       }
     },
-    [disabled, range.start, range.end, panBy, zoomIn, zoomOut],
+    [disabled, rangeDrag, zoomIn, zoomOut],
   );
 
   const startPct = duration > 0 ? (range.start / duration) * 100 : 0;
   const endPct = duration > 0 ? (range.end / duration) * 100 : 100;
   const leftPct = rtl ? 100 - endPct : startPct;
   const widthPct = Math.max(2, endPct - startPct);
-  const isAnyWindowDragging = windowDrag.isDragging || isOuterDragging;
+  const isAnyWindowDragging = rangeDrag.isDragging || isOuterDragging;
 
   return (
     <section
@@ -3002,7 +3172,7 @@ function TimelineMinimap({
     >
       {children}
       <div
-        ref={windowDrag.ref}
+        ref={windowRef}
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- composite 2-handle viewport window cannot use <input type="range">
         role="slider"
         tabIndex={disabled ? -1 : 0}
@@ -3012,20 +3182,41 @@ function TimelineMinimap({
         aria-valuenow={Math.round(range.start * 100) / 100}
         aria-valuetext={`${labels.formatTick(range.start)} to ${labels.formatTick(range.end)}`}
         data-dragging={isAnyWindowDragging ? 'true' : 'false'}
+        onPointerDown={(event) => rangeDrag.startDrag('move', event)}
         onKeyDown={handleWindowKeyDown}
         className={minimapWindowStyle.className}
         style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
       >
         <div
-          ref={startHandleDrag.ref}
-          aria-hidden="true"
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- edge resize handle for composite viewport window
+          role="slider"
+          tabIndex={disabled ? -1 : 0}
+          aria-label="Resize visible start"
+          aria-valuemin={0}
+          aria-valuemax={range.end}
+          aria-valuenow={Math.round(range.start * 100) / 100}
+          aria-valuetext={labels.formatTick(range.start)}
           data-minimap-handle="start"
+          onPointerDown={(event) => rangeDrag.startDrag('start', event)}
+          onKeyDown={(event) => {
+            rangeDrag.handleKeyDown('start', event);
+          }}
           className={cx(minimapHandleStyle, minimapHandleStartStyle)}
         />
         <div
-          ref={endHandleDrag.ref}
-          aria-hidden="true"
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- edge resize handle for composite viewport window
+          role="slider"
+          tabIndex={disabled ? -1 : 0}
+          aria-label="Resize visible end"
+          aria-valuemin={range.start}
+          aria-valuemax={duration}
+          aria-valuenow={Math.round(range.end * 100) / 100}
+          aria-valuetext={labels.formatTick(range.end)}
           data-minimap-handle="end"
+          onPointerDown={(event) => rangeDrag.startDrag('end', event)}
+          onKeyDown={(event) => {
+            rangeDrag.handleKeyDown('end', event);
+          }}
           className={cx(minimapHandleStyle, minimapHandleEndStyle)}
         />
       </div>
