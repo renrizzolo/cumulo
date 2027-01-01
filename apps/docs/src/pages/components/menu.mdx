@@ -8,7 +8,7 @@ export default Layout;
 
 # Menu
 
-Accessible action menu built on native HTML5 `popover="auto"` and CSS Anchor Positioning, featuring nested submenus (`Menu.Sub`, `Menu.SubTrigger`, `Menu.SubContent`) and full spatial arrow-key navigation (`ArrowDown`, `ArrowUp`, `ArrowRight`, `ArrowLeft`, `Home`, `End`, `Escape`).
+Action menu built on the native Popover API and CSS Anchor Positioning. Supports nested submenus and arrow-key navigation.
 
 ```tsx
 import * as Menu from '@cumulo/core/components/Menu';
@@ -31,9 +31,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       type: 'do',
       text: (
         <>
-          Use <Code>Menu.Sub</Code>, <Code>Menu.SubTrigger</Code>, and <Code>Menu.SubContent</Code>{' '}
-          to organize related secondary actions (for example, export formats or sharing targets)
-          into nested submenus.
+          Group related secondary actions (such as export formats or sharing options) inside{' '}
+          <Code>Menu.Sub</Code>, <Code>Menu.SubTrigger</Code>, and <Code>Menu.SubContent</Code>.
         </>
       ),
     },
@@ -55,40 +54,12 @@ import * as Menu from '@cumulo/core/components/Menu';
         </>
       ),
     },
-    {
-      type: 'dont',
-      text: (
-        <>
-          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Menu.Root</Code> or{' '}
-          <Code>Menu.Sub</Code>.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
-          Override <Code>role</Code> or <Code>popover</Code> on <Code>Menu.Content</Code> or{' '}
-          <Code>Menu.SubContent</Code>, or <Code>role</Code> / <Code>aria-haspopup</Code> /{' '}
-          <Code>aria-expanded</Code> on <Code>Menu.Item</Code> or <Code>Menu.SubTrigger</Code>;
-          these semantics are managed internally.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
-          Render <Code>Menu.Item</Code> outside <Code>Menu.Root</Code> and <Code>Menu.Content</Code>
-          , or render <Code>Menu.SubTrigger</Code> / <Code>Menu.SubContent</Code> outside{' '}
-          <Code>Menu.Sub</Code>.
-        </>
-      ),
-    },
   ]}
 />
 
 ## Examples
+
+### Action menu
 
 <ComponentPreview title="Dropdown action menu">
   <HStack gap="md">
@@ -113,6 +84,10 @@ import * as Menu from '@cumulo/core/components/Menu';
     </Menu.Root>
   </HStack>
 </ComponentPreview>
+
+### Nested submenus
+
+Compose `Menu.Sub`, `Menu.SubTrigger`, and `Menu.SubContent` to nest secondary actions inside a menu.
 
 <ComponentPreview title="Nested submenus">
   <HStack gap="md">
@@ -158,8 +133,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       key: 'Enter / Space',
       behavior: (
         <>
-          Opens the menu when <Code>Menu.Trigger</Code> is focused, opens a submenu and focuses its
-          first item when <Code>Menu.SubTrigger</Code> is focused, or activates the focused{' '}
+          Opens the focused <Code>Menu.Trigger</Code> menu, opens a focused{' '}
+          <Code>Menu.SubTrigger</Code> submenu and focuses its first item, or activates the focused{' '}
           <Code>Menu.Item</Code>.
         </>
       ),
@@ -186,8 +161,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       key: 'ArrowRight',
       behavior: (
         <>
-          Opens the focused <Code>Menu.SubTrigger</Code> submenu and focuses its first enabled item
-          (or closes the current submenu in RTL layouts).
+          Opens the focused <Code>Menu.SubTrigger</Code> submenu and focuses its first enabled item.
+          In RTL layouts, closes the active submenu.
         </>
       ),
     },
@@ -195,8 +170,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       key: 'ArrowLeft',
       behavior: (
         <>
-          Closes only the active <Code>Menu.SubContent</Code> submenu and restores focus to its{' '}
-          <Code>Menu.SubTrigger</Code> (or opens a submenu in RTL layouts).
+          Closes the active <Code>Menu.SubContent</Code> submenu and returns focus to its{' '}
+          <Code>Menu.SubTrigger</Code>. In RTL layouts, opens a submenu.
         </>
       ),
     },
@@ -208,8 +183,8 @@ import * as Menu from '@cumulo/core/components/Menu';
       key: 'Escape',
       behavior: (
         <>
-          Closes only the active submenu and returns focus to its <Code>Menu.SubTrigger</Code>, or
-          closes the root menu and returns focus to <Code>Menu.Trigger</Code>.
+          Closes the active submenu and returns focus to its <Code>Menu.SubTrigger</Code>, or closes
+          the root menu and returns focus to <Code>Menu.Trigger</Code>.
         </>
       ),
     },

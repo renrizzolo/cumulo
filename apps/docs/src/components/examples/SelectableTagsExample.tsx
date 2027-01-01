@@ -23,9 +23,15 @@ export function SelectableTagsExample(): React.JSX.Element {
           onValueChange={setCategory}
         >
           <Tag.Item value="all">All</Tag.Item>
-          <Tag.Item value="layout">Layout</Tag.Item>
-          <Tag.Item value="forms">Forms</Tag.Item>
-          <Tag.Item value="overlays">Overlays</Tag.Item>
+          <Tag.Item value="layout" color="blue">
+            Layout
+          </Tag.Item>
+          <Tag.Item value="forms" color="purple">
+            Forms
+          </Tag.Item>
+          <Tag.Item value="overlays" color="pink">
+            Overlays
+          </Tag.Item>
         </Tag.Group>
       </VStack>
 
@@ -39,10 +45,18 @@ export function SelectableTagsExample(): React.JSX.Element {
           value={filters}
           onValueChange={setFilters}
         >
-          <Tag.Item value="accessible">Accessible</Tag.Item>
-          <Tag.Item value="rsc">RSC-ready</Tag.Item>
-          <Tag.Item value="responsive">Responsive</Tag.Item>
-          <Tag.Item value="themed">Themed</Tag.Item>
+          <Tag.Item value="accessible" color="green">
+            Accessible
+          </Tag.Item>
+          <Tag.Item value="rsc" color="sky">
+            RSC-ready
+          </Tag.Item>
+          <Tag.Item value="responsive" color="yellow">
+            Responsive
+          </Tag.Item>
+          <Tag.Item value="themed" color="purple">
+            Themed
+          </Tag.Item>
         </Tag.Group>
       </VStack>
     </VStack>

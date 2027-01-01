@@ -59,26 +59,9 @@ import * as Popover from '@cumulo/core/components/Popover';
       type: 'dont',
       text: (
         <>
-          Pass both <Code>open</Code> and <Code>defaultOpen</Code> to <Code>Popover.Root</Code>.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
           Place interactive controls inside <Code>Popover.Content</Code> when{' '}
           <Code>{'variant="tooltip"'}</Code> is set. Use <Code>{'variant="dialog"'}</Code> (default)
           for interactive popovers.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
-          Override <Code>role</Code> or <Code>popover</Code> on <Code>Popover.Content</Code>; these
-          semantics are managed internally.
         </>
       ),
     },

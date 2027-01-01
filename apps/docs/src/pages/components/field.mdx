@@ -51,16 +51,6 @@ import * as Field from '@cumulo/core/components/Field';
       type: 'dont',
       text: (
         <>
-          Render <Code>Field.*</Code> subcomponents outside <Code>Field.Root</Code>. Use standalone
-          controls (<Code>Input</Code>, <Code>Textarea</Code>, <Code>Select</Code>, etc.) when not
-          inside <Code>Field.Root</Code>.
-        </>
-      ),
-    },
-    {
-      type: 'dont',
-      text: (
-        <>
           Pass monolithic <Code>{'<input label="..." error="..." />'}</Code> props. Compose{' '}
           <Code>Field.Label</Code> and <Code>Field.Error</Code> slots inside <Code>Field.Root</Code>{' '}
           instead.
