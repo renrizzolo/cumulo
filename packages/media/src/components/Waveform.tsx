@@ -38,10 +38,10 @@ const waveformTheme = createTheme(
   waveformContract,
   {
     color: {
-      played: vars.primary.DEFAULT,
+      played: vars.primary['600'],
       unplayed: vars.grey['300'],
       hoverUnplayed: vars.grey['500'],
-      hoverPlayed: vars.primary.hover,
+      hoverPlayed: vars.primary['700'],
       buffered: vars.grey['400'],
       centerLine: vars.border,
     },

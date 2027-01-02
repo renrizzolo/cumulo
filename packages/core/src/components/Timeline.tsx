@@ -324,7 +324,7 @@ const loopRangeStyle = style(
         cursor: 'grabbing',
       },
       '&[data-active="true"]': {
-        borderTopColor: vars.primary.DEFAULT,
+        borderTopColor: vars.primary['600'],
       },
       '&:focus-visible': {
         outline: `2px solid ${vars.primary.focus}`,
@@ -339,7 +339,7 @@ const loopRangeStyle = style(
         pointerEvents: 'none',
       },
       '&[data-active="true"]::before': {
-        backgroundColor: vars.primary.DEFAULT,
+        backgroundColor: vars.primary['600'],
         opacity: 0.14,
       },
     },
@@ -386,7 +386,7 @@ const loopLocatorStyle = style(
         }),
       },
       '[data-timeline-loop-range][data-active="true"] &::before': {
-        backgroundColor: vars.primary.DEFAULT,
+        backgroundColor: vars.primary['600'],
       },
     },
   },
@@ -440,7 +440,7 @@ const scrubberWrapperStyle = style(
     cursor: 'pointer',
     selectors: {
       '&:has(input:focus-visible)': {
-        outline: `2px solid ${vars.primary.DEFAULT}`,
+        outline: `2px solid ${vars.primary.focus}`,
         outlineOffset: '-2px',
       },
       '&[data-selection-mode="true"], &[data-selecting="true"]': {
@@ -532,13 +532,13 @@ const markerBaseStyle = style(
     selectors: {
       '&:hover, &[data-hovered="true"]': {
         transform: 'translateX(-50%) scale(1.1)',
-        borderColor: vars.primary.DEFAULT,
+        borderColor: vars.primary['600'],
         zIndex: 5,
       },
       '&[data-active="true"]': {
-        backgroundColor: vars.primary.DEFAULT,
-        borderColor: vars.primary.DEFAULT,
-        color: vars.primary.fg,
+        backgroundColor: vars.primary['600'],
+        borderColor: vars.primary['600'],
+        color: vars.inverse.fg,
         zIndex: 6,
       },
       '&:focus-visible': {
@@ -563,7 +563,7 @@ const regionRecipe = recipe(
       border: 'none',
       borderTopWidth: '2px',
       borderTopStyle: 'solid',
-      borderTopColor: vars.primary.DEFAULT,
+      borderTopColor: vars.primary['600'],
       backgroundColor: vars.primary.subtle,
       opacity: 0.22,
       boxSizing: 'border-box',
@@ -592,7 +592,7 @@ const regionRecipe = recipe(
       intent: {
         default: {
           backgroundColor: vars.primary.subtle,
-          borderTopColor: vars.primary.DEFAULT,
+          borderTopColor: vars.primary['600'],
         },
         info: {
           backgroundColor: vars.info['100'],
@@ -808,7 +808,7 @@ const minimapHandleStyle = style(
     width: `${MINIMAP_HANDLE_PX}px`,
     zIndex: 3,
     cursor: 'ew-resize',
-    backgroundColor: vars.primary.DEFAULT,
+    backgroundColor: vars.primary['600'],
     opacity: 0.85,
     selectors: {
       '&:focus-visible': {
