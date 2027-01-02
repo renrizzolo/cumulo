@@ -637,6 +637,12 @@ const regionLaneStyle = style(
     whiteSpace: 'nowrap',
     overflowX: 'clip',
     textAlign: 'start',
+    transition: `top ${vars.duration.normal} ${vars.ease.default}, opacity ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}`,
+    '@media': {
+      '(prefers-reduced-motion: reduce)': {
+        transition: 'none',
+      },
+    },
     selectors: {
       '&[data-hovered="true"], &[data-interactive="true"]:hover': {
         opacity: 1,
@@ -729,6 +735,12 @@ const lanesStyle = style(
     backgroundColor: vars.surface.bg.x1,
     boxSizing: 'border-box',
     WebkitTapHighlightColor: 'transparent',
+    transition: `height ${vars.duration.normal} ${vars.ease.default}`,
+    '@media': {
+      '(prefers-reduced-motion: reduce)': {
+        transition: 'none',
+      },
+    },
     selectors: {
       '&[data-pan-on-drag="true"][data-zoomed="true"]': {
         cursor: 'grab',
