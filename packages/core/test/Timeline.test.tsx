@@ -1340,4 +1340,80 @@ describe('Timeline', () => {
     fireEvent.pointerLeave(syncedLanes);
     expect(hoverListener).toHaveBeenLastCalledWith(null);
   });
+
+  it('ignores pointer/drag/hover events from popover content inside Lanes while staying interactive inside an outer dialog', () => {
+    const onRangeChange = vi.fn();
+    const onLoopClick = vi.fn();
+    const hoverListener = vi.fn();
+    function HoverObserver(): null {
+      const { subscribeHoverTime } = useTimeline();
+      React.useEffect(() => subscribeHoverTime(hoverListener), [subscribeHoverTime]);
+      return null;
+    }
+
+    render(
+      <dialog open aria-label="Outer dialog">
+        <Timeline.Root duration={100} range={{ start: 0, end: 50 }} onRangeChange={onRangeChange}>
+          <WidthControl />
+          <HoverObserver />
+          <Timeline.Viewport>
+            <Timeline.Lanes laneCount={1} syncHover>
+              <Timeline.Region id="r1" start={10} end={30} lane={0} aria-label="R1" />
+              <div popover="auto" aria-label="Comment popover">
+                <button type="button" onClick={onLoopClick}>
+                  Loop
+                </button>
+              </div>
+            </Timeline.Lanes>
+          </Timeline.Viewport>
+        </Timeline.Root>
+      </dialog>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Measure' }));
+
+    const lanes = document.querySelector('[data-timeline-lanes]');
+    const loopButton = screen.getByRole('button', { name: 'Loop', hidden: true });
+    if (!(lanes instanceof HTMLDivElement)) {
+      throw new Error('Expected Timeline.Lanes');
+    }
+
+    const lanesCaptureSpy = vi.fn();
+    Object.defineProperty(lanes, 'setPointerCapture', {
+      configurable: true,
+      value: lanesCaptureSpy,
+    });
+    vi.spyOn(lanes, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 500,
+      bottom: 40,
+      width: 500,
+      height: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Prime hover time on empty lanes so we verify moving into the popover clears it
+    fireEvent.pointerMove(lanes, { clientX: 250 });
+    expect(hoverListener).toHaveBeenLastCalledWith(25);
+
+    // Interacting inside popover content inside Lanes must not capture, pan, or move hover
+    fireEvent.pointerDown(loopButton, { button: 0, clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(loopButton, { clientX: 200, pointerId: 1 });
+    fireEvent.pointerUp(loopButton, { clientX: 200, pointerId: 1 });
+    fireEvent.click(loopButton);
+    expect(lanesCaptureSpy).not.toHaveBeenCalled();
+    expect(onRangeChange).not.toHaveBeenCalled();
+    expect(hoverListener).toHaveBeenLastCalledWith(null);
+    expect(onLoopClick).toHaveBeenCalledTimes(1);
+
+    // Dragging empty lane space still pans even though the Timeline is inside an outer dialog
+    fireEvent.pointerDown(lanes, { button: 0, clientX: 200, pointerId: 2 });
+    fireEvent.pointerMove(lanes, { clientX: 150, pointerId: 2 });
+    fireEvent.pointerUp(lanes, { clientX: 150, pointerId: 2 });
+    expect(lanesCaptureSpy).toHaveBeenCalledWith(2);
+    expect(onRangeChange).toHaveBeenCalled();
+  });
 });

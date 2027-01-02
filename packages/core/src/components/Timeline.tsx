@@ -1552,6 +1552,22 @@ export interface TimelineViewportProps extends ElementProps<HTMLDivElement> {
   onTimelineClick?: (time: number, event: MouseEvent<HTMLDivElement>) => void;
 }
 
+const OVERLAY_CONTENT_SELECTOR = '[popover], dialog, [role="dialog"], [role="alertdialog"]';
+
+/**
+ * Returns true when an event target sits inside a top-layer popover or dialog
+ * rendered as a DOM descendant of `container`. Scoping to `container.contains(overlay)`
+ * ensures a Timeline hosted *inside* an outer Dialog/Popover remains interactive.
+ */
+function isInsideOverlayContent(
+  target: EventTarget | null,
+  container: HTMLElement | null,
+): boolean {
+  if (!(target instanceof Element)) return false;
+  const overlay = target.closest(OVERLAY_CONTENT_SELECTOR);
+  return overlay !== null && (container === null || container.contains(overlay));
+}
+
 function usePointerInteractionPause(
   elementRef: React.RefObject<HTMLElement | null>,
   disabled: boolean,
@@ -1571,8 +1587,8 @@ function usePointerInteractionPause(
       endInteraction();
     };
 
-    const handlePointerDown = (): void => {
-      if (active) return;
+    const handlePointerDown = (event: PointerEvent): void => {
+      if (active || isInsideOverlayContent(event.target, el)) return;
       active = true;
       beginInteraction();
       window.addEventListener('pointerup', release);
@@ -1602,40 +1618,36 @@ function TimelineViewport({
   const localRef = useRef<HTMLDivElement | null>(null);
   const lastDragDeltaRef = useRef(0);
   const justDraggedRef = useRef(false);
-  const ignoreDragRef = useRef(false);
+
+  const shouldStartViewportDrag = useCallback((event: PointerEvent): boolean => {
+    if (isInsideOverlayContent(event.target, localRef.current)) return false;
+    return !(
+      event.target instanceof Element && event.target.closest('[data-timeline-scrubber]') !== null
+    );
+  }, []);
 
   const drag = useDrag({
     axis: 'x',
     threshold: 5,
     disabled: ctx.disabled || !dragToPan || !ctx.isZoomed,
-    onDragStart: (_state: DragState, event: PointerEvent) => {
-      ignoreDragRef.current =
-        event.target instanceof Element &&
-        event.target.closest('[data-timeline-scrubber]') !== null;
-      if (ignoreDragRef.current) return;
+    shouldStart: shouldStartViewportDrag,
+    onDragStart: () => {
       ctx.beginInteraction();
       lastDragDeltaRef.current = 0;
       justDraggedRef.current = true;
     },
     onDragMove: (state: DragState) => {
-      if (ignoreDragRef.current) return;
       const incrementalPx = state.deltaX - lastDragDeltaRef.current;
       lastDragDeltaRef.current = state.deltaX;
       // Dragging right pulls earlier content into view
       ctx.panByPx(-incrementalPx);
     },
     onDragEnd: () => {
-      if (!ignoreDragRef.current) {
-        ctx.endInteraction();
-      }
-      ignoreDragRef.current = false;
+      ctx.endInteraction();
       lastDragDeltaRef.current = 0;
     },
     onDragCancel: () => {
-      if (!ignoreDragRef.current) {
-        ctx.endInteraction();
-      }
-      ignoreDragRef.current = false;
+      ctx.endInteraction();
       lastDragDeltaRef.current = 0;
     },
   });
@@ -1678,6 +1690,7 @@ function TimelineViewport({
     if (!el || disabled) return;
 
     const handleWheel = (event: WheelEvent): void => {
+      if (isInsideOverlayContent(event.target, el)) return;
       const wantsZoom =
         wheelMode === 'zoom' || (wheelMode === 'ctrl-zoom' && (event.ctrlKey || event.metaKey));
 
@@ -1717,7 +1730,13 @@ function TimelineViewport({
   const handleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
       onClick?.(event);
-      if (event.defaultPrevented || disabled) return;
+      if (
+        event.defaultPrevented ||
+        disabled ||
+        isInsideOverlayContent(event.target, localRef.current)
+      ) {
+        return;
+      }
       if (justDraggedRef.current) {
         justDraggedRef.current = false;
         return;
@@ -2216,6 +2235,7 @@ function TimelineRuler({
     };
 
     const handlePointerDown = (event: PointerEvent): void => {
+      if (isInsideOverlayContent(event.target, el)) return;
       const cur = locatorStateRef.current;
       const isStartMod =
         !cur.disabled &&
@@ -2316,6 +2336,7 @@ function TimelineRuler({
   }, []);
 
   const shouldStartRulerDrag = useCallback((event: PointerEvent): boolean => {
+    if (isInsideOverlayContent(event.target, localRef.current)) return false;
     const cur = locatorStateRef.current;
     const isStartMod = (event.ctrlKey || event.metaKey) && cur.onSetRangeStart !== undefined;
     const isEndMod = !isStartMod && event.altKey && cur.onSetRangeEnd !== undefined;
@@ -2363,6 +2384,10 @@ function TimelineRuler({
     (event: ReactPointerEvent<HTMLDivElement>): void => {
       onPointerMove?.(event);
       if (disabled || rulerDrag.isDragging) return;
+      if (isInsideOverlayContent(event.target, localRef.current)) {
+        setHoverTime(null);
+        return;
+      }
       const targetTime = resolveValueFromClientX(
         localRef.current,
         event.clientX,
@@ -2411,6 +2436,9 @@ function TimelineRuler({
   const handleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
       onClick?.(event);
+      if (isInsideOverlayContent(event.target, localRef.current)) {
+        return;
+      }
       if (suppressNextClickRef.current) {
         suppressNextClickRef.current = false;
         return;
@@ -3511,6 +3539,7 @@ function TimelineLanes({
   usePointerInteractionPause(localRef, disabled || !panOnDrag, beginInteraction, endInteraction);
 
   const shouldStartLanesDrag = useCallback((event: PointerEvent): boolean => {
+    if (isInsideOverlayContent(event.target, localRef.current)) return false;
     const target = event.target;
     const onInteractiveRegion =
       target instanceof Element && target.closest(INTERACTIVE_LANE_REGION_SELECTOR) !== null;
@@ -3545,6 +3574,10 @@ function TimelineLanes({
     (event: ReactPointerEvent<HTMLDivElement>): void => {
       onPointerMove?.(event);
       if (!syncHover || disabled || lanesDrag.isDragging) return;
+      if (isInsideOverlayContent(event.target, localRef.current)) {
+        setHoverTime(null);
+        return;
+      }
       const targetTime = resolveValueFromClientX(
         localRef.current,
         event.clientX,
