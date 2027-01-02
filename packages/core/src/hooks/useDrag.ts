@@ -39,6 +39,8 @@ export interface UseDragOptions {
    * @default false
    */
   disabled?: boolean;
+  /** Optional predicate evaluated on `pointerdown`; return `false` to skip tracking and pointer capture. */
+  shouldStart?: (event: PointerEvent) => boolean;
   /** Called once pointer movement crosses `threshold`. */
   onDragStart?: (state: DragState, event: PointerEvent) => void;
   /** Called on every pointer move while actively dragging. */
@@ -92,6 +94,7 @@ export function useDrag<T extends HTMLElement = HTMLDivElement>(
     axis = 'both',
     threshold = 4,
     disabled = false,
+    shouldStart,
     onDragStart,
     onDragMove,
     onDragEnd,
@@ -102,6 +105,7 @@ export function useDrag<T extends HTMLElement = HTMLDivElement>(
   const [isDragging, setIsDragging] = useState(false);
 
   const callbacksRef = useRef({
+    shouldStart,
     onDragStart,
     onDragMove,
     onDragEnd,
@@ -110,12 +114,13 @@ export function useDrag<T extends HTMLElement = HTMLDivElement>(
 
   useEffect(() => {
     callbacksRef.current = {
+      shouldStart,
       onDragStart,
       onDragMove,
       onDragEnd,
       onDragCancel,
     };
-  }, [onDragStart, onDragMove, onDragEnd, onDragCancel]);
+  }, [shouldStart, onDragStart, onDragMove, onDragEnd, onDragCancel]);
 
   useEffect(() => {
     const el = ref.current;
@@ -158,6 +163,7 @@ export function useDrag<T extends HTMLElement = HTMLDivElement>(
 
     const handlePointerDown = (event: PointerEvent) => {
       if (event.button !== 0 || activePointerId !== null) return;
+      if (callbacksRef.current.shouldStart && !callbacksRef.current.shouldStart(event)) return;
       const pointerId = event.pointerId ?? 0;
       activePointerId = pointerId;
       dragging = false;

@@ -28,6 +28,15 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'media',
+          include: ['packages/media/**/*.test.{ts,tsx}'],
+          environment: 'jsdom',
+          globals: true,
+          benchmark: { include: [] },
+        },
+      },
+      {
+        test: {
           name: 'css',
           include: ['packages/css/**/*.test.{ts,tsx}'],
           environment: 'node',
@@ -114,6 +123,14 @@ export default defineConfig({
       {
         find: /^@cumulo\/core\/(.+)$/,
         replacement: path.resolve(__dirname, './packages/core/src/$1'),
+      },
+      {
+        find: /^@cumulo\/media$/,
+        replacement: path.resolve(__dirname, './packages/media/src/index.ts'),
+      },
+      {
+        find: /^@cumulo\/media\/(.+)$/,
+        replacement: path.resolve(__dirname, './packages/media/src/$1'),
       },
     ],
   },

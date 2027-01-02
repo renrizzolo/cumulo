@@ -439,3 +439,60 @@ export {
   type UseRegisterSkipLinkOptions,
 } from './hooks/useAppFrame.js';
 export { type RenderProp } from './hooks/useRender.js';
+
+export * as Timeline from './components/Timeline.js';
+export {
+  timelineContract,
+  useTimeline,
+  useOptionalTimeline,
+  type TimeSubscriber,
+  type HoverTimeSubscriber,
+  type TimelineFollowMode,
+  type TimelineKeyboardShortcutsMode,
+  type TimelineLabels,
+  type TimelineContextValue,
+  type TimelineRootProps,
+  type TimelineViewportProps,
+  type TimelineRulerProps,
+  type TimelineRulerTick,
+  type TimelineRulerTickContext,
+  type TimelineTrackProps,
+  type TimelineScrubberProps,
+  type TimelineSelectionProps,
+  type TimelineLoopRangeProps,
+  type TimelineLanesProps,
+  type TimelinePlayheadProps,
+  type TimelineMarkerProps,
+  type TimelineMarkerRenderProps,
+  type TimelineRegionProps,
+  type TimelineRegionVariants,
+  type TimelineMinimapProps,
+} from './components/Timeline.js';
+export {
+  useZoomPan,
+  clampViewRange,
+  type ViewRange,
+  type ScrollAlign,
+  type WheelZoomMode,
+  type UseZoomPanOptions,
+  type UseZoomPanReturn,
+} from './hooks/useZoomPan.js';
+export {
+  useTimelineClusters,
+  clusterTimelineItems,
+  findActiveTimelineItem,
+  type TimelineItemLike,
+  type TimelineSingleEntry,
+  type TimelineClusterEntry,
+  type TimelineClusterResult,
+  type ClusterTimelineOptions,
+} from './hooks/useTimelineClusters.js';
+export {
+  useTimelineLanes,
+  packTimelineLanes,
+  type TimelineLaneItem,
+  type PackedTimelineLaneItem,
+  type TimelineLanesOptions,
+  type UseTimelineLanesOptions,
+  type TimelineLanesResult,
+} from './hooks/useTimelineLanes.js';

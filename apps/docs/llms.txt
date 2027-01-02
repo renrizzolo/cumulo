@@ -118,6 +118,7 @@ Before completing your response, re-read your generated code and verify:
 - [`Text`](/components/text)
 - [`Textarea`](/components/textarea)
 - [`ThemeToggle`](/components/theme-toggle)
+- [`Timeline.Root`](/components/timeline)
 - [`Tooltip.Root`](/components/tooltip)
 - [`TopNav.Root`](/components/top-nav): Top-level horizontal navigation bar.
 <!-- END:AUTO-COMPONENTS -->

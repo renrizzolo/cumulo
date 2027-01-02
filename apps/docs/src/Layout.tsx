@@ -161,7 +161,8 @@ export function isFullWidthLayout(
   return (
     layout === 'full' ||
     currentPage?.url === '/theme-builder.html' ||
-    currentPage?.url === '/generative-ui.html'
+    currentPage?.url === '/generative-ui.html' ||
+    currentPage?.url === '/audio-playground.html'
   );
 }
 

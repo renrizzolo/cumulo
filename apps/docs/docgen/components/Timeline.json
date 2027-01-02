@@ -1,0 +1,2288 @@
+{
+  "name": "Timeline.Root",
+  "path": "../../packages/core/src/components/Timeline.tsx",
+  "fileName": "Timeline.tsx",
+  "props": {
+    "activeItemId": {
+      "defaultValue": null,
+      "description": "Controlled active/selected marker or region ID (for syncing with external lists/panels).",
+      "name": "activeItemId",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "null | string | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "string | null"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "className": {
+      "defaultValue": null,
+      "description": "",
+      "name": "className",
+      "parent": {
+        "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+        "name": "HTMLAttributes"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+          "name": "HTMLAttributes"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "string | undefined"
+      },
+      "shortPropTypeName": "string | function"
+    },
+    "currentTime": {
+      "defaultValue": null,
+      "description": "Controlled playhead position.",
+      "name": "currentTime",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "defaultActiveItemId": {
+      "defaultValue": {
+        "value": "null"
+      },
+      "description": "Initial uncontrolled active item ID.",
+      "name": "defaultActiveItemId",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "null | string | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "string | null"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "defaultCurrentTime": {
+      "defaultValue": {
+        "value": "0"
+      },
+      "description": "Initial uncontrolled playhead position.",
+      "name": "defaultCurrentTime",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "defaultRange": {
+      "defaultValue": null,
+      "description": "Initial uncontrolled visible range.",
+      "name": "defaultRange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ViewRange | undefined",
+        "expanded": {
+          "kind": "object",
+          "formatted": "{\n  end: number;\n  start: number;\n}"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "defaultSelection": {
+      "defaultValue": {
+        "value": "null"
+      },
+      "description": "Initial uncontrolled range selection.",
+      "name": "defaultSelection",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ViewRange | null | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "{\n  end: number;\n  start: number;\n} | null"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "disabled": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Disables seeking, zooming, panning, and interactive markers.",
+      "name": "disabled",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "duration": {
+      "defaultValue": null,
+      "description": "Total timeline duration in domain units (e.g. seconds).",
+      "name": "duration",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": true,
+      "type": {
+        "name": "number"
+      },
+      "shortPropTypeName": null
+    },
+    "followInsetPx": {
+      "defaultValue": {
+        "value": "24"
+      },
+      "description": "Edge inset in CSS pixels used when `followPlayback=\"keepInBounds\"` so the playhead\nbegins panning slightly before reaching the clipped viewport border.",
+      "name": "followInsetPx",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "followPlayback": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "Controls how a zoomed timeline automatically pans to keep the playhead/cursor in view.\n- `false` (default): disabled.\n- `true` or `'center'`: keeps the playhead centered as playback advances.\n- `'keepInBounds'`: pans only once the cursor reaches either edge of the viewport\n  (with `followInsetPx` padding so the playhead is not cropped).\nPauses automatically during pointer scrubbing, dragging, or minimap interaction.",
+      "name": "followPlayback",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "TimelineFollowMode | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "\"center\" | \"keepInBounds\" | boolean"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "hoveredItemId": {
+      "defaultValue": null,
+      "description": "Controlled hovered item ID (for bidirectional hover highlight with external lists/panels).",
+      "name": "hoveredItemId",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "null | string | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "string | null"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "keyboardShortcuts": {
+      "defaultValue": {
+        "value": "focused"
+      },
+      "description": "Controls where timeline keyboard shortcuts (`+`/`-`/`0` zoom, `ArrowLeft`/`ArrowRight`,\n`Shift+Arrow`, `PageUp`/`PageDown`, `Home`/`End`) are active.\n- `'focused'` (default): active when focus is inside `Timeline.Root`.\n- `'global'`: active globally on `window` without needing to focus the timeline first\n  (automatically ignores editable fields, open overlays, and arrow-consuming widgets).\n- `false`: disables `Timeline.Root` shortcut handling.",
+      "name": "keyboardShortcuts",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "TimelineKeyboardShortcutsMode | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "\"focused\" | \"global\" | false"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "labels": {
+      "defaultValue": null,
+      "description": "Customizable accessible labels and formatters.",
+      "name": "labels",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "TimelineLabels | undefined",
+        "expanded": {
+          "kind": "object",
+          "formatted": "{\n  formatTick?: (time: number) => string;\n  formatValueText?: (time: number, duration: number) => string;\n  minimap?: string;\n  minimapWindow?: string;\n  scrubber?: string;\n  timeline?: string;\n}"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "maxZoom": {
+      "defaultValue": {
+        "value": "100"
+      },
+      "description": "Maximum zoom multiplier.",
+      "name": "maxZoom",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "minZoom": {
+      "defaultValue": {
+        "value": "1"
+      },
+      "description": "Minimum zoom multiplier.",
+      "name": "minZoom",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "onActiveItemChange": {
+      "defaultValue": null,
+      "description": "Called when the active marker or region changes.",
+      "name": "onActiveItemChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((id: string | null) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "onHoveredItemChange": {
+      "defaultValue": null,
+      "description": "Called when the hovered marker or region changes.",
+      "name": "onHoveredItemChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((id: string | null) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "onRangeChange": {
+      "defaultValue": null,
+      "description": "Called when zoom or pan changes the visible range.",
+      "name": "onRangeChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((range: ViewRange) => void) | undefined",
+        "expanded": {
+          "kind": "function",
+          "formatted": "(range: {\n  end: number;\n  start: number;\n}) => void"
+        }
+      },
+      "shortPropTypeName": "function"
+    },
+    "onScrubEnd": {
+      "defaultValue": null,
+      "description": "Called when the user finishes a pointer scrub drag on `Timeline.Scrubber`.",
+      "name": "onScrubEnd",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((time: number) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "onScrubStart": {
+      "defaultValue": null,
+      "description": "Called when the user begins a pointer scrub drag on `Timeline.Scrubber`.",
+      "name": "onScrubStart",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "(() => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "onSeek": {
+      "defaultValue": null,
+      "description": "Called when the user seeks via scrubber, ruler, or keyboard.",
+      "name": "onSeek",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((time: number) => void) | undefined"
+      },
+      "shortPropTypeName": "function"
+    },
+    "onSelectionChange": {
+      "defaultValue": null,
+      "description": "Called whenever the active range selection changes (including live drag preview).",
+      "name": "onSelectionChange",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((selection: ViewRange | null) => void) | undefined",
+        "expanded": {
+          "kind": "function",
+          "formatted": "(selection: {\n  end: number;\n  start: number;\n} | null) => void"
+        }
+      },
+      "shortPropTypeName": "function"
+    },
+    "onSelectionEnd": {
+      "defaultValue": null,
+      "description": "Called once when the user finishes dragging a non-empty range selection.",
+      "name": "onSelectionEnd",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((selection: ViewRange) => void) | undefined",
+        "expanded": {
+          "kind": "function",
+          "formatted": "(selection: {\n  end: number;\n  start: number;\n}) => void"
+        }
+      },
+      "shortPropTypeName": "function"
+    },
+    "range": {
+      "defaultValue": null,
+      "description": "Controlled visible range `[start, end]`.",
+      "name": "range",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ViewRange | undefined",
+        "expanded": {
+          "kind": "object",
+          "formatted": "{\n  end: number;\n  start: number;\n}"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "ref": {
+      "defaultValue": null,
+      "description": "",
+      "name": "ref",
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/ElementProps.ts",
+          "name": "TypeLiteral"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "Ref<HTMLElement> | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "selection": {
+      "defaultValue": null,
+      "description": "Controlled active range selection `[start, end]`, or `null` when cleared.",
+      "name": "selection",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "ViewRange | null | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "{\n  end: number;\n  start: number;\n} | null"
+        }
+      },
+      "shortPropTypeName": null
+    },
+    "selectionMode": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "description": "When `true`, dragging on `Timeline.Scrubber` selects a range instead of scrubbing.\nUsers can also hold `Alt`/`Option` while dragging to select a range at any time.",
+      "name": "selectionMode",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "boolean | undefined"
+      },
+      "shortPropTypeName": null
+    },
+    "snap": {
+      "defaultValue": null,
+      "description": "Snaps pointer-driven times (scrub, hover, selection, region/loop drags) to a grid.\nA number is the grid step in timeline units; a function maps a raw value to a snapped value.\nHold `Shift` while dragging to bypass snapping. Keyboard seeking is unaffected.",
+      "name": "snap",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((value: number) => number) | number | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "(value: number) => number | number"
+        }
+      },
+      "shortPropTypeName": "Union"
+    },
+    "subscribeTime": {
+      "defaultValue": null,
+      "description": "Optional high-frequency time subscription channel (e.g. from `@cumulo/media` `Media.Root`)\nso `Timeline.Playhead` updates at 60fps without triggering React re-renders.",
+      "name": "subscribeTime",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "TimeSubscriber | undefined",
+        "expanded": {
+          "kind": "function",
+          "formatted": "(listener: (time: number) => void) => () => void"
+        }
+      },
+      "shortPropTypeName": null
+    }
+  },
+  "subcomponents": {
+    "Viewport": {
+      "name": "Timeline.Viewport",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "dragToPan": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Enables pointer drag-to-pan when zoomed in. Defaults to `false` so pointer dragging\nover `Timeline.Track` / `Timeline.Scrubber` scrubs the playhead without fighting pan;\npanning is available via `Timeline.Minimap` and horizontal wheel/trackpad scrolling.",
+          "name": "dragToPan",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineViewportProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineViewportProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "onTimelineClick": {
+          "defaultValue": null,
+          "description": "Called when the user clicks on the timeline viewport background (not dragging),\nuseful for attaching a new comment or marker at that timestamp.",
+          "name": "onTimelineClick",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineViewportProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineViewportProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((time: number, event: MouseEvent<HTMLDivElement, MouseEvent>) => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "wheelMode": {
+          "defaultValue": {
+            "value": "ctrl-zoom"
+          },
+          "description": "Controls how vertical mouse wheel / trackpad scroll behaves on the viewport.\n- `'ctrl-zoom'` (default): Ctrl/Cmd+wheel (and trackpad pinch) zooms; horizontal wheel pans.\n- `'zoom'`: vertical wheel zooms directly; horizontal wheel pans.\n- `'pan'`: wheel pans horizontally when zoomed.",
+          "name": "wheelMode",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineViewportProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineViewportProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "WheelZoomMode | undefined",
+            "value": [
+              {
+                "value": "\"ctrl-zoom\""
+              },
+              {
+                "value": "\"pan\""
+              },
+              {
+                "value": "\"zoom\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Ruler": {
+      "name": "Timeline.Ruler",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "formatTick": {
+          "defaultValue": null,
+          "description": "Optional custom formatter for major tick labels. Defaults to `Timeline.Root` `labels.formatTick`.",
+          "name": "formatTick",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRulerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRulerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((value: number) => string) | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "getTicks": {
+          "defaultValue": null,
+          "description": "Optional custom tick generator for domain-specific scales (e.g. base-60 timecodes\nvia `@cumulo/media`'s `getTimeRulerTicks`, calendar weeks/months, sprint days, or\nirregular chart axes). Defaults to a scale-invariant decimal `1-2-5` ruler.",
+          "name": "getTicks",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRulerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRulerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((context: TimelineRulerTickContext) => readonly TimelineRulerTick[]) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(context: {\n  end: number;\n  minTickSpacingPx: number;\n  start: number;\n  viewportWidth: number;\n}) => readonly {\n  label?: string;\n  major: boolean;\n  value: number;\n}[]"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
+        "minTickSpacingPx": {
+          "defaultValue": {
+            "value": "108"
+          },
+          "description": "Minimum pixel spacing between major tick labels.",
+          "name": "minTickSpacingPx",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRulerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRulerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "onSetRangeEnd": {
+          "defaultValue": null,
+          "description": "Called on `Alt` / `Option` + pointerdown and drag anywhere in the ruler\n(Cubase-style right locator / Loop Out). Does not seek or pan.",
+          "name": "onSetRangeEnd",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRulerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRulerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((time: number) => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
+        "onSetRangeStart": {
+          "defaultValue": null,
+          "description": "Called on `Ctrl` / `Cmd` + pointerdown and drag anywhere in the ruler\n(Cubase-style left locator / Loop In). Does not seek or pan.",
+          "name": "onSetRangeStart",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRulerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRulerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((time: number) => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "seekOnClick": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "Whether clicking the ruler seeks the timeline.",
+          "name": "seekOnClick",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRulerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRulerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Track": {
+      "name": "Timeline.Track",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Scrubber": {
+      "name": "Timeline.Scrubber",
+      "props": {
+        "aria-label": {
+          "defaultValue": null,
+          "description": "Accessible name for the underlying native `<input type=\"range\">`.",
+          "name": "aria-label",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineScrubberProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineScrubberProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "aria-labelledby": {
+          "defaultValue": null,
+          "description": "Accessible labelledby for the underlying native `<input type=\"range\">`.",
+          "name": "aria-labelledby",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineScrubberProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineScrubberProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "largeStep": {
+          "defaultValue": {
+            "value": "10"
+          },
+          "description": "Large step increment for `PageUp`/`PageDown` or `Shift+Arrow`.",
+          "name": "largeStep",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineScrubberProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineScrubberProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "step": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "Keyboard step increment in domain units (e.g. seconds).",
+          "name": "step",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineScrubberProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineScrubberProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Selection": {
+      "name": "Timeline.Selection",
+      "props": {
+        "actionsLabel": {
+          "defaultValue": {
+            "value": "Selection actions"
+          },
+          "description": "Accessible label for the floating selection actions toolbar (when `children` are provided).",
+          "name": "actionsLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineSelectionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineSelectionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "selection": {
+          "defaultValue": null,
+          "description": "Optional explicit range override; defaults to `Timeline.Root`'s active `selection`.",
+          "name": "selection",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineSelectionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineSelectionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "ViewRange | null | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "{\n  end: number;\n  start: number;\n} | null"
+            }
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "LoopRange": {
+      "name": "Timeline.LoopRange",
+      "props": {
+        "active": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "Whether cycling/looping is currently active. Inactive loop ranges render\nmuted locator markers (Cubase-style) so In/Out points stay visible.",
+          "name": "active",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "end": {
+          "defaultValue": null,
+          "description": "End timestamp of the loop/cycle range.",
+          "name": "end",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "number"
+          },
+          "shortPropTypeName": null
+        },
+        "minSpan": {
+          "defaultValue": {
+            "value": "0.1"
+          },
+          "description": "Minimum allowed span in domain units when resizing the loop locators.",
+          "name": "minSpan",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "minSpanPx": {
+          "defaultValue": {
+            "value": "LOOP_LOCATOR_HANDLE_PX * 2"
+          },
+          "description": "Minimum allowed rendered width in CSS pixels (prevents left and right locator\nindicators from overlapping when zoomed out). Combined with `minSpan` via `max`.",
+          "name": "minSpanPx",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "onRangeChange": {
+          "defaultValue": null,
+          "description": "Called continuously while dragging the loop bar or resizing start/end locators.",
+          "name": "onRangeChange",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((nextRange: ViewRange) => void) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(nextRange: {\n  end: number;\n  start: number;\n}) => void"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
+        "onRangeChangeEnd": {
+          "defaultValue": null,
+          "description": "Called once when the user releases a drag or resize interaction.",
+          "name": "onRangeChangeEnd",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((nextRange: ViewRange) => void) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(nextRange: {\n  end: number;\n  start: number;\n}) => void"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "start": {
+          "defaultValue": null,
+          "description": "Start timestamp of the loop/cycle range.",
+          "name": "start",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "number"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Lanes": {
+      "name": "Timeline.Lanes",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "laneCount": {
+          "defaultValue": {
+            "value": "1"
+          },
+          "description": "Number of stacked rows (typically `laneCount` returned by `useTimelineLanes`).",
+          "name": "laneCount",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "laneGap": {
+          "defaultValue": {
+            "value": "4"
+          },
+          "description": "Vertical gap between adjacent lane rows in CSS pixels.",
+          "name": "laneGap",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "laneHeight": {
+          "defaultValue": {
+            "value": "26"
+          },
+          "description": "Height of each lane row in CSS pixels.",
+          "name": "laneHeight",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "paddingY": {
+          "defaultValue": {
+            "value": "6"
+          },
+          "description": "Vertical padding inside the lanes container in CSS pixels.",
+          "name": "paddingY",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "panOnDrag": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "Allows horizontally dragging empty lane space to pan when zoomed in.\nPointerdowns on interactive, movable, or resizable lane items are ignored.",
+          "name": "panOnDrag",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "syncHover": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Updates the timeline hover position while moving the pointer over the lanes\nso synced previews (such as `Waveform`) track it.",
+          "name": "syncHover",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Playhead": {
+      "name": "Timeline.Playhead",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "HoverLine": {
+      "name": "Timeline.HoverLine",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "formatLabel": {
+          "defaultValue": null,
+          "description": "Formats the label text. Defaults to the timeline's `labels.formatTick`.",
+          "name": "formatLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineHoverLineProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineHoverLineProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((time: number) => string) | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "showLabel": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Renders a small time label at the top of the line.",
+          "name": "showLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineHoverLineProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineHoverLineProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Marker": {
+      "name": "Timeline.Marker",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "id": {
+          "defaultValue": null,
+          "description": "Unique identifier for this marker (used for roving focus and external list sync).",
+          "name": "id",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineMarkerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineMarkerProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "shortPropTypeName": null
+        },
+        "onSelect": {
+          "defaultValue": null,
+          "description": "Called when the marker is clicked/activated.",
+          "name": "onSelect",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineMarkerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineMarkerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((id: string, time: number) => void) | undefined"
+          },
+          "shortPropTypeName": "function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLButtonElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "render": {
+          "defaultValue": null,
+          "description": "Polymorphic render prop (e.g. for composing with `Popover.Trigger` or custom pin UI).",
+          "name": "render",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineMarkerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineMarkerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "RenderProp<ElementProps<HTMLButtonElement>> | undefined",
+            "expanded": {
+              "kind": "union",
+              "formatted": "| \"a\"\n| \"abbr\"\n| \"address\"\n| \"animate\"\n| \"animateMotion\"\n| \"animateTransform\"\n| \"area\"\n| \"article\"\n| \"aside\"\n| \"audio\"\n| \"b\"\n| \"base\"\n| \"bdi\"\n| \"bdo\"\n| \"big\"\n| \"blockquote\"\n| \"body\"\n| \"br\"\n| \"button\"\n| \"canvas\"\n| \"caption\"\n| \"center\"\n| \"circle\"\n| \"cite\"\n| \"clipPath\"\n| \"code\"\n| \"col\"\n| \"colgroup\"\n| \"data\"\n| \"datalist\"\n| \"dd\"\n| \"defs\"\n| \"del\"\n| \"desc\"\n| \"details\"\n| \"dfn\"\n| \"dialog\"\n| \"div\"\n| \"dl\"\n| \"dt\"\n| \"ellipse\"\n| \"em\"\n| \"embed\"\n| \"feBlend\"\n| \"feColorMatrix\"\n| \"feComponentTransfer\"\n| \"feComposite\"\n| \"feConvolveMatrix\"\n| \"feDiffuseLighting\"\n| \"feDisplacementMap\"\n| \"feDistantLight\"\n| \"feDropShadow\"\n| \"feFlood\"\n| \"feFuncA\"\n| \"feFuncB\"\n| \"feFuncG\"\n| \"feFuncR\"\n| \"feGaussianBlur\"\n| \"feImage\"\n| \"feMerge\"\n| \"feMergeNode\"\n| \"feMorphology\"\n| \"feOffset\"\n| \"fePointLight\"\n| \"feSpecularLighting\"\n| \"feSpotLight\"\n| \"feTile\"\n| \"feTurbulence\"\n| \"fieldset\"\n| \"figcaption\"\n| \"figure\"\n| \"filter\"\n| \"footer\"\n| \"foreignObject\"\n| \"form\"\n| \"g\"\n| \"h1\"\n| \"h2\"\n| \"h3\"\n| \"h4\"\n| \"h5\"\n| \"h6\"\n| \"head\"\n| \"header\"\n| \"hgroup\"\n| \"hr\"\n| \"html\"\n| \"i\"\n| \"iframe\"\n| \"image\"\n| \"img\"\n| \"input\"\n| \"ins\"\n| \"kbd\"\n| \"keygen\"\n| \"label\"\n| \"legend\"\n| \"li\"\n| \"line\"\n| \"linearGradient\"\n| \"link\"\n| \"main\"\n| \"map\"\n| \"mark\"\n| \"marker\"\n| \"mask\"\n| \"menu\"\n| \"menuitem\"\n| \"meta\"\n| \"metadata\"\n| \"meter\"\n| \"mpath\"\n| \"nav\"\n| \"noindex\"\n| \"noscript\"\n| \"object\"\n| \"ol\"\n| \"optgroup\"\n| \"option\"\n| \"output\"\n| \"p\"\n| \"param\"\n| \"path\"\n| \"pattern\"\n| \"picture\"\n| \"polygon\"\n| \"polyline\"\n| \"pre\"\n| \"progress\"\n| \"q\"\n| \"radialGradient\"\n| \"rect\"\n| \"rp\"\n| \"rt\"\n| \"ruby\"\n| \"s\"\n| \"samp\"\n| \"script\"\n| \"search\"\n| \"section\"\n| \"select\"\n| \"set\"\n| \"slot\"\n| \"small\"\n| \"source\"\n| \"span\"\n| \"stop\"\n| \"strong\"\n| \"style\"\n| \"sub\"\n| \"summary\"\n| \"sup\"\n| \"svg\"\n| \"switch\"\n| \"symbol\"\n| \"table\"\n| \"tbody\"\n| \"td\"\n| \"template\"\n| \"text\"\n| \"textPath\"\n| \"textarea\"\n| \"tfoot\"\n| \"th\"\n| \"thead\"\n| \"time\"\n| \"title\"\n| \"tr\"\n| \"track\"\n| \"tspan\"\n| \"u\"\n| \"ul\"\n| \"use\"\n| \"var\"\n| \"video\"\n| \"view\"\n| \"wbr\"\n| \"webview\"\n| (props: ElementProps<HTMLButtonElement>) => ReactElement<unknown, string | JSXElementConstructor<any>>\n| ReactElement<unknown, string | JSXElementConstructor<any>>"
+            }
+          },
+          "shortPropTypeName": "ReactElement | function"
+        },
+        "seekOnSelect": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "Whether clicking the marker also seeks the timeline to `time`.",
+          "name": "seekOnSelect",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineMarkerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineMarkerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "time": {
+          "defaultValue": null,
+          "description": "Timestamp position on the timeline.",
+          "name": "time",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineMarkerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineMarkerProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "number"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Region": {
+      "name": "Timeline.Region",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "end": {
+          "defaultValue": null,
+          "description": "End position of the region in domain units.",
+          "name": "end",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "number"
+          },
+          "shortPropTypeName": null
+        },
+        "id": {
+          "defaultValue": null,
+          "description": "Unique identifier for this region (used for active/hover sync with external panels).",
+          "name": "id",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "shortPropTypeName": null
+        },
+        "intent": {
+          "defaultValue": {
+            "value": "default"
+          },
+          "description": "",
+          "name": "intent",
+          "declarations": [],
+          "required": false,
+          "type": {
+            "name": "enum",
+            "raw": "\"default\" | \"error\" | \"info\" | \"success\" | \"warning\" | undefined",
+            "value": [
+              {
+                "value": "\"default\""
+              },
+              {
+                "value": "\"error\""
+              },
+              {
+                "value": "\"info\""
+              },
+              {
+                "value": "\"success\""
+              },
+              {
+                "value": "\"warning\""
+              },
+              {
+                "value": "undefined"
+              }
+            ]
+          },
+          "shortPropTypeName": null
+        },
+        "interactive": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Whether the region is interactive/selectable.",
+          "name": "interactive",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "lane": {
+          "defaultValue": null,
+          "description": "Optional zero-based row index (e.g. from `useTimelineLanes`) for calendar-style\nstacked multi-row layout inside `Timeline.Lanes`.",
+          "name": "lane",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "minSpan": {
+          "defaultValue": {
+            "value": "0.01"
+          },
+          "description": "Minimum allowed span in domain units when resizing this region.",
+          "name": "minSpan",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "minSpanPx": {
+          "defaultValue": {
+            "value": "REGION_HANDLE_PX * 2"
+          },
+          "description": "Minimum allowed rendered width in CSS pixels when resizing this region\n(prevents left and right resize handles from overlapping). Combined with `minSpan` via `max`.",
+          "name": "minSpanPx",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "movable": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Whether the region can be dragged horizontally to change its position while keeping span.\nRequires `onRangeChange`.",
+          "name": "movable",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "onRangeChange": {
+          "defaultValue": null,
+          "description": "Called continuously while moving or resizing this region.",
+          "name": "onRangeChange",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((id: string, nextRange: ViewRange) => void) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(id: string, nextRange: {\n  end: number;\n  start: number;\n}) => void"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
+        "onRangeChangeEnd": {
+          "defaultValue": null,
+          "description": "Called once when moving or resizing finishes.",
+          "name": "onRangeChangeEnd",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((id: string, nextRange: ViewRange) => void) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(id: string, nextRange: {\n  end: number;\n  start: number;\n}) => void"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
+        "onSelect": {
+          "defaultValue": null,
+          "description": "Called when an interactive region is selected.",
+          "name": "onSelect",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((id: string, range: ViewRange) => void) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(id: string, range: {\n  end: number;\n  start: number;\n}) => void"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "resizable": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Whether the region edges can be dragged (or resized via keyboard) to change start/end.\nRequires `onRangeChange`.",
+          "name": "resizable",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "start": {
+          "defaultValue": null,
+          "description": "Start position of the region in domain units.",
+          "name": "start",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": true,
+          "type": {
+            "name": "number"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "Minimap": {
+      "name": "Timeline.Minimap",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "minSpan": {
+          "defaultValue": {
+            "value": "0.01"
+          },
+          "description": "Minimum allowed visible span in domain units when resizing via minimap handles.",
+          "name": "minSpan",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineMinimapProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineMinimapProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "minSpanPx": {
+          "defaultValue": {
+            "value": "MINIMAP_HANDLE_PX * 2"
+          },
+          "description": "Minimum allowed rendered window width in CSS pixels (prevents left and right resize\nhandles from overlapping). Combined with `minSpan` via `max`.",
+          "name": "minSpanPx",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineMinimapProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineMinimapProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    }
+  }
+}

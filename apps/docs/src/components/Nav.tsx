@@ -249,6 +249,13 @@ const DOC_SECTIONS = defineNavSections<Exclude<GuideRoutePath, '/'>>()([
         badge: 'Playground',
         keywords: ['generator', 'custom theme', 'color picker', 'interactive', 'playground'],
       },
+      {
+        label: 'Audio Playground',
+        path: '/audio-playground',
+        htmlPath: '/audio-playground.html',
+        badge: 'Playground',
+        keywords: ['audio', 'waveform', 'timeline', 'media', 'transport', 'markers', 'comments'],
+      },
     ],
   },
 ]);

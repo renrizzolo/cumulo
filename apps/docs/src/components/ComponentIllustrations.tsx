@@ -1235,6 +1235,68 @@ const ILLUSTRATIONS: Record<ComponentRoutePath, () => React.JSX.Element> = {
     </SvgFrame>
   ),
 
+  '/components/timeline': (): React.JSX.Element => (
+    <SvgFrame>
+      <rect
+        x="24"
+        y="28"
+        width="192"
+        height="72"
+        rx="8"
+        fill={C.card}
+        stroke={C.border}
+        strokeWidth="1.5"
+      />
+      <line x1="24" y1="48" x2="216" y2="48" stroke={C.border} strokeWidth="1" />
+      <line x1="56" y1="40" x2="56" y2="48" stroke={C.line} strokeWidth="1.5" />
+      <line x1="96" y1="38" x2="96" y2="48" stroke={C.line} strokeWidth="1.5" />
+      <line x1="136" y1="40" x2="136" y2="48" stroke={C.line} strokeWidth="1.5" />
+      <line x1="176" y1="38" x2="176" y2="48" stroke={C.line} strokeWidth="1.5" />
+      <rect
+        x="38"
+        y="58"
+        width="68"
+        height="12"
+        rx="4"
+        fill={C.accentSoft}
+        stroke={C.accentBorder}
+        strokeWidth="1.25"
+      />
+      <rect
+        x="88"
+        y="76"
+        width="92"
+        height="12"
+        rx="4"
+        fill={C.recessed}
+        stroke={C.border}
+        strokeWidth="1.25"
+      />
+      <line x1="120" y1="28" x2="120" y2="100" stroke={C.accent} strokeWidth="2" />
+      <circle cx="120" cy="30" r="4" fill={C.accent} />
+      <rect
+        x="24"
+        y="108"
+        width="192"
+        height="14"
+        rx="4"
+        fill={C.recessed}
+        stroke={C.border}
+        strokeWidth="1"
+      />
+      <rect
+        x="72"
+        y="108"
+        width="76"
+        height="14"
+        rx="4"
+        fill={C.accentSoft}
+        stroke={C.accent}
+        strokeWidth="1.25"
+      />
+    </SvgFrame>
+  ),
+
   '/components/icon': (): React.JSX.Element => (
     <SvgFrame>
       <rect

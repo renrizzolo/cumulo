@@ -21,6 +21,12 @@ declare module "@renr/parcel-rsc-router" {
     interface Routes {
       "/": { slug: "index"; path: "/"; rsc: "/index.rsc"; html: "/index.html" };
       "/ai": { slug: "ai"; path: "/ai"; rsc: "/ai.rsc"; html: "/ai.html" };
+      "/audio-playground": {
+        slug: "audio-playground";
+        path: "/audio-playground";
+        rsc: "/audio-playground.rsc";
+        html: "/audio-playground.html";
+      };
       "/bundlers": {
         slug: "bundlers";
         path: "/bundlers";
@@ -339,6 +345,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/theme-toggle.rsc";
         html: "/components/theme-toggle.html";
       };
+      "/components/timeline": {
+        slug: "timeline";
+        path: "/components/timeline";
+        rsc: "/components/timeline.rsc";
+        html: "/components/timeline.html";
+      };
       "/components/tooltip": {
         slug: "tooltip";
         path: "/components/tooltip";
@@ -410,6 +422,12 @@ export const flatRoutes = [
     slug: "ai",
     rsc: "/ai.rsc",
     html: "/ai.html",
+  },
+  {
+    path: "/audio-playground",
+    slug: "audio-playground",
+    rsc: "/audio-playground.rsc",
+    html: "/audio-playground.html",
   },
   {
     path: "/bundlers",
@@ -730,6 +748,12 @@ export const flatRoutes = [
     html: "/components/theme-toggle.html",
   },
   {
+    path: "/components/timeline",
+    slug: "timeline",
+    rsc: "/components/timeline.rsc",
+    html: "/components/timeline.html",
+  },
+  {
     path: "/components/tooltip",
     slug: "tooltip",
     rsc: "/components/tooltip.rsc",
@@ -802,6 +826,13 @@ export const routeTree = {
       slug: "ai",
       html: "/ai.html",
       rsc: "/ai.rsc",
+      children: [],
+    },
+    {
+      path: "/audio-playground",
+      slug: "audio-playground",
+      html: "/audio-playground.html",
+      rsc: "/audio-playground.rsc",
       children: [],
     },
     {
@@ -1176,6 +1207,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/components/timeline",
+      slug: "timeline",
+      html: "/components/timeline.html",
+      rsc: "/components/timeline.rsc",
+      children: [],
+    },
+    {
       path: "/components/tooltip",
       slug: "tooltip",
       html: "/components/tooltip.html",
@@ -1261,6 +1299,12 @@ export const routesByPage = {
     slug: "ai",
     rsc: "/ai.rsc",
     html: "/ai.html",
+  },
+  "/audio-playground.html": {
+    path: "/audio-playground",
+    slug: "audio-playground",
+    rsc: "/audio-playground.rsc",
+    html: "/audio-playground.html",
   },
   "/bundlers.html": {
     path: "/bundlers",
@@ -1579,6 +1623,12 @@ export const routesByPage = {
     slug: "theme-toggle",
     rsc: "/components/theme-toggle.rsc",
     html: "/components/theme-toggle.html",
+  },
+  "/components/timeline.html": {
+    path: "/components/timeline",
+    slug: "timeline",
+    rsc: "/components/timeline.rsc",
+    html: "/components/timeline.html",
   },
   "/components/tooltip.html": {
     path: "/components/tooltip",

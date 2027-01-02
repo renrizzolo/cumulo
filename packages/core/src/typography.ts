@@ -101,6 +101,7 @@ export const transformStyles = recipe(
 
 export const truncateStyle = style(
   {
+    minWidth: 0,
     overflowX: 'clip',
     textOverflow: 'ellipsis',
     whiteSpace: 'nowrap',
