@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import * as Timeline from '@cumulo/core/components/Timeline';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -194,5 +194,64 @@ describe('Media + Transport + Waveform', () => {
     expect(loopBtn).toBeEnabled();
     await user.click(loopBtn);
     expect(loopBtn).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('supports opt-in global transport shortcuts while ignoring editable fields and buttons', async () => {
+    const user = userEvent.setup();
+    const { engine, seekSpy } = createMockEngine();
+    render(
+      <Media.Root engine={engine}>
+        <Transport.Root shortcuts="global">
+          <Transport.PlayButton />
+        </Transport.Root>
+        <input aria-label="Note" />
+      </Media.Root>,
+    );
+
+    await user.keyboard(' ');
+    expect(engine.toggle).toHaveBeenCalledTimes(1);
+
+    await user.keyboard('m');
+    expect(engine.setMuted).toHaveBeenLastCalledWith(true);
+
+    await user.keyboard('l');
+    expect(engine.setLoop).toHaveBeenLastCalledWith(true);
+
+    await user.keyboard('.');
+    expect(seekSpy).toHaveBeenLastCalledWith(5);
+
+    await user.click(screen.getByRole('textbox', { name: 'Note' }));
+    await user.keyboard(' m');
+    expect(engine.toggle).toHaveBeenCalledTimes(1);
+    expect(engine.setMuted).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets loop in/out points at the playhead with [ and ]', async () => {
+    const user = userEvent.setup();
+    const { engine, emitTime } = createMockEngine();
+    render(
+      <Media.Root engine={engine}>
+        <Transport.Root shortcuts="global" />
+      </Media.Root>,
+    );
+    act(() => emitTime(10));
+    await user.keyboard('[[');
+    expect(engine.setLoop).toHaveBeenLastCalledWith({ start: 10, end: 120 });
+    act(() => emitTime(30));
+    await user.keyboard(']');
+    expect(engine.setLoop).toHaveBeenLastCalledWith({ start: 10, end: 30 });
+  });
+
+  it('does not handle shortcuts by default', async () => {
+    const user = userEvent.setup();
+    const { engine } = createMockEngine();
+    render(
+      <Media.Root engine={engine}>
+        <Transport.Root />
+      </Media.Root>,
+    );
+    await user.keyboard(' m');
+    expect(engine.toggle).not.toHaveBeenCalled();
+    expect(engine.setMuted).not.toHaveBeenCalled();
   });
 });

@@ -7,6 +7,7 @@ import { vars } from '@cumulo/core/contract';
 import type { ElementProps } from '@cumulo/core/ElementProps';
 import { iconSlotStyle } from '@cumulo/core/icons';
 import { cx, style } from '@cumulo/css';
+import { useMergeRefs } from '@cumulo/core/hooks/useMergeRefs';
 import React, { useCallback, useEffect, useRef } from 'react';
 
 import type { TimeRange } from '../engine/types.js';
@@ -79,23 +80,119 @@ const zoomGroupStyle = style(
 // Transport.Root
 // ============================================================================
 
-export interface TransportRootProps extends Omit<ElementProps<HTMLDivElement>, 'role'> {}
+export type TransportShortcutsMode = 'focused' | 'global' | false;
+
+export interface TransportRootProps extends Omit<ElementProps<HTMLDivElement>, 'role'> {
+  /**
+   * Controls where transport keyboard shortcuts are active:
+   * `Space`/`K` play or pause, `M` mute, `L` toggle loop, `[` / `]` set the loop in/out point
+   * at the playhead, `,` / `.` skip back/forward 5 seconds.
+   * - `false` (default): no shortcuts.
+   * - `'focused'`: active when focus is inside `Transport.Root`.
+   * - `'global'`: active on `window` (ignores editable fields, buttons/links for `Space`,
+   *   open overlays, and modifier combinations).
+   * @default false
+   */
+  shortcuts?: TransportShortcutsMode;
+}
+
+const TRANSPORT_EDITABLE_SELECTOR =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="spinbutton"], [role="slider"]';
+const TRANSPORT_ACTIVATABLE_SELECTOR = 'button, a[href], summary, [role="button"], [role="tab"]';
+const TRANSPORT_OVERLAY_SELECTOR = '[popover]:popover-open, dialog[open], [role="dialog"]';
+const TRANSPORT_SKIP_SECONDS = 5;
 
 function TransportRoot({
+  shortcuts = false,
+  onKeyDown,
   className,
   children,
   ref,
   ...props
 }: TransportRootProps): React.ReactElement {
+  const media = useOptionalMedia();
+  const localRef = useRef<HTMLDivElement | null>(null);
+  const mergedRef = useMergeRefs(ref, localRef);
+  const mediaRef = useRef(media);
+  useEffect(() => {
+    mediaRef.current = media;
+  });
+
+  const handleShortcut = useCallback(
+    (event: KeyboardEvent | React.KeyboardEvent<HTMLElement>): void => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (target instanceof Element) {
+        if (target.closest(TRANSPORT_EDITABLE_SELECTOR) !== null) return;
+        if (target.closest(TRANSPORT_OVERLAY_SELECTOR) !== null) return;
+      }
+      const current = mediaRef.current;
+      if (!current?.engine) return;
+      const key = event.key.toLowerCase();
+      const time = current.getCurrentTime();
+      const duration = current.state.duration;
+
+      if (key === ' ' || key === 'spacebar') {
+        // Buttons/links activate on Space natively.
+        if (target instanceof Element && target.closest(TRANSPORT_ACTIVATABLE_SELECTOR) !== null)
+          return;
+        event.preventDefault();
+        void current.toggle().catch(() => {});
+      } else if (key === 'k') {
+        event.preventDefault();
+        void current.toggle().catch(() => {});
+      } else if (key === 'm') {
+        event.preventDefault();
+        current.setMuted(!current.state.muted);
+      } else if (key === 'l') {
+        event.preventDefault();
+        current.setLoop(current.state.loop === false ? true : false);
+      } else if (key === '[' || key === ']') {
+        if (duration <= 0) return;
+        event.preventDefault();
+        const loop = current.state.loop;
+        const existing = typeof loop === 'object' ? loop : null;
+        if (key === '[') {
+          const end = existing && existing.end > time ? existing.end : duration;
+          current.setLoop({ start: time, end });
+        } else {
+          const start = existing && existing.start < time ? existing.start : 0;
+          current.setLoop({ start, end: time });
+        }
+      } else if (key === ',' || key === '.') {
+        event.preventDefault();
+        const delta = key === ',' ? -TRANSPORT_SKIP_SECONDS : TRANSPORT_SKIP_SECONDS;
+        current.seek(Math.min(duration, Math.max(0, time + delta)));
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (shortcuts !== 'global') return;
+    const listener = (event: KeyboardEvent): void => handleShortcut(event);
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, [shortcuts, handleShortcut]);
+
+  const handleKeyDown = useCallback(
+    (event: React.KeyboardEvent<HTMLDivElement>): void => {
+      onKeyDown?.(event);
+      if (shortcuts === 'focused') handleShortcut(event);
+    },
+    [onKeyDown, shortcuts, handleShortcut],
+  );
+
   const { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...restProps } = props;
   return (
     <div
       {...restProps}
-      ref={ref}
+      ref={mergedRef}
       role="toolbar"
       aria-labelledby={ariaLabelledBy}
       aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? 'Playback controls')}
       className={cx(rootStyle, className)}
+      onKeyDown={handleKeyDown}
     >
       {children}
     </div>
