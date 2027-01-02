@@ -78,18 +78,46 @@ export function useOptionalMedia(): MediaContextValue | null {
  */
 export function useMediaTime(throttleMs = 250): number {
   const media = useMedia();
-  const [time, setTime] = useState((): number => media.getCurrentTime());
+  const { getCurrentTime, subscribeTime } = media;
+  const [time, setTime] = useState((): number => getCurrentTime());
   const lastEmitRef = useRef(0);
+  const trailingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingTimeRef = useRef<number | null>(null);
 
   useEffect(() => {
-    return media.subscribeTime((nextTime) => {
+    const unsub = subscribeTime((nextTime) => {
       const now = performance.now();
-      if (now - lastEmitRef.current >= throttleMs) {
+      const elapsed = now - lastEmitRef.current;
+      if (elapsed >= throttleMs) {
+        if (trailingTimerRef.current !== null) {
+          clearTimeout(trailingTimerRef.current);
+          trailingTimerRef.current = null;
+        }
+        pendingTimeRef.current = null;
         lastEmitRef.current = now;
         setTime(nextTime);
+      } else {
+        pendingTimeRef.current = nextTime;
+        if (trailingTimerRef.current === null) {
+          trailingTimerRef.current = setTimeout(() => {
+            trailingTimerRef.current = null;
+            if (pendingTimeRef.current !== null) {
+              lastEmitRef.current = performance.now();
+              setTime(pendingTimeRef.current);
+              pendingTimeRef.current = null;
+            }
+          }, throttleMs - elapsed);
+        }
       }
     });
-  }, [media, throttleMs]);
+    return () => {
+      unsub();
+      if (trailingTimerRef.current !== null) {
+        clearTimeout(trailingTimerRef.current);
+        trailingTimerRef.current = null;
+      }
+    };
+  }, [subscribeTime, throttleMs]);
 
   return time;
 }
@@ -114,9 +142,9 @@ export interface MediaRootProps {
   preload?: 'none' | 'metadata' | 'auto';
   /** CORS mode when using `src`. */
   crossOrigin?: 'anonymous' | 'use-credentials';
-  /** Initial volume in `[0, 1]` when creating an internal `HtmlAudioEngine`. @default 1 */
+  /** Initial volume in `[0, 1]` when creating an internal `HtmlAudioEngine`. */
   initialVolume?: number;
-  /** Initial playback rate when creating an internal `HtmlAudioEngine`. @default 1 */
+  /** Initial playback rate when creating an internal `HtmlAudioEngine`. */
   initialPlaybackRate?: number;
   children?: React.ReactNode;
 }
@@ -127,38 +155,77 @@ function MediaRoot({
   src,
   preload = 'metadata',
   crossOrigin,
-  initialVolume = 1,
-  initialPlaybackRate = 1,
+  initialVolume,
+  initialPlaybackRate,
   children,
 }: MediaRootProps): React.ReactElement {
-  const ownedEngine = useMemo((): MediaPlaybackEngine | null => {
-    if (externalEngine !== undefined || typeof document === 'undefined') {
-      return null;
+  const ownedEngineRef = useRef<MediaPlaybackEngine | null>(null);
+  const ownedListenersRef = useRef(new Set<() => void>());
+  const initialOptsRef = useRef({ initialVolume, initialPlaybackRate });
+
+  useEffect(() => {
+    initialOptsRef.current = { initialVolume, initialPlaybackRate };
+  }, [initialVolume, initialPlaybackRate]);
+
+  const subscribeOwned = useCallback((listener: () => void): (() => void) => {
+    ownedListenersRef.current.add(listener);
+    return () => {
+      ownedListenersRef.current.delete(listener);
+    };
+  }, []);
+
+  const getOwnedSnapshot = useCallback(
+    (): MediaPlaybackEngine | null => ownedEngineRef.current,
+    [],
+  );
+  const getOwnedServerSnapshot = useCallback((): MediaPlaybackEngine | null => null, []);
+  const ownedEngine = useSyncExternalStore(
+    subscribeOwned,
+    getOwnedSnapshot,
+    getOwnedServerSnapshot,
+  );
+
+  useEffect(() => {
+    const notify = (): void => {
+      for (const listener of ownedListenersRef.current) {
+        listener();
+      }
+    };
+
+    if (externalEngine !== undefined) {
+      if (ownedEngineRef.current !== null) {
+        ownedEngineRef.current = null;
+        notify();
+      }
+      return;
     }
+
+    let created: HtmlAudioEngine | null = null;
     if (element) {
-      return new HtmlAudioEngine({
+      created = new HtmlAudioEngine({
         element,
-        initialVolume,
-        initialPlaybackRate,
+        initialVolume: initialOptsRef.current.initialVolume,
+        initialPlaybackRate: initialOptsRef.current.initialPlaybackRate,
       });
-    }
-    if (src) {
-      return new HtmlAudioEngine({
+    } else if (src) {
+      created = new HtmlAudioEngine({
         src,
         preload,
         crossOrigin,
-        initialVolume,
-        initialPlaybackRate,
+        initialVolume: initialOptsRef.current.initialVolume,
+        initialPlaybackRate: initialOptsRef.current.initialPlaybackRate,
       });
     }
-    return null;
-  }, [externalEngine, element, src, preload, crossOrigin, initialVolume, initialPlaybackRate]);
 
-  useEffect(() => {
+    ownedEngineRef.current = created;
+    notify();
     return () => {
-      ownedEngine?.destroy();
+      created?.destroy();
+      if (ownedEngineRef.current === created) {
+        ownedEngineRef.current = null;
+      }
     };
-  }, [ownedEngine]);
+  }, [externalEngine, element, src, preload, crossOrigin]);
 
   const activeEngine = externalEngine !== undefined ? externalEngine : ownedEngine;
 

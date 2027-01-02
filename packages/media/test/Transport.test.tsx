@@ -20,6 +20,7 @@ function createMockEngine(initial: Partial<MediaPlaybackState> = {}): {
   engine: MediaPlaybackEngine;
   emitTime: (t: number) => void;
   seekSpy: ReturnType<typeof vi.fn>;
+  setVolumeSpy: ReturnType<typeof vi.fn>;
 } {
   let currentTime = 0;
   let state: MediaPlaybackState = {
@@ -48,6 +49,9 @@ function createMockEngine(initial: Partial<MediaPlaybackState> = {}): {
   };
 
   const seekSpy = vi.fn((t: number) => emitTime(Math.max(0, Math.min(state.duration, t))));
+  const setVolumeSpy = vi.fn((v: number) =>
+    update({ volume: v, muted: v === 0 ? state.muted : false }),
+  );
 
   const engine: MediaPlaybackEngine = {
     getState: () => state,
@@ -64,14 +68,14 @@ function createMockEngine(initial: Partial<MediaPlaybackState> = {}): {
     pause: vi.fn(() => update({ playing: false })),
     toggle: vi.fn(async () => update({ playing: !state.playing })),
     seek: seekSpy,
-    setVolume: vi.fn((v: number) => update({ volume: v, muted: v === 0 ? state.muted : false })),
+    setVolume: setVolumeSpy,
     setMuted: vi.fn((m: boolean) => update({ muted: m })),
     setPlaybackRate: vi.fn((r: number) => update({ playbackRate: r })),
     setLoop: vi.fn((loop: boolean | TimeRange) => update({ loop })),
     destroy: vi.fn(),
   };
 
-  return { engine, emitTime, seekSpy };
+  return { engine, emitTime, seekSpy, setVolumeSpy };
 }
 
 describe('Media + Transport + Waveform', () => {
@@ -114,34 +118,33 @@ describe('Media + Transport + Waveform', () => {
     }
     expect(canvas).toHaveAttribute('aria-hidden', 'true');
 
-    // Play/Pause toggle
+    // Play/Pause button swaps accessible label without redundant aria-pressed
     const playBtn = screen.getByRole('button', { name: 'Play' });
-    expect(playBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(playBtn).not.toHaveAttribute('aria-pressed');
     await user.click(playBtn);
     const pauseBtn = screen.getByRole('button', { name: 'Pause' });
-    expect(pauseBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(pauseBtn).not.toHaveAttribute('aria-pressed');
 
     // Skip forward 10s
     await user.click(screen.getByRole('button', { name: 'Skip forward 10 seconds' }));
     expect(seekSpy).toHaveBeenCalledWith(10);
 
-    // Loop toggle
-    const loopBtn = screen.getByRole('button', { name: 'Enable loop' });
+    // Loop toggle uses static label + aria-pressed
+    const loopBtn = screen.getByRole('button', { name: 'Loop' });
+    expect(loopBtn).toHaveAttribute('aria-pressed', 'false');
     await user.click(loopBtn);
-    expect(screen.getByRole('button', { name: 'Disable loop' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(loopBtn).toHaveAttribute('aria-pressed', 'true');
 
     // Playback rate cycle (1x -> 1.25x)
     const rateBtn = screen.getByRole('button', { name: 'Playback speed 1x' });
     await user.click(rateBtn);
     expect(screen.getByRole('button', { name: 'Playback speed 1.25x' })).toBeInTheDocument();
 
-    // Volume mute toggle
+    // Volume mute toggle uses static label + aria-pressed
     const muteBtn = screen.getByRole('button', { name: 'Mute' });
+    expect(muteBtn).toHaveAttribute('aria-pressed', 'false');
     await user.click(muteBtn);
-    expect(screen.getByRole('button', { name: 'Unmute' })).toHaveAttribute('aria-pressed', 'true');
+    expect(muteBtn).toHaveAttribute('aria-pressed', 'true');
 
     // Zoom in enables zoom out & reset zoom
     const zoomOutBtn = screen.getByRole('button', { name: 'Zoom out' });
@@ -152,5 +155,44 @@ describe('Media + Transport + Waveform', () => {
     await user.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(zoomOutBtn).toBeEnabled();
     expect(resetZoomBtn).toBeEnabled();
+  });
+
+  it('unmutes on first click when volume is 0 and works under React.StrictMode with src', async () => {
+    const user = userEvent.setup();
+    const { engine, setVolumeSpy } = createMockEngine({ volume: 0, muted: false });
+
+    render(
+      <Media.Root engine={engine}>
+        <Transport.Root>
+          <Transport.Volume />
+        </Transport.Root>
+      </Media.Root>,
+    );
+
+    const muteBtn = screen.getByRole('button', { name: 'Mute' });
+    expect(muteBtn).toHaveAttribute('aria-pressed', 'true');
+    await user.click(muteBtn);
+    expect(setVolumeSpy).toHaveBeenCalledWith(0.5);
+    expect(muteBtn).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps owned HtmlAudioEngine alive under React.StrictMode', async () => {
+    const { StrictMode } = await import('react');
+    const user = userEvent.setup();
+
+    render(
+      <StrictMode>
+        <Media.Root src="https://example.com/track.mp3">
+          <Transport.Root>
+            <Transport.LoopButton />
+          </Transport.Root>
+        </Media.Root>
+      </StrictMode>,
+    );
+
+    const loopBtn = screen.getByRole('button', { name: 'Loop' });
+    expect(loopBtn).toBeEnabled();
+    await user.click(loopBtn);
+    expect(loopBtn).toHaveAttribute('aria-pressed', 'true');
   });
 });

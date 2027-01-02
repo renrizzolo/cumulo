@@ -72,18 +72,26 @@ export function clusterTimelineItems<T extends TimelineItemLike>(
   } = options;
 
   const span = viewEnd - viewStart;
-  if (items.length === 0 || span <= 0) {
+  if (
+    items.length === 0 ||
+    !Number.isFinite(viewStart) ||
+    !Number.isFinite(viewEnd) ||
+    !Number.isFinite(span) ||
+    span <= 0
+  ) {
     return [];
   }
 
-  const effectiveWidth = viewportWidth > 0 ? viewportWidth : 1000;
-  const overscanTime = (overscanPx / effectiveWidth) * span;
+  const effectiveWidth = Number.isFinite(viewportWidth) && viewportWidth > 0 ? viewportWidth : 1000;
+  const safeOverscanPx = Number.isFinite(overscanPx) ? Math.max(0, overscanPx) : 0;
+  const safeMinDistancePx = Number.isFinite(minDistancePx) ? Math.max(0, minDistancePx) : 0;
+  const overscanTime = (safeOverscanPx / effectiveWidth) * span;
   const lo = viewStart - overscanTime;
   const hi = viewEnd + overscanTime;
 
   const visible: T[] = [];
   for (const item of items) {
-    if (item.time >= lo && item.time <= hi) {
+    if (Number.isFinite(item.time) && item.time >= lo && item.time <= hi) {
       visible.push(item);
     }
   }
@@ -99,7 +107,7 @@ export function clusterTimelineItems<T extends TimelineItemLike>(
     return (rtl ? 1 - ratio : ratio) * 100;
   };
 
-  const timeThreshold = minDistancePx > 0 ? (minDistancePx / effectiveWidth) * span : 0;
+  const timeThreshold = safeMinDistancePx > 0 ? (safeMinDistancePx / effectiveWidth) * span : 0;
 
   const results: TimelineClusterResult<T>[] = [];
   let group: T[] = [visible[0]];
@@ -169,6 +177,8 @@ export function findActiveTimelineItem<T extends TimelineItemLike>(
     return null;
   }
 
+  const safeTolerance = Number.isFinite(tolerance) ? Math.max(0, tolerance) : 0;
+
   // First check range items covering currentTime (scan around binary-search insertion point)
   let lo = 0;
   let hi = sortedItems.length - 1;
@@ -191,17 +201,19 @@ export function findActiveTimelineItem<T extends TimelineItemLike>(
       if (item.endTime !== undefined && currentTime <= item.endTime) {
         return item;
       }
-      if (item.endTime === undefined && currentTime - item.time <= tolerance) {
+      if (item.endTime === undefined && currentTime - item.time <= safeTolerance) {
         return item;
       }
     }
   }
 
-  // Fallback: check immediate next item if within tolerance before its timestamp
-  const nextIdx = candidateIdx + 1;
-  if (nextIdx >= 0 && nextIdx < sortedItems.length) {
-    const next = sortedItems[nextIdx];
-    if (next.time - currentTime <= tolerance) {
+  // Fallback: check upcoming point items within tolerance before their timestamp
+  for (let i = candidateIdx + 1; i < sortedItems.length; i++) {
+    const next = sortedItems[i];
+    if (next.time - currentTime > safeTolerance) {
+      break;
+    }
+    if (next.endTime === undefined) {
       return next;
     }
   }

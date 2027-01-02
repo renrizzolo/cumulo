@@ -80,11 +80,38 @@ function conflictsWithLane(
 ): boolean {
   if (!occupied) return false;
   for (const slot of occupied) {
+    if (start === end && slot.start === slot.end) {
+      if (Math.abs(start - slot.start) < minGap) {
+        return true;
+      }
+      continue;
+    }
+    if (start === end) {
+      if (start >= slot.start - minGap && start < slot.end + minGap) {
+        return true;
+      }
+      continue;
+    }
+    if (slot.start === slot.end) {
+      if (slot.start >= start - minGap && slot.start < end + minGap) {
+        return true;
+      }
+      continue;
+    }
     if (start < slot.end + minGap && slot.start < end + minGap) {
       return true;
     }
   }
   return false;
+}
+
+function normalizeBounds(start: number, end: number): { start: number; end: number } {
+  const safeStart = Number.isFinite(start) ? start : 0;
+  const safeEnd = Number.isFinite(end) ? end : safeStart;
+  return {
+    start: Math.min(safeStart, safeEnd),
+    end: Math.max(safeStart, safeEnd),
+  };
 }
 
 function placeInLane(
@@ -120,11 +147,10 @@ export function packTimelineLanes<T extends TimelineLaneItem>(
   const minGap = Math.max(0, Number.isFinite(options.minGap) ? (options.minGap ?? 0) : 0);
   const { previousLanes, changedIds } = options;
 
-  const normalized: NormalizedEntry<T>[] = items.map((item) => ({
-    item,
-    start: Math.min(item.start, item.end),
-    end: Math.max(item.start, item.end),
-  }));
+  const normalized: NormalizedEntry<T>[] = items.map((item) => {
+    const { start, end } = normalizeBounds(item.start, item.end);
+    return { item, start, end };
+  });
 
   if (!previousLanes || previousLanes.size === 0) {
     normalized.sort(compareEntries);
@@ -248,6 +274,8 @@ export function useTimelineLanes<T extends TimelineLaneItem>(
   options: UseTimelineLanesOptions = {},
 ): TimelineLanesResult<T> {
   const { minGap = 0, stable = true } = options;
+  const safeMinGap = Math.max(0, Number.isFinite(minGap) ? minGap : 0);
+
   const [cache, setCache] = useState<{
     items: readonly T[];
     minGap: number;
@@ -255,15 +283,15 @@ export function useTimelineLanes<T extends TimelineLaneItem>(
     result: TimelineLanesResult<T>;
   }>(() => ({
     items,
-    minGap,
+    minGap: safeMinGap,
     stable,
-    result: packTimelineLanes(items, { minGap }),
+    result: packTimelineLanes(items, { minGap: safeMinGap }),
   }));
 
-  if (cache.items !== items || cache.minGap !== minGap || cache.stable !== stable) {
+  if (cache.items !== items || cache.minGap !== safeMinGap || cache.stable !== stable) {
     let nextResult: TimelineLanesResult<T>;
     if (!stable) {
-      nextResult = packTimelineLanes(items, { minGap });
+      nextResult = packTimelineLanes(items, { minGap: safeMinGap });
     } else {
       const previousLanes = new Map<string, number>();
       const prevRanges = new Map<string, { start: number; end: number }>();
@@ -273,8 +301,7 @@ export function useTimelineLanes<T extends TimelineLaneItem>(
       }
       const changedIds = new Set<string>();
       for (const item of items) {
-        const start = Math.min(item.start, item.end);
-        const end = Math.max(item.start, item.end);
+        const { start, end } = normalizeBounds(item.start, item.end);
         const prevRange = prevRanges.get(item.id);
         if (
           !prevRange ||
@@ -284,9 +311,9 @@ export function useTimelineLanes<T extends TimelineLaneItem>(
           changedIds.add(item.id);
         }
       }
-      nextResult = packTimelineLanes(items, { minGap, previousLanes, changedIds });
+      nextResult = packTimelineLanes(items, { minGap: safeMinGap, previousLanes, changedIds });
     }
-    setCache({ items, minGap, stable, result: nextResult });
+    setCache({ items, minGap: safeMinGap, stable, result: nextResult });
     return nextResult;
   }
 

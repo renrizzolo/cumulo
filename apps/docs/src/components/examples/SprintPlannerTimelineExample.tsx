@@ -129,7 +129,7 @@ const milestoneTrackStyle = style(
 );
 
 function formatDay(day: number): string {
-  const clamped = Math.max(0, Math.min(TOTAL_DAYS, Math.round(day)));
+  const clamped = Math.max(0, Math.min(TOTAL_DAYS - 1, Math.round(day)));
   const week = Math.floor(clamped / 7) + 1;
   const dayName = DAY_NAMES[clamped % 7] ?? 'Mon';
   return `W${week} ${dayName}`;
@@ -149,7 +149,7 @@ function getSprintTicks({
 
   if (span / 7 <= maxMajorTicks && span > 18) {
     const firstDay = Math.max(0, Math.floor(start));
-    const lastDay = Math.min(TOTAL_DAYS, Math.ceil(end));
+    const lastDay = Math.min(TOTAL_DAYS - 1, Math.ceil(end));
     for (let d = firstDay; d <= lastDay; d += 1) {
       const isWeekStart = d % 7 === 0;
       ticks.push({
@@ -334,7 +334,13 @@ function SprintWorkspace(): React.ReactElement {
 
 export function SprintPlannerTimelineExample(): React.JSX.Element {
   return (
-    <Timeline.Root duration={TOTAL_DAYS} defaultCurrentTime={16} maxZoom={6} labels={SPRINT_LABELS}>
+    <Timeline.Root
+      duration={TOTAL_DAYS}
+      defaultCurrentTime={16}
+      defaultActiveItemId="billing-ui"
+      maxZoom={6}
+      labels={SPRINT_LABELS}
+    >
       <SprintWorkspace />
     </Timeline.Root>
   );

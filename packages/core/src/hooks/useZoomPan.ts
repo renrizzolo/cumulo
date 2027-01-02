@@ -177,24 +177,30 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
     disabled = false,
   } = options;
 
+  const safeMin = Number.isFinite(min) ? min : 0;
+  const safeMax = Number.isFinite(max) && max > safeMin ? max : safeMin;
+  const safeMinZoom = Number.isFinite(minZoom) && minZoom >= 1 ? minZoom : 1;
+  const safeMaxZoom =
+    Number.isFinite(maxZoom) && maxZoom >= safeMinZoom ? maxZoom : Math.max(safeMinZoom, 100);
+
   const isControlled = controlledRange !== undefined;
 
   const [uncontrolledRange, setUncontrolledRange] = useState((): ViewRange => {
-    const initial = defaultRange ?? { start: min, end: max };
-    return clampViewRange(initial, min, max, minZoom, maxZoom);
+    const initial = defaultRange ?? { start: safeMin, end: safeMax };
+    return clampViewRange(initial, safeMin, safeMax, safeMinZoom, safeMaxZoom);
   });
 
-  const [prevDomain, setPrevDomain] = useState({ min, max });
+  const [prevDomain, setPrevDomain] = useState({ min: safeMin, max: safeMax });
   let effectiveUncontrolled = uncontrolledRange;
-  if (!isControlled && (prevDomain.min !== min || prevDomain.max !== max)) {
+  if (!isControlled && (prevDomain.min !== safeMin || prevDomain.max !== safeMax)) {
     const wasFullSpan =
       prevDomain.max <= prevDomain.min ||
       (Math.abs(uncontrolledRange.start - prevDomain.min) <= EPSILON &&
         Math.abs(uncontrolledRange.end - prevDomain.max) <= EPSILON);
-    setPrevDomain({ min, max });
+    setPrevDomain({ min: safeMin, max: safeMax });
     effectiveUncontrolled = wasFullSpan
-      ? clampViewRange({ start: min, end: max }, min, max, minZoom, maxZoom)
-      : clampViewRange(uncontrolledRange, min, max, minZoom, maxZoom);
+      ? clampViewRange({ start: safeMin, end: safeMax }, safeMin, safeMax, safeMinZoom, safeMaxZoom)
+      : clampViewRange(uncontrolledRange, safeMin, safeMax, safeMinZoom, safeMaxZoom);
     if (
       effectiveUncontrolled.start !== uncontrolledRange.start ||
       effectiveUncontrolled.end !== uncontrolledRange.end
@@ -207,12 +213,20 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
     (): ViewRange =>
       clampViewRange(
         isControlled ? controlledRange : effectiveUncontrolled,
-        min,
-        max,
-        minZoom,
-        maxZoom,
+        safeMin,
+        safeMax,
+        safeMinZoom,
+        safeMaxZoom,
       ),
-    [isControlled, controlledRange, effectiveUncontrolled, min, max, minZoom, maxZoom],
+    [
+      isControlled,
+      controlledRange,
+      effectiveUncontrolled,
+      safeMin,
+      safeMax,
+      safeMinZoom,
+      safeMaxZoom,
+    ],
   );
 
   const rangeRef = useRef(range);
@@ -225,7 +239,7 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
   const commitRange = useCallback(
     (candidate: ViewRange): boolean => {
       if (disabled) return false;
-      const clamped = clampViewRange(candidate, min, max, minZoom, maxZoom);
+      const clamped = clampViewRange(candidate, safeMin, safeMax, safeMinZoom, safeMaxZoom);
       const current = rangeRef.current;
       if (
         Math.abs(clamped.start - current.start) <= EPSILON &&
@@ -245,14 +259,12 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
       }
       return false;
     },
-    [disabled, isControlled, min, max, minZoom, maxZoom],
+    [disabled, isControlled, safeMin, safeMax, safeMinZoom, safeMaxZoom],
   );
 
-  const domainSpan = Math.max(0, max - min);
+  const domainSpan = Math.max(0, safeMax - safeMin);
   const visibleSpan = Math.max(0, range.end - range.start);
   const zoom = domainSpan > 0 && visibleSpan > 0 ? domainSpan / visibleSpan : 1;
-  const safeMinZoom = Math.max(1, minZoom);
-  const safeMaxZoom = Math.max(safeMinZoom, maxZoom);
 
   const valueToPercent = useCallback(
     (value: number): number => {
@@ -266,7 +278,7 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
 
   const valueToPx = useCallback(
     (value: number): number => {
-      if (viewportWidth <= 0) return 0;
+      if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) return 0;
       return (valueToPercent(value) / 100) * viewportWidth;
     },
     [valueToPercent, viewportWidth],
@@ -275,7 +287,7 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
   const pxToValue = useCallback(
     (px: number): number => {
       const span = range.end - range.start;
-      if (viewportWidth <= 0 || span <= 0) return range.start;
+      if (!Number.isFinite(viewportWidth) || viewportWidth <= 0 || span <= 0) return range.start;
       const rawRatio = px / viewportWidth;
       const ratio = rtl ? 1 - rawRatio : rawRatio;
       return range.start + ratio * span;
@@ -300,7 +312,7 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
 
   const zoomTo = useCallback(
     (targetZoom: number, anchorValue?: number): void => {
-      if (domainSpan <= 0) return;
+      if (domainSpan <= 0 || !Number.isFinite(targetZoom)) return;
       const current = rangeRef.current;
       const currentSpan = current.end - current.start;
       const clampedZoom = Math.min(safeMaxZoom, Math.max(safeMinZoom, targetZoom));
@@ -319,22 +331,22 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
 
   const zoomIn = useCallback(
     (factor = 1.5, anchorValue?: number): void => {
-      if (domainSpan <= 0) return;
+      if (domainSpan <= 0 || !Number.isFinite(factor) || factor <= 1) return;
       const current = rangeRef.current;
       const currentSpan = current.end - current.start;
       const currentZoom = currentSpan > 0 ? domainSpan / currentSpan : 1;
-      zoomTo(currentZoom * Math.max(1.01, factor), anchorValue);
+      zoomTo(currentZoom * factor, anchorValue);
     },
     [domainSpan, zoomTo],
   );
 
   const zoomOut = useCallback(
     (factor = 1.5, anchorValue?: number): void => {
-      if (domainSpan <= 0) return;
+      if (domainSpan <= 0 || !Number.isFinite(factor) || factor <= 1) return;
       const current = rangeRef.current;
       const currentSpan = current.end - current.start;
       const currentZoom = currentSpan > 0 ? domainSpan / currentSpan : 1;
-      zoomTo(currentZoom / Math.max(1.01, factor), anchorValue);
+      zoomTo(currentZoom / factor, anchorValue);
     },
     [domainSpan, zoomTo],
   );

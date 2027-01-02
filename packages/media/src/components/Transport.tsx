@@ -79,7 +79,7 @@ const zoomGroupStyle = style(
 // Transport.Root
 // ============================================================================
 
-export interface TransportRootProps extends ElementProps<HTMLDivElement> {}
+export interface TransportRootProps extends Omit<ElementProps<HTMLDivElement>, 'role'> {}
 
 function TransportRoot({
   className,
@@ -87,15 +87,15 @@ function TransportRoot({
   ref,
   ...props
 }: TransportRootProps): React.ReactElement {
+  const { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...restProps } = props;
   return (
     <div
+      {...restProps}
       ref={ref}
       role="toolbar"
-      aria-label={
-        props['aria-labelledby'] ? undefined : (props['aria-label'] ?? 'Playback controls')
-      }
+      aria-labelledby={ariaLabelledBy}
+      aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? 'Playback controls')}
       className={cx(rootStyle, className)}
-      {...props}
     >
       {children}
     </div>
@@ -135,23 +135,24 @@ function TransportPlayButton({
     (event: React.MouseEvent<HTMLButtonElement>): void => {
       onClick?.(event);
       if (event.defaultPrevented || isDisabled) return;
-      void media.toggle();
+      void media.toggle().catch(() => {});
     },
     [onClick, isDisabled, media],
   );
 
+  const { 'aria-label': ariaLabel, ...restProps } = props;
+
   return (
     <Button
+      {...restProps}
       ref={ref}
       type="button"
       variant={variant}
       size={size}
       disabled={isDisabled}
-      aria-pressed={isPlaying}
       aria-busy={isBusy || undefined}
-      aria-label={props['aria-label'] ?? (isPlaying ? pauseLabel : playLabel)}
+      aria-label={ariaLabel ?? (isPlaying ? pauseLabel : playLabel)}
       onClick={handleClick}
-      {...props}
     >
       {children ?? (
         <span className={cx(iconSlotStyle, iconSizeStyle)}>
@@ -199,19 +200,21 @@ function TransportSkipButton({
     [onClick, isDisabled, direction, seconds, media],
   );
 
+  const unit = seconds === 1 ? 'second' : 'seconds';
   const defaultLabel =
-    direction === 'back' ? `Skip back ${seconds} seconds` : `Skip forward ${seconds} seconds`;
+    direction === 'back' ? `Skip back ${seconds} ${unit}` : `Skip forward ${seconds} ${unit}`;
+  const { 'aria-label': ariaLabel, ...restProps } = props;
 
   return (
     <Button
+      {...restProps}
       ref={ref}
       type="button"
       variant={variant}
       size={size}
       disabled={isDisabled}
-      aria-label={props['aria-label'] ?? defaultLabel}
+      aria-label={ariaLabel ?? defaultLabel}
       onClick={handleClick}
-      {...props}
     >
       {children ?? (
         <span className={cx(iconSlotStyle, iconSizeStyle)}>
@@ -256,17 +259,19 @@ function TransportLoopButton({
     [onClick, isDisabled, isLooping, range, media],
   );
 
+  const { 'aria-label': ariaLabel, ...restProps } = props;
+
   return (
     <Button
+      {...restProps}
       ref={ref}
       type="button"
       variant={isLooping ? 'secondary' : variant}
       size={size}
       disabled={isDisabled}
       aria-pressed={isLooping}
-      aria-label={props['aria-label'] ?? (isLooping ? 'Disable loop' : 'Enable loop')}
+      aria-label={ariaLabel ?? 'Loop'}
       onClick={handleClick}
-      {...props}
     >
       {children ?? (
         <span className={cx(iconSlotStyle, iconSizeStyle)}>{renderMediaIcon('repeat')}</span>
@@ -299,7 +304,7 @@ function TransportVolume({
 
   const handleToggleMute = useCallback((): void => {
     if (isDisabled) return;
-    if (media.state.muted) {
+    if (isMuted) {
       media.setMuted(false);
       if (media.state.volume === 0) {
         media.setVolume(0.5);
@@ -307,7 +312,7 @@ function TransportVolume({
     } else {
       media.setMuted(true);
     }
-  }, [isDisabled, media]);
+  }, [isDisabled, isMuted, media]);
 
   const handleSliderChange = useCallback(
     (value: number): void => {
@@ -319,14 +324,14 @@ function TransportVolume({
   const percent = Math.round(effectiveVolume * 100);
 
   return (
-    <div ref={ref} className={cx(volumeGroupStyle, className)} {...props}>
+    <div {...props} ref={ref} className={cx(volumeGroupStyle, className)}>
       <Button
         type="button"
         variant="ghost"
         size="sm"
         disabled={isDisabled}
         aria-pressed={isMuted}
-        aria-label={isMuted ? 'Unmute' : 'Mute'}
+        aria-label="Mute"
         onClick={handleToggleMute}
       >
         <span className={cx(iconSlotStyle, iconSizeStyle)}>
@@ -369,6 +374,7 @@ function TransportPlaybackRate({
   size = 'sm',
   disabled,
   onClick,
+  children,
   ref,
   ...props
 }: TransportPlaybackRateProps): React.ReactElement {
@@ -387,18 +393,20 @@ function TransportPlaybackRate({
     [onClick, isDisabled, rates, currentRate, media],
   );
 
+  const { 'aria-label': ariaLabel, ...restProps } = props;
+
   return (
     <Button
+      {...restProps}
       ref={ref}
       type="button"
       variant={variant}
       size={size}
       disabled={isDisabled}
-      aria-label={props['aria-label'] ?? `Playback speed ${currentRate}x`}
+      aria-label={ariaLabel ?? `Playback speed ${currentRate}x`}
       onClick={handleClick}
-      {...props}
     >
-      {currentRate}×
+      {children ?? `${currentRate}×`}
     </Button>
   );
 }
@@ -449,8 +457,9 @@ function TransportTime({
   const lastTextRef = useRef('');
 
   const duration = media?.state.duration ?? timeline?.duration ?? 0;
-  const getCurrentTime = media?.getCurrentTime ?? timeline?.getCurrentTime;
-  const subscribeTime = media?.subscribeTime ?? timeline?.subscribeTime;
+  // Prefer Timeline so live scrub previews stay in sync with Playhead and Waveform
+  const getCurrentTime = timeline?.getCurrentTime ?? media?.getCurrentTime;
+  const subscribeTime = timeline?.subscribeTime ?? media?.subscribeTime;
 
   useEffect(() => {
     const updateDom = (time: number): void => {
@@ -476,7 +485,7 @@ function TransportTime({
   );
 
   return (
-    <span ref={ref} className={cx(timeStyle, className)} {...props}>
+    <span {...props} ref={ref} className={cx(timeStyle, className)}>
       <span ref={textRef}>{initialText}</span>
     </span>
   );
@@ -488,7 +497,7 @@ TransportTime.displayName = 'Transport.Time';
 // Transport.ZoomControls
 // ============================================================================
 
-export interface TransportZoomControlsProps extends ElementProps<HTMLDivElement> {
+export interface TransportZoomControlsProps extends Omit<ElementProps<HTMLDivElement>, 'role'> {
   /** Zoom step factor for zoom in / zoom out buttons. @default 1.5 */
   stepFactor?: number;
   /** Whether to show a "Reset zoom" button when zoomed in. @default true */
@@ -505,13 +514,17 @@ function TransportZoomControls({
   const timeline = useOptionalTimeline();
   if (!timeline) return null;
 
+  const { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...restProps } = props;
+
   return (
     <div
+      {...restProps}
       ref={ref}
-      role="toolbar"
-      aria-label={props['aria-label'] ?? 'Timeline zoom controls'}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- toolbar subgroup container
+      role="group"
+      aria-labelledby={ariaLabelledBy}
+      aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? 'Timeline zoom controls')}
       className={cx(zoomGroupStyle, className)}
-      {...props}
     >
       <Button
         type="button"

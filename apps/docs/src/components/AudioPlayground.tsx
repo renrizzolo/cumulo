@@ -392,7 +392,7 @@ function PlaygroundWorkspace({
   );
 
   const handleSubmitDraft = useCallback(
-    (event: React.FormEvent<HTMLFormElement>): void => {
+    (event: React.FormEvent<HTMLElement>): void => {
       event.preventDefault();
       const trimmed = draftText.trim();
       if (!trimmed) return;
@@ -792,16 +792,14 @@ function PlaygroundWorkspace({
 
       <Grid.Item colSpan={{ initial: 1, lg: 1 }}>
         <Card.Root gap="md">
-          <Card.Header>
-            <Header
-              title={
-                <Heading as="h3" size="sm">
-                  Timed Comments ({sortedComments.length})
-                </Heading>
-              }
-              description="Drag with Alt/Option or toggle Select range to comment on a span."
-            />
-          </Card.Header>
+          <Card.Header
+            title={
+              <Heading as="h2" size="sm">
+                Timed Comments ({sortedComments.length})
+              </Heading>
+            }
+            description="Drag with Alt/Option or toggle Select range to comment on a span."
+          />
           <Card.Body gap="sm">
             {sortedComments.length === 0 ? (
               <Text size="xs" color="muted">
@@ -886,56 +884,54 @@ function PlaygroundWorkspace({
           </Card.Body>
           <Divider />
           <Card.Footer>
-            <form onSubmit={handleSubmitDraft} style={{ width: '100%' }}>
-              <VStack gap="xs">
-                {activeSelection && activeSelection.end - activeSelection.start > 0.05 ? (
-                  <HStack justify="between" align="center" gap="xs">
-                    <Badge size="sm" variant="primary">
-                      Range {formatTime(activeSelection.start)} – {formatTime(activeSelection.end)}
-                    </Badge>
-                    <HStack gap="xs">
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => {
-                          setLoopIn(activeSelection.start);
-                          setLoopOut(activeSelection.end);
-                          media.seek(activeSelection.start);
-                          media.setLoop(activeSelection);
-                        }}
-                      >
-                        Loop
-                      </Button>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => timeline.setSelection(null)}
-                      >
-                        Clear
-                      </Button>
-                    </HStack>
+            <VStack as="form" width="full" gap="xs" onSubmit={handleSubmitDraft}>
+              {activeSelection && activeSelection.end - activeSelection.start > 0.05 ? (
+                <HStack justify="between" align="center" gap="xs">
+                  <Badge size="sm" variant="primary">
+                    Range {formatTime(activeSelection.start)} – {formatTime(activeSelection.end)}
+                  </Badge>
+                  <HStack gap="xs">
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => {
+                        setLoopIn(activeSelection.start);
+                        setLoopOut(activeSelection.end);
+                        media.seek(activeSelection.start);
+                        media.setLoop(activeSelection);
+                      }}
+                    >
+                      Loop
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      onClick={() => timeline.setSelection(null)}
+                    >
+                      Clear
+                    </Button>
                   </HStack>
-                ) : null}
-                <HStack gap="xs" align="center">
-                  <Input
-                    size="sm"
-                    value={draftText}
-                    onChange={(e) => setDraftText(e.target.value)}
-                    placeholder={
-                      activeSelection && activeSelection.end - activeSelection.start > 0.05
-                        ? `Comment on ${formatTime(activeSelection.start)} – ${formatTime(activeSelection.end)}...`
-                        : `Comment at ${formatTime(throttledTime)}...`
-                    }
-                    aria-label="Add a comment"
-                  />
-                  <Button type="submit" size="sm" disabled={!draftText.trim()}>
-                    Post
-                  </Button>
                 </HStack>
-              </VStack>
-            </form>
+              ) : null}
+              <HStack gap="xs" align="center">
+                <Input
+                  size="sm"
+                  value={draftText}
+                  onChange={(e) => setDraftText(e.target.value)}
+                  placeholder={
+                    activeSelection && activeSelection.end - activeSelection.start > 0.05
+                      ? `Comment on ${formatTime(activeSelection.start)} – ${formatTime(activeSelection.end)}...`
+                      : `Comment at ${formatTime(throttledTime)}...`
+                  }
+                  aria-label="Add a comment"
+                />
+                <Button type="submit" size="sm" disabled={!draftText.trim()}>
+                  Post
+                </Button>
+              </HStack>
+            </VStack>
           </Card.Footer>
         </Card.Root>
       </Grid.Item>
@@ -1010,10 +1006,8 @@ export function AudioPlayground(): React.ReactElement {
     loadDemoTrack(controller.signal, false);
 
     return () => {
-      controller.abort();
-      if (loadControllerRef.current === controller) {
-        loadControllerRef.current = null;
-      }
+      loadControllerRef.current?.abort();
+      loadControllerRef.current = null;
       disposeActiveResource();
     };
   }, [loadDemoTrack, disposeActiveResource]);
@@ -1036,16 +1030,17 @@ export function AudioPlayground(): React.ReactElement {
       setIsLoadingAudio(true);
       setUploadError(null);
 
-      const ctx = new AudioContext();
+      let ctx: AudioContext | null = null;
       try {
+        ctx = new AudioContext();
         const arrayBuffer = await file.arrayBuffer();
         if (controller.signal.aborted) {
-          void ctx.close();
+          void ctx.close().catch(() => {});
           return;
         }
         const decoded = await ctx.decodeAudioData(arrayBuffer);
         if (controller.signal.aborted) {
-          void ctx.close();
+          void ctx.close().catch(() => {});
           return;
         }
         const extracted = extractPeaks(decoded, { baseResolution: 4096, normalize: true });
@@ -1059,7 +1054,9 @@ export function AudioPlayground(): React.ReactElement {
         setComments([]);
         setTrackKey((prev) => prev + 1);
       } catch {
-        void ctx.close();
+        if (ctx && ctx.state !== 'closed') {
+          void ctx.close().catch(() => {});
+        }
         if (!controller.signal.aborted) {
           setUploadError(
             'Could not decode that audio file. Try a WAV, MP3, OGG, M4A, or FLAC file.',
@@ -1173,6 +1170,7 @@ export function AudioPlayground(): React.ReactElement {
             <Button
               size="sm"
               variant={variant === 'bars' ? 'primary' : 'outline'}
+              aria-pressed={variant === 'bars'}
               onClick={() => setVariant('bars')}
             >
               Bars
@@ -1180,6 +1178,7 @@ export function AudioPlayground(): React.ReactElement {
             <Button
               size="sm"
               variant={variant === 'mirror' ? 'primary' : 'outline'}
+              aria-pressed={variant === 'mirror'}
               onClick={() => setVariant('mirror')}
             >
               Mirror
@@ -1264,7 +1263,7 @@ function TimelineBridge({
   const handleScrubEnd = useCallback((): void => {
     if (wasPlayingBeforeScrubRef.current) {
       wasPlayingBeforeScrubRef.current = false;
-      void media.play();
+      void media.play().catch(() => {});
     }
   }, [media]);
 
@@ -1277,6 +1276,7 @@ function TimelineBridge({
       onScrubEnd={handleScrubEnd}
       followPlayback={followPlayback}
       selectionMode={selectionMode}
+      keyboardShortcuts="global"
       labels={labels}
     >
       <PlaygroundWorkspace

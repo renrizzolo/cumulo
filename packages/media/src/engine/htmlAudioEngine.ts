@@ -69,7 +69,16 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function isRangeLoop(loop: boolean | TimeRange): loop is TimeRange {
-  return typeof loop === 'object';
+  return loop !== null && typeof loop === 'object';
+}
+
+function areBufferedEqual(a: readonly TimeRange[], b: readonly TimeRange[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].start !== b[i].start || a[i].end !== b[i].end) return false;
+  }
+  return true;
 }
 
 /**
@@ -94,11 +103,11 @@ export class HtmlAudioEngine implements MediaPlaybackEngine {
       element,
       preload = 'metadata',
       crossOrigin,
-      preservesPitch = true,
-      initialVolume = 1,
-      initialMuted = false,
-      initialPlaybackRate = 1,
-      initialLoop = false,
+      preservesPitch,
+      initialVolume,
+      initialMuted,
+      initialPlaybackRate,
+      initialLoop,
     } = options;
 
     if (element) {
@@ -118,15 +127,36 @@ export class HtmlAudioEngine implements MediaPlaybackEngine {
     }
 
     if ('preservesPitch' in this.element) {
-      this.element.preservesPitch = preservesPitch;
+      if (preservesPitch !== undefined) {
+        this.element.preservesPitch = preservesPitch;
+      } else if (this.ownsElement) {
+        this.element.preservesPitch = true;
+      }
     }
 
-    const clampedVolume = clamp(initialVolume, 0, 1);
-    const clampedRate = clamp(initialPlaybackRate, 0.25, 4);
-    this.element.volume = clampedVolume;
-    this.element.muted = initialMuted;
-    this.element.playbackRate = clampedRate;
-    this.element.loop = initialLoop === true;
+    if (initialVolume !== undefined) {
+      this.element.volume = clamp(initialVolume, 0, 1);
+    } else if (this.ownsElement) {
+      this.element.volume = 1;
+    }
+
+    if (initialMuted !== undefined) {
+      this.element.muted = initialMuted;
+    } else if (this.ownsElement) {
+      this.element.muted = false;
+    }
+
+    if (initialPlaybackRate !== undefined) {
+      this.element.playbackRate = clamp(initialPlaybackRate, 0.25, 4);
+    } else if (this.ownsElement) {
+      this.element.playbackRate = 1;
+    }
+
+    const resolvedLoop: boolean | TimeRange =
+      initialLoop !== undefined ? initialLoop : this.ownsElement ? false : this.element.loop;
+    if (initialLoop !== undefined || this.ownsElement) {
+      this.element.loop = resolvedLoop === true;
+    }
 
     const initialDuration = readSafeDuration(this.element);
     const initialStatus: MediaStatus = this.element.error
@@ -141,10 +171,10 @@ export class HtmlAudioEngine implements MediaPlaybackEngine {
       status: initialStatus,
       playing: !this.element.paused && !this.element.ended,
       duration: initialDuration,
-      volume: clampedVolume,
-      muted: initialMuted,
-      playbackRate: clampedRate,
-      loop: initialLoop,
+      volume: clamp(this.element.volume, 0, 1),
+      muted: this.element.muted,
+      playbackRate: clamp(this.element.playbackRate, 0.25, 4),
+      loop: resolvedLoop,
       buffered: readBufferedRanges(this.element),
       error: readMediaError(this.element),
     };
@@ -210,6 +240,21 @@ export class HtmlAudioEngine implements MediaPlaybackEngine {
     });
 
     on('ended', () => {
+      const loop = this.state.loop;
+      if (
+        isRangeLoop(loop) &&
+        loop.end > loop.start &&
+        this.state.duration > 0 &&
+        loop.end >= this.state.duration &&
+        this.lastTickTime < loop.end
+      ) {
+        const target = clamp(loop.start, 0, this.state.duration);
+        el.currentTime = target;
+        this.lastTickTime = target;
+        void el.play().catch(() => {});
+        this.emitTime(target);
+        return;
+      }
       this.stopTicker();
       this.patchState({ playing: false });
       this.emitTime(this.getCurrentTime());
@@ -254,7 +299,7 @@ export class HtmlAudioEngine implements MediaPlaybackEngine {
       next.playbackRate === this.state.playbackRate &&
       next.loop === this.state.loop &&
       next.error === this.state.error &&
-      next.buffered === this.state.buffered;
+      areBufferedEqual(next.buffered, this.state.buffered);
 
     if (unchanged) return;
     this.state = next;
@@ -273,14 +318,19 @@ export class HtmlAudioEngine implements MediaPlaybackEngine {
   private lastTickTime = 0;
 
   private checkRegionLoop(): void {
+    if (this.element.seeking) return;
     const loop = this.state.loop;
     const t = this.getCurrentTime();
     const prev = this.lastTickTime;
     this.lastTickTime = t;
     if (!isRangeLoop(loop) || loop.end <= loop.start) return;
     if (prev < loop.end && t >= loop.end) {
-      this.element.currentTime = loop.start;
-      this.lastTickTime = loop.start;
+      const target =
+        this.state.duration > 0
+          ? clamp(loop.start, 0, this.state.duration)
+          : Math.max(0, Number.isFinite(loop.start) ? loop.start : 0);
+      this.element.currentTime = target;
+      this.lastTickTime = target;
     }
   }
 

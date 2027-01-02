@@ -459,13 +459,17 @@ describe('Timeline', () => {
         onSeek={onSeek}
         onRangeChange={onRangeChange}
       >
-        <Timeline.Viewport>
+        <Timeline.Viewport data-testid="space-pan-viewport">
           <Timeline.Track>
             <Timeline.Scrubber />
           </Timeline.Track>
         </Timeline.Viewport>
       </Timeline.Root>,
     );
+
+    const viewport = screen.getByTestId('space-pan-viewport');
+    Object.defineProperty(viewport, 'clientWidth', { configurable: true, value: 400 });
+    viewport.dispatchEvent(new Event('resize'));
 
     const slider = screen.getByRole('slider', { name: 'Seek timeline' });
     const scrubber = slider.parentElement;
@@ -1415,5 +1419,102 @@ describe('Timeline', () => {
     fireEvent.pointerUp(lanes, { clientX: 150, pointerId: 2 });
     expect(lanesCaptureSpy).toHaveBeenCalledWith(2);
     expect(onRangeChange).toHaveBeenCalled();
+  });
+
+  it('supports global keyboard shortcuts without focusing the timeline while ignoring inputs and browser zoom', () => {
+    const onSeek = vi.fn();
+    const onRangeChange = vi.fn();
+
+    render(
+      <div>
+        <button type="button">Play</button>
+        <input type="text" aria-label="Comment input" />
+        <input type="range" aria-label="Volume" min={0} max={100} defaultValue={50} />
+        <Timeline.Root
+          duration={100}
+          defaultCurrentTime={20}
+          keyboardShortcuts="global"
+          onSeek={onSeek}
+          onRangeChange={onRangeChange}
+        >
+          <Timeline.Viewport>
+            <Timeline.Track>
+              <Timeline.Scrubber step={2} largeStep={10} />
+            </Timeline.Track>
+          </Timeline.Viewport>
+        </Timeline.Root>
+      </div>,
+    );
+
+    // Works globally on document.body / plain button without tabbing into the timeline
+    const playBtn = screen.getByRole('button', { name: 'Play' });
+    playBtn.focus();
+    fireEvent.keyDown(playBtn, { key: '+' });
+    expect(onRangeChange).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(playBtn, { key: 'ArrowRight' });
+    expect(onSeek).toHaveBeenLastCalledWith(22);
+
+    fireEvent.keyDown(playBtn, { key: 'ArrowRight', shiftKey: true });
+    expect(onSeek).toHaveBeenLastCalledWith(32);
+
+    fireEvent.keyDown(playBtn, { key: '0' });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 0, end: 100 });
+
+    // Does not hijack browser Ctrl/Cmd + zoom
+    const rangeCallsBefore = onRangeChange.mock.calls.length;
+    fireEvent.keyDown(playBtn, { key: '+', ctrlKey: true });
+    fireEvent.keyDown(playBtn, { key: '-', metaKey: true });
+    expect(onRangeChange).toHaveBeenCalledTimes(rangeCallsBefore);
+
+    // Does not hijack typing in text inputs
+    const textInput = screen.getByRole('textbox', { name: 'Comment input' });
+    textInput.focus();
+    const seekCallsBefore = onSeek.mock.calls.length;
+    fireEvent.keyDown(textInput, { key: '+' });
+    fireEvent.keyDown(textInput, { key: 'ArrowRight' });
+    expect(onRangeChange).toHaveBeenCalledTimes(rangeCallsBefore);
+    expect(onSeek).toHaveBeenCalledTimes(seekCallsBefore);
+
+    // Does not hijack arrow keys on external sliders (e.g. Volume)
+    const volumeSlider = screen.getByRole('slider', { name: 'Volume' });
+    volumeSlider.focus();
+    fireEvent.keyDown(volumeSlider, { key: 'ArrowRight' });
+    expect(onSeek).toHaveBeenCalledTimes(seekCallsBefore);
+  });
+
+  it('still invokes onSeek(0) when subscribeTime advances past 0 and the user seeks back to 0', () => {
+    let listener: ((time: number) => void) | null = null;
+    const subscribeTime = (fn: (time: number) => void): (() => void) => {
+      listener = fn;
+      return () => {
+        listener = null;
+      };
+    };
+    const onSeek = vi.fn();
+
+    render(
+      <Timeline.Root
+        duration={100}
+        subscribeTime={subscribeTime}
+        keyboardShortcuts="global"
+        onSeek={onSeek}
+      >
+        <Timeline.Viewport>
+          <Timeline.Track>
+            <Timeline.Scrubber />
+          </Timeline.Track>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    // Advance imperative time to 15s without changing React currentTime (still 0)
+    act(() => {
+      listener?.(15);
+    });
+
+    // Pressing Home seeks back to 0 and must still fire onSeek(0)
+    fireEvent.keyDown(window, { key: 'Home' });
+    expect(onSeek).toHaveBeenCalledWith(0);
   });
 });

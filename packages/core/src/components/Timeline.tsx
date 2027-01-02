@@ -39,10 +39,22 @@ import {
   type ViewRange,
   type WheelZoomMode,
 } from '../hooks/useZoomPan.js';
+import { buttonRenderAttrs } from './Button.js';
 import { useOptionalAnnounce } from './LiveAnnouncer.js';
 
 export type TimeSubscriber = (listener: (time: number) => void) => () => void;
 export type HoverTimeSubscriber = (listener: (time: number | null) => void) => () => void;
+
+/**
+ * Controls where `Timeline` keyboard shortcuts (`+`/`-`/`0` zoom, `ArrowLeft`/`ArrowRight`,
+ * `Shift+Arrow`, `PageUp`/`PageDown`, `Home`/`End`) are active.
+ * - `'focused'` (default): active when focus is anywhere inside `Timeline.Root`.
+ * - `'global'`: active anywhere on the page (ignoring editable fields, open overlays, and arrow-consuming widgets).
+ * - `false`: disables `Timeline.Root` shortcut handling (native `<input type="range">` scrubber keys still work when focused).
+ */
+export type TimelineKeyboardShortcutsMode = 'focused' | 'global' | false;
+
+const sharedViewportResizeObserver = createSharedResizeObserver();
 
 export interface TimelineLabels {
   /**
@@ -91,6 +103,7 @@ export interface TimelineContextValue {
   setHoverTime: (time: number | null) => void;
   range: ViewRange;
   zoom: number;
+  maxZoom: number;
   isZoomed: boolean;
   canZoomIn: boolean;
   canZoomOut: boolean;
@@ -124,6 +137,7 @@ export interface TimelineContextValue {
   selectionMode: boolean;
   hasSelection: boolean;
   registerSelection: () => () => void;
+  registerScrubberStep: (step: number, largeStep: number) => void;
   notifySelectionEnd: (range: ViewRange) => void;
   markerRovingActiveId: string | null;
   setMarkerRovingActiveId: (id: string | null) => void;
@@ -171,24 +185,27 @@ function defaultFormatValueText(value: number, duration: number): string {
 // Theme Contract & Styles
 // ============================================================================
 
-export const timelineContract = createThemeContract({
-  playhead: {
-    width: null,
-    color: null,
+export const timelineContract = createThemeContract(
+  {
+    playhead: {
+      width: null,
+      color: null,
+    },
+    ruler: {
+      height: null,
+    },
+    track: {
+      minHeight: null,
+    },
+    marker: {
+      size: null,
+    },
+    region: {
+      radius: null,
+    },
   },
-  ruler: {
-    height: null,
-  },
-  track: {
-    minHeight: null,
-  },
-  marker: {
-    size: null,
-  },
-  region: {
-    radius: null,
-  },
-});
+  'timeline',
+);
 
 const timelineTheme = createTheme(
   timelineContract,
@@ -216,6 +233,7 @@ const timelineTheme = createTheme(
 const rootStyle = style(
   {
     position: 'relative',
+    isolation: 'isolate',
     display: 'flex',
     flexDirection: 'column',
     width: '100%',
@@ -229,6 +247,7 @@ const rootStyle = style(
 const viewportStyle = style(
   {
     position: 'relative',
+    isolation: 'isolate',
     display: 'flex',
     flexDirection: 'column',
     width: '100%',
@@ -403,6 +422,9 @@ const loopLocatorStartStyle = style(
         insetInlineStart: 0,
         clipPath: 'polygon(0 0, 100% 0, 0 100%)',
       },
+      '&:dir(rtl)::before': {
+        clipPath: 'polygon(0 0, 100% 0, 100% 100%)',
+      },
     },
   },
   { prefix: 'timeline-loop-locator-start', layer: 'components' },
@@ -415,6 +437,9 @@ const loopLocatorEndStyle = style(
       '&::before': {
         insetInlineEnd: 0,
         clipPath: 'polygon(0 0, 100% 0, 100% 100%)',
+      },
+      '&:dir(rtl)::before': {
+        clipPath: 'polygon(0 0, 100% 0, 0 100%)',
       },
     },
   },
@@ -441,7 +466,7 @@ const scrubberWrapperStyle = style(
     zIndex: 2,
     cursor: 'pointer',
     selectors: {
-      '&:has(input:focus-visible)': {
+      '&:has(> input:focus-visible)': {
         outline: `2px solid ${vars.primary.focus}`,
         outlineOffset: '-2px',
       },
@@ -520,8 +545,8 @@ const markerBaseStyle = style(
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    minInlineSize: '24px',
-    minBlockSize: '24px',
+    minInlineSize: timelineContract.marker.size,
+    minBlockSize: timelineContract.marker.size,
     padding: 0,
     border: `1px solid ${vars.border}`,
     borderRadius: vars.radius.full,
@@ -548,7 +573,12 @@ const markerBaseStyle = style(
         outlineOffset: '2px',
       },
     },
-    ...forcedColors(forcedColorsPresets.highlightOutline),
+    '@media': {
+      ...forcedColors(forcedColorsPresets.highlightOutline)['@media'],
+      '(prefers-reduced-motion: reduce)': {
+        transition: 'none',
+      },
+    },
   },
   { prefix: 'timeline-marker', layer: 'components' },
 );
@@ -570,6 +600,11 @@ const regionRecipe = recipe(
       opacity: 0.22,
       boxSizing: 'border-box',
       transition: `opacity ${vars.duration.fast} ${vars.ease.default}`,
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          transition: 'none',
+        },
+      },
       selectors: {
         '&[data-interactive="true"]': {
           cursor: 'pointer',
@@ -577,6 +612,9 @@ const regionRecipe = recipe(
         },
         '&[data-interactive="false"]': {
           pointerEvents: 'none',
+        },
+        '&[data-movable="true"], &[data-resizable="true"]': {
+          pointerEvents: 'auto',
         },
         '&[data-hovered="true"], &[data-interactive="true"]:hover': {
           opacity: 0.36,
@@ -822,6 +860,11 @@ const regionHeaderEmptyStyle = style(
     backgroundColor: 'transparent',
     borderInlineEndWidth: 0,
     borderBottomWidth: 0,
+    selectors: {
+      '&:hover, &[data-hovered="true"]': {
+        backgroundColor: 'transparent',
+      },
+    },
   },
   { prefix: 'timeline-region-header-empty', layer: 'components' },
 );
@@ -879,8 +922,14 @@ const regionResizeHandleStyle = style(
     width: `${REGION_HANDLE_PX}px`,
     zIndex: 2,
     cursor: 'ew-resize',
+    pointerEvents: 'auto',
     backgroundColor: 'transparent',
     transition: `background-color ${vars.duration.fast} ${vars.ease.default}`,
+    '@media': {
+      '(prefers-reduced-motion: reduce)': {
+        transition: 'none',
+      },
+    },
     selectors: {
       '&:hover, &:focus-visible': {
         backgroundColor: vars.grey['400'],
@@ -1162,10 +1211,50 @@ export interface TimelineRootProps extends ElementProps<HTMLElement> {
    * @default false
    */
   followPlayback?: boolean;
+  /**
+   * Controls where timeline keyboard shortcuts (`+`/`-`/`0` zoom, `ArrowLeft`/`ArrowRight`,
+   * `Shift+Arrow`, `PageUp`/`PageDown`, `Home`/`End`) are active.
+   * - `'focused'` (default): active when focus is inside `Timeline.Root`.
+   * - `'global'`: active globally on `window` without needing to focus the timeline first
+   *   (automatically ignores editable fields, open overlays, and arrow-consuming widgets).
+   * - `false`: disables `Timeline.Root` shortcut handling.
+   * @default 'focused'
+   */
+  keyboardShortcuts?: TimelineKeyboardShortcutsMode;
   /** Disables seeking, zooming, panning, and interactive markers. @default false */
   disabled?: boolean;
   /** Customizable accessible labels and formatters. */
   labels?: TimelineLabels;
+}
+
+const EDITABLE_SHORTCUT_SELECTOR =
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="spinbutton"]';
+const ARROW_WIDGET_SELECTOR =
+  '[role="slider"], [role="tablist"], [role="tab"], [role="menu"], [role="menuitem"], [role="listbox"], [role="option"], [role="radiogroup"], [role="radio"], [role="tree"], [role="grid"], [data-timeline-marker-id], [data-timeline-region-id]';
+
+function isScrubberRangeInput(target: EventTarget | null, rootEl: HTMLElement | null): boolean {
+  return (
+    target instanceof HTMLInputElement &&
+    target.type === 'range' &&
+    target.closest('[data-timeline-scrubber]') !== null &&
+    (rootEl === null || rootEl.contains(target))
+  );
+}
+
+function isInsideActiveOverlay(
+  target: EventTarget | null,
+  rootEl: HTMLElement | null,
+  globalScope: boolean,
+): boolean {
+  if (!(target instanceof Element)) return false;
+  if (globalScope) {
+    if (
+      target.closest('[popover]:popover-open, dialog[open], [role="dialog"], [role="alertdialog"]')
+    ) {
+      return true;
+    }
+  }
+  return isInsideOverlayContent(target, rootEl);
 }
 
 function TimelineRoot({
@@ -1192,6 +1281,7 @@ function TimelineRoot({
   onSelectionEnd,
   selectionMode = false,
   followPlayback = false,
+  keyboardShortcuts = 'focused',
   disabled = false,
   labels: userLabels,
   className,
@@ -1200,12 +1290,24 @@ function TimelineRoot({
   ...props
 }: TimelineRootProps): React.ReactElement {
   const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const clampTime = useCallback(
+    (rawTime: number): number =>
+      Math.min(safeDuration, Math.max(0, Number.isFinite(rawTime) ? rawTime : 0)),
+    [safeDuration],
+  );
 
-  const [currentTime, setCurrentTime] = useControllableState({
+  const [rawCurrentTime, setCurrentTime] = useControllableState({
     value: controlledTime,
     defaultValue: defaultCurrentTime,
     onChange: onSeek,
   });
+  const currentTime = clampTime(rawCurrentTime);
+  const currentTimeRef = useRef(currentTime);
+  const onSeekRef = useRef(onSeek);
+  useIsomorphicLayoutEffect(() => {
+    currentTimeRef.current = currentTime;
+    onSeekRef.current = onSeek;
+  }, [currentTime, onSeek]);
 
   const defaultNull: string | null = null;
   const [activeItemId, setActiveItemId] = useControllableState({
@@ -1240,12 +1342,23 @@ function TimelineRoot({
     };
   }, []);
 
+  const scrubberStepRef = useRef({ step: 1, largeStep: 5 });
+  const registerScrubberStep = useCallback((step: number, largeStep: number): void => {
+    scrubberStepRef.current = {
+      step: Number.isFinite(step) && step > 0 ? step : 1,
+      largeStep: Number.isFinite(largeStep) && largeStep > 0 ? largeStep : 5,
+    };
+  }, []);
+
   const notifySelectionEnd = useCallback(
     (selectedRange: ViewRange): void => {
       onSelectionEnd?.(selectedRange);
     },
     [onSelectionEnd],
   );
+
+  const rootLocalRef = useRef<HTMLElement | null>(null);
+  const mergedRootRef = useMergeRefs(ref, rootLocalRef);
 
   const [viewportWidth, setViewportWidth] = useState(0);
   const [rtl, setRtl] = useState(false);
@@ -1263,6 +1376,7 @@ function TimelineRoot({
     disabled,
   });
 
+  const isRangeControlled = controlledRange !== undefined;
   const latestTimeRef = useRef(currentTime);
   const isScrubbingRef = useRef(false);
   const interactionCountRef = useRef(0);
@@ -1271,39 +1385,66 @@ function TimelineRoot({
   const hoverTimeRef = useRef<number | null>(null);
   const hoverListenersRef = useRef(new Set<(time: number | null) => void>());
 
-  const { isZoomed: zoomPanIsZoomed, scrollToValue: zoomPanScrollToValue } = zoomPan;
+  const followConfigRef = useRef({
+    followPlayback,
+    isZoomed: zoomPan.isZoomed,
+    isRangeControlled,
+    scrollToValue: zoomPan.scrollToValue,
+    clampTime,
+  });
+  useIsomorphicLayoutEffect(() => {
+    followConfigRef.current = {
+      followPlayback,
+      isZoomed: zoomPan.isZoomed,
+      isRangeControlled,
+      scrollToValue: zoomPan.scrollToValue,
+      clampTime,
+    };
+  }, [followPlayback, zoomPan.isZoomed, isRangeControlled, zoomPan.scrollToValue, clampTime]);
 
   // Single coordinated subscription to external 60fps time updates.
-  // When followPlayback schedules a new range, skip the immediate imperative notify
+  // When followPlayback schedules a new uncontrolled range, skip the immediate imperative notify
   // against the previous range so Timeline.Playhead and Waveform paint synchronously
   // in useIsomorphicLayoutEffect with the committed range + latestTimeRef (zero jitter).
   useEffect(() => {
     if (!externalSubscribeTime) return;
-    return externalSubscribeTime((time) => {
+    return externalSubscribeTime((rawTime) => {
       if (isScrubbingRef.current) return;
+      const cfg = followConfigRef.current;
+      const time = cfg.clampTime(rawTime);
       latestTimeRef.current = time;
 
       let rangeChanged = false;
-      if (followPlayback && zoomPanIsZoomed && interactionCountRef.current === 0) {
-        rangeChanged = zoomPanScrollToValue(time, 'center');
+      if (cfg.followPlayback && cfg.isZoomed && interactionCountRef.current === 0) {
+        rangeChanged = cfg.scrollToValue(time, 'center');
       }
 
-      if (!rangeChanged) {
+      if (!rangeChanged || cfg.isRangeControlled) {
         for (const listener of internalListenersRef.current) {
           listener(time);
         }
       }
     });
-  }, [externalSubscribeTime, followPlayback, zoomPanIsZoomed, zoomPanScrollToValue]);
+  }, [externalSubscribeTime]);
 
-  // Keep imperative subscribers notified when controlled/uncontrolled currentTime prop updates
+  // Keep imperative subscribers notified (and followPlayback synced when not using subscribeTime)
+  // when controlled/uncontrolled currentTime prop updates.
   useEffect(() => {
     if (isScrubbingRef.current) return;
     latestTimeRef.current = currentTime;
+    const cfg = followConfigRef.current;
+    if (
+      !externalSubscribeTime &&
+      cfg.followPlayback &&
+      cfg.isZoomed &&
+      interactionCountRef.current === 0
+    ) {
+      cfg.scrollToValue(currentTime, 'center');
+    }
     for (const listener of internalListenersRef.current) {
       listener(currentTime);
     }
-  }, [currentTime]);
+  }, [currentTime, externalSubscribeTime]);
 
   const subscribeTime: TimeSubscriber = useCallback(
     (listener: (time: number) => void): (() => void) => {
@@ -1320,26 +1461,32 @@ function TimelineRoot({
   const previewTime = useCallback(
     (rawTime: number): void => {
       if (disabled) return;
-      const clamped = Math.min(safeDuration, Math.max(0, Number.isFinite(rawTime) ? rawTime : 0));
+      const clamped = clampTime(rawTime);
       latestTimeRef.current = clamped;
       for (const listener of internalListenersRef.current) {
         listener(clamped);
       }
     },
-    [disabled, safeDuration],
+    [disabled, clampTime],
   );
 
   const seek = useCallback(
     (rawTime: number): void => {
       if (disabled) return;
-      const clamped = Math.min(safeDuration, Math.max(0, Number.isFinite(rawTime) ? rawTime : 0));
+      const clamped = clampTime(rawTime);
+      const prevReactTime = currentTimeRef.current;
       latestTimeRef.current = clamped;
       setCurrentTime(clamped);
+      // When subscribeTime drives 60fps playback without updating React currentTime,
+      // seeking back to prevReactTime would be skipped by useControllableState's Object.is guard.
+      if (Object.is(clamped, prevReactTime)) {
+        onSeekRef.current?.(clamped);
+      }
       for (const listener of internalListenersRef.current) {
         listener(clamped);
       }
     },
-    [disabled, safeDuration, setCurrentTime],
+    [disabled, clampTime, setCurrentTime],
   );
 
   const beginScrub = useCallback((): void => {
@@ -1352,11 +1499,11 @@ function TimelineRoot({
     (rawTime: number): void => {
       isScrubbingRef.current = false;
       if (disabled) return;
-      const clamped = Math.min(safeDuration, Math.max(0, Number.isFinite(rawTime) ? rawTime : 0));
+      const clamped = clampTime(rawTime);
       seek(clamped);
       onScrubEnd?.(clamped);
     },
-    [disabled, safeDuration, seek, onScrubEnd],
+    [disabled, clampTime, seek, onScrubEnd],
   );
 
   const beginInteraction = useCallback((): void => {
@@ -1412,6 +1559,140 @@ function TimelineRoot({
     [userLabels],
   );
 
+  const shortcutStateRef = useRef({
+    disabled,
+    rtl,
+    duration: safeDuration,
+    isZoomed: zoomPan.isZoomed,
+    isVisible: zoomPan.isVisible,
+    zoomIn: zoomPan.zoomIn,
+    zoomOut: zoomPan.zoomOut,
+    resetZoom: zoomPan.resetZoom,
+    seek,
+  });
+  useIsomorphicLayoutEffect(() => {
+    shortcutStateRef.current = {
+      disabled,
+      rtl,
+      duration: safeDuration,
+      isZoomed: zoomPan.isZoomed,
+      isVisible: zoomPan.isVisible,
+      zoomIn: zoomPan.zoomIn,
+      zoomOut: zoomPan.zoomOut,
+      resetZoom: zoomPan.resetZoom,
+      seek,
+    };
+  }, [
+    disabled,
+    rtl,
+    safeDuration,
+    zoomPan.isZoomed,
+    zoomPan.isVisible,
+    zoomPan.zoomIn,
+    zoomPan.zoomOut,
+    zoomPan.resetZoom,
+    seek,
+  ]);
+
+  const handleShortcutKeyDown = useCallback(
+    (event: globalThis.KeyboardEvent | KeyboardEvent<HTMLElement>, globalScope: boolean): void => {
+      const state = shortcutStateRef.current;
+      if (event.defaultPrevented || state.disabled) return;
+      // Never hijack browser shortcuts (Cmd/Ctrl + +/-/0 page zoom, Alt + Arrow history nav, etc.)
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+      const rootEl = rootLocalRef.current;
+      const target = event.target;
+      if (isInsideActiveOverlay(target, rootEl, globalScope)) return;
+
+      const onOwnScrubber = isScrubberRangeInput(target, rootEl);
+      const isEditable =
+        !onOwnScrubber &&
+        target instanceof Element &&
+        target.closest(EDITABLE_SHORTCUT_SELECTOR) !== null;
+      if (isEditable) return;
+
+      const anchor = state.isVisible(latestTimeRef.current) ? latestTimeRef.current : undefined;
+      if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        state.zoomIn(undefined, anchor);
+        return;
+      }
+      if (event.key === '-' || event.key === '_') {
+        event.preventDefault();
+        state.zoomOut(undefined, anchor);
+        return;
+      }
+      if (event.key === '0' && state.isZoomed) {
+        event.preventDefault();
+        state.resetZoom();
+        return;
+      }
+
+      // Cursor seek shortcuts: skip if target is the native scrubber input (handles its own keys)
+      // or any widget that uses Arrow/Home/End keys (sliders, markers, regions, tabs, menus, etc.).
+      if (onOwnScrubber) return;
+      if (
+        target instanceof Element &&
+        (target.closest(EDITABLE_SHORTCUT_SELECTOR) !== null ||
+          target.closest(ARROW_WIDGET_SELECTOR) !== null)
+      ) {
+        return;
+      }
+
+      const { step, largeStep } = scrubberStepRef.current;
+      const dir = state.rtl ? -1 : 1;
+      const current = latestTimeRef.current;
+
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        const delta = event.shiftKey ? largeStep : step;
+        state.seek(current + delta * dir);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const delta = event.shiftKey ? largeStep : step;
+        state.seek(current - delta * dir);
+      } else if (event.key === 'PageUp') {
+        event.preventDefault();
+        state.seek(current + largeStep);
+      } else if (event.key === 'PageDown') {
+        event.preventDefault();
+        state.seek(current - largeStep);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        state.seek(0);
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        state.seek(state.duration);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    if (keyboardShortcuts === false || disabled) return;
+    if (keyboardShortcuts === 'global') {
+      const listener = (event: globalThis.KeyboardEvent): void => {
+        handleShortcutKeyDown(event, true);
+      };
+      window.addEventListener('keydown', listener);
+      return () => {
+        window.removeEventListener('keydown', listener);
+      };
+    }
+    const el = rootLocalRef.current;
+    if (!el) return;
+    const listener = (event: globalThis.KeyboardEvent): void => {
+      handleShortcutKeyDown(event, false);
+    };
+    el.addEventListener('keydown', listener);
+    return () => {
+      el.removeEventListener('keydown', listener);
+    };
+  }, [keyboardShortcuts, disabled, handleShortcutKeyDown]);
+
+  const safeMaxZoom = Number.isFinite(maxZoom) && maxZoom >= 1 ? maxZoom : 100;
+
   const contextValue = useMemo(
     (): TimelineContextValue => ({
       duration: safeDuration,
@@ -1429,6 +1710,7 @@ function TimelineRoot({
       setHoverTime,
       range: zoomPan.range,
       zoom: zoomPan.zoom,
+      maxZoom: safeMaxZoom,
       isZoomed: zoomPan.isZoomed,
       canZoomIn: zoomPan.canZoomIn,
       canZoomOut: zoomPan.canZoomOut,
@@ -1462,6 +1744,7 @@ function TimelineRoot({
       selectionMode,
       hasSelection,
       registerSelection,
+      registerScrubberStep,
       notifySelectionEnd,
       markerRovingActiveId: markerRoving.activeId,
       setMarkerRovingActiveId: markerRoving.setActiveId,
@@ -1484,6 +1767,7 @@ function TimelineRoot({
       subscribeHoverTime,
       setHoverTime,
       zoomPan,
+      safeMaxZoom,
       viewportWidth,
       rtl,
       disabled,
@@ -1497,6 +1781,7 @@ function TimelineRoot({
       selectionMode,
       hasSelection,
       registerSelection,
+      registerScrubberStep,
       notifySelectionEnd,
       markerRoving.activeId,
       markerRoving.setActiveId,
@@ -1506,16 +1791,17 @@ function TimelineRoot({
     ],
   );
 
+  const { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...restProps } = props;
+
   return (
     <TimelineContext value={contextValue}>
       <section
-        ref={ref}
-        aria-label={
-          props['aria-labelledby'] ? undefined : (props['aria-label'] ?? mergedLabels.timeline)
-        }
+        {...restProps}
+        ref={mergedRootRef}
+        aria-labelledby={ariaLabelledBy}
+        aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? mergedLabels.timeline)}
         data-disabled={disabled ? 'true' : undefined}
         className={cx(timelineTheme, rootStyle, className)}
-        {...props}
       >
         {children}
       </section>
@@ -1529,7 +1815,7 @@ TimelineRoot.displayName = 'Timeline.Root';
 // Timeline.Viewport
 // ============================================================================
 
-export interface TimelineViewportProps extends ElementProps<HTMLDivElement> {
+export interface TimelineViewportProps extends Omit<ElementProps<HTMLDivElement>, 'role'> {
   /**
    * Controls how vertical mouse wheel / trackpad scroll behaves on the viewport.
    * - `'ctrl-zoom'` (default): Ctrl/Cmd+wheel (and trackpad pinch) zooms; horizontal wheel pans.
@@ -1565,7 +1851,10 @@ function isInsideOverlayContent(
 ): boolean {
   if (!(target instanceof Element)) return false;
   const overlay = target.closest(OVERLAY_CONTENT_SELECTOR);
-  return overlay !== null && (container === null || container.contains(overlay));
+  return (
+    overlay !== null &&
+    (container === null || (overlay !== container && container.contains(overlay)))
+  );
 }
 
 function usePointerInteractionPause(
@@ -1577,22 +1866,35 @@ function usePointerInteractionPause(
   useEffect(() => {
     const el = elementRef.current;
     if (!el || disabled) return;
-    let active = false;
+    let activePointerId: number | null = null;
 
     const release = (): void => {
-      if (!active) return;
-      active = false;
-      window.removeEventListener('pointerup', release);
-      window.removeEventListener('pointercancel', release);
+      if (activePointerId === null) return;
+      activePointerId = null;
+      window.removeEventListener('pointerup', handlePointerEnd);
+      window.removeEventListener('pointercancel', handlePointerEnd);
+      window.removeEventListener('blur', release);
       endInteraction();
     };
 
+    const handlePointerEnd = (event: PointerEvent): void => {
+      if (activePointerId === null || event.pointerId !== activePointerId) return;
+      release();
+    };
+
     const handlePointerDown = (event: PointerEvent): void => {
-      if (active || isInsideOverlayContent(event.target, el)) return;
-      active = true;
+      if (
+        event.button !== 0 ||
+        activePointerId !== null ||
+        isInsideOverlayContent(event.target, el)
+      ) {
+        return;
+      }
+      activePointerId = event.pointerId ?? 0;
       beginInteraction();
-      window.addEventListener('pointerup', release);
-      window.addEventListener('pointercancel', release);
+      window.addEventListener('pointerup', handlePointerEnd);
+      window.addEventListener('pointercancel', handlePointerEnd);
+      window.addEventListener('blur', release);
     };
 
     el.addEventListener('pointerdown', handlePointerDown, { capture: true });
@@ -1603,12 +1905,17 @@ function usePointerInteractionPause(
   }, [elementRef, disabled, beginInteraction, endInteraction]);
 }
 
+function normalizeWheelDelta(delta: number, deltaMode: number): number {
+  if (deltaMode === 1) return delta * 16; // DOM_DELTA_LINE
+  if (deltaMode === 2) return delta * 400; // DOM_DELTA_PAGE
+  return delta;
+}
+
 function TimelineViewport({
   wheelMode = 'ctrl-zoom',
   dragToPan = false,
   onTimelineClick,
   onClick,
-  onKeyDown,
   className,
   children,
   ref,
@@ -1618,6 +1925,26 @@ function TimelineViewport({
   const localRef = useRef<HTMLDivElement | null>(null);
   const lastDragDeltaRef = useRef(0);
   const justDraggedRef = useRef(false);
+  const clearJustDraggedTimerRef = useRef<number | null>(null);
+
+  const scheduleClearJustDragged = useCallback((): void => {
+    if (clearJustDraggedTimerRef.current !== null) {
+      window.clearTimeout(clearJustDraggedTimerRef.current);
+    }
+    clearJustDraggedTimerRef.current = window.setTimeout(() => {
+      justDraggedRef.current = false;
+      clearJustDraggedTimerRef.current = null;
+    }, 0);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (clearJustDraggedTimerRef.current !== null) {
+        window.clearTimeout(clearJustDraggedTimerRef.current);
+        clearJustDraggedTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const shouldStartViewportDrag = useCallback((event: PointerEvent): boolean => {
     if (isInsideOverlayContent(event.target, localRef.current)) return false;
@@ -1632,7 +1959,6 @@ function TimelineViewport({
     disabled: ctx.disabled || !dragToPan || !ctx.isZoomed,
     shouldStart: shouldStartViewportDrag,
     onDragStart: () => {
-      ctx.beginInteraction();
       lastDragDeltaRef.current = 0;
       justDraggedRef.current = true;
     },
@@ -1643,14 +1969,24 @@ function TimelineViewport({
       ctx.panByPx(-incrementalPx);
     },
     onDragEnd: () => {
-      ctx.endInteraction();
       lastDragDeltaRef.current = 0;
+      scheduleClearJustDragged();
     },
     onDragCancel: () => {
-      ctx.endInteraction();
       lastDragDeltaRef.current = 0;
+      scheduleClearJustDragged();
     },
   });
+
+  // Track drag interaction pause via effect so blur, disabled toggle, or unmount always releases it.
+  const { beginInteraction, endInteraction } = ctx;
+  useEffect(() => {
+    if (!drag.isDragging) return;
+    beginInteraction();
+    return () => {
+      endInteraction();
+    };
+  }, [drag.isDragging, beginInteraction, endInteraction]);
 
   const mergedRef = useMergeRefs(ref, localRef, drag.ref);
 
@@ -1664,19 +2000,22 @@ function TimelineViewport({
     zoomOut,
     panByPx,
     duration,
-    resetZoom,
   } = ctx;
+
+  const wheelStateRef = useRef({ wheelMode, isZoomed, pxToValue, zoomIn, zoomOut, panByPx });
+  useIsomorphicLayoutEffect(() => {
+    wheelStateRef.current = { wheelMode, isZoomed, pxToValue, zoomIn, zoomOut, panByPx };
+  }, [wheelMode, isZoomed, pxToValue, zoomIn, zoomOut, panByPx]);
 
   useEffect(() => {
     const el = localRef.current;
     if (!el) return;
     setRtl(isRtlElement(el));
-    const initialWidth = el.getBoundingClientRect().width;
+    const initialWidth = el.clientWidth || el.getBoundingClientRect().width;
     if (initialWidth > 0) {
       setViewportWidth(initialWidth);
     }
-    const observer = createSharedResizeObserver();
-    return observer.observe(el, (entry) => {
+    return sharedViewportResizeObserver.observe(el, (entry) => {
       const width = entry.contentRect.width;
       if (width > 0) {
         setViewportWidth(width);
@@ -1691,33 +2030,33 @@ function TimelineViewport({
 
     const handleWheel = (event: WheelEvent): void => {
       if (isInsideOverlayContent(event.target, el)) return;
+      const cur = wheelStateRef.current;
+      const deltaX = normalizeWheelDelta(event.deltaX, event.deltaMode);
+      const deltaY = normalizeWheelDelta(event.deltaY, event.deltaMode);
       const wantsZoom =
-        wheelMode === 'zoom' || (wheelMode === 'ctrl-zoom' && (event.ctrlKey || event.metaKey));
+        cur.wheelMode === 'zoom' ||
+        (cur.wheelMode === 'ctrl-zoom' && (event.ctrlKey || event.metaKey));
 
-      if (wantsZoom && event.deltaY !== 0) {
+      if (wantsZoom && deltaY !== 0) {
         event.preventDefault();
         const rect = el.getBoundingClientRect();
         const pointerX = event.clientX - rect.left;
-        const anchorTime = pxToValue(pointerX);
-        const factor = Math.pow(1.002, Math.abs(event.deltaY));
-        if (event.deltaY < 0) {
-          zoomIn(factor, anchorTime);
+        const anchorTime = cur.pxToValue(pointerX);
+        const factor = Math.pow(1.002, Math.abs(deltaY));
+        if (deltaY < 0) {
+          cur.zoomIn(factor, anchorTime);
         } else {
-          zoomOut(factor, anchorTime);
+          cur.zoomOut(factor, anchorTime);
         }
         return;
       }
 
       const horizontalDelta =
-        event.deltaX !== 0
-          ? event.deltaX
-          : event.shiftKey || wheelMode === 'pan'
-            ? event.deltaY
-            : 0;
+        deltaX !== 0 ? deltaX : event.shiftKey || cur.wheelMode === 'pan' ? deltaY : 0;
 
-      if (horizontalDelta !== 0 && isZoomed) {
+      if (horizontalDelta !== 0 && cur.isZoomed) {
         event.preventDefault();
-        panByPx(horizontalDelta);
+        cur.panByPx(horizontalDelta);
       }
     };
 
@@ -1725,7 +2064,7 @@ function TimelineViewport({
     return () => {
       el.removeEventListener('wheel', handleWheel);
     };
-  }, [wheelMode, disabled, isZoomed, pxToValue, zoomIn, zoomOut, panByPx]);
+  }, [disabled]);
 
   const handleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>): void => {
@@ -1750,35 +2089,16 @@ function TimelineViewport({
     [onClick, disabled, pxToValue, duration, onTimelineClick],
   );
 
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>): void => {
-      onKeyDown?.(event);
-      if (event.defaultPrevented || disabled) return;
-      if (event.key === '+' || event.key === '=') {
-        event.preventDefault();
-        zoomIn();
-      } else if (event.key === '-' || event.key === '_') {
-        event.preventDefault();
-        zoomOut();
-      } else if (event.key === '0' && (event.ctrlKey || event.metaKey)) {
-        event.preventDefault();
-        resetZoom();
-      }
-    },
-    [onKeyDown, disabled, zoomIn, zoomOut, resetZoom],
-  );
-
   return (
     <div
+      {...props}
       ref={mergedRef}
       role="presentation"
       data-zoomed={isZoomed ? 'true' : 'false'}
       data-panning={drag.isDragging ? 'true' : 'false'}
       data-disabled={disabled ? 'true' : undefined}
       onClick={handleClick}
-      onKeyDown={handleKeyDown}
       className={cx(viewportStyle, className)}
-      {...props}
     >
       {children}
     </div>
@@ -1876,6 +2196,7 @@ function useResizableRangeDrag({
     minSpan,
     minSpanPx,
     rtl,
+    disabled,
     getTrackWidth,
     onChange,
     onChangeEnd,
@@ -1891,6 +2212,7 @@ function useResizableRangeDrag({
       minSpan,
       minSpanPx,
       rtl,
+      disabled,
       getTrackWidth,
       onChange,
       onChangeEnd,
@@ -1905,6 +2227,7 @@ function useResizableRangeDrag({
     minSpan,
     minSpanPx,
     rtl,
+    disabled,
     getTrackWidth,
     onChange,
     onChangeEnd,
@@ -1913,6 +2236,13 @@ function useResizableRangeDrag({
   ]);
 
   const cleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (disabled) {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+    }
+  }, [disabled]);
 
   useEffect(() => {
     return () => {
@@ -1936,6 +2266,7 @@ function useResizableRangeDrag({
       const startClientX = event.clientX;
       let lastRange: ViewRange = { start: lo, end: hi };
       let notifiedDragStart = false;
+      let hasMoved = false;
       let active = true;
 
       setIsDragging(true);
@@ -1944,7 +2275,7 @@ function useResizableRangeDrag({
       const handleMove = (moveEvent: PointerEvent): void => {
         if (!active || moveEvent.pointerId !== pointerId) return;
         const cur = latestRef.current;
-        if (!cur.onChange || cur.trackSpan <= 0 || cur.domainMax <= 0) return;
+        if (cur.disabled || !cur.onChange || cur.trackSpan <= 0 || cur.domainMax <= 0) return;
         const width = cur.getTrackWidth();
         if (width <= 0) return;
 
@@ -1980,6 +2311,7 @@ function useResizableRangeDrag({
           nextRange = { start: lo, end: nextEnd };
         }
 
+        hasMoved = true;
         lastRange = nextRange;
         cur.onChange(nextRange);
       };
@@ -1990,10 +2322,11 @@ function useResizableRangeDrag({
         window.removeEventListener('pointermove', handleMove);
         window.removeEventListener('pointerup', handleUp);
         window.removeEventListener('pointercancel', handleCancel);
+        window.removeEventListener('blur', handleBlur);
         cleanupRef.current = null;
         setIsDragging(false);
         latestRef.current.onInteractionEnd?.();
-        if (!cancelled) {
+        if (!cancelled && hasMoved) {
           latestRef.current.onChangeEnd?.(lastRange);
         }
       };
@@ -2008,6 +2341,10 @@ function useResizableRangeDrag({
         finish(true);
       };
 
+      const handleBlur = (): void => {
+        finish(true);
+      };
+
       cleanupRef.current = () => {
         finish(true);
       };
@@ -2015,6 +2352,7 @@ function useResizableRangeDrag({
       window.addEventListener('pointermove', handleMove);
       window.addEventListener('pointerup', handleUp);
       window.addEventListener('pointercancel', handleCancel);
+      window.addEventListener('blur', handleBlur);
     },
     [disabled, onChange, allowMove, allowResize, start, end, onInteractionStart],
   );
@@ -2251,6 +2589,7 @@ function TimelineRuler({
 
       if (isStartMod || isEndMod) {
         event.preventDefault();
+        event.stopPropagation();
         pointerDownOnLoopRef.current = true;
         suppressNextClickRef.current = true;
         if (resetTimer !== null) {
@@ -2335,6 +2674,26 @@ function TimelineRuler({
     };
   }, []);
 
+  const clearJustDraggedTimerRef = useRef<number | null>(null);
+  const scheduleClearJustDragged = useCallback((): void => {
+    if (clearJustDraggedTimerRef.current !== null) {
+      window.clearTimeout(clearJustDraggedTimerRef.current);
+    }
+    clearJustDraggedTimerRef.current = window.setTimeout(() => {
+      justDraggedRef.current = false;
+      clearJustDraggedTimerRef.current = null;
+    }, 0);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (clearJustDraggedTimerRef.current !== null) {
+        window.clearTimeout(clearJustDraggedTimerRef.current);
+        clearJustDraggedTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const shouldStartRulerDrag = useCallback((event: PointerEvent): boolean => {
     if (isInsideOverlayContent(event.target, localRef.current)) return false;
     const cur = locatorStateRef.current;
@@ -2372,11 +2731,13 @@ function TimelineRuler({
       ignoreDragRef.current = false;
       pointerDownOnLoopRef.current = false;
       lastDragDeltaRef.current = 0;
+      scheduleClearJustDragged();
     },
     onDragCancel: () => {
       ignoreDragRef.current = false;
       pointerDownOnLoopRef.current = false;
       lastDragDeltaRef.current = 0;
+      scheduleClearJustDragged();
     },
   });
 
@@ -2468,8 +2829,11 @@ function TimelineRuler({
     [onClick, disabled, seekOnClick, rtl, range.start, range.end, pxToValue, seek],
   );
 
+  const visibleSpan = range.end - range.start;
+
   return (
     <div
+      {...props}
       ref={mergedRef}
       role="presentation"
       data-zoomed={isZoomed ? 'true' : 'false'}
@@ -2479,17 +2843,19 @@ function TimelineRuler({
       onPointerLeave={handlePointerLeave}
       onPointerCancel={handlePointerCancel}
       className={cx(rulerStyle, className)}
-      {...props}
     >
       {ticks.map((tick) => {
-        const leftPercent = valueToPercent(tick.value);
-        if (leftPercent < -5 || leftPercent > 105) return null;
+        const inlineStartPercent =
+          visibleSpan > 0
+            ? ((tick.value - range.start) / visibleSpan) * 100
+            : valueToPercent(tick.value);
+        if (inlineStartPercent < -5 || inlineStartPercent > 105) return null;
         return tick.major ? (
           <span
             key={`M-${tick.value}`}
             aria-hidden="true"
             className={rulerTickStyle.className}
-            style={{ left: `${leftPercent}%` }}
+            style={{ insetInlineStart: `${inlineStartPercent}%` }}
           >
             {tick.label ?? formatter(tick.value)}
           </span>
@@ -2498,7 +2864,7 @@ function TimelineRuler({
             key={`m-${tick.value}`}
             aria-hidden="true"
             className={rulerMinorTickStyle.className}
-            style={{ left: `${leftPercent}%` }}
+            style={{ insetInlineStart: `${inlineStartPercent}%` }}
           />
         );
       })}
@@ -2556,10 +2922,12 @@ function TimelineScrubber({
   largeStep = 10,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
+  onPointerEnter,
   onPointerDown,
   onPointerMove,
   onPointerUp,
   onPointerCancel,
+  onLostPointerCapture,
   onPointerLeave,
   className,
   ref,
@@ -2589,6 +2957,7 @@ function TimelineScrubber({
     setSelection,
     setIsSelecting,
     notifySelectionEnd,
+    registerScrubberStep,
   } = useTimeline();
   const announce = useOptionalAnnounce();
   const localRef = useRef<HTMLDivElement | null>(null);
@@ -2611,6 +2980,35 @@ function TimelineScrubber({
   const [isPanning, setIsPanning] = useState(false);
   const mergedRef = useMergeRefs(ref, localRef);
   const inputId = useId();
+
+  useEffect(() => {
+    registerScrubberStep(step, largeStep);
+  }, [registerScrubberStep, step, largeStep]);
+
+  // Ensure any active scrub/select/pan state is released if the scrubber unmounts mid-gesture.
+  const unmountCleanupRef = useRef({ endScrub, endInteraction, setIsSelecting, setSelection });
+  useIsomorphicLayoutEffect(() => {
+    unmountCleanupRef.current = { endScrub, endInteraction, setIsSelecting, setSelection };
+  }, [endScrub, endInteraction, setIsSelecting, setSelection]);
+  useEffect(() => {
+    return () => {
+      const cleanup = unmountCleanupRef.current;
+      if (panDragRef.current !== null) {
+        panDragRef.current = null;
+        cleanup.endInteraction();
+      }
+      if (selectingDragRef.current !== null) {
+        selectingDragRef.current = null;
+        cleanup.setIsSelecting(false);
+        cleanup.setSelection(null);
+        cleanup.endInteraction();
+      }
+      if (scrubbingPointerIdRef.current !== null) {
+        scrubbingPointerIdRef.current = null;
+        cleanup.endScrub(scrubTimeRef.current);
+      }
+    };
+  }, []);
 
   // Track Alt/Option (range select) and Space (pan) modifier keys
   useEffect(() => {
@@ -2637,7 +3035,7 @@ function TimelineScrubber({
           setAltHeld(true);
         }
       } else if (event.code === 'Space' || event.key === ' ') {
-        if (isEditableOrControl(event.target)) return;
+        if (!isZoomed || isEditableOrControl(event.target)) return;
         if (
           isPointerInsideRef.current ||
           panDragRef.current !== null ||
@@ -2647,7 +3045,15 @@ function TimelineScrubber({
           setSpaceHeld(true);
         }
       } else if (event.key === 'Escape' && selectingDragRef.current !== null) {
+        const pointerId = selectingDragRef.current.pointerId;
         selectingDragRef.current = null;
+        if (localRef.current && typeof localRef.current.releasePointerCapture === 'function') {
+          try {
+            localRef.current.releasePointerCapture(pointerId);
+          } catch {
+            // Ignore if not captured
+          }
+        }
         setIsSelecting(false);
         setSelection(null);
         endInteraction();
@@ -2672,9 +3078,17 @@ function TimelineScrubber({
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [disabled, hasSelection, setIsSelecting, setSelection, endInteraction]);
+  }, [disabled, hasSelection, isZoomed, setIsSelecting, setSelection, endInteraction]);
 
-  // Keep native input value synced during 60fps imperative playback without React re-renders
+  // Keep native input value synced across re-renders (e.g. followPlayback range pans) and 60fps playback
+  useIsomorphicLayoutEffect(() => {
+    const input = inputRef.current;
+    if (!input || document.activeElement === input) return;
+    const liveTime = getCurrentTime();
+    input.value = String(liveTime);
+    input.setAttribute('aria-valuetext', labels.formatValueText(liveTime, duration));
+  }, [getCurrentTime, duration, labels, range.start, range.end, currentTime]);
+
   useEffect(() => {
     return subscribeTime((time) => {
       const input = inputRef.current;
@@ -2870,9 +3284,21 @@ function TimelineScrubber({
     [onPointerCancel, finishInteraction, setHoverTime],
   );
 
-  const handlePointerEnter = useCallback((): void => {
-    isPointerInsideRef.current = true;
-  }, []);
+  const handleLostPointerCapture = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onLostPointerCapture?.(event);
+      finishInteraction(event, true);
+    },
+    [onLostPointerCapture, finishInteraction],
+  );
+
+  const handlePointerEnter = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerEnter?.(event);
+      isPointerInsideRef.current = true;
+    },
+    [onPointerEnter],
+  );
 
   const handlePointerLeave = useCallback(
     (event: ReactPointerEvent<HTMLDivElement>): void => {
@@ -2902,19 +3328,30 @@ function TimelineScrubber({
   const handleInputKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>): void => {
       if (disabled) return;
-      if (event.key === 'PageUp' || (event.shiftKey && event.key === 'ArrowRight')) {
+      const dir = rtl ? -1 : 1;
+      if (event.key === 'PageUp') {
         event.preventDefault();
         const next = Math.min(duration, getCurrentTime() + largeStep);
         seek(next);
         announce?.(labels.formatValueText(next, duration));
-      } else if (event.key === 'PageDown' || (event.shiftKey && event.key === 'ArrowLeft')) {
+      } else if (event.key === 'PageDown') {
         event.preventDefault();
         const next = Math.max(0, getCurrentTime() - largeStep);
         seek(next);
         announce?.(labels.formatValueText(next, duration));
+      } else if (event.shiftKey && event.key === 'ArrowRight') {
+        event.preventDefault();
+        const next = Math.min(duration, Math.max(0, getCurrentTime() + largeStep * dir));
+        seek(next);
+        announce?.(labels.formatValueText(next, duration));
+      } else if (event.shiftKey && event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const next = Math.min(duration, Math.max(0, getCurrentTime() - largeStep * dir));
+        seek(next);
+        announce?.(labels.formatValueText(next, duration));
       }
     },
-    [disabled, duration, getCurrentTime, seek, labels, largeStep, announce],
+    [disabled, rtl, duration, getCurrentTime, seek, labels, largeStep, announce],
   );
 
   const valueText = labels.formatValueText(currentTime, duration);
@@ -2923,6 +3360,7 @@ function TimelineScrubber({
 
   return (
     <div
+      {...props}
       ref={mergedRef}
       data-timeline-scrubber=""
       data-pan-mode={isPanModeActive ? 'true' : undefined}
@@ -2935,9 +3373,9 @@ function TimelineScrubber({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
+      onLostPointerCapture={handleLostPointerCapture}
       onPointerLeave={handlePointerLeave}
       className={cx(scrubberWrapperStyle, className)}
-      {...props}
     >
       <input
         ref={inputRef}
@@ -3054,6 +3492,17 @@ export interface TimelineMarkerProps extends Omit<
   render?: RenderProp<ElementProps<HTMLButtonElement>>;
 }
 
+const MARKER_BASE_WINS: readonly string[] = [
+  'tabIndex',
+  'aria-pressed',
+  'disabled',
+  'aria-disabled',
+  'data-timeline-marker-id',
+  'data-active',
+  'data-hovered',
+  'data-passed',
+];
+
 function TimelineMarker({
   id,
   time,
@@ -3105,8 +3554,12 @@ function TimelineMarker({
 
   const handleClick = useCallback(
     (event: MouseEvent<HTMLButtonElement>): void => {
+      if (isDisabled) {
+        event.preventDefault();
+        return;
+      }
       onClick?.(event);
-      if (event.defaultPrevented || isDisabled) return;
+      if (event.defaultPrevented) return;
       setActiveItemId(id);
       if (seekOnSelect) {
         seek(time);
@@ -3156,8 +3609,8 @@ function TimelineMarker({
   const isOutOfBounds = positionPercent < -5 || positionPercent > 105;
 
   const markerProps: ElementProps<HTMLButtonElement> & Record<`data-${string}`, string> = {
-    type: 'button',
-    disabled: isDisabled,
+    ...props,
+    ...buttonRenderAttrs(render, isDisabled),
     tabIndex: isDisabled ? -1 : isTabStop ? 0 : -1,
     'aria-pressed': isActive,
     'data-timeline-marker-id': id,
@@ -3173,12 +3626,12 @@ function TimelineMarker({
     onPointerLeave: handlePointerLeave,
     ref: mergedRef,
     children,
-    ...props,
   };
 
   const rendered = useRender({
     render,
     props: markerProps,
+    baseWins: MARKER_BASE_WINS,
     eventHandlerOrder: isDisabled ? 'base-first' : 'element-first',
     defaultRender: (defaultProps) => <button {...defaultProps} />,
   });
@@ -3535,8 +3988,14 @@ function TimelineLanes({
   } = useTimeline();
   const localRef = useRef<HTMLDivElement | null>(null);
   const lastDragDeltaRef = useRef(0);
+  const safeCount = Math.max(0, Math.floor(laneCount));
 
-  usePointerInteractionPause(localRef, disabled || !panOnDrag, beginInteraction, endInteraction);
+  usePointerInteractionPause(
+    localRef,
+    disabled || !panOnDrag || safeCount === 0,
+    beginInteraction,
+    endInteraction,
+  );
 
   const shouldStartLanesDrag = useCallback((event: PointerEvent): boolean => {
     if (isInsideOverlayContent(event.target, localRef.current)) return false;
@@ -3549,7 +4008,7 @@ function TimelineLanes({
   const lanesDrag = useDrag({
     axis: 'x',
     threshold: 4,
-    disabled: disabled || !isZoomed || !panOnDrag,
+    disabled: disabled || !isZoomed || !panOnDrag || safeCount === 0,
     shouldStart: shouldStartLanesDrag,
     onDragStart: () => {
       lastDragDeltaRef.current = 0;
@@ -3622,7 +4081,6 @@ function TimelineLanes({
   );
 
   const mergedRef = useMergeRefs(ref, localRef, lanesDrag.ref);
-  const safeCount = Math.max(0, Math.floor(laneCount));
   const lanesCtx = useMemo(
     (): TimelineLanesContextValue => ({ laneHeight, laneGap, paddingY }),
     [laneHeight, laneGap, paddingY],
@@ -3791,18 +4249,22 @@ function TimelineRegion({
   const handleRangeChangeEnd = useCallback(
     (nextRange: ViewRange): void => {
       onRangeChangeEnd?.(id, nextRange);
-      if (suppressNextClickRef.current) {
-        if (resetClickTimerRef.current !== null) {
-          clearTimeout(resetClickTimerRef.current);
-        }
-        resetClickTimerRef.current = setTimeout(() => {
-          suppressNextClickRef.current = false;
-          resetClickTimerRef.current = null;
-        }, 0);
-      }
     },
     [id, onRangeChangeEnd],
   );
+
+  const handleInteractionEnd = useCallback((): void => {
+    endInteraction();
+    if (suppressNextClickRef.current) {
+      if (resetClickTimerRef.current !== null) {
+        clearTimeout(resetClickTimerRef.current);
+      }
+      resetClickTimerRef.current = setTimeout(() => {
+        suppressNextClickRef.current = false;
+        resetClickTimerRef.current = null;
+      }, 0);
+    }
+  }, [endInteraction]);
 
   const handleDragStart = useCallback((): void => {
     suppressNextClickRef.current = true;
@@ -3828,7 +4290,7 @@ function TimelineRegion({
     onChangeEnd: onRangeChangeEnd ? handleRangeChangeEnd : undefined,
     onDragStart: handleDragStart,
     onInteractionStart: beginInteraction,
-    onInteractionEnd: endInteraction,
+    onInteractionEnd: handleInteractionEnd,
   });
 
   const handleActivate = useCallback(
@@ -3851,6 +4313,7 @@ function TimelineRegion({
     (event: KeyboardEvent<HTMLElement>): void => {
       onKeyDown?.(event);
       if (event.defaultPrevented) return;
+      if (event.target !== event.currentTarget) return;
       if (canMove && rangeDrag.handleKeyDown('move', event)) {
         return;
       }
@@ -4188,6 +4651,10 @@ export interface TimelineMinimapProps extends ElementProps<HTMLElement> {
 function TimelineMinimap({
   minSpan = 0.01,
   minSpanPx = MINIMAP_MIN_SPAN_PX,
+  onPointerDown,
+  onPointerMove,
+  onPointerUp,
+  onPointerCancel,
   className,
   children,
   ref,
@@ -4197,6 +4664,7 @@ function TimelineMinimap({
     range,
     disabled,
     duration,
+    maxZoom,
     rtl,
     setRange,
     zoomIn,
@@ -4213,12 +4681,11 @@ function TimelineMinimap({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const initialWidth = el.getBoundingClientRect().width;
+    const initialWidth = el.clientWidth || el.getBoundingClientRect().width;
     if (initialWidth > 0) {
       setMinimapWidth(initialWidth);
     }
-    const observer = createSharedResizeObserver();
-    return observer.observe(el, (entry) => {
+    return sharedViewportResizeObserver.observe(el, (entry) => {
       const nextWidth = entry.contentRect.width;
       if (nextWidth > 0) {
         setMinimapWidth(nextWidth);
@@ -4238,12 +4705,15 @@ function TimelineMinimap({
     [],
   );
 
+  const maxZoomMinSpan = duration > 0 && maxZoom > 0 ? duration / maxZoom : 0;
+  const effectiveMinSpan = Math.max(minSpan, maxZoomMinSpan);
+
   const rangeDrag = useResizableRangeDrag({
     start: range.start,
     end: range.end,
     domainMax: duration,
     trackSpan: duration,
-    minSpan,
+    minSpan: effectiveMinSpan,
     minSpanPx,
     rtl,
     disabled: disabled || duration <= 0,
@@ -4270,48 +4740,84 @@ function TimelineMinimap({
 
   const handleContainerPointerDown = useCallback(
     (event: React.PointerEvent<HTMLElement>): void => {
-      if (disabled || duration <= 0 || event.button !== 0) return;
+      onPointerDown?.(event);
+      if (
+        event.defaultPrevented ||
+        disabled ||
+        duration <= 0 ||
+        event.button !== 0 ||
+        isInsideOverlayContent(event.target, containerRef.current)
+      ) {
+        return;
+      }
       if (event.target instanceof Node && windowRef.current?.contains(event.target)) {
         return;
       }
       const span = range.end - range.start;
       outerDragRef.current = { pointerId: event.pointerId, span };
       setIsOuterDragging(true);
-      event.currentTarget.setPointerCapture?.(event.pointerId);
+      if (typeof event.currentTarget.setPointerCapture === 'function') {
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore synthetic environments
+        }
+      }
       moveWindowToClientX(event.clientX, span);
     },
-    [disabled, duration, range.start, range.end, moveWindowToClientX],
+    [onPointerDown, disabled, duration, range.start, range.end, moveWindowToClientX],
   );
 
   const handleContainerPointerMove = useCallback(
     (event: React.PointerEvent<HTMLElement>): void => {
+      onPointerMove?.(event);
       const active = outerDragRef.current;
       if (!active || active.pointerId !== event.pointerId) return;
       moveWindowToClientX(event.clientX, active.span);
     },
-    [moveWindowToClientX],
+    [onPointerMove, moveWindowToClientX],
   );
 
-  const handleContainerPointerEnd = useCallback((event: React.PointerEvent<HTMLElement>): void => {
-    const active = outerDragRef.current;
-    if (!active || active.pointerId !== event.pointerId) return;
-    outerDragRef.current = null;
-    setIsOuterDragging(false);
-    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-  }, []);
+  const handleContainerPointerUp = useCallback(
+    (event: React.PointerEvent<HTMLElement>): void => {
+      onPointerUp?.(event);
+      const active = outerDragRef.current;
+      if (!active || active.pointerId !== event.pointerId) return;
+      outerDragRef.current = null;
+      setIsOuterDragging(false);
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    },
+    [onPointerUp],
+  );
+
+  const handleContainerPointerCancel = useCallback(
+    (event: React.PointerEvent<HTMLElement>): void => {
+      onPointerCancel?.(event);
+      const active = outerDragRef.current;
+      if (!active || active.pointerId !== event.pointerId) return;
+      outerDragRef.current = null;
+      setIsOuterDragging(false);
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    },
+    [onPointerCancel],
+  );
 
   const handleWindowKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>): void => {
       if (disabled) return;
       if (rangeDrag.handleKeyDown('move', event)) return;
-      if (event.key === '+' || event.key === '=') {
-        event.preventDefault();
-        zoomIn();
-      } else if (event.key === '-' || event.key === '_') {
-        event.preventDefault();
-        zoomOut();
+      if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (event.key === '+' || event.key === '=') {
+          event.preventDefault();
+          zoomIn();
+        } else if (event.key === '-' || event.key === '_') {
+          event.preventDefault();
+          zoomOut();
+        }
       }
     },
     [disabled, rangeDrag, zoomIn, zoomOut],
@@ -4325,17 +4831,20 @@ function TimelineMinimap({
   const { leftPct, widthPct } = clampWindowPercents(rawLeftPct, rawWidthPct, minWidthPct);
   const isAnyWindowDragging = rangeDrag.isDragging || isOuterDragging;
 
+  const { 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, ...restProps } = props;
+
   return (
     <section
+      {...restProps}
       ref={mergedRef}
-      aria-label={props['aria-labelledby'] ? undefined : (props['aria-label'] ?? labels.minimap)}
+      aria-labelledby={ariaLabelledBy}
+      aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? labels.minimap)}
       data-dragging={isAnyWindowDragging ? 'true' : 'false'}
       onPointerDown={handleContainerPointerDown}
       onPointerMove={handleContainerPointerMove}
-      onPointerUp={handleContainerPointerEnd}
-      onPointerCancel={handleContainerPointerEnd}
+      onPointerUp={handleContainerPointerUp}
+      onPointerCancel={handleContainerPointerCancel}
       className={cx(minimapStyle, className)}
-      {...props}
     >
       {children}
       <div
@@ -4343,6 +4852,7 @@ function TimelineMinimap({
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- composite 2-handle viewport window cannot use <input type="range">
         role="slider"
         tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled ? 'true' : undefined}
         aria-label={labels.minimapWindow}
         aria-valuemin={0}
         aria-valuemax={duration}
@@ -4358,6 +4868,7 @@ function TimelineMinimap({
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- edge resize handle for composite viewport window
           role="slider"
           tabIndex={disabled ? -1 : 0}
+          aria-disabled={disabled ? 'true' : undefined}
           aria-label="Resize visible start"
           aria-valuemin={0}
           aria-valuemax={range.end}
@@ -4374,6 +4885,7 @@ function TimelineMinimap({
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- edge resize handle for composite viewport window
           role="slider"
           tabIndex={disabled ? -1 : 0}
+          aria-disabled={disabled ? 'true' : undefined}
           aria-label="Resize visible end"
           aria-valuemin={range.start}
           aria-valuemax={duration}

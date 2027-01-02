@@ -111,7 +111,9 @@ function extractFromChannels(
   }
 
   const totalSamples = channels[0].length;
-  const bucketCount = Math.max(1, Math.min(totalSamples, Math.floor(baseResolution)));
+  const safeBaseResolution =
+    Number.isFinite(baseResolution) && baseResolution > 0 ? Math.floor(baseResolution) : 4096;
+  const bucketCount = Math.max(1, Math.min(totalSamples, safeBaseResolution));
   const data = new Float32Array(bucketCount * 2);
   const samplesPerBucket = totalSamples / bucketCount;
   const channelCount = channels.length;
@@ -128,10 +130,17 @@ function extractFromChannels(
 
     for (let s = startSample; s < endSample; s++) {
       let sample = 0;
+      let validChannels = 0;
       for (let c = 0; c < channelCount; c++) {
-        sample += channels[c][s];
+        const val = s < channels[c].length ? channels[c][s] : 0;
+        if (Number.isFinite(val)) {
+          sample += val;
+          validChannels += 1;
+        }
       }
-      sample /= channelCount;
+      if (validChannels > 0) {
+        sample /= validChannels;
+      }
       if (sample < minVal) minVal = sample;
       if (sample > maxVal) maxVal = sample;
     }

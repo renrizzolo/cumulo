@@ -253,6 +253,32 @@
       },
       "shortPropTypeName": null
     },
+    "keyboardShortcuts": {
+      "defaultValue": {
+        "value": "focused"
+      },
+      "description": "Controls where timeline keyboard shortcuts (`+`/`-`/`0` zoom, `ArrowLeft`/`ArrowRight`,\n`Shift+Arrow`, `PageUp`/`PageDown`, `Home`/`End`) are active.\n- `'focused'` (default): active when focus is inside `Timeline.Root`.\n- `'global'`: active globally on `window` without needing to focus the timeline first\n  (automatically ignores editable fields, open overlays, and arrow-consuming widgets).\n- `false`: disables `Timeline.Root` shortcut handling.",
+      "name": "keyboardShortcuts",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "TimelineKeyboardShortcutsMode | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "\"focused\" | \"global\" | false"
+        }
+      },
+      "shortPropTypeName": null
+    },
     "labels": {
       "defaultValue": null,
       "description": "Customizable accessible labels and formatters.",

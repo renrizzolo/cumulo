@@ -21,18 +21,22 @@ import { selectPeakLevel, type PeakPyramid } from '../waveform/peaks.js';
 import { useOptionalMedia } from './Media.js';
 
 const EMPTY_BUFFERED: readonly TimeRange[] = [];
+const sharedWaveformResizeObserver = createSharedResizeObserver();
 
-export const waveformContract = createThemeContract({
-  color: {
-    played: null,
-    unplayed: null,
-    hoverUnplayed: null,
-    hoverPlayed: null,
-    buffered: null,
-    centerLine: null,
+export const waveformContract = createThemeContract(
+  {
+    color: {
+      played: null,
+      unplayed: null,
+      hoverUnplayed: null,
+      hoverPlayed: null,
+      buffered: null,
+      centerLine: null,
+    },
+    height: null,
   },
-  height: null,
-});
+  'waveform',
+);
 
 const waveformTheme = createTheme(
   waveformContract,
@@ -243,6 +247,7 @@ export function Waveform({
   const viewStart = propViewStart ?? timeline?.range.start ?? 0;
   const viewEnd = propViewEnd ?? timeline?.range.end ?? duration;
   const buffered = propBuffered ?? media?.state.buffered ?? EMPTY_BUFFERED;
+  const rtl = timeline?.rtl ?? false;
 
   const isOffscreenRef = useRef(false);
   const currentTimeRef = useRef(
@@ -301,6 +306,10 @@ export function Waveform({
     ctx.save();
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
+    if (rtl) {
+      ctx.translate(width, 0);
+      ctx.scale(-1, 1);
+    }
 
     const colors = colorsRef.current;
     const verticalPadding = Math.min(16, Math.floor(height * 0.14));
@@ -333,7 +342,10 @@ export function Waveform({
     };
 
     if (variant === 'bars') {
-      const step = Math.max(1, barWidth + barGap);
+      const safeBarWidth = Math.max(1, Number.isFinite(barWidth) ? barWidth : 2);
+      const safeBarGap = Math.max(0, Number.isFinite(barGap) ? barGap : 2);
+      const safeBarRadius = Math.max(0, Number.isFinite(barRadius) ? barRadius : 1);
+      const step = Math.max(1, safeBarWidth + safeBarGap);
       const columnCount = Math.max(1, Math.floor(width / step));
       const level = selectPeakLevel(peaks, visibleFraction, columnCount);
       if (level.length === 0) {
@@ -362,7 +374,7 @@ export function Waveform({
         }
 
         const x = col * step;
-        const barRight = x + barWidth;
+        const barRight = x + safeBarWidth;
         const barH = Math.max(2, maxAmp * maxHalfHeight * 2);
         const y = midY - barH / 2;
         const colTime = viewStart + ((col + 0.5) / columnCount) * visibleSpan;
@@ -381,7 +393,7 @@ export function Waveform({
           ctx.fillStyle = colors.unplayed;
         }
 
-        drawRoundedBar(ctx, x, y, barWidth, barH, barRadius);
+        drawRoundedBar(ctx, x, y, safeBarWidth, barH, safeBarRadius);
       }
     } else {
       // Continuous mirrored envelope
@@ -448,7 +460,7 @@ export function Waveform({
     }
 
     ctx.restore();
-  }, [peaks, variant, barWidth, barGap, barRadius, duration, viewStart, viewEnd, buffered]);
+  }, [peaks, variant, barWidth, barGap, barRadius, duration, viewStart, viewEnd, buffered, rtl]);
 
   const drawNowRef = useRef(drawNow);
 
@@ -472,6 +484,11 @@ export function Waveform({
       drawNowRef.current();
     });
   }, []);
+
+  // Read resolved CSS token colors before the initial paint so canvas never flashes 'currentColor'
+  useIsomorphicLayoutEffect(() => {
+    readThemeColors();
+  }, [readThemeColors]);
 
   // Sync synchronously with React's DOM commit whenever viewStart/viewEnd/peaks/visual props change
   // so the canvas stays locked to Timeline.Playhead, Timeline.Ruler, and Timeline.Marker in the same frame.
@@ -527,11 +544,8 @@ export function Waveform({
     });
   }, [timelineGetHoverTime, timelineSubscribeHoverTime, drawImmediate]);
 
-  // Re-read theme tokens on mount and when [data-theme] / colorScheme changes
+  // Re-read theme tokens when [data-theme] / colorScheme changes
   useEffect(() => {
-    readThemeColors();
-    drawImmediate();
-
     if (typeof MutationObserver === 'undefined') return;
     const rootEl = document.documentElement;
     const mutationObserver = new MutationObserver(() => {
@@ -557,14 +571,13 @@ export function Waveform({
       mutationObserver.disconnect();
       mql?.removeEventListener('change', onSchemeChange);
     };
-  }, [readThemeColors, drawImmediate, scheduleDraw]);
+  }, [readThemeColors, scheduleDraw]);
 
   // Observe container resizes
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const observer = createSharedResizeObserver();
-    return observer.observe(el, () => {
+    return sharedWaveformResizeObserver.observe(el, () => {
       scheduleDraw();
     });
   }, [scheduleDraw]);
@@ -574,10 +587,9 @@ export function Waveform({
     const el = containerRef.current;
     if (!el) return;
 
-    const supportsContentVisibility =
-      typeof document !== 'undefined' && 'contentVisibility' in document.documentElement.style;
+    const supportsContentVisibilityEvent = 'oncontentvisibilityautostatechange' in el;
 
-    if (supportsContentVisibility) {
+    if (supportsContentVisibilityEvent) {
       const handleStateChange = (event: Event): void => {
         const skipped = 'skipped' in event && event.skipped === true;
         isOffscreenRef.current = skipped;

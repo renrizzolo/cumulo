@@ -27,7 +27,15 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function isRangeLoop(loop: boolean | TimeRange): loop is TimeRange {
-  return typeof loop === 'object';
+  return loop !== null && typeof loop === 'object';
+}
+
+function isSameLoop(a: boolean | TimeRange, b: boolean | TimeRange): boolean {
+  if (a === b) return true;
+  if (isRangeLoop(a) && isRangeLoop(b)) {
+    return a.start === b.start && a.end === b.end;
+  }
+  return false;
 }
 
 /**
@@ -45,6 +53,7 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
   private readonly timeListeners = new Set<TimeListener>();
   private rafId: number | null = null;
   private destroyed = false;
+  private playGeneration = 0;
 
   /** Playback offset (in buffer seconds) where the current play session began. */
   private offsetSeconds = 0;
@@ -94,7 +103,20 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
 
   private patchState(patch: Partial<MediaPlaybackState>): void {
     if (this.destroyed) return;
-    this.state = { ...this.state, ...patch };
+    const next: MediaPlaybackState = { ...this.state, ...patch };
+    const unchanged =
+      next.status === this.state.status &&
+      next.playing === this.state.playing &&
+      next.duration === this.state.duration &&
+      next.volume === this.state.volume &&
+      next.muted === this.state.muted &&
+      next.playbackRate === this.state.playbackRate &&
+      isSameLoop(next.loop, this.state.loop) &&
+      next.error === this.state.error &&
+      next.buffered === this.state.buffered;
+
+    if (unchanged) return;
+    this.state = next;
     for (const listener of this.stateListeners) {
       listener();
     }
@@ -105,6 +127,14 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
     for (const listener of this.timeListeners) {
       listener(time);
     }
+  }
+
+  private getClampedLoopRange(): TimeRange | null {
+    const loop = this.state.loop;
+    if (!isRangeLoop(loop) || this.state.duration <= 0) return null;
+    const start = clamp(loop.start, 0, this.state.duration);
+    const end = clamp(loop.end, 0, this.state.duration);
+    return end > start ? { start, end } : null;
   }
 
   private endedHandler: (() => void) | null = null;
@@ -136,15 +166,15 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
     source.playbackRate.value = this.state.playbackRate;
 
     const clampedStart = clamp(fromSeconds, 0, this.state.duration);
-    const loop = this.state.loop;
-    if (loop === true) {
+    const loopRange = this.getClampedLoopRange();
+    if (this.state.loop === true && this.state.duration > 0) {
       source.loop = true;
       source.loopStart = 0;
       source.loopEnd = this.state.duration;
-    } else if (isRangeLoop(loop) && loop.end > loop.start && clampedStart < loop.end) {
+    } else if (loopRange && clampedStart < loopRange.end) {
       source.loop = true;
-      source.loopStart = clamp(loop.start, 0, this.state.duration);
-      source.loopEnd = clamp(loop.end, 0, this.state.duration);
+      source.loopStart = loopRange.start;
+      source.loopEnd = loopRange.end;
     } else {
       source.loop = false;
     }
@@ -157,12 +187,13 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
     const handleEnded = (): void => {
       if (this.sourceNode !== source || this.destroyed) return;
       if (!source.loop) {
+        source.disconnect();
         this.sourceNode = null;
         this.endedHandler = null;
-        this.offsetSeconds = 0;
+        this.offsetSeconds = this.state.duration;
         this.stopTicker();
         this.patchState({ playing: false });
-        this.emitTime(0);
+        this.emitTime(this.state.duration);
       }
     };
 
@@ -204,16 +235,16 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
     }
     const elapsed = (this.ctx.currentTime - this.startedAtContextTime) * this.state.playbackRate;
     const raw = this.offsetSeconds + elapsed;
-    const loop = this.state.loop;
+    const loopRange = this.getClampedLoopRange();
 
-    if (isRangeLoop(loop) && loop.end > loop.start && this.offsetSeconds < loop.end) {
-      const loopLen = loop.end - loop.start;
-      if (raw >= loop.start) {
-        return loop.start + ((raw - loop.start) % loopLen);
+    if (loopRange && this.offsetSeconds < loopRange.end) {
+      const loopLen = loopRange.end - loopRange.start;
+      if (raw >= loopRange.start) {
+        return loopRange.start + ((raw - loopRange.start) % loopLen);
       }
     }
 
-    if (loop === true && this.state.duration > 0) {
+    if (this.state.loop === true && this.state.duration > 0) {
       return raw % this.state.duration;
     }
 
@@ -236,10 +267,13 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
 
   async play(): Promise<void> {
     if (this.destroyed || this.state.playing) return;
+    const gen = ++this.playGeneration;
     const ctx = this.ensureContext();
     if (ctx.state === 'suspended') {
       await ctx.resume();
     }
+    // Abort if destroyed, paused, or superseded by a newer play() while awaiting ctx.resume().
+    if (this.destroyed || gen !== this.playGeneration || this.state.playing) return;
     let startAt = this.offsetSeconds;
     if (startAt >= this.state.duration) {
       startAt = 0;
@@ -250,7 +284,10 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
   }
 
   pause(): void {
-    if (this.destroyed || !this.state.playing) return;
+    if (this.destroyed) return;
+    // Invalidate any in-flight play() awaiting ctx.resume().
+    this.playGeneration += 1;
+    if (!this.state.playing) return;
     this.offsetSeconds = this.getCurrentTime();
     this.stopSource();
     this.stopTicker();
@@ -311,6 +348,7 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
 
   setLoop(loop: boolean | TimeRange): void {
     if (this.destroyed) return;
+    if (isSameLoop(this.state.loop, loop)) return;
     const current = this.getCurrentTime();
     this.patchState({ loop });
     if (this.state.playing) {
@@ -321,14 +359,15 @@ export class WebAudioBufferEngine implements MediaPlaybackEngine {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.playGeneration += 1;
     this.stopTicker();
     this.stopSource();
     if (this.gainNode) {
       this.gainNode.disconnect();
       this.gainNode = null;
     }
-    if (this.ownsContext && this.ctx) {
-      void this.ctx.close();
+    if (this.ownsContext && this.ctx && this.ctx.state !== 'closed') {
+      void this.ctx.close().catch(() => {});
     }
     this.ctx = null;
     this.stateListeners.clear();

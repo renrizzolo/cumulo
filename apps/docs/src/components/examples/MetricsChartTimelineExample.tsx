@@ -186,8 +186,8 @@ function MetricsChartWorkspace({ sampleIndex }: { sampleIndex: number }): React.
       <Surface level={1} bordered padding="sm" radius="md">
         <Text size="xs" color="muted">
           Uses Timeline&apos;s default decimal 1-2-5 ruler ticks and numeric formatting—no custom{' '}
-          <Code>getTicks</Code> or time utilities required. Drag the minimap, wheel-zoom, or hold
-          Space and drag to pan.
+          <Code>getTicks</Code> or time utilities required. Drag the minimap, Ctrl/Cmd + wheel to
+          zoom, or hold Space and drag to pan.
         </Text>
       </Surface>
     </VStack>
