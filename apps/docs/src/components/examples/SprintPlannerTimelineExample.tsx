@@ -177,7 +177,6 @@ function getSprintTicks({
 
 const SPRINT_LABELS: Timeline.TimelineLabels = {
   timeline: 'Release sprint schedule',
-  scrubber: 'Current day marker',
   minimap: 'Schedule overview',
   minimapWindow: 'Visible schedule window',
   formatTick: formatDay,
@@ -191,7 +190,8 @@ function SprintWorkspace(): React.ReactElement {
   const [selectedTaskId, setSelectedTaskId] = useState<string>('billing-ui');
 
   // Pack lanes from committedTasks so dragging an item does not jump rows mid-drag.
-  const packed = useTimelineLanes(committedTasks, { minGap: 0.4 });
+  // minGap: 0 allows adjacent tasks that are flush against each other (end === start) to share a lane.
+  const packed = useTimelineLanes(committedTasks, { minGap: 0 });
   const laneById = useMemo((): ReadonlyMap<string, number> => {
     const map = new Map<string, number>();
     for (const entry of packed.items) {
@@ -243,13 +243,14 @@ function SprintWorkspace(): React.ReactElement {
 
       <Card.Root padding="none">
         <Timeline.Viewport>
-          <Timeline.Ruler getTicks={getSprintTicks} minTickSpacingPx={84} />
+          <Timeline.Ruler getTicks={getSprintTicks} minTickSpacingPx={84} seekOnClick={false} />
           <Timeline.Track className={milestoneTrackStyle.className}>
             {MILESTONES.map((ms) => (
               <Timeline.Marker
                 key={ms.id}
                 id={ms.id}
                 time={ms.day}
+                seekOnSelect={false}
                 aria-label={`${ms.label} (${formatDay(ms.day)})`}
                 title={`${ms.label} (${formatDay(ms.day)})`}
               >
@@ -259,9 +260,6 @@ function SprintWorkspace(): React.ReactElement {
                   .join('')}
               </Timeline.Marker>
             ))}
-            <Timeline.Scrubber step={1} largeStep={7} />
-            <Timeline.HoverLine showLabel />
-            <Timeline.Playhead />
           </Timeline.Track>
           <Timeline.Lanes laneCount={packed.laneCount} syncHover>
             {tasks.map((task) => (
@@ -287,6 +285,7 @@ function SprintWorkspace(): React.ReactElement {
               </Timeline.Region>
             ))}
           </Timeline.Lanes>
+          <Timeline.HoverLine showLabel />
         </Timeline.Viewport>
       </Card.Root>
 
@@ -337,7 +336,6 @@ export function SprintPlannerTimelineExample(): React.JSX.Element {
   return (
     <Timeline.Root
       duration={TOTAL_DAYS}
-      defaultCurrentTime={16}
       defaultActiveItemId="billing-ui"
       maxZoom={6}
       snap={1}
