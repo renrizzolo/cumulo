@@ -256,6 +256,8 @@ interface PlaygroundWorkspaceProps {
   onToggleFollow: () => void;
   selectionMode: boolean;
   onToggleSelectionMode: () => void;
+  snapEnabled: boolean;
+  onToggleSnap: () => void;
   onAddComment: (time: number, text: string, endTime?: number) => void;
   onUpdateCommentRange: (id: string, nextRange: { start: number; end: number }) => void;
 }
@@ -269,6 +271,8 @@ function PlaygroundWorkspace({
   onToggleFollow,
   selectionMode,
   onToggleSelectionMode,
+  snapEnabled,
+  onToggleSnap,
   onAddComment,
   onUpdateCommentRange,
 }: PlaygroundWorkspaceProps): React.ReactElement {
@@ -276,6 +280,7 @@ function PlaygroundWorkspace({
   const timeline = useTimeline();
   const throttledTime = useMediaTime(250);
   const [draftText, setDraftText] = useState('');
+  const commentInputRef = useRef<HTMLInputElement | null>(null);
   const [loopIn, setLoopIn] = useState((): number | null => null);
   const [loopOut, setLoopOut] = useState((): number | null => null);
   const [previewRanges, setPreviewRanges] = useState<
@@ -521,7 +526,43 @@ function PlaygroundWorkspace({
                       </Timeline.Region>
                     ))
                   : null}
-                <Timeline.Selection />
+                <Timeline.Selection>
+                  {activeSelection ? (
+                    <>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => commentInputRef.current?.focus()}
+                      >
+                        Comment
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => {
+                          setLoopIn(activeSelection.start);
+                          setLoopOut(activeSelection.end);
+                          media.seek(activeSelection.start);
+                          media.setLoop(activeSelection);
+                        }}
+                      >
+                        Loop
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() =>
+                          timeline.zoomToRange(activeSelection.start, activeSelection.end)
+                        }
+                      >
+                        Zoom
+                      </Button>
+                      <Button size="xs" variant="ghost" onClick={() => timeline.setSelection(null)}>
+                        Clear
+                      </Button>
+                    </>
+                  ) : null}
+                </Timeline.Selection>
                 {clusters.map((entry) => {
                   if (entry.type === 'cluster') {
                     return (
@@ -618,6 +659,7 @@ function PlaygroundWorkspace({
                   );
                 })}
                 <Timeline.Scrubber step={0.5} largeStep={4} />
+                <Timeline.HoverLine showLabel formatLabel={(t) => formatTime(t)} />
                 <Timeline.Playhead />
               </Timeline.Track>
               <Timeline.Lanes laneCount={packedRangeComments.laneCount} syncHover>
@@ -708,7 +750,7 @@ function PlaygroundWorkspace({
           <Surface level={1} padding="md" radius="md" bordered>
             <VStack gap="md">
               <HStack justify="between" align="center" wrap="wrap" gap="sm">
-                <Transport.Root>
+                <Transport.Root shortcuts="global">
                   <Transport.SkipButton direction="back" seconds={5} />
                   <Transport.PlayButton />
                   <Transport.SkipButton direction="forward" seconds={5} />
@@ -731,6 +773,14 @@ function PlaygroundWorkspace({
                     onClick={onToggleSelectionMode}
                   >
                     Select range <Kbd>Alt</Kbd>
+                  </Button>
+                  <Button
+                    size="xs"
+                    variant={snapEnabled ? 'primary' : 'outline'}
+                    aria-pressed={snapEnabled}
+                    onClick={onToggleSnap}
+                  >
+                    {snapEnabled ? 'Snap: 0.25s' : 'Snap: Off'}
                   </Button>
                   <Button
                     size="xs"
@@ -894,33 +944,19 @@ function PlaygroundWorkspace({
                   <Badge size="sm" variant="primary">
                     Range {formatTime(activeSelection.start)} – {formatTime(activeSelection.end)}
                   </Badge>
-                  <HStack gap="xs">
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => {
-                        setLoopIn(activeSelection.start);
-                        setLoopOut(activeSelection.end);
-                        media.seek(activeSelection.start);
-                        media.setLoop(activeSelection);
-                      }}
-                    >
-                      Loop
-                    </Button>
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      onClick={() => timeline.setSelection(null)}
-                    >
-                      Clear
-                    </Button>
-                  </HStack>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="ghost"
+                    onClick={() => timeline.setSelection(null)}
+                  >
+                    Clear
+                  </Button>
                 </HStack>
               ) : null}
               <HStack gap="xs" align="center">
                 <Input
+                  ref={commentInputRef}
                   size="sm"
                   value={draftText}
                   onChange={(e) => setDraftText(e.target.value)}
@@ -954,6 +990,7 @@ export function AudioPlayground(): React.ReactElement {
   const [variant, setVariant] = useState((): WaveformRenderVariant => 'bars');
   const [followPlayback, setFollowPlayback] = useState((): Timeline.TimelineFollowMode => false);
   const [selectionMode, setSelectionMode] = useState(false);
+  const [snapEnabled, setSnapEnabled] = useState(false);
   const [comments, setComments] = useState((): readonly TrackComment[] => INITIAL_COMMENTS);
   const [uploadedFileName, setUploadedFileName] = useState((): string | null => null);
   const [isLoadingAudio, setIsLoadingAudio] = useState(false);
@@ -1121,6 +1158,10 @@ export function AudioPlayground(): React.ReactElement {
     setSelectionMode((prev) => !prev);
   }, []);
 
+  const handleToggleSnap = useCallback((): void => {
+    setSnapEnabled((prev) => !prev);
+  }, []);
+
   const timelineLabels = useMemo(
     () => ({
       formatTick: (seconds: number): string =>
@@ -1228,6 +1269,8 @@ export function AudioPlayground(): React.ReactElement {
           onToggleFollow={handleToggleFollow}
           selectionMode={selectionMode}
           onToggleSelectionMode={handleToggleSelectionMode}
+          snapEnabled={snapEnabled}
+          onToggleSnap={handleToggleSnap}
           labels={timelineLabels}
           onAddComment={handleAddComment}
           onUpdateCommentRange={handleUpdateCommentRange}
@@ -1250,6 +1293,8 @@ function TimelineBridge({
   onToggleFollow,
   selectionMode,
   onToggleSelectionMode,
+  snapEnabled,
+  onToggleSnap,
   labels,
   onAddComment,
   onUpdateCommentRange,
@@ -1282,6 +1327,7 @@ function TimelineBridge({
       onScrubEnd={handleScrubEnd}
       followPlayback={followPlayback}
       selectionMode={selectionMode}
+      snap={snapEnabled ? 0.25 : undefined}
       keyboardShortcuts="global"
       labels={labels}
     >
@@ -1294,6 +1340,8 @@ function TimelineBridge({
         onToggleFollow={onToggleFollow}
         selectionMode={selectionMode}
         onToggleSelectionMode={onToggleSelectionMode}
+        snapEnabled={snapEnabled}
+        onToggleSnap={onToggleSnap}
         onAddComment={onAddComment}
         onUpdateCommentRange={onUpdateCommentRange}
       />

@@ -260,9 +260,10 @@ function SprintWorkspace(): React.ReactElement {
               </Timeline.Marker>
             ))}
             <Timeline.Scrubber step={1} largeStep={7} />
+            <Timeline.HoverLine showLabel />
             <Timeline.Playhead />
           </Timeline.Track>
-          <Timeline.Lanes laneCount={packed.laneCount}>
+          <Timeline.Lanes laneCount={packed.laneCount} syncHover>
             {tasks.map((task) => (
               <Timeline.Region
                 key={task.id}
@@ -339,6 +340,7 @@ export function SprintPlannerTimelineExample(): React.JSX.Element {
       defaultCurrentTime={16}
       defaultActiveItemId="billing-ui"
       maxZoom={6}
+      snap={1}
       labels={SPRINT_LABELS}
     >
       <SprintWorkspace />

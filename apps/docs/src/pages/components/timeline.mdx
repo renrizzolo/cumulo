@@ -168,9 +168,15 @@ import { formatSpokenTime, formatTime, getTimeRulerTicks } from '@cumulo/media';
 
 For a full audio viewer with waveform rendering, playback transport, clustered comments, and Cubase-style loop locators, open the [Audio Playground](/audio-playground).
 
+### Hover hairline, snapping, and selection actions
+
+- **`<Timeline.HoverLine />`**: Renders an imperative 60fps hairline synced across `Timeline.Ruler`, `Timeline.Scrubber`, and `Timeline.Lanes` (`syncHover`). Pass `showLabel` (and optional `formatLabel`) to display the hovered value.
+- **`snap` on `<Timeline.Root>`**: Pass a numeric grid step (e.g. `snap={1}` for whole days or `snap={0.25}` for quarter-seconds) or a custom `(value) => number` snapper. Pointer-driven scrub, hover, selection, region/loop drags, and ruler locator drags snap to the grid; hold `Shift` while dragging to temporarily bypass snapping.
+- **Floating selection actions**: Pass action buttons as `children` to `<Timeline.Selection>` to render a floating toolbar centered above the committed selection (hidden while dragging).
+
 ## Keyboard interactions
 
-By default (`keyboardShortcuts="focused"`), zoom and cursor shortcuts work whenever focus is inside `Timeline.Root`. Set `keyboardShortcuts="global"` on a primary workspace timeline (such as an audio player) so `+` / `-` / `0` and cursor navigation work globally without tabbing into the timeline first (editable inputs, open dialogs/popovers, and arrow-consuming widgets are automatically ignored).
+By default (`keyboardShortcuts="focused"`), zoom and cursor shortcuts work whenever focus is inside `Timeline.Root`. Set `keyboardShortcuts="global"` on a primary workspace timeline (such as an audio player) so `+` / `-` / `0`, `Z` / `Shift + Z`, `Escape`, and cursor navigation work globally without tabbing into the timeline first (editable inputs, open dialogs/popovers, and arrow-consuming widgets are automatically ignored).
 
 <KeyboardTable
   rows={[
@@ -180,8 +186,25 @@ By default (`keyboardShortcuts="focused"`), zoom and cursor shortcuts work whene
         'Zooms the timeline in or out (anchored to the playhead when visible, otherwise viewport center).',
     },
     {
-      key: '0',
+      key: '0 or Shift + Z',
       behavior: 'Resets zoom back to 1x when zoomed in.',
+    },
+    {
+      key: 'Z',
+      behavior: (
+        <>
+          Zooms the viewport to fit the active <Code>Timeline.Selection</Code>.
+        </>
+      ),
+    },
+    {
+      key: 'Escape',
+      behavior: (
+        <>
+          Cancels an in-progress selection drag or clears the committed{' '}
+          <Code>Timeline.Selection</Code>.
+        </>
+      ),
     },
     {
       key: 'ArrowLeft / ArrowRight',
@@ -236,8 +259,8 @@ By default (`keyboardShortcuts="focused"`), zoom and cursor shortcuts work whene
       key: 'Alt / Option + Drag',
       behavior: (
         <>
-          Selects a range on the track (rendered via <Code>Timeline.Selection</Code>). Press{' '}
-          <Code>Escape</Code> while dragging to cancel.
+          Selects a range on the track (rendered via <Code>Timeline.Selection</Code>). Hold{' '}
+          <Code>Shift</Code> to bypass <Code>snap</Code>, or press <Code>Escape</Code> to cancel.
         </>
       ),
     },

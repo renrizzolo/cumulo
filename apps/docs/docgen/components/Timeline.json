@@ -631,6 +631,30 @@
       },
       "shortPropTypeName": null
     },
+    "snap": {
+      "defaultValue": null,
+      "description": "Snaps pointer-driven times (scrub, hover, selection, region/loop drags) to a grid.\nA number is the grid step in timeline units; a function maps a raw value to a snapped value.\nHold `Shift` while dragging to bypass snapping. Keyboard seeking is unaffected.",
+      "name": "snap",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "((value: number) => number) | number | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "(value: number) => number | number"
+        }
+      },
+      "shortPropTypeName": "Union"
+    },
     "subscribeTime": {
       "defaultValue": null,
       "description": "Optional high-frequency time subscription channel (e.g. from `@cumulo/media` `Media.Root`)\nso `Timeline.Playhead` updates at 60fps without triggering React re-renders.",
@@ -1115,6 +1139,28 @@
     "Selection": {
       "name": "Timeline.Selection",
       "props": {
+        "actionsLabel": {
+          "defaultValue": {
+            "value": "Selection actions"
+          },
+          "description": "Accessible label for the floating selection actions toolbar (when `children` are provided).",
+          "name": "actionsLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineSelectionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineSelectionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": null
+        },
         "className": {
           "defaultValue": null,
           "description": "",
@@ -1581,6 +1627,89 @@
           "required": false,
           "type": {
             "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        }
+      }
+    },
+    "HoverLine": {
+      "name": "Timeline.HoverLine",
+      "props": {
+        "className": {
+          "defaultValue": null,
+          "description": "",
+          "name": "className",
+          "parent": {
+            "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+            "name": "HTMLAttributes"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/node_modules/.pnpm/@types+react@19.3.4/node_modules/@types/react/index.d.ts",
+              "name": "HTMLAttributes"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "shortPropTypeName": "string | function"
+        },
+        "formatLabel": {
+          "defaultValue": null,
+          "description": "Formats the label text. Defaults to the timeline's `labels.formatTick`.",
+          "name": "formatLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineHoverLineProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineHoverLineProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((time: number) => string) | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "ref": {
+          "defaultValue": null,
+          "description": "",
+          "name": "ref",
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/ElementProps.ts",
+              "name": "TypeLiteral"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement> | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "showLabel": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Renders a small time label at the top of the line.",
+          "name": "showLabel",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineHoverLineProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineHoverLineProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
           },
           "shortPropTypeName": null
         }
