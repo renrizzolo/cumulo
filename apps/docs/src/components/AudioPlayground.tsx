@@ -321,7 +321,7 @@ function PlaygroundWorkspace({
 
   const rangeLaneInputs = useMemo(
     () =>
-      sortedComments
+      comments
         .filter((c): c is TrackComment & { readonly endTime: number } => c.endTime !== undefined)
         .map((comment) => ({
           id: comment.id,
@@ -329,10 +329,17 @@ function PlaygroundWorkspace({
           end: comment.endTime,
           comment,
         })),
-    [sortedComments],
+    [comments],
   );
 
   const packedRangeComments = useTimelineLanes(rangeLaneInputs, { minGap: 0.25 });
+  const rangeLaneById = useMemo((): ReadonlyMap<string, number> => {
+    const map = new Map<string, number>();
+    for (const entry of packedRangeComments.items) {
+      map.set(entry.item.id, entry.lane);
+    }
+    return map;
+  }, [packedRangeComments.items]);
 
   const clusters = useTimelineClusters(pointComments, {
     viewStart: timeline.range.start,
@@ -595,11 +602,12 @@ function PlaygroundWorkspace({
                 <Timeline.Playhead />
               </Timeline.Track>
               <Timeline.Lanes laneCount={packedRangeComments.laneCount}>
-                {packedRangeComments.items.map((entry) => {
-                  const { comment } = entry.item;
+                {rangeLaneInputs.map((entry) => {
+                  const { comment } = entry;
                   const preview = previewRanges[comment.id];
                   const displayStart = preview?.start ?? entry.start;
                   const displayEnd = preview?.end ?? entry.end;
+                  const lane = rangeLaneById.get(comment.id) ?? 0;
                   const isOwn = comment.author === 'You';
                   const isLoopingThis = isLoopMatching(displayStart, displayEnd);
                   return (
@@ -610,7 +618,7 @@ function PlaygroundWorkspace({
                             id={comment.id}
                             start={displayStart}
                             end={displayEnd}
-                            lane={entry.lane}
+                            lane={lane}
                             intent={comment.intent ?? 'info'}
                             interactive
                             movable={isOwn}

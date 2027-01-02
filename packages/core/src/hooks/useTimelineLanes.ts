@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useState } from 'react';
 
 export interface TimelineLaneItem {
   readonly id: string;
@@ -25,6 +25,29 @@ export interface TimelineLanesOptions {
    * @default 0
    */
   minGap?: number;
+  /**
+   * Optional previous lane assignments keyed by item `id`. When provided,
+   * unchanged items stay in their existing lane whenever possible instead of
+   * re-packing the entire layout from scratch.
+   */
+  previousLanes?: ReadonlyMap<string, number>;
+  /**
+   * Optional set of item `id`s whose positions changed since the previous pack.
+   * Unchanged items get priority to keep their existing lane when a moved item collides.
+   */
+  changedIds?: ReadonlySet<string>;
+}
+
+export interface UseTimelineLanesOptions extends Omit<
+  TimelineLanesOptions,
+  'previousLanes' | 'changedIds'
+> {
+  /**
+   * Preserves lane assignments for unmoved items across updates so dragging or
+   * resizing one item does not unnecessarily rearrange every other row.
+   * @default true
+   */
+  stable?: boolean;
 }
 
 export interface TimelineLanesResult<T extends TimelineLaneItem> {
@@ -32,11 +55,59 @@ export interface TimelineLanesResult<T extends TimelineLaneItem> {
   readonly laneCount: number;
 }
 
+interface NormalizedEntry<T extends TimelineLaneItem> {
+  readonly item: T;
+  readonly start: number;
+  readonly end: number;
+}
+
+function compareEntries<T extends TimelineLaneItem>(
+  a: NormalizedEntry<T>,
+  b: NormalizedEntry<T>,
+): number {
+  if (a.start !== b.start) return a.start - b.start;
+  const durA = a.end - a.start;
+  const durB = b.end - b.start;
+  if (durA !== durB) return durB - durA;
+  return a.item.id.localeCompare(b.item.id);
+}
+
+function conflictsWithLane(
+  start: number,
+  end: number,
+  occupied: readonly { start: number; end: number }[] | undefined,
+  minGap: number,
+): boolean {
+  if (!occupied) return false;
+  for (const slot of occupied) {
+    if (start < slot.end + minGap && slot.start < end + minGap) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function placeInLane(
+  lanes: Map<number, { start: number; end: number }[]>,
+  lane: number,
+  start: number,
+  end: number,
+): void {
+  const existing = lanes.get(lane);
+  if (existing) {
+    existing.push({ start, end });
+  } else {
+    lanes.set(lane, [{ start, end }]);
+  }
+}
+
 /**
- * Pure greedy interval-graph lane packer (calendar-style timeline layout).
+ * Pure interval-graph lane packer (calendar-style timeline layout).
  *
- * Sorts items by start ascending (ties broken by longer span first) and places
- * each item in the first row whose previous item ended at or before `start - minGap`.
+ * Initial layout sorts items by start ascending (ties broken by longer span first)
+ * and places each item in the first row whose previous item ended at or before
+ * `start - minGap`. When `previousLanes` is provided, unchanged items keep their
+ * prior lane whenever possible and empty gap rows are compacted away.
  */
 export function packTimelineLanes<T extends TimelineLaneItem>(
   items: readonly T[],
@@ -47,62 +118,177 @@ export function packTimelineLanes<T extends TimelineLaneItem>(
   }
 
   const minGap = Math.max(0, Number.isFinite(options.minGap) ? (options.minGap ?? 0) : 0);
+  const { previousLanes, changedIds } = options;
 
-  const normalized = items.map((item) => {
-    const start = Math.min(item.start, item.end);
-    const end = Math.max(item.start, item.end);
-    return { item, start, end };
-  });
+  const normalized: NormalizedEntry<T>[] = items.map((item) => ({
+    item,
+    start: Math.min(item.start, item.end),
+    end: Math.max(item.start, item.end),
+  }));
 
-  normalized.sort((a, b) => {
-    if (a.start !== b.start) return a.start - b.start;
-    const durA = a.end - a.start;
-    const durB = b.end - b.start;
-    if (durA !== durB) return durB - durA;
-    return a.item.id.localeCompare(b.item.id);
-  });
+  if (!previousLanes || previousLanes.size === 0) {
+    normalized.sort(compareEntries);
+    const laneEnds: number[] = [];
+    const packed: PackedTimelineLaneItem<T>[] = [];
 
-  const laneEnds: number[] = [];
-  const packed: PackedTimelineLaneItem<T>[] = [];
+    for (const entry of normalized) {
+      let assignedLane = -1;
+      for (let i = 0; i < laneEnds.length; i++) {
+        if (entry.start >= laneEnds[i] + minGap) {
+          assignedLane = i;
+          laneEnds[i] = entry.end;
+          break;
+        }
+      }
+      if (assignedLane === -1) {
+        assignedLane = laneEnds.length;
+        laneEnds.push(entry.end);
+      }
+      packed.push({
+        item: entry.item,
+        lane: assignedLane,
+        start: entry.start,
+        end: entry.end,
+      });
+    }
+
+    return { items: packed, laneCount: laneEnds.length };
+  }
+
+  // Sticky packing:
+  // 1) Unchanged items with a previous lane get first claim on their existing lane.
+  // 2) Moved/new/colliding items try their own previous lane first, then lowest free lane.
+  // 3) Empty gap lanes are compacted while preserving relative row order.
+  const occupied = new Map<number, { start: number; end: number }[]>();
+  const assigned = new Map<string, number>();
+  const unchanged: NormalizedEntry<T>[] = [];
+  const remaining: NormalizedEntry<T>[] = [];
 
   for (const entry of normalized) {
-    let assignedLane = -1;
-    for (let i = 0; i < laneEnds.length; i++) {
-      if (entry.start >= laneEnds[i] + minGap) {
-        assignedLane = i;
-        laneEnds[i] = entry.end;
-        break;
-      }
+    const prevLane = previousLanes.get(entry.item.id);
+    const isChanged = changedIds?.has(entry.item.id) ?? false;
+    if (prevLane !== undefined && !isChanged) {
+      unchanged.push(entry);
+    } else {
+      remaining.push(entry);
     }
-    if (assignedLane === -1) {
-      assignedLane = laneEnds.length;
-      laneEnds.push(entry.end);
-    }
-    packed.push({
-      item: entry.item,
-      lane: assignedLane,
-      start: entry.start,
-      end: entry.end,
-    });
   }
+
+  unchanged.sort((a, b) => {
+    const laneA = previousLanes.get(a.item.id) ?? 0;
+    const laneB = previousLanes.get(b.item.id) ?? 0;
+    if (laneA !== laneB) return laneA - laneB;
+    return compareEntries(a, b);
+  });
+
+  for (const entry of unchanged) {
+    const prevLane = previousLanes.get(entry.item.id);
+    if (
+      prevLane !== undefined &&
+      !conflictsWithLane(entry.start, entry.end, occupied.get(prevLane), minGap)
+    ) {
+      placeInLane(occupied, prevLane, entry.start, entry.end);
+      assigned.set(entry.item.id, prevLane);
+    } else {
+      remaining.push(entry);
+    }
+  }
+
+  remaining.sort(compareEntries);
+
+  for (const entry of remaining) {
+    const prevLane = previousLanes.get(entry.item.id);
+    if (
+      prevLane !== undefined &&
+      occupied.has(prevLane) &&
+      !conflictsWithLane(entry.start, entry.end, occupied.get(prevLane), minGap)
+    ) {
+      placeInLane(occupied, prevLane, entry.start, entry.end);
+      assigned.set(entry.item.id, prevLane);
+      continue;
+    }
+
+    let lane = 0;
+    while (conflictsWithLane(entry.start, entry.end, occupied.get(lane), minGap)) {
+      lane += 1;
+    }
+    placeInLane(occupied, lane, entry.start, entry.end);
+    assigned.set(entry.item.id, lane);
+  }
+
+  const usedLanes = Array.from(occupied.keys()).toSorted((a, b) => a - b);
+  const compactMap = new Map<number, number>();
+  for (let i = 0; i < usedLanes.length; i++) {
+    compactMap.set(usedLanes[i], i);
+  }
+
+  normalized.sort(compareEntries);
+  const packed: PackedTimelineLaneItem<T>[] = normalized.map((entry) => ({
+    item: entry.item,
+    lane: compactMap.get(assigned.get(entry.item.id) ?? 0) ?? 0,
+    start: entry.start,
+    end: entry.end,
+  }));
 
   return {
     items: packed,
-    laneCount: laneEnds.length,
+    laneCount: usedLanes.length,
   };
 }
 
 /**
  * Memoized React hook wrapping `packTimelineLanes` for calendar-style multi-row
  * timeline region layout where overlapping intervals stack onto new rows.
+ *
+ * By default (`stable: true`), unmoved items keep their previous lane when
+ * another item is moved or resized.
  */
 export function useTimelineLanes<T extends TimelineLaneItem>(
   items: readonly T[],
-  options: TimelineLanesOptions = {},
+  options: UseTimelineLanesOptions = {},
 ): TimelineLanesResult<T> {
-  const { minGap = 0 } = options;
-  return useMemo(
-    (): TimelineLanesResult<T> => packTimelineLanes(items, { minGap }),
-    [items, minGap],
-  );
+  const { minGap = 0, stable = true } = options;
+  const [cache, setCache] = useState<{
+    items: readonly T[];
+    minGap: number;
+    stable: boolean;
+    result: TimelineLanesResult<T>;
+  }>(() => ({
+    items,
+    minGap,
+    stable,
+    result: packTimelineLanes(items, { minGap }),
+  }));
+
+  if (cache.items !== items || cache.minGap !== minGap || cache.stable !== stable) {
+    let nextResult: TimelineLanesResult<T>;
+    if (!stable) {
+      nextResult = packTimelineLanes(items, { minGap });
+    } else {
+      const previousLanes = new Map<string, number>();
+      const prevRanges = new Map<string, { start: number; end: number }>();
+      for (const entry of cache.result.items) {
+        previousLanes.set(entry.item.id, entry.lane);
+        prevRanges.set(entry.item.id, { start: entry.start, end: entry.end });
+      }
+      const changedIds = new Set<string>();
+      for (const item of items) {
+        const start = Math.min(item.start, item.end);
+        const end = Math.max(item.start, item.end);
+        const prevRange = prevRanges.get(item.id);
+        if (
+          !prevRange ||
+          Math.abs(prevRange.start - start) > 1e-9 ||
+          Math.abs(prevRange.end - end) > 1e-9
+        ) {
+          changedIds.add(item.id);
+        }
+      }
+      nextResult = packTimelineLanes(items, { minGap, previousLanes, changedIds });
+    }
+    setCache({ items, minGap, stable, result: nextResult });
+    return nextResult;
+  }
+
+  return cache.result;
 }

@@ -491,5 +491,6 @@ export {
   type TimelineLaneItem,
   type PackedTimelineLaneItem,
   type TimelineLanesOptions,
+  type UseTimelineLanesOptions,
   type TimelineLanesResult,
 } from './hooks/useTimelineLanes.js';

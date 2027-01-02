@@ -48,4 +48,62 @@ describe('useTimelineLanes', () => {
     expect(packTimelineLanes(items, { minGap: 0 }).laneCount).toBe(1);
     expect(packTimelineLanes(items, { minGap: 1 }).laneCount).toBe(2);
   });
+
+  it('keeps unmoved items in their previous lanes when one item moves (stable default)', () => {
+    const initial: TimelineLaneItem[] = [
+      { id: 'a', start: 1, end: 11 },
+      { id: 'b', start: 4, end: 15 },
+      { id: 'c', start: 7, end: 19 },
+      { id: 'd', start: 12, end: 26 },
+    ];
+
+    const { result, rerender } = renderHook(
+      ({ items, stable }: { items: TimelineLaneItem[]; stable?: boolean }) =>
+        useTimelineLanes(items, { minGap: 0.4, stable }),
+      { initialProps: { items: initial, stable: true } },
+    );
+
+    const before = Object.fromEntries(result.current.items.map((e) => [e.item.id, e.lane]));
+    expect(before).toEqual({ a: 0, b: 1, c: 2, d: 0 });
+
+    // Move `a` slightly right so it collides with `d` (12..26).
+    // Unchanged items b, c, d must keep lanes 1, 2, 0; only `a` moves.
+    const moved: TimelineLaneItem[] = [
+      { id: 'a', start: 2, end: 12 },
+      { id: 'b', start: 4, end: 15 },
+      { id: 'c', start: 7, end: 19 },
+      { id: 'd', start: 12, end: 26 },
+    ];
+
+    rerender({ items: moved, stable: true });
+    const after = Object.fromEntries(result.current.items.map((e) => [e.item.id, e.lane]));
+    expect(after.b).toBe(1);
+    expect(after.c).toBe(2);
+    expect(after.d).toBe(0);
+    expect(after.a).toBe(3);
+
+    // Move `a` back to free space on lane 0: lane 3 compacts away, others still stay put
+    rerender({ items: initial, stable: true });
+    const restored = Object.fromEntries(result.current.items.map((e) => [e.item.id, e.lane]));
+    expect(restored).toEqual({ a: 0, b: 1, c: 2, d: 0 });
+    expect(result.current.laneCount).toBe(3);
+  });
+
+  it('compacts empty gap lanes while preserving relative row order', () => {
+    const items: TimelineLaneItem[] = [
+      { id: 'a', start: 0, end: 5 },
+      { id: 'c', start: 2, end: 7 },
+    ];
+    const previousLanes = new Map<string, number>([
+      ['a', 0],
+      ['c', 2],
+    ]);
+
+    const result = packTimelineLanes(items, { previousLanes, changedIds: new Set() });
+    expect(result.laneCount).toBe(2);
+    expect(Object.fromEntries(result.items.map((e) => [e.item.id, e.lane]))).toEqual({
+      a: 0,
+      c: 1,
+    });
+  });
 });
