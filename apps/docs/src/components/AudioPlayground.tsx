@@ -28,7 +28,7 @@ import { useMedia, useMediaTime } from '@cumulo/media/components/Media';
 import * as Transport from '@cumulo/media/components/Transport';
 import { Waveform, type WaveformRenderVariant } from '@cumulo/media/components/Waveform';
 import { WebAudioBufferEngine } from '@cumulo/media/engine/webAudioEngine';
-import { formatSpokenTime, formatTime } from '@cumulo/media/utils/formatTime';
+import { formatSpokenTime, formatTime, getTimeRulerTicks } from '@cumulo/media/utils/formatTime';
 import { extractPeaks, normalizePeaks, type PeakPyramid } from '@cumulo/media/waveform/peaks';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -432,6 +432,7 @@ function PlaygroundWorkspace({
         <VStack gap="lg">
           <Timeline.Viewport>
             <Timeline.Ruler
+              getTicks={getTimeRulerTicks}
               onSetRangeStart={handleRulerSetLoopIn}
               onSetRangeEnd={handleRulerSetLoopOut}
             >
@@ -919,6 +920,14 @@ export function AudioPlayground(): React.ReactElement {
 
   const timelineLabels = useMemo(
     () => ({
+      formatTick: (seconds: number): string =>
+        formatTime(seconds, {
+          showMinutes: false,
+          padMinutes: true,
+          padHours: true,
+          showMilliseconds: true,
+          millisecondDigits: 3,
+        }),
       formatValueText: (time: number, duration: number): string =>
         `${formatSpokenTime(time)} of ${formatSpokenTime(duration)}`,
     }),

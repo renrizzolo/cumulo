@@ -29,7 +29,7 @@ describe('Timeline', () => {
     }
 
     expect(slider.type).toBe('range');
-    expect(slider).toHaveAttribute('aria-valuetext', '0:30 of 2:00');
+    expect(slider).toHaveAttribute('aria-valuetext', '30 of 120');
 
     fireEvent.change(slider, { target: { value: '45' } });
     expect(onSeek).toHaveBeenCalledWith(45);
@@ -701,40 +701,50 @@ describe('Timeline', () => {
     expect(onViewportRangeChange).not.toHaveBeenCalled();
   });
 
-  it('formats ruler ticks with only necessary time parts (SS.000, MM:SS.000, HH:MM:SS.000)', () => {
+  it('renders generic decimal ticks by default and supports custom getTicks and formatTick', () => {
     const { rerender } = render(
-      <Timeline.Root duration={4000} maxZoom={5000} range={{ start: 10, end: 11 }}>
+      <Timeline.Root duration={10000} maxZoom={5000} range={{ start: 1000, end: 1500 }}>
         <Timeline.Viewport>
           <Timeline.Ruler />
         </Timeline.Viewport>
       </Timeline.Root>,
     );
 
-    expect(screen.getByText('10.000')).toBeInTheDocument();
-    expect(screen.getByText('10.250')).toBeInTheDocument();
-    expect(screen.getByText('10.500')).toBeInTheDocument();
+    expect(screen.getByText('1000')).toBeInTheDocument();
+    expect(screen.getByText('1100')).toBeInTheDocument();
+    expect(screen.getByText('1500')).toBeInTheDocument();
 
     rerender(
-      <Timeline.Root duration={4000} maxZoom={5000} range={{ start: 60, end: 61 }}>
+      <Timeline.Root duration={100} maxZoom={5000} range={{ start: 10, end: 11 }}>
         <Timeline.Viewport>
           <Timeline.Ruler />
         </Timeline.Viewport>
       </Timeline.Root>,
     );
 
-    expect(screen.getByText('01:00.000')).toBeInTheDocument();
-    expect(screen.getByText('01:00.250')).toBeInTheDocument();
+    expect(screen.getByText('10')).toBeInTheDocument();
+    expect(screen.getByText('10.2')).toBeInTheDocument();
+    expect(screen.getByText('11')).toBeInTheDocument();
 
     rerender(
-      <Timeline.Root duration={4000} maxZoom={5000} range={{ start: 3600, end: 3601 }}>
+      <Timeline.Root duration={42} range={{ start: 0, end: 14 }}>
         <Timeline.Viewport>
-          <Timeline.Ruler />
+          <Timeline.Ruler
+            getTicks={({ start, end }) => [
+              { value: start, major: true, label: 'Week 1' },
+              { value: 7, major: true, label: 'Week 2' },
+              { value: 3.5, major: false },
+              { value: end, major: true },
+            ]}
+            formatTick={(v) => `Day ${v}`}
+          />
         </Timeline.Viewport>
       </Timeline.Root>,
     );
 
-    expect(screen.getByText('01:00:00.000')).toBeInTheDocument();
-    expect(screen.getByText('01:00:00.250')).toBeInTheDocument();
+    expect(screen.getByText('Week 1')).toBeInTheDocument();
+    expect(screen.getByText('Week 2')).toBeInTheDocument();
+    expect(screen.getByText('Day 14')).toBeInTheDocument();
   });
 
   it('prevents cursor seek after releasing a loop drag over the ruler and supports Ctrl/Cmd+click (In) and Alt+click (Out)', () => {

@@ -764,9 +764,33 @@
           ],
           "required": false,
           "type": {
-            "name": "((time: number) => string) | undefined"
+            "name": "((value: number) => string) | undefined"
           },
           "shortPropTypeName": null
+        },
+        "getTicks": {
+          "defaultValue": null,
+          "description": "Optional custom tick generator for domain-specific scales (e.g. base-60 timecodes\nvia `@cumulo/media`'s `getTimeRulerTicks`, calendar weeks/months, sprint days, or\nirregular chart axes). Defaults to a scale-invariant decimal `1-2-5` ruler.",
+          "name": "getTicks",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRulerProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRulerProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((context: TimelineRulerTickContext) => readonly TimelineRulerTick[]) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(context: {\n  end: number;\n  minTickSpacingPx: number;\n  start: number;\n  viewportWidth: number;\n}) => readonly {\n  label?: string;\n  major: boolean;\n  value: number;\n}[]"
+            }
+          },
+          "shortPropTypeName": "function"
         },
         "minTickSpacingPx": {
           "defaultValue": {

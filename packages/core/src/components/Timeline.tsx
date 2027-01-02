@@ -151,44 +151,18 @@ export function useOptionalTimeline(): TimelineContextValue | null {
 }
 
 /**
- * Adaptive DAW timecode formatter showing only necessary time parts:
- * - Under 1 minute: `SS.000` (e.g. `01.100`)
- * - Under 1 hour: `MM:SS.000` (e.g. `01:00.000`)
- * - 1 hour and above: `HH:MM:SS.000` (e.g. `01:00:00.000`)
+ * Default domain-agnostic numeric tick formatter.
+ * Rounds floating-point noise while keeping integers compact (e.g. `10`, `10.25`, `1000`).
  */
-function defaultFormatTick(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return '00.000';
-  const totalMs = Math.round(seconds * 1000);
-  const hours = Math.floor(totalMs / 3_600_000);
-  const mins = Math.floor((totalMs % 3_600_000) / 60_000);
-  const secs = Math.floor((totalMs % 60_000) / 1000);
-  const ms = totalMs % 1000;
-  const secStr = `${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
-  if (hours > 0) {
-    return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${secStr}`;
-  }
-  if (mins > 0) {
-    return `${String(mins).padStart(2, '0')}:${secStr}`;
-  }
-  return secStr;
+function defaultFormatTick(value: number): string {
+  if (!Number.isFinite(value)) return '0';
+  const rounded = Math.round(value * 1000) / 1000;
+  if (Object.is(rounded, -0)) return '0';
+  return String(rounded);
 }
 
-function formatCompactTime(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
-  const total = Math.floor(seconds);
-  const hours = Math.floor(total / 3600);
-  const mins = Math.floor((total % 3600) / 60);
-  const secs = total % 60;
-  const paddedSecs = secs < 10 ? `0${secs}` : `${secs}`;
-  if (hours > 0) {
-    const paddedMins = mins < 10 ? `0${mins}` : `${mins}`;
-    return `${hours}:${paddedMins}:${paddedSecs}`;
-  }
-  return `${mins}:${paddedSecs}`;
-}
-
-function defaultFormatValueText(time: number, duration: number): string {
-  return `${formatCompactTime(time)} of ${formatCompactTime(duration)}`;
+function defaultFormatValueText(value: number, duration: number): string {
+  return `${defaultFormatTick(value)} of ${defaultFormatTick(duration)}`;
 }
 
 // ============================================================================
@@ -804,44 +778,53 @@ const minimapHandleEndStyle = style(
 // Ruler Interval Calculation
 // ============================================================================
 
-const NICE_INTERVALS = [
-  0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600,
-] as const;
-
-interface RulerTick {
-  readonly time: number;
-  readonly major: boolean;
+export interface TimelineRulerTickContext {
+  readonly start: number;
+  readonly end: number;
+  readonly viewportWidth: number;
+  readonly minTickSpacingPx: number;
 }
 
-function computeRulerTicks(
-  viewStart: number,
-  viewEnd: number,
-  viewportWidth: number,
-  minMajorTickPx = 80,
-): readonly RulerTick[] {
-  const span = viewEnd - viewStart;
+export interface TimelineRulerTick {
+  readonly value: number;
+  readonly major: boolean;
+  /** Optional pre-formatted label for major ticks (falls back to `formatTick(tick.value)`). */
+  readonly label?: string;
+}
+
+function computeNiceStep(rawStep: number): number {
+  if (!Number.isFinite(rawStep) || rawStep <= 0) return 1;
+  const exponent = Math.floor(Math.log10(rawStep));
+  const magnitude = 10 ** exponent;
+  const fraction = rawStep / magnitude;
+  if (fraction <= 1) return magnitude;
+  if (fraction <= 2) return 2 * magnitude;
+  if (fraction <= 5) return 5 * magnitude;
+  return 10 * magnitude;
+}
+
+function computeRulerTicks({
+  start,
+  end,
+  viewportWidth,
+  minTickSpacingPx,
+}: TimelineRulerTickContext): readonly TimelineRulerTick[] {
+  const span = end - start;
   if (span <= 0) return [];
   const effectiveWidth = viewportWidth > 0 ? viewportWidth : 600;
-  const maxMajorTicks = Math.max(2, Math.floor(effectiveWidth / minMajorTickPx));
-  const rawStep = span / maxMajorTicks;
-
-  let majorStep: number = NICE_INTERVALS[NICE_INTERVALS.length - 1];
-  for (const candidate of NICE_INTERVALS) {
-    if (candidate >= rawStep) {
-      majorStep = candidate;
-      break;
-    }
-  }
-
+  const maxMajorTicks = Math.max(2, Math.floor(effectiveWidth / Math.max(1, minTickSpacingPx)));
+  const majorStep = computeNiceStep(span / maxMajorTicks);
   const minorStep = majorStep / 4;
-  const firstMinor = Math.ceil(viewStart / minorStep) * minorStep;
-  const ticks: RulerTick[] = [];
+  const decimals = Math.max(0, -Math.floor(Math.log10(minorStep)) + 1);
+  const roundFactor = 10 ** Math.min(10, decimals);
+  const firstMinor = Math.ceil(start / minorStep) * minorStep;
+  const ticks: TimelineRulerTick[] = [];
 
-  for (let t = firstMinor; t <= viewEnd + 1e-6; t += minorStep) {
-    const rounded = Math.round(t * 1000) / 1000;
+  for (let t = firstMinor; t <= end + minorStep * 1e-4; t += minorStep) {
+    const rounded = Math.round(t * roundFactor) / roundFactor;
     const majorMod = Math.abs(rounded / majorStep - Math.round(rounded / majorStep));
     const major = majorMod < 1e-4;
-    ticks.push({ time: rounded, major });
+    ticks.push({ value: Object.is(rounded, -0) ? 0 : rounded, major });
   }
 
   return ticks;
@@ -1801,7 +1784,13 @@ export interface TimelineRulerProps extends ElementProps<HTMLDivElement> {
   /**
    * Optional custom formatter for major tick labels. Defaults to `Timeline.Root` `labels.formatTick`.
    */
-  formatTick?: (time: number) => string;
+  formatTick?: (value: number) => string;
+  /**
+   * Optional custom tick generator for domain-specific scales (e.g. base-60 timecodes
+   * via `@cumulo/media`'s `getTimeRulerTicks`, calendar weeks/months, sprint days, or
+   * irregular chart axes). Defaults to a scale-invariant decimal `1-2-5` ruler.
+   */
+  getTicks?: (context: TimelineRulerTickContext) => readonly TimelineRulerTick[];
   /**
    * Whether clicking the ruler seeks the timeline.
    * @default true
@@ -1822,6 +1811,7 @@ export interface TimelineRulerProps extends ElementProps<HTMLDivElement> {
 function TimelineRuler({
   minTickSpacingPx = 108,
   formatTick,
+  getTicks,
   seekOnClick = true,
   onSetRangeStart,
   onSetRangeEnd,
@@ -2031,10 +2021,16 @@ function TimelineRuler({
   const mergedRef = useMergeRefs(ref, localRef, rulerDrag.ref);
   const formatter = formatTick ?? labels.formatTick;
 
+  const tickGenerator = getTicks ?? computeRulerTicks;
   const ticks = useMemo(
-    (): readonly RulerTick[] =>
-      computeRulerTicks(range.start, range.end, viewportWidth, minTickSpacingPx),
-    [range.start, range.end, viewportWidth, minTickSpacingPx],
+    (): readonly TimelineRulerTick[] =>
+      tickGenerator({
+        start: range.start,
+        end: range.end,
+        viewportWidth,
+        minTickSpacingPx,
+      }),
+    [tickGenerator, range.start, range.end, viewportWidth, minTickSpacingPx],
   );
 
   const handleClick = useCallback(
@@ -2080,20 +2076,20 @@ function TimelineRuler({
       {...props}
     >
       {ticks.map((tick) => {
-        const leftPercent = valueToPercent(tick.time);
+        const leftPercent = valueToPercent(tick.value);
         if (leftPercent < -5 || leftPercent > 105) return null;
         return tick.major ? (
           <span
-            key={tick.time}
+            key={`M-${tick.value}`}
             aria-hidden="true"
             className={rulerTickStyle.className}
             style={{ left: `${leftPercent}%` }}
           >
-            {formatter(tick.time)}
+            {tick.label ?? formatter(tick.value)}
           </span>
         ) : (
           <span
-            key={tick.time}
+            key={`m-${tick.value}`}
             aria-hidden="true"
             className={rulerMinorTickStyle.className}
             style={{ left: `${leftPercent}%` }}

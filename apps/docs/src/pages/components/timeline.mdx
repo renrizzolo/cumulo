@@ -1,0 +1,191 @@
+import Layout from '../../components/MDXLayout.tsx';
+import { MetricsChartTimelineExample } from '../../components/examples/MetricsChartTimelineExample.tsx';
+import { SprintPlannerTimelineExample } from '../../components/examples/SprintPlannerTimelineExample.tsx';
+import { readSourceFile } from '../../utils/readSourceFile.ts';
+import timelineDoc from '../../../docgen/components/Timeline.json';
+export default Layout;
+export const sprintPlannerCode = readSourceFile(
+  'components/examples/SprintPlannerTimelineExample.tsx',
+);
+export const metricsChartCode = readSourceFile(
+  'components/examples/MetricsChartTimelineExample.tsx',
+);
+
+# Timeline
+
+A domain-agnostic, zoomable and pannable linear axis primitive with ruler ticks, stacked lanes, interactive regions, milestones, range selection, and an overview minimap. It makes no assumption that values represent audio or wall-clock time—plug in custom `getTicks` and `formatTick` functions for sprints, calendars, charts, or media.
+
+```tsx
+import * as Timeline from '@cumulo/core/components/Timeline';
+```
+
+## When to use
+
+<GuidanceTable
+  rules={[
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>Timeline</Code> for any zoomable one-dimensional domain: sprint and task
+          planners, calendar-style overlapping lanes, zoomable metric charts, or media scrubbers.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pass <Code>getTicks</Code> and <Code>formatTick</Code> to <Code>Timeline.Ruler</Code> (and{' '}
+          <Code>labels.formatTick</Code> / <Code>labels.formatValueText</Code> on{' '}
+          <Code>Timeline.Root</Code>) when your scale is not plain decimal numbers—for example,
+          weeks/days in a roadmap or <Code>getTimeRulerTicks</Code> + <Code>formatTime</Code> from{' '}
+          <Code>@cumulo/media</Code> for audio and video.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Pair <Code>useTimelineLanes</Code> with <Code>Timeline.Lanes</Code> and{' '}
+          <Code>Timeline.Region</Code> to automatically pack overlapping intervals onto separate
+          rows.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Provide domain-specific <Code>labels</Code> (including <Code>formatValueText</Code>) so
+          screen readers announce meaningful values for the scrubber, loop range, and minimap.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Duplicate audio timecode formatting in your app when building media viewers. Reuse{' '}
+          <Code>formatTime</Code>, <Code>formatSpokenTime</Code>, and <Code>getTimeRulerTicks</Code>{' '}
+          from <Code>@cumulo/media</Code>—see the{' '}
+          <Link href="/audio-playground">Audio Playground</Link> for a complete example.
+        </>
+      ),
+    },
+    {
+      type: 'dont',
+      text: (
+        <>
+          Use <Code>Timeline</Code> for a simple bounded number input without zooming, regions, or
+          annotations. Use <Link href="/components/slider">Slider</Link> instead.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Examples
+
+### Sprint & task planner
+
+A 6-week release schedule using a custom `getTicks` generator that switches from week labels (`Week 1`–`Week 6`) when zoomed out to day labels (`W1 Mon`, `W1 Tue`, …) when zoomed in. Overlapping tasks are packed into rows via `useTimelineLanes` and `<Timeline.Lanes>`.
+
+<ComponentPreview title="Sprint planner timeline" code={sprintPlannerCode}>
+  <SprintPlannerTimelineExample />
+</ComponentPreview>
+
+### Zoomable numeric chart
+
+Because `Timeline.Ruler` defaults to a scale-invariant decimal `1-2-5` tick generator and plain numeric formatting, numeric charts need no custom formatter or tick helper. Drag the minimap, wheel-zoom, or click **Zoom to spike** to inspect the latency series inside the track.
+
+<ComponentPreview title="Zoomable metrics chart" code={metricsChartCode}>
+  <MetricsChartTimelineExample />
+</ComponentPreview>
+
+### Customizing ticks and formatters
+
+`Timeline.Ruler` accepts both `getTicks` (for custom spacing, base-60 steps, calendars, or pre-formatted `label` overrides) and `formatTick` (for formatting tick values):
+
+```tsx
+import * as Timeline from '@cumulo/core/components/Timeline';
+import { formatSpokenTime, formatTime, getTimeRulerTicks } from '@cumulo/media';
+
+<Timeline.Root
+  duration={duration}
+  labels={{
+    formatTick: (seconds) =>
+      formatTime(seconds, {
+        showMinutes: false,
+        padMinutes: true,
+        padHours: true,
+        showMilliseconds: true,
+        millisecondDigits: 3,
+      }),
+    formatValueText: (time, total) => `${formatSpokenTime(time)} of ${formatSpokenTime(total)}`,
+  }}
+>
+  <Timeline.Viewport>
+    <Timeline.Ruler getTicks={getTimeRulerTicks} />
+    <Timeline.Track>{/* Waveform, chart, or custom track content */}</Timeline.Track>
+  </Timeline.Viewport>
+</Timeline.Root>;
+```
+
+For a full audio viewer with waveform rendering, playback transport, clustered comments, and Cubase-style loop locators, open the [Audio Playground](/audio-playground).
+
+## Keyboard interactions
+
+<KeyboardTable
+  rows={[
+    {
+      key: 'ArrowLeft / ArrowRight',
+      behavior: (
+        <>
+          Moves the focused <Code>Timeline.Scrubber</Code>, <Code>Timeline.LoopRange</Code> locator,
+          or <Code>Timeline.Minimap</Code> window/handle by one step.
+        </>
+      ),
+    },
+    {
+      key: 'Shift + Arrow / PageUp / PageDown',
+      behavior: 'Moves the focused scrubber or resizable handle by a larger step increment.',
+    },
+    {
+      key: 'Home / End',
+      behavior: 'Jumps the scrubber to the start or end of the domain.',
+    },
+    {
+      key: 'Space + Drag',
+      behavior: (
+        <>
+          Pans a zoomed <Code>Timeline.Track</Code> horizontally without scrubbing or selecting.
+        </>
+      ),
+    },
+    {
+      key: 'Alt / Option + Drag',
+      behavior: (
+        <>
+          Selects a range on the track (rendered via <Code>Timeline.Selection</Code>). Press{' '}
+          <Code>Escape</Code> while dragging to cancel.
+        </>
+      ),
+    },
+    {
+      key: 'Ctrl / Cmd + Drag & Alt / Option + Drag (Ruler)',
+      behavior: (
+        <>
+          When <Code>onSetRangeStart</Code> / <Code>onSetRangeEnd</Code> are supplied on{' '}
+          <Code>Timeline.Ruler</Code>, sets and continuously drags the range start or end locator
+          anywhere in the ruler.
+        </>
+      ),
+    },
+  ]}
+/>
+
+## Component API
+
+<PropsTable data={timelineDoc} />

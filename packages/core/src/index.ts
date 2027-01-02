@@ -452,6 +452,8 @@ export {
   type TimelineRootProps,
   type TimelineViewportProps,
   type TimelineRulerProps,
+  type TimelineRulerTick,
+  type TimelineRulerTickContext,
   type TimelineTrackProps,
   type TimelineScrubberProps,
   type TimelineSelectionProps,

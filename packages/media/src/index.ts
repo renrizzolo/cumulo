@@ -22,8 +22,15 @@ export {
   type NormalizePeaksOptions,
 } from './waveform/peaks.js';
 
-// Time formatting
-export { formatTime, formatSpokenTime, type FormatTimeOptions } from './utils/formatTime.js';
+// Time formatting & ruler ticks
+export {
+  formatTime,
+  formatSpokenTime,
+  getTimeRulerTicks,
+  type FormatTimeOptions,
+  type TimeRulerTick,
+  type TimeRulerTickContext,
+} from './utils/formatTime.js';
 
 // Icons
 export { renderMediaIcon, type MediaIconName } from './icons.js';

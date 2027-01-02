@@ -345,6 +345,12 @@ declare module "@renr/parcel-rsc-router" {
         rsc: "/components/theme-toggle.rsc";
         html: "/components/theme-toggle.html";
       };
+      "/components/timeline": {
+        slug: "timeline";
+        path: "/components/timeline";
+        rsc: "/components/timeline.rsc";
+        html: "/components/timeline.html";
+      };
       "/components/tooltip": {
         slug: "tooltip";
         path: "/components/tooltip";
@@ -740,6 +746,12 @@ export const flatRoutes = [
     slug: "theme-toggle",
     rsc: "/components/theme-toggle.rsc",
     html: "/components/theme-toggle.html",
+  },
+  {
+    path: "/components/timeline",
+    slug: "timeline",
+    rsc: "/components/timeline.rsc",
+    html: "/components/timeline.html",
   },
   {
     path: "/components/tooltip",
@@ -1195,6 +1207,13 @@ export const routeTree = {
       children: [],
     },
     {
+      path: "/components/timeline",
+      slug: "timeline",
+      html: "/components/timeline.html",
+      rsc: "/components/timeline.rsc",
+      children: [],
+    },
+    {
       path: "/components/tooltip",
       slug: "tooltip",
       html: "/components/tooltip.html",
@@ -1604,6 +1623,12 @@ export const routesByPage = {
     slug: "theme-toggle",
     rsc: "/components/theme-toggle.rsc",
     html: "/components/theme-toggle.html",
+  },
+  "/components/timeline.html": {
+    path: "/components/timeline",
+    slug: "timeline",
+    rsc: "/components/timeline.rsc",
+    html: "/components/timeline.html",
   },
   "/components/tooltip.html": {
     path: "/components/tooltip",
