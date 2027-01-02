@@ -122,6 +122,8 @@ export interface TimelineContextValue {
   isSelecting: boolean;
   setIsSelecting: (selecting: boolean) => void;
   selectionMode: boolean;
+  hasSelection: boolean;
+  registerSelection: () => () => void;
   notifySelectionEnd: (range: ViewRange) => void;
   markerRovingActiveId: string | null;
   setMarkerRovingActiveId: (id: string | null) => void;
@@ -621,6 +623,224 @@ const regionRecipe = recipe(
 
 export type TimelineRegionVariants = RecipeVariants<typeof regionRecipe>;
 
+const regionOverlayRecipe = recipe(
+  {
+    layer: 'components',
+    base: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      zIndex: 1,
+      pointerEvents: 'none',
+      boxSizing: 'border-box',
+      borderTopWidth: '2px',
+      borderTopStyle: 'solid',
+      borderInlineStartWidth: '1px',
+      borderInlineStartStyle: 'solid',
+      transition: `background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}`,
+      '@media': {
+        '(prefers-reduced-motion: reduce)': {
+          transition: 'none',
+        },
+      },
+    },
+    variants: {
+      intent: {
+        default: {
+          backgroundColor: `color-mix(in oklch, ${vars.primary['500']} 10%, transparent)`,
+          borderTopColor: vars.primary['600'],
+          borderInlineStartColor: `color-mix(in oklch, ${vars.primary['600']} 32%, transparent)`,
+          selectors: {
+            '&[data-hovered="true"]': {
+              backgroundColor: `color-mix(in oklch, ${vars.primary['500']} 18%, transparent)`,
+            },
+            '&[data-active="true"]': {
+              backgroundColor: `color-mix(in oklch, ${vars.primary['500']} 24%, transparent)`,
+            },
+          },
+        },
+        info: {
+          backgroundColor: `color-mix(in oklch, ${vars.info['500']} 10%, transparent)`,
+          borderTopColor: vars.info['500'],
+          borderInlineStartColor: `color-mix(in oklch, ${vars.info['500']} 32%, transparent)`,
+          selectors: {
+            '&[data-hovered="true"]': {
+              backgroundColor: `color-mix(in oklch, ${vars.info['500']} 18%, transparent)`,
+            },
+            '&[data-active="true"]': {
+              backgroundColor: `color-mix(in oklch, ${vars.info['500']} 24%, transparent)`,
+            },
+          },
+        },
+        success: {
+          backgroundColor: `color-mix(in oklch, ${vars.success['500']} 10%, transparent)`,
+          borderTopColor: vars.success['500'],
+          borderInlineStartColor: `color-mix(in oklch, ${vars.success['500']} 32%, transparent)`,
+          selectors: {
+            '&[data-hovered="true"]': {
+              backgroundColor: `color-mix(in oklch, ${vars.success['500']} 18%, transparent)`,
+            },
+            '&[data-active="true"]': {
+              backgroundColor: `color-mix(in oklch, ${vars.success['500']} 24%, transparent)`,
+            },
+          },
+        },
+        warning: {
+          backgroundColor: `color-mix(in oklch, ${vars.warning['500']} 12%, transparent)`,
+          borderTopColor: vars.warning['500'],
+          borderInlineStartColor: `color-mix(in oklch, ${vars.warning['500']} 38%, transparent)`,
+          selectors: {
+            '&[data-hovered="true"]': {
+              backgroundColor: `color-mix(in oklch, ${vars.warning['500']} 20%, transparent)`,
+            },
+            '&[data-active="true"]': {
+              backgroundColor: `color-mix(in oklch, ${vars.warning['500']} 26%, transparent)`,
+            },
+          },
+        },
+        error: {
+          backgroundColor: `color-mix(in oklch, ${vars.error['500']} 10%, transparent)`,
+          borderTopColor: vars.error['500'],
+          borderInlineStartColor: `color-mix(in oklch, ${vars.error['500']} 32%, transparent)`,
+          selectors: {
+            '&[data-hovered="true"]': {
+              backgroundColor: `color-mix(in oklch, ${vars.error['500']} 18%, transparent)`,
+            },
+            '&[data-active="true"]': {
+              backgroundColor: `color-mix(in oklch, ${vars.error['500']} 24%, transparent)`,
+            },
+          },
+        },
+      },
+    },
+    defaultVariants: {
+      intent: 'default',
+    },
+  },
+  'timeline-region-overlay',
+);
+
+const regionHeaderRecipe = recipe(
+  {
+    layer: 'components',
+    base: {
+      position: 'absolute',
+      top: 0,
+      zIndex: 3,
+      display: 'inline-flex',
+      alignItems: 'center',
+      height: '20px',
+      paddingBlock: 0,
+      paddingInline: vars.spacing.xs,
+      border: 'none',
+      borderTopWidth: '2px',
+      borderTopStyle: 'solid',
+      borderInlineStartWidth: '1px',
+      borderInlineStartStyle: 'solid',
+      borderInlineEndWidth: '1px',
+      borderInlineEndStyle: 'solid',
+      borderBottomWidth: '1px',
+      borderBottomStyle: 'solid',
+      borderEndEndRadius: vars.radius.control,
+      color: vars.fg,
+      cursor: 'pointer',
+      pointerEvents: 'auto',
+      boxSizing: 'border-box',
+      overflowX: 'clip',
+      whiteSpace: 'nowrap',
+      textAlign: 'start',
+      WebkitTapHighlightColor: 'transparent',
+      transition: `background-color ${vars.duration.fast} ${vars.ease.default}, border-color ${vars.duration.fast} ${vars.ease.default}`,
+      selectors: {
+        '&:focus-visible': {
+          outline: `2px solid ${vars.primary.focus}`,
+          outlineOffset: '-2px',
+        },
+      },
+    },
+    variants: {
+      intent: {
+        default: {
+          backgroundColor: vars.primary['100'],
+          borderTopColor: vars.primary['600'],
+          borderInlineStartColor: vars.primary['300'],
+          borderInlineEndColor: vars.primary['300'],
+          borderBottomColor: vars.primary['300'],
+          selectors: {
+            '&:hover, &[data-hovered="true"], &[data-active="true"]': {
+              backgroundColor: vars.primary['200'],
+            },
+          },
+        },
+        info: {
+          backgroundColor: vars.info['100'],
+          borderTopColor: vars.info['500'],
+          borderInlineStartColor: vars.info['300'],
+          borderInlineEndColor: vars.info['300'],
+          borderBottomColor: vars.info['300'],
+          selectors: {
+            '&:hover, &[data-hovered="true"], &[data-active="true"]': {
+              backgroundColor: vars.info['200'],
+            },
+          },
+        },
+        success: {
+          backgroundColor: vars.success['100'],
+          borderTopColor: vars.success['500'],
+          borderInlineStartColor: vars.success['300'],
+          borderInlineEndColor: vars.success['300'],
+          borderBottomColor: vars.success['300'],
+          selectors: {
+            '&:hover, &[data-hovered="true"], &[data-active="true"]': {
+              backgroundColor: vars.success['200'],
+            },
+          },
+        },
+        warning: {
+          backgroundColor: vars.warning['100'],
+          borderTopColor: vars.warning['500'],
+          borderInlineStartColor: vars.warning['300'],
+          borderInlineEndColor: vars.warning['300'],
+          borderBottomColor: vars.warning['300'],
+          selectors: {
+            '&:hover, &[data-hovered="true"], &[data-active="true"]': {
+              backgroundColor: vars.warning['200'],
+            },
+          },
+        },
+        error: {
+          backgroundColor: vars.error['100'],
+          borderTopColor: vars.error['500'],
+          borderInlineStartColor: vars.error['300'],
+          borderInlineEndColor: vars.error['300'],
+          borderBottomColor: vars.error['300'],
+          selectors: {
+            '&:hover, &[data-hovered="true"], &[data-active="true"]': {
+              backgroundColor: vars.error['200'],
+            },
+          },
+        },
+      },
+    },
+    defaultVariants: {
+      intent: 'default',
+    },
+  },
+  'timeline-region-header',
+);
+
+const regionHeaderEmptyStyle = style(
+  {
+    height: '10px',
+    paddingInline: 0,
+    borderEndEndRadius: 0,
+    backgroundColor: 'transparent',
+    borderInlineEndWidth: 0,
+    borderBottomWidth: 0,
+  },
+  { prefix: 'timeline-region-header-empty', layer: 'components' },
+);
+
 const regionLaneStyle = style(
   {
     bottom: 'auto',
@@ -1023,6 +1243,17 @@ function TimelineRoot({
   });
 
   const [isSelecting, setIsSelecting] = useState(false);
+  const selectionMountCountRef = useRef(0);
+  const [hasSelection, setHasSelection] = useState(false);
+
+  const registerSelection = useCallback((): (() => void) => {
+    selectionMountCountRef.current += 1;
+    setHasSelection(true);
+    return () => {
+      selectionMountCountRef.current = Math.max(0, selectionMountCountRef.current - 1);
+      setHasSelection(selectionMountCountRef.current > 0);
+    };
+  }, []);
 
   const notifySelectionEnd = useCallback(
     (selectedRange: ViewRange): void => {
@@ -1244,6 +1475,8 @@ function TimelineRoot({
       isSelecting,
       setIsSelecting,
       selectionMode,
+      hasSelection,
+      registerSelection,
       notifySelectionEnd,
       markerRovingActiveId: markerRoving.activeId,
       setMarkerRovingActiveId: markerRoving.setActiveId,
@@ -1277,6 +1510,8 @@ function TimelineRoot({
       setSelection,
       isSelecting,
       selectionMode,
+      hasSelection,
+      registerSelection,
       notifySelectionEnd,
       markerRoving.activeId,
       markerRoving.setActiveId,
@@ -2264,6 +2499,7 @@ function TimelineScrubber({
     getCurrentTime,
     currentTime,
     selectionMode,
+    hasSelection,
     isSelecting,
     setSelection,
     setIsSelecting,
@@ -2312,7 +2548,9 @@ function TimelineScrubber({
 
     const handleKeyDown = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Alt') {
-        setAltHeld(true);
+        if (hasSelection) {
+          setAltHeld(true);
+        }
       } else if (event.code === 'Space' || event.key === ' ') {
         if (isEditableOrControl(event.target)) return;
         if (
@@ -2349,7 +2587,7 @@ function TimelineScrubber({
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [disabled, setIsSelecting, setSelection, endInteraction]);
+  }, [disabled, hasSelection, setIsSelecting, setSelection, endInteraction]);
 
   // Keep native input value synced during 60fps imperative playback without React re-renders
   useEffect(() => {
@@ -2401,7 +2639,7 @@ function TimelineScrubber({
       const targetTime = timeFromClientX(event.clientX);
       if (targetTime === null) return;
 
-      if (selectionMode || event.altKey) {
+      if (selectionMode || (hasSelection && event.altKey)) {
         selectingDragRef.current = {
           pointerId: event.pointerId,
           anchorTime: targetTime,
@@ -2428,6 +2666,7 @@ function TimelineScrubber({
       beginInteraction,
       timeFromClientX,
       selectionMode,
+      hasSelection,
       setIsSelecting,
       setSelection,
       beginScrub,
@@ -2600,7 +2839,7 @@ function TimelineScrubber({
 
   const valueText = labels.formatValueText(currentTime, duration);
   const isPanModeActive = spaceHeld && isZoomed;
-  const isSelectionModeActive = !isPanModeActive && (selectionMode || altHeld);
+  const isSelectionModeActive = !isPanModeActive && (selectionMode || (hasSelection && altHeld));
 
   return (
     <div
@@ -2895,7 +3134,10 @@ function TimelineSelection({
     isRangeVisible,
     range,
     valueToPercent,
+    registerSelection,
   } = useTimeline();
+
+  useEffect(() => registerSelection(), [registerSelection]);
 
   const activeSelection = propSelection !== undefined ? propSelection : ctxSelection;
   if (!activeSelection) return null;
@@ -3577,12 +3819,56 @@ function TimelineRegion({
         data-resizable="false"
         data-active={isActive ? 'true' : 'false'}
         data-hovered={isHovered ? 'true' : 'false'}
-        className={regionClassName}
+        className={isLaneMode ? regionClassName : cx(regionOverlayRecipe({ intent }), className)}
         style={regionStyle}
         {...props}
       >
         {children}
       </div>
+    );
+  }
+
+  if (interactive && !canManipulate && !isLaneMode) {
+    return (
+      <>
+        <div
+          aria-hidden="true"
+          data-timeline-region-backdrop={id}
+          data-active={isActive ? 'true' : 'false'}
+          data-hovered={isHovered ? 'true' : 'false'}
+          className={regionOverlayRecipe({ intent })}
+          style={regionStyle}
+        />
+        <button
+          ref={mergedRef}
+          type="button"
+          disabled={disabled}
+          aria-pressed={isActive}
+          data-timeline-region-id={id}
+          data-interactive="true"
+          data-movable="false"
+          data-resizable="false"
+          data-active={isActive ? 'true' : 'false'}
+          data-hovered={isHovered ? 'true' : 'false'}
+          onClick={handleActivate}
+          onPointerEnter={handlePointerEnter}
+          onPointerLeave={handlePointerLeave}
+          className={cx(
+            regionHeaderRecipe({ intent }),
+            children ? undefined : regionHeaderEmptyStyle,
+            className,
+          )}
+          style={{
+            ...inlineStyle,
+            left: `${leftPct}%`,
+            maxWidth: `${widthPct}%`,
+            width: children ? undefined : `${widthPct}%`,
+          }}
+          {...props}
+        >
+          {children}
+        </button>
+      </>
     );
   }
 

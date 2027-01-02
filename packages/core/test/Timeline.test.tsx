@@ -1097,4 +1097,86 @@ describe('Timeline', () => {
     fireEvent.pointerUp(window, { clientX: 150, pointerId: 4 });
     expect(onRegionRange).toHaveBeenLastCalledWith('resize-only', { start: 40, end: 75 });
   });
+
+  it('does not show selection mode or start selection on Alt when no Timeline.Selection is mounted', () => {
+    const onSelectionChange = vi.fn();
+    const onSeek = vi.fn();
+
+    render(
+      <Timeline.Root duration={100} onSeek={onSeek} onSelectionChange={onSelectionChange}>
+        <Timeline.Viewport>
+          <Timeline.Track>
+            <Timeline.Scrubber />
+          </Timeline.Track>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const scrubber = document.querySelector('[data-timeline-scrubber]');
+    if (!(scrubber instanceof HTMLDivElement)) {
+      throw new Error('Expected Timeline.Scrubber');
+    }
+
+    vi.spyOn(scrubber, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 40,
+      width: 200,
+      height: 40,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.keyDown(window, { key: 'Alt' });
+    expect(scrubber).not.toHaveAttribute('data-selection-mode', 'true');
+
+    fireEvent.pointerDown(scrubber, { button: 0, clientX: 40, altKey: true, pointerId: 1 });
+    fireEvent.pointerMove(scrubber, { clientX: 120, altKey: true, pointerId: 1 });
+    fireEvent.pointerUp(scrubber, { clientX: 120, altKey: true, pointerId: 1 });
+    expect(onSelectionChange).not.toHaveBeenCalled();
+    expect(onSeek).toHaveBeenCalledWith(60);
+  });
+
+  it('renders interactive track Timeline.Region as a clickable header tab paired with a full-height backdrop', () => {
+    const onSelect = vi.fn();
+
+    render(
+      <Timeline.Root duration={32} range={{ start: 0, end: 32 }}>
+        <Timeline.Viewport>
+          <Timeline.Track>
+            <Timeline.Region
+              id="sec-intro"
+              start={0}
+              end={8}
+              intent="info"
+              interactive
+              onSelect={onSelect}
+            >
+              Intro
+            </Timeline.Region>
+            <Timeline.Scrubber />
+          </Timeline.Track>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const backdrop = document.querySelector('[data-timeline-region-backdrop="sec-intro"]');
+    const tab = screen.getByRole('button', { name: 'Intro' });
+    if (!(backdrop instanceof HTMLDivElement)) {
+      throw new Error('Expected region backdrop element');
+    }
+
+    expect(backdrop).toHaveAttribute('aria-hidden', 'true');
+    expect(backdrop).toHaveAttribute('data-active', 'false');
+
+    fireEvent.pointerEnter(tab);
+    expect(backdrop).toHaveAttribute('data-hovered', 'true');
+
+    fireEvent.click(tab);
+    expect(onSelect).toHaveBeenCalledWith('sec-intro', { start: 0, end: 8 });
+    expect(tab).toHaveAttribute('aria-pressed', 'true');
+    expect(backdrop).toHaveAttribute('data-active', 'true');
+  });
 });

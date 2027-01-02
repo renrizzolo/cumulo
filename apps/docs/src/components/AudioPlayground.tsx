@@ -502,7 +502,11 @@ function PlaygroundWorkspace({
                       media.seek(range.start);
                       media.setLoop(range);
                     }}
-                  />
+                  >
+                    <Text as="span" size="2xs" weight="semibold" truncate>
+                      {section.label}
+                    </Text>
+                  </Timeline.Region>
                 ))}
                 <Timeline.Selection />
                 {clusters.map((entry) => {
