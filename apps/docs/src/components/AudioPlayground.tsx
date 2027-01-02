@@ -122,6 +122,15 @@ const INITIAL_COMMENTS: readonly TrackComment[] = [
     time: 24.0,
     text: 'Clean resolution heading into the outro.',
   },
+  {
+    id: 'c-range-own',
+    author: 'You',
+    initials: 'YO',
+    time: 20.5,
+    endTime: 26.5,
+    intent: 'success',
+    text: 'Trim reverb tail slightly before the outro drop (drag to move or resize).',
+  },
 ];
 
 const commentRowStyle = style(
@@ -238,6 +247,7 @@ interface PlaygroundWorkspaceProps {
   selectionMode: boolean;
   onToggleSelectionMode: () => void;
   onAddComment: (time: number, text: string, endTime?: number) => void;
+  onUpdateCommentRange: (id: string, nextRange: { start: number; end: number }) => void;
 }
 
 function PlaygroundWorkspace({
@@ -249,6 +259,7 @@ function PlaygroundWorkspace({
   selectionMode,
   onToggleSelectionMode,
   onAddComment,
+  onUpdateCommentRange,
 }: PlaygroundWorkspaceProps): React.ReactElement {
   const media = useMedia();
   const timeline = useTimeline();
@@ -256,6 +267,9 @@ function PlaygroundWorkspace({
   const [draftText, setDraftText] = useState('');
   const [loopIn, setLoopIn] = useState((): number | null => null);
   const [loopOut, setLoopOut] = useState((): number | null => null);
+  const [previewRanges, setPreviewRanges] = useState<
+    Readonly<Record<string, { start: number; end: number }>>
+  >(() => ({}));
 
   const customLoopRange = useMemo((): { start: number; end: number } | undefined => {
     if (loopIn !== null && loopOut !== null && loopOut > loopIn + 0.1) {
@@ -339,6 +353,24 @@ function PlaygroundWorkspace({
       timeline.scrollToTime(comment.time, 'center');
     },
     [timeline, media],
+  );
+
+  const handleCommentRangeChange = useCallback(
+    (id: string, nextRange: { start: number; end: number }): void => {
+      setPreviewRanges((prev) => ({ ...prev, [id]: nextRange }));
+    },
+    [],
+  );
+
+  const handleCommentRangeChangeEnd = useCallback(
+    (id: string, nextRange: { start: number; end: number }): void => {
+      setPreviewRanges((prev) => {
+        const { [id]: _removed, ...rest } = prev;
+        return rest;
+      });
+      onUpdateCommentRange(id, nextRange);
+    },
+    [onUpdateCommentRange],
   );
 
   const handleSubmitDraft = useCallback(
@@ -430,206 +462,221 @@ function PlaygroundWorkspace({
     <Grid.Root columns={{ initial: 1, lg: 3 }} gap="xl">
       <Grid.Item colSpan={{ initial: 1, lg: 2 }}>
         <VStack gap="lg">
-          <Timeline.Viewport>
-            <Timeline.Ruler
-              getTicks={getTimeRulerTicks}
-              onSetRangeStart={handleRulerSetLoopIn}
-              onSetRangeEnd={handleRulerSetLoopOut}
-            >
-              {displayedLoopRange ? (
-                <Timeline.LoopRange
-                  start={displayedLoopRange.start}
-                  end={displayedLoopRange.end}
-                  active={activeLoopRange !== null}
-                  onRangeChange={handleLoopRangeChange}
-                />
-              ) : null}
-            </Timeline.Ruler>
-            <Timeline.Track>
-              <Waveform peaks={peaks} variant={variant} size="lg" />
-              {DEMO_SECTIONS.map((section) => (
-                <Timeline.Region
-                  key={section.id}
-                  id={section.id}
-                  start={section.start}
-                  end={section.end}
-                  intent={section.intent}
-                  interactive
-                  aria-label={`${section.label} (${formatTime(section.start)} to ${formatTime(section.end)})`}
-                  onSelect={(_id, range) => {
-                    setLoopIn(range.start);
-                    setLoopOut(range.end);
-                    media.seek(range.start);
-                    media.setLoop(range);
-                  }}
-                />
-              ))}
-              <Timeline.Selection />
-              {clusters.map((entry) => {
-                if (entry.type === 'cluster') {
+          <Card.Root padding="none">
+            <Timeline.Viewport>
+              <Timeline.Ruler
+                getTicks={getTimeRulerTicks}
+                onSetRangeStart={handleRulerSetLoopIn}
+                onSetRangeEnd={handleRulerSetLoopOut}
+              >
+                {displayedLoopRange ? (
+                  <Timeline.LoopRange
+                    start={displayedLoopRange.start}
+                    end={displayedLoopRange.end}
+                    active={activeLoopRange !== null}
+                    onRangeChange={handleLoopRangeChange}
+                  />
+                ) : null}
+              </Timeline.Ruler>
+              <Timeline.Track>
+                <Waveform peaks={peaks} variant={variant} size="lg" />
+                {DEMO_SECTIONS.map((section) => (
+                  <Timeline.Region
+                    key={section.id}
+                    id={section.id}
+                    start={section.start}
+                    end={section.end}
+                    intent={section.intent}
+                    interactive
+                    aria-label={`${section.label} (${formatTime(section.start)} to ${formatTime(section.end)})`}
+                    onSelect={(_id, range) => {
+                      setLoopIn(range.start);
+                      setLoopOut(range.end);
+                      media.seek(range.start);
+                      media.setLoop(range);
+                    }}
+                  />
+                ))}
+                <Timeline.Selection />
+                {clusters.map((entry) => {
+                  if (entry.type === 'cluster') {
+                    return (
+                      <Popover.Root key={entry.id}>
+                        <Popover.Trigger
+                          render={
+                            <Timeline.Marker
+                              id={entry.id}
+                              time={entry.time}
+                              seekOnSelect={false}
+                              aria-label={`${entry.items.length} comments near ${formatTime(entry.time)}`}
+                            >
+                              {entry.items.length}
+                            </Timeline.Marker>
+                          }
+                        />
+                        <Popover.Content placement="top">
+                          <VStack gap="sm" className={popoverBodyStyle.className}>
+                            <HStack justify="between" align="center" gap="sm">
+                              <Text size="xs" weight="semibold">
+                                {entry.items.length} comments
+                              </Text>
+                              <Button
+                                size="xs"
+                                variant="ghost"
+                                onClick={() =>
+                                  timeline.zoomToRange(
+                                    Math.max(0, entry.minTime - 2),
+                                    Math.min(DEMO_DURATION, entry.maxTime + 2),
+                                  )
+                                }
+                              >
+                                Zoom in
+                              </Button>
+                            </HStack>
+                            {entry.items.map((item) => (
+                              <VStack key={item.id} gap="sm">
+                                <HStack gap="xs" align="center">
+                                  <Badge size="sm" variant="secondary">
+                                    {formatTime(item.time)}
+                                  </Badge>
+                                  <Text size="xs" weight="medium">
+                                    {item.author}
+                                  </Text>
+                                </HStack>
+                                <Text size="xs" color="muted">
+                                  {item.text}
+                                </Text>
+                              </VStack>
+                            ))}
+                          </VStack>
+                        </Popover.Content>
+                      </Popover.Root>
+                    );
+                  }
+
+                  const comment = entry.item;
                   return (
-                    <Popover.Root key={entry.id}>
+                    <Popover.Root key={comment.id}>
                       <Popover.Trigger
                         render={
                           <Timeline.Marker
-                            id={entry.id}
-                            time={entry.time}
-                            seekOnSelect={false}
-                            aria-label={`${entry.items.length} comments near ${formatTime(entry.time)}`}
+                            id={comment.id}
+                            time={comment.time}
+                            aria-label={`${comment.author} at ${formatTime(comment.time)}`}
                           >
-                            {entry.items.length}
+                            {comment.initials}
                           </Timeline.Marker>
                         }
                       />
                       <Popover.Content placement="top">
                         <VStack gap="sm" className={popoverBodyStyle.className}>
-                          <HStack justify="between" align="center" gap="sm">
-                            <Text size="xs" weight="semibold">
-                              {entry.items.length} comments
-                            </Text>
-                            <Button
-                              size="xs"
-                              variant="ghost"
-                              onClick={() =>
-                                timeline.zoomToRange(
-                                  Math.max(0, entry.minTime - 2),
-                                  Math.min(DEMO_DURATION, entry.maxTime + 2),
-                                )
-                              }
-                            >
-                              Zoom in
-                            </Button>
-                          </HStack>
-                          {entry.items.map((item) => (
-                            <VStack key={item.id} gap="sm">
-                              <HStack gap="xs" align="center">
-                                <Badge size="sm" variant="secondary">
-                                  {formatTime(item.time)}
-                                </Badge>
-                                <Text size="xs" weight="medium">
-                                  {item.author}
-                                </Text>
-                              </HStack>
-                              <Text size="xs" color="muted">
-                                {item.text}
+                          <HStack gap="xs" align="center" justify="between">
+                            <HStack gap="xs" align="center">
+                              <Avatar.Root size="xs">
+                                <Avatar.Fallback>{comment.initials}</Avatar.Fallback>
+                              </Avatar.Root>
+                              <Text size="xs" weight="semibold">
+                                {comment.author}
                               </Text>
-                            </VStack>
-                          ))}
+                            </HStack>
+                            <Badge size="sm" variant="secondary">
+                              {formatTime(comment.time)}
+                            </Badge>
+                          </HStack>
+                          <Text size="xs" color="muted">
+                            {comment.text}
+                          </Text>
                         </VStack>
                       </Popover.Content>
                     </Popover.Root>
                   );
-                }
-
-                const comment = entry.item;
-                return (
-                  <Popover.Root key={comment.id}>
-                    <Popover.Trigger
-                      render={
-                        <Timeline.Marker
-                          id={comment.id}
-                          time={comment.time}
-                          aria-label={`${comment.author} at ${formatTime(comment.time)}`}
-                        >
-                          {comment.initials}
-                        </Timeline.Marker>
-                      }
-                    />
-                    <Popover.Content placement="top">
-                      <VStack gap="sm" className={popoverBodyStyle.className}>
-                        <HStack gap="xs" align="center" justify="between">
-                          <HStack gap="xs" align="center">
-                            <Avatar.Root size="xs">
-                              <Avatar.Fallback>{comment.initials}</Avatar.Fallback>
-                            </Avatar.Root>
-                            <Text size="xs" weight="semibold">
-                              {comment.author}
-                            </Text>
-                          </HStack>
-                          <Badge size="sm" variant="secondary">
-                            {formatTime(comment.time)}
-                          </Badge>
-                        </HStack>
-                        <Text size="xs" color="muted">
-                          {comment.text}
-                        </Text>
-                      </VStack>
-                    </Popover.Content>
-                  </Popover.Root>
-                );
-              })}
-              <Timeline.Scrubber step={0.5} largeStep={4} />
-              <Timeline.Playhead />
-            </Timeline.Track>
-            <Timeline.Lanes laneCount={packedRangeComments.laneCount}>
-              {packedRangeComments.items.map((entry) => {
-                const { comment } = entry.item;
-                const isLoopingThis = isLoopMatching(entry.start, entry.end);
-                return (
-                  <Popover.Root key={comment.id}>
-                    <Popover.Trigger
-                      render={
-                        <Timeline.Region
-                          id={comment.id}
-                          start={entry.start}
-                          end={entry.end}
-                          lane={entry.lane}
-                          intent={comment.intent ?? 'info'}
-                          interactive
-                          aria-label={`${comment.author} (${formatTime(entry.start)} to ${formatTime(entry.end)}): ${comment.text}`}
-                          onSelect={() => {
-                            media.seek(entry.start);
-                          }}
-                        >
-                          {comment.initials}: {comment.text}
-                        </Timeline.Region>
-                      }
-                    />
-                    <Popover.Content placement="bottom">
-                      <VStack gap="sm" className={popoverBodyStyle.className}>
-                        <HStack gap="xs" align="center" justify="between">
-                          <HStack gap="xs" align="center">
-                            <Avatar.Root size="xs">
-                              <Avatar.Fallback>{comment.initials}</Avatar.Fallback>
-                            </Avatar.Root>
-                            <Text size="xs" weight="semibold">
-                              {comment.author}
-                            </Text>
-                          </HStack>
-                          <Badge size="sm" variant="secondary">
-                            {formatTime(entry.start)} – {formatTime(entry.end)}
-                          </Badge>
-                        </HStack>
-                        <Text size="xs" color="muted">
-                          {comment.text}
-                        </Text>
-                        <HStack justify="end">
-                          <Button
-                            size="xs"
-                            variant={isLoopingThis ? 'primary' : 'outline'}
-                            aria-pressed={isLoopingThis}
-                            onClick={() => handleToggleRangeLoop(entry.start, entry.end)}
+                })}
+                <Timeline.Scrubber step={0.5} largeStep={4} />
+                <Timeline.Playhead />
+              </Timeline.Track>
+              <Timeline.Lanes laneCount={packedRangeComments.laneCount}>
+                {packedRangeComments.items.map((entry) => {
+                  const { comment } = entry.item;
+                  const preview = previewRanges[comment.id];
+                  const displayStart = preview?.start ?? entry.start;
+                  const displayEnd = preview?.end ?? entry.end;
+                  const isOwn = comment.author === 'You';
+                  const isLoopingThis = isLoopMatching(displayStart, displayEnd);
+                  return (
+                    <Popover.Root key={comment.id}>
+                      <Popover.Trigger
+                        render={
+                          <Timeline.Region
+                            id={comment.id}
+                            start={displayStart}
+                            end={displayEnd}
+                            lane={entry.lane}
+                            intent={comment.intent ?? 'info'}
+                            interactive
+                            movable={isOwn}
+                            resizable={isOwn}
+                            minSpan={0.5}
+                            onRangeChange={isOwn ? handleCommentRangeChange : undefined}
+                            onRangeChangeEnd={isOwn ? handleCommentRangeChangeEnd : undefined}
+                            aria-label={`${comment.author} (${formatTime(displayStart)} to ${formatTime(displayEnd)}): ${comment.text}`}
+                            onSelect={() => {
+                              media.seek(displayStart);
+                            }}
                           >
-                            {isLoopingThis ? 'Looping' : 'Loop'}
-                          </Button>
-                        </HStack>
-                      </VStack>
-                    </Popover.Content>
-                  </Popover.Root>
-                );
-              })}
-            </Timeline.Lanes>
-          </Timeline.Viewport>
+                            <Text as="span" size="xs" weight="medium" truncate>
+                              {comment.initials}: {comment.text}
+                            </Text>
+                          </Timeline.Region>
+                        }
+                      />
+                      <Popover.Content placement="bottom">
+                        <VStack gap="sm" className={popoverBodyStyle.className}>
+                          <HStack gap="xs" align="center" justify="between">
+                            <HStack gap="xs" align="center">
+                              <Avatar.Root size="xs">
+                                <Avatar.Fallback>{comment.initials}</Avatar.Fallback>
+                              </Avatar.Root>
+                              <Text size="xs" weight="semibold">
+                                {comment.author}
+                              </Text>
+                            </HStack>
+                            <Badge size="sm" variant="secondary">
+                              {formatTime(displayStart)} – {formatTime(displayEnd)}
+                            </Badge>
+                          </HStack>
+                          <Text size="xs" color="muted">
+                            {comment.text}
+                          </Text>
+                          <HStack justify="end">
+                            <Button
+                              size="xs"
+                              variant={isLoopingThis ? 'primary' : 'outline'}
+                              aria-pressed={isLoopingThis}
+                              onClick={() => handleToggleRangeLoop(displayStart, displayEnd)}
+                            >
+                              {isLoopingThis ? 'Looping' : 'Loop'}
+                            </Button>
+                          </HStack>
+                        </VStack>
+                      </Popover.Content>
+                    </Popover.Root>
+                  );
+                })}
+              </Timeline.Lanes>
+            </Timeline.Viewport>
+          </Card.Root>
 
-          <Timeline.Minimap>
-            <Waveform
-              peaks={peaks}
-              variant={variant}
-              viewStart={0}
-              viewEnd={DEMO_DURATION}
-              size="sm"
-            />
-          </Timeline.Minimap>
+          <Card.Root padding="none">
+            <Timeline.Minimap>
+              <Waveform
+                peaks={peaks}
+                variant={variant}
+                viewStart={0}
+                viewEnd={DEMO_DURATION}
+                size="sm"
+              />
+            </Timeline.Minimap>
+          </Card.Root>
 
           <Surface level={1} padding="md" radius="md" bordered>
             <VStack gap="md">
@@ -910,6 +957,19 @@ export function AudioPlayground(): React.ReactElement {
     ]);
   }, []);
 
+  const handleUpdateCommentRange = useCallback(
+    (id: string, nextRange: { start: number; end: number }): void => {
+      setComments((prev) =>
+        prev.map((comment) =>
+          comment.id === id
+            ? { ...comment, time: nextRange.start, endTime: nextRange.end }
+            : comment,
+        ),
+      );
+    },
+    [],
+  );
+
   const handleToggleFollow = useCallback((): void => {
     setFollowPlayback((prev) => !prev);
   }, []);
@@ -974,6 +1034,7 @@ export function AudioPlayground(): React.ReactElement {
           onToggleSelectionMode={handleToggleSelectionMode}
           labels={timelineLabels}
           onAddComment={handleAddComment}
+          onUpdateCommentRange={handleUpdateCommentRange}
         />
       </Media.Root>
     </VStack>
@@ -994,6 +1055,7 @@ function TimelineBridge({
   onToggleSelectionMode,
   labels,
   onAddComment,
+  onUpdateCommentRange,
 }: TimelineBridgeProps): React.ReactElement {
   const media = useMedia();
   const wasPlayingBeforeScrubRef = React.useRef(false);
@@ -1034,6 +1096,7 @@ function TimelineBridge({
         selectionMode={selectionMode}
         onToggleSelectionMode={onToggleSelectionMode}
         onAddComment={onAddComment}
+        onUpdateCommentRange={onUpdateCommentRange}
       />
     </Timeline.Root>
   );

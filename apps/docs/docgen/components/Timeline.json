@@ -1431,6 +1431,28 @@
           },
           "shortPropTypeName": null
         },
+        "panOnDrag": {
+          "defaultValue": {
+            "value": "true"
+          },
+          "description": "Allows horizontally dragging empty lane space to pan when zoomed in.\nPointerdowns on interactive, movable, or resizable lane items are ignored.",
+          "name": "panOnDrag",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
         "ref": {
           "defaultValue": null,
           "description": "",
@@ -1662,7 +1684,7 @@
         },
         "end": {
           "defaultValue": null,
-          "description": "End timestamp of the region.",
+          "description": "End position of the region in domain units.",
           "name": "end",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
@@ -1776,6 +1798,120 @@
           },
           "shortPropTypeName": null
         },
+        "minSpan": {
+          "defaultValue": {
+            "value": "0.01"
+          },
+          "description": "Minimum allowed span in domain units when resizing this region.",
+          "name": "minSpan",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "minSpanPx": {
+          "defaultValue": {
+            "value": "REGION_HANDLE_PX * 2"
+          },
+          "description": "Minimum allowed rendered width in CSS pixels when resizing this region\n(prevents left and right resize handles from overlapping). Combined with `minSpan` via `max`.",
+          "name": "minSpanPx",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "movable": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Whether the region can be dragged horizontally to change its position while keeping span.\nRequires `onRangeChange`.",
+          "name": "movable",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "onRangeChange": {
+          "defaultValue": null,
+          "description": "Called continuously while moving or resizing this region.",
+          "name": "onRangeChange",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((id: string, nextRange: ViewRange) => void) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(id: string, nextRange: {\n  end: number;\n  start: number;\n}) => void"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
+        "onRangeChangeEnd": {
+          "defaultValue": null,
+          "description": "Called once when moving or resizing finishes.",
+          "name": "onRangeChangeEnd",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "((id: string, nextRange: ViewRange) => void) | undefined",
+            "expanded": {
+              "kind": "function",
+              "formatted": "(id: string, nextRange: {\n  end: number;\n  start: number;\n}) => void"
+            }
+          },
+          "shortPropTypeName": "function"
+        },
         "onSelect": {
           "defaultValue": null,
           "description": "Called when an interactive region is selected.",
@@ -1816,9 +1952,31 @@
           },
           "shortPropTypeName": null
         },
+        "resizable": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Whether the region edges can be dragged (or resized via keyboard) to change start/end.\nRequires `onRangeChange`.",
+          "name": "resizable",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineRegionProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineRegionProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
+        },
         "start": {
           "defaultValue": null,
-          "description": "Start timestamp of the region.",
+          "description": "Start position of the region in domain units.",
           "name": "start",
           "parent": {
             "fileName": "cumulo/packages/core/src/components/Timeline.tsx",

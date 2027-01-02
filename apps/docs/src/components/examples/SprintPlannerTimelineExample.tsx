@@ -2,6 +2,7 @@
 
 import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
+import * as Card from '@cumulo/core/components/Card';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
 import { Text } from '@cumulo/core/components/Text';
@@ -13,8 +14,9 @@ import {
 } from '@cumulo/core/components/Timeline';
 import { vars } from '@cumulo/core/contract';
 import { useTimelineLanes } from '@cumulo/core/hooks/useTimelineLanes';
+import type { ViewRange } from '@cumulo/core/hooks/useZoomPan';
 import { style } from '@cumulo/css';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 
 interface SprintTask {
   readonly id: string;
@@ -35,7 +37,7 @@ interface Milestone {
 const TOTAL_DAYS = 42;
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 
-const TASKS: readonly SprintTask[] = [
+const INITIAL_TASKS: readonly SprintTask[] = [
   {
     id: 'auth-api',
     title: 'Auth API',
@@ -106,17 +108,6 @@ const MILESTONES: readonly Milestone[] = [
   { id: 'ms-beta', day: 28, label: 'Beta launch' },
   { id: 'ms-ga', day: 40, label: 'GA release' },
 ];
-
-const regionLabelStyle = style(
-  {
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
-    fontSize: vars.font.size.xs,
-    fontWeight: vars.font.weight.medium,
-  },
-  'sprint-region-label',
-);
 
 const minimapBarStyle = style(
   {
@@ -195,12 +186,40 @@ const SPRINT_LABELS: Timeline.TimelineLabels = {
 
 function SprintWorkspace(): React.ReactElement {
   const timeline = useTimeline();
+  const [tasks, setTasks] = useState<readonly SprintTask[]>(INITIAL_TASKS);
+  const [committedTasks, setCommittedTasks] = useState<readonly SprintTask[]>(INITIAL_TASKS);
   const [selectedTaskId, setSelectedTaskId] = useState<string>('billing-ui');
 
-  const packed = useTimelineLanes(TASKS, { minGap: 0.4 });
+  // Pack lanes from committedTasks so dragging an item does not jump rows mid-drag.
+  const packed = useTimelineLanes(committedTasks, { minGap: 0.4 });
+  const laneById = useMemo((): ReadonlyMap<string, number> => {
+    const map = new Map<string, number>();
+    for (const entry of packed.items) {
+      map.set(entry.item.id, entry.lane);
+    }
+    return map;
+  }, [packed.items]);
+
+  const handleTaskRangeChange = useCallback((id: string, nextRange: ViewRange): void => {
+    setTasks((prev) =>
+      prev.map((task) =>
+        task.id === id ? { ...task, start: nextRange.start, end: nextRange.end } : task,
+      ),
+    );
+  }, []);
+
+  const handleTaskRangeChangeEnd = useCallback((id: string, nextRange: ViewRange): void => {
+    const apply = (prev: readonly SprintTask[]): readonly SprintTask[] =>
+      prev.map((task) =>
+        task.id === id ? { ...task, start: nextRange.start, end: nextRange.end } : task,
+      );
+    setTasks(apply);
+    setCommittedTasks(apply);
+  }, []);
+
   const selectedTask = useMemo(
-    (): SprintTask | undefined => TASKS.find((task) => task.id === selectedTaskId),
-    [selectedTaskId],
+    (): SprintTask | undefined => tasks.find((task) => task.id === selectedTaskId),
+    [tasks, selectedTaskId],
   );
 
   return (
@@ -222,59 +241,70 @@ function SprintWorkspace(): React.ReactElement {
         </HStack>
       </HStack>
 
-      <Timeline.Viewport>
-        <Timeline.Ruler getTicks={getSprintTicks} minTickSpacingPx={84} />
-        <Timeline.Track className={milestoneTrackStyle.className}>
-          {MILESTONES.map((ms) => (
-            <Timeline.Marker
-              key={ms.id}
-              id={ms.id}
-              time={ms.day}
-              aria-label={`${ms.label} (${formatDay(ms.day)})`}
-              title={`${ms.label} (${formatDay(ms.day)})`}
-            >
-              {ms.label
-                .split(' ')
-                .map((word) => word[0])
-                .join('')}
-            </Timeline.Marker>
-          ))}
-          <Timeline.Scrubber step={1} largeStep={7} />
-          <Timeline.Playhead />
-        </Timeline.Track>
-        <Timeline.Lanes laneCount={packed.laneCount}>
-          {packed.items.map(({ item, lane }) => (
-            <Timeline.Region
-              key={item.id}
-              id={item.id}
-              start={item.start}
-              end={item.end}
-              lane={lane}
-              intent={item.intent}
-              interactive
-              onSelect={(id) => setSelectedTaskId(id)}
-              aria-label={`${item.title}, ${item.owner}, ${formatDay(item.start)} to ${formatDay(item.end)}`}
-            >
-              <span className={regionLabelStyle.className}>{item.title}</span>
-            </Timeline.Region>
-          ))}
-        </Timeline.Lanes>
-      </Timeline.Viewport>
+      <Card.Root padding="none">
+        <Timeline.Viewport>
+          <Timeline.Ruler getTicks={getSprintTicks} minTickSpacingPx={84} />
+          <Timeline.Track className={milestoneTrackStyle.className}>
+            {MILESTONES.map((ms) => (
+              <Timeline.Marker
+                key={ms.id}
+                id={ms.id}
+                time={ms.day}
+                aria-label={`${ms.label} (${formatDay(ms.day)})`}
+                title={`${ms.label} (${formatDay(ms.day)})`}
+              >
+                {ms.label
+                  .split(' ')
+                  .map((word) => word[0])
+                  .join('')}
+              </Timeline.Marker>
+            ))}
+            <Timeline.Scrubber step={1} largeStep={7} />
+            <Timeline.Playhead />
+          </Timeline.Track>
+          <Timeline.Lanes laneCount={packed.laneCount}>
+            {tasks.map((task) => (
+              <Timeline.Region
+                key={task.id}
+                id={task.id}
+                start={task.start}
+                end={task.end}
+                lane={laneById.get(task.id) ?? 0}
+                intent={task.intent}
+                interactive
+                movable
+                resizable
+                minSpan={1}
+                onSelect={(id) => setSelectedTaskId(id)}
+                onRangeChange={handleTaskRangeChange}
+                onRangeChangeEnd={handleTaskRangeChangeEnd}
+                aria-label={`${task.title}, ${task.owner}, ${formatDay(task.start)} to ${formatDay(task.end)}`}
+              >
+                <Text as="span" size="xs" weight="medium" truncate>
+                  {task.title}
+                </Text>
+              </Timeline.Region>
+            ))}
+          </Timeline.Lanes>
+        </Timeline.Viewport>
+      </Card.Root>
 
-      <Timeline.Minimap>
-        {packed.items.map(({ item, lane }) => (
-          <div
-            key={item.id}
-            aria-hidden="true"
-            className={minimapBarStyle.className}
-            style={{
-              left: `${(item.start / TOTAL_DAYS) * 100}%`,
-              width: `${((item.end - item.start) / TOTAL_DAYS) * 100}%`,
-              top: `${8 + lane * 8}px`,
-            }}
-          />
-        ))}
-      </Timeline.Minimap>
+      <Card.Root padding="none">
+        <Timeline.Minimap>
+          {tasks.map((task) => (
+            <div
+              key={task.id}
+              aria-hidden="true"
+              className={minimapBarStyle.className}
+              style={{
+                left: `${(task.start / TOTAL_DAYS) * 100}%`,
+                width: `${((task.end - task.start) / TOTAL_DAYS) * 100}%`,
+                top: `${8 + (laneById.get(task.id) ?? 0) * 8}px`,
+              }}
+            />
+          ))}
+        </Timeline.Minimap>
+      </Card.Root>
 
       {selectedTask ? (
         <Surface level={1} bordered padding="sm" radius="md">
@@ -292,7 +322,8 @@ function SprintWorkspace(): React.ReactElement {
             </HStack>
             <Text size="xs" color="muted">
               {formatDay(selectedTask.start)} – {formatDay(selectedTask.end)} (
-              {selectedTask.end - selectedTask.start}d)
+              {Math.round((selectedTask.end - selectedTask.start) * 10) / 10}d) · Drag to move or
+              resize edges
             </Text>
           </HStack>
         </Surface>

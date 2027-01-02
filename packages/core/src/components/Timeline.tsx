@@ -234,9 +234,6 @@ const viewportStyle = style(
     overflow: 'hidden',
     userSelect: 'none',
     touchAction: 'pan-y',
-    borderRadius: vars.radius.md,
-    border: `1px solid ${vars.border}`,
-    backgroundColor: vars.surface.bg.DEFAULT,
     boxSizing: 'border-box',
     selectors: {
       '&[data-panning="true"]': {
@@ -357,6 +354,8 @@ const LOOP_LOCATOR_HANDLE_PX = 14;
 const LOOP_MIN_SPAN_PX = LOOP_LOCATOR_HANDLE_PX * 2;
 const MINIMAP_HANDLE_PX = 12;
 const MINIMAP_MIN_SPAN_PX = MINIMAP_HANDLE_PX * 2;
+const REGION_HANDLE_PX = 8;
+const REGION_MIN_SPAN_PX = REGION_HANDLE_PX * 2;
 
 const loopLocatorStyle = style(
   {
@@ -636,8 +635,7 @@ const regionLaneStyle = style(
     fontSize: vars.font.size.xs,
     fontWeight: vars.font.weight.medium,
     whiteSpace: 'nowrap',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
+    overflowX: 'clip',
     textAlign: 'start',
     selectors: {
       '&[data-hovered="true"], &[data-interactive="true"]:hover': {
@@ -649,9 +647,59 @@ const regionLaneStyle = style(
         borderColor: vars.grey['500'],
         boxShadow: vars.shadow['0'],
       },
+      '&[data-movable="true"]': {
+        cursor: 'grab',
+      },
+      '&[data-dragging="true"]': {
+        opacity: 1,
+        cursor: 'grabbing',
+        zIndex: 5,
+      },
     },
   },
   { prefix: 'timeline-region-lane', layer: 'components' },
+);
+
+const regionResizeHandleStyle = style(
+  {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: `${REGION_HANDLE_PX}px`,
+    zIndex: 2,
+    cursor: 'ew-resize',
+    backgroundColor: 'transparent',
+    transition: `background-color ${vars.duration.fast} ${vars.ease.default}`,
+    selectors: {
+      '&:hover, &:focus-visible': {
+        backgroundColor: vars.grey['400'],
+        opacity: 0.45,
+      },
+      '&:focus-visible': {
+        outline: `2px solid ${vars.primary.focus}`,
+        outlineOffset: '-2px',
+      },
+    },
+  },
+  { prefix: 'timeline-region-handle', layer: 'components' },
+);
+
+const regionResizeHandleStartStyle = style(
+  {
+    insetInlineStart: 0,
+    borderStartStartRadius: timelineContract.region.radius,
+    borderEndStartRadius: timelineContract.region.radius,
+  },
+  { prefix: 'timeline-region-handle-start', layer: 'components' },
+);
+
+const regionResizeHandleEndStyle = style(
+  {
+    insetInlineEnd: 0,
+    borderStartEndRadius: timelineContract.region.radius,
+    borderEndEndRadius: timelineContract.region.radius,
+  },
+  { prefix: 'timeline-region-handle-end', layer: 'components' },
 );
 
 const selectionStyle = style(
@@ -680,6 +728,15 @@ const lanesStyle = style(
     borderTop: `1px solid ${vars.border}`,
     backgroundColor: vars.surface.bg.x1,
     boxSizing: 'border-box',
+    WebkitTapHighlightColor: 'transparent',
+    selectors: {
+      '&[data-pan-on-drag="true"][data-zoomed="true"]': {
+        cursor: 'grab',
+      },
+      '&[data-pan-on-drag="true"][data-panning="true"]': {
+        cursor: 'grabbing',
+      },
+    },
   },
   { prefix: 'timeline-lanes', layer: 'components' },
 );
@@ -691,9 +748,6 @@ const minimapStyle = style(
     alignItems: 'center',
     width: '100%',
     height: vars.size.lg,
-    borderRadius: vars.radius.md,
-    border: `1px solid ${vars.border}`,
-    backgroundColor: vars.surface.bg.x1,
     overflow: 'hidden',
     userSelect: 'none',
     touchAction: 'pan-y',
@@ -1519,11 +1573,14 @@ interface UseResizableRangeDragOptions {
   readonly trackSpan: number;
   readonly minSpan: number;
   readonly minSpanPx?: number;
+  readonly allowMove?: boolean;
+  readonly allowResize?: boolean;
   readonly rtl: boolean;
   readonly disabled: boolean;
   readonly getTrackWidth: () => number;
   readonly onChange?: (nextRange: ViewRange) => void;
   readonly onChangeEnd?: (nextRange: ViewRange) => void;
+  readonly onDragStart?: (mode: RangeDragMode) => void;
   readonly onInteractionStart?: () => void;
   readonly onInteractionEnd?: () => void;
 }
@@ -1535,10 +1592,10 @@ interface UseResizableRangeDragReturn {
 }
 
 /**
- * Shared edge-resize + main-bar move + keyboard controller used by both
- * `Timeline.Minimap` and `Timeline.LoopRange`. Attaches move/up/cancel listeners
- * on `window` so drags never get stuck if a handle unmounts past the viewport edge,
- * and always releases active interactions on unmount.
+ * Shared edge-resize + main-bar move + keyboard controller used by
+ * `Timeline.Minimap`, `Timeline.LoopRange`, and `Timeline.Region`. Attaches
+ * move/up/cancel listeners on `window` so drags never get stuck if a handle
+ * unmounts past the viewport edge, and always releases active interactions on unmount.
  */
 function useResizableRangeDrag({
   start,
@@ -1547,11 +1604,14 @@ function useResizableRangeDrag({
   trackSpan,
   minSpan,
   minSpanPx = 0,
+  allowMove = true,
+  allowResize = true,
   rtl,
   disabled,
   getTrackWidth,
   onChange,
   onChangeEnd,
+  onDragStart,
   onInteractionStart,
   onInteractionEnd,
 }: UseResizableRangeDragOptions): UseResizableRangeDragReturn {
@@ -1568,6 +1628,7 @@ function useResizableRangeDrag({
     getTrackWidth,
     onChange,
     onChangeEnd,
+    onDragStart,
     onInteractionEnd,
   });
   useIsomorphicLayoutEffect(() => {
@@ -1582,6 +1643,7 @@ function useResizableRangeDrag({
       getTrackWidth,
       onChange,
       onChangeEnd,
+      onDragStart,
       onInteractionEnd,
     };
   }, [
@@ -1595,6 +1657,7 @@ function useResizableRangeDrag({
     getTrackWidth,
     onChange,
     onChangeEnd,
+    onDragStart,
     onInteractionEnd,
   ]);
 
@@ -1610,6 +1673,8 @@ function useResizableRangeDrag({
   const startDrag = useCallback(
     (mode: RangeDragMode, event: ReactPointerEvent<HTMLElement>): void => {
       if (disabled || !onChange || event.button !== 0) return;
+      if (mode === 'move' && !allowMove) return;
+      if (mode !== 'move' && !allowResize) return;
       event.stopPropagation();
 
       cleanupRef.current?.();
@@ -1619,6 +1684,7 @@ function useResizableRangeDrag({
       const pointerId = event.pointerId;
       const startClientX = event.clientX;
       let lastRange: ViewRange = { start: lo, end: hi };
+      let notifiedDragStart = false;
       let active = true;
 
       setIsDragging(true);
@@ -1631,6 +1697,12 @@ function useResizableRangeDrag({
         const width = cur.getTrackWidth();
         if (width <= 0) return;
 
+        const deltaPx = moveEvent.clientX - startClientX;
+        if (!notifiedDragStart && Math.abs(deltaPx) >= 3) {
+          notifiedDragStart = true;
+          cur.onDragStart?.(mode);
+        }
+
         const safeMinSpan = resolveEffectiveMinSpan(
           cur.minSpan,
           cur.minSpanPx,
@@ -1638,7 +1710,6 @@ function useResizableRangeDrag({
           cur.trackSpan,
           cur.domainMax,
         );
-        const deltaPx = moveEvent.clientX - startClientX;
         const signedDeltaPx = cur.rtl ? -deltaPx : deltaPx;
         const deltaTime = (signedDeltaPx / width) * cur.trackSpan;
 
@@ -1694,12 +1765,14 @@ function useResizableRangeDrag({
       window.addEventListener('pointerup', handleUp);
       window.addEventListener('pointercancel', handleCancel);
     },
-    [disabled, onChange, start, end, onInteractionStart],
+    [disabled, onChange, allowMove, allowResize, start, end, onInteractionStart],
   );
 
   const handleKeyDown = useCallback(
     (mode: RangeDragMode, event: KeyboardEvent<HTMLElement>): boolean => {
       if (disabled || !onChange || domainMax <= 0) return false;
+      if (mode === 'move' && !allowMove) return false;
+      if (mode !== 'move' && !allowResize) return false;
       const lo = Math.min(start, end);
       const hi = Math.max(start, end);
       const span = hi - lo;
@@ -1760,6 +1833,8 @@ function useResizableRangeDrag({
       disabled,
       onChange,
       onChangeEnd,
+      allowMove,
+      allowResize,
       domainMax,
       start,
       end,
@@ -3084,6 +3159,12 @@ export interface TimelineLanesProps extends ElementProps<HTMLDivElement> {
   laneGap?: number;
   /** Vertical padding inside the lanes container in CSS pixels. @default 6 */
   paddingY?: number;
+  /**
+   * Allows horizontally dragging empty lane space to pan when zoomed in.
+   * Pointerdowns on interactive, movable, or resizable lane items are ignored.
+   * @default true
+   */
+  panOnDrag?: boolean;
 }
 
 function TimelineLanes({
@@ -3091,12 +3172,81 @@ function TimelineLanes({
   laneHeight = 26,
   laneGap = 4,
   paddingY = 6,
+  panOnDrag = true,
   className,
   style: inlineStyle,
   children,
   ref,
   ...props
 }: TimelineLanesProps): React.ReactElement | null {
+  const { disabled, isZoomed, panByPx, beginInteraction, endInteraction } = useTimeline();
+  const localRef = useRef<HTMLDivElement | null>(null);
+  const pointerDownOnRegionRef = useRef(false);
+  const ignoreDragRef = useRef(false);
+  const lastDragDeltaRef = useRef(0);
+
+  usePointerInteractionPause(localRef, disabled || !panOnDrag, beginInteraction, endInteraction);
+
+  // Capture pointerdown target before useDrag fires onDragStart (after the 4px threshold)
+  // so grabbing an interactive, movable, or resizable lane item never pans the timeline.
+  useEffect(() => {
+    const el = localRef.current;
+    if (!el || !panOnDrag) return;
+    const handlePointerDown = (event: PointerEvent): void => {
+      const target = event.target;
+      const onInteractiveRegion =
+        target instanceof Element &&
+        target.closest(
+          '[data-timeline-region-id][data-movable="true"], [data-timeline-region-id][data-resizable="true"], [data-timeline-region-id][data-interactive="true"]',
+        ) !== null;
+      pointerDownOnRegionRef.current = onInteractiveRegion;
+    };
+    const handlePointerReset = (): void => {
+      pointerDownOnRegionRef.current = false;
+    };
+    el.addEventListener('pointerdown', handlePointerDown, { capture: true });
+    window.addEventListener('pointerup', handlePointerReset);
+    window.addEventListener('pointercancel', handlePointerReset);
+    return () => {
+      el.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      window.removeEventListener('pointerup', handlePointerReset);
+      window.removeEventListener('pointercancel', handlePointerReset);
+    };
+  }, [panOnDrag]);
+
+  const lanesDrag = useDrag({
+    axis: 'x',
+    threshold: 4,
+    disabled: disabled || !isZoomed || !panOnDrag,
+    onDragStart: (_state: DragState, event: PointerEvent) => {
+      ignoreDragRef.current =
+        pointerDownOnRegionRef.current ||
+        (event.target instanceof Element &&
+          event.target.closest(
+            '[data-timeline-region-id][data-movable="true"], [data-timeline-region-id][data-resizable="true"], [data-timeline-region-id][data-interactive="true"]',
+          ) !== null);
+      if (ignoreDragRef.current) return;
+      lastDragDeltaRef.current = 0;
+    },
+    onDragMove: (state: DragState) => {
+      if (ignoreDragRef.current) return;
+      const incrementalPx = state.deltaX - lastDragDeltaRef.current;
+      lastDragDeltaRef.current = state.deltaX;
+      panByPx(-incrementalPx);
+    },
+    onDragEnd: () => {
+      ignoreDragRef.current = false;
+      pointerDownOnRegionRef.current = false;
+      lastDragDeltaRef.current = 0;
+    },
+    onDragCancel: () => {
+      ignoreDragRef.current = false;
+      pointerDownOnRegionRef.current = false;
+      lastDragDeltaRef.current = 0;
+    },
+  });
+
+  const mergedRef = useMergeRefs(ref, localRef, lanesDrag.ref);
   const safeCount = Math.max(0, Math.floor(laneCount));
   const lanesCtx = useMemo(
     (): TimelineLanesContextValue => ({ laneHeight, laneGap, paddingY }),
@@ -3112,9 +3262,12 @@ function TimelineLanes({
   return (
     <TimelineLanesContext value={lanesCtx}>
       <div
-        ref={ref}
+        ref={mergedRef}
         data-timeline-lanes=""
         data-lane-count={safeCount}
+        data-pan-on-drag={panOnDrag ? 'true' : 'false'}
+        data-zoomed={isZoomed ? 'true' : 'false'}
+        data-panning={lanesDrag.isDragging ? 'true' : 'false'}
         className={cx(lanesStyle, className)}
         style={{ ...inlineStyle, height: `${totalHeight}px` }}
         {...props}
@@ -3135,9 +3288,9 @@ export interface TimelineRegionProps
   extends Omit<ElementProps<HTMLElement>, 'id' | 'onSelect'>, TimelineRegionVariants {
   /** Unique identifier for this region (used for active/hover sync with external panels). */
   id: string;
-  /** Start timestamp of the region. */
+  /** Start position of the region in domain units. */
   start: number;
-  /** End timestamp of the region. */
+  /** End position of the region in domain units. */
   end: number;
   /**
    * Optional zero-based row index (e.g. from `useTimelineLanes`) for calendar-style
@@ -3149,8 +3302,35 @@ export interface TimelineRegionProps
    * @default false
    */
   interactive?: boolean;
+  /**
+   * Whether the region can be dragged horizontally to change its position while keeping span.
+   * Requires `onRangeChange`.
+   * @default false
+   */
+  movable?: boolean;
+  /**
+   * Whether the region edges can be dragged (or resized via keyboard) to change start/end.
+   * Requires `onRangeChange`.
+   * @default false
+   */
+  resizable?: boolean;
+  /**
+   * Minimum allowed span in domain units when resizing this region.
+   * @default 0.01
+   */
+  minSpan?: number;
+  /**
+   * Minimum allowed rendered width in CSS pixels when resizing this region
+   * (prevents left and right resize handles from overlapping). Combined with `minSpan` via `max`.
+   * @default 16
+   */
+  minSpanPx?: number;
   /** Called when an interactive region is selected. */
   onSelect?: (id: string, range: ViewRange) => void;
+  /** Called continuously while moving or resizing this region. */
+  onRangeChange?: (id: string, nextRange: ViewRange) => void;
+  /** Called once when moving or resizing finishes. */
+  onRangeChangeEnd?: (id: string, nextRange: ViewRange) => void;
 }
 
 function TimelineRegion({
@@ -3160,8 +3340,16 @@ function TimelineRegion({
   lane,
   intent = 'default',
   interactive = false,
+  movable = false,
+  resizable = false,
+  minSpan = 0.01,
+  minSpanPx = REGION_MIN_SPAN_PX,
   onSelect,
+  onRangeChange,
+  onRangeChangeEnd,
   onClick,
+  onKeyDown,
+  onPointerDown,
   onPointerEnter,
   onPointerLeave,
   className,
@@ -3174,23 +3362,105 @@ function TimelineRegion({
     activeItemId,
     hoveredItemId,
     disabled,
+    duration,
+    viewportWidth,
+    rtl,
+    labels,
     setActiveItemId,
     setHoveredItemId,
     isRangeVisible,
     range,
     valueToPercent,
+    beginInteraction,
+    endInteraction,
   } = useTimeline();
   const lanesCtx = use(TimelineLanesContext);
 
-  const mergedRef = useMergeRefs(ref);
+  const localRef = useRef<HTMLElement | null>(null);
+  const mergedRef = useMergeRefs(ref, localRef);
+  const suppressNextClickRef = useRef(false);
+  const resetClickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetClickTimerRef.current !== null) {
+        clearTimeout(resetClickTimerRef.current);
+      }
+    };
+  }, []);
+
   const lo = Math.min(start, end);
   const hi = Math.max(start, end);
 
   const isActive = activeItemId === id;
   const isHovered = hoveredItemId === id;
+  const canMove = !disabled && movable && onRangeChange !== undefined;
+  const canResize = !disabled && resizable && onRangeChange !== undefined;
+  const canManipulate = canMove || canResize;
+
+  const getTrackWidth = useCallback((): number => {
+    const parentWidth = localRef.current?.parentElement?.getBoundingClientRect().width ?? 0;
+    return parentWidth > 0 ? parentWidth : viewportWidth;
+  }, [viewportWidth]);
+
+  const handleRangeChange = useCallback(
+    (nextRange: ViewRange): void => {
+      onRangeChange?.(id, nextRange);
+    },
+    [id, onRangeChange],
+  );
+
+  const handleRangeChangeEnd = useCallback(
+    (nextRange: ViewRange): void => {
+      onRangeChangeEnd?.(id, nextRange);
+      if (suppressNextClickRef.current) {
+        if (resetClickTimerRef.current !== null) {
+          clearTimeout(resetClickTimerRef.current);
+        }
+        resetClickTimerRef.current = setTimeout(() => {
+          suppressNextClickRef.current = false;
+          resetClickTimerRef.current = null;
+        }, 0);
+      }
+    },
+    [id, onRangeChangeEnd],
+  );
+
+  const handleDragStart = useCallback((): void => {
+    suppressNextClickRef.current = true;
+    if (resetClickTimerRef.current !== null) {
+      clearTimeout(resetClickTimerRef.current);
+      resetClickTimerRef.current = null;
+    }
+  }, []);
+
+  const rangeDrag = useResizableRangeDrag({
+    start: lo,
+    end: hi,
+    domainMax: duration,
+    trackSpan: range.end - range.start,
+    minSpan,
+    minSpanPx,
+    allowMove: canMove,
+    allowResize: canResize,
+    rtl,
+    disabled: !canManipulate,
+    getTrackWidth,
+    onChange: onRangeChange ? handleRangeChange : undefined,
+    onChangeEnd: onRangeChangeEnd ? handleRangeChangeEnd : undefined,
+    onDragStart: handleDragStart,
+    onInteractionStart: beginInteraction,
+    onInteractionEnd: endInteraction,
+  });
 
   const handleActivate = useCallback(
-    (event: MouseEvent<HTMLButtonElement>): void => {
+    (event: MouseEvent<HTMLElement>): void => {
+      if (suppressNextClickRef.current) {
+        suppressNextClickRef.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       onClick?.(event);
       if (event.defaultPrevented || !interactive || disabled) return;
       setActiveItemId(id);
@@ -3199,8 +3469,33 @@ function TimelineRegion({
     [onClick, interactive, disabled, setActiveItemId, id, onSelect, lo, hi],
   );
 
+  const handleRegionKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLElement>): void => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented) return;
+      if (canMove && rangeDrag.handleKeyDown('move', event)) {
+        return;
+      }
+      if (interactive && !disabled && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        event.currentTarget.click();
+      }
+    },
+    [onKeyDown, canMove, rangeDrag, interactive, disabled],
+  );
+
+  const handleRegionPointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLElement>): void => {
+      onPointerDown?.(event);
+      if (event.defaultPrevented || !canMove) return;
+      suppressNextClickRef.current = false;
+      rangeDrag.startDrag('move', event);
+    },
+    [onPointerDown, canMove, rangeDrag],
+  );
+
   const handlePointerEnter = useCallback(
-    (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    (event: ReactPointerEvent<HTMLElement>): void => {
       onPointerEnter?.(event);
       setHoveredItemId(id);
     },
@@ -3208,7 +3503,7 @@ function TimelineRegion({
   );
 
   const handlePointerLeave = useCallback(
-    (event: ReactPointerEvent<HTMLButtonElement>): void => {
+    (event: ReactPointerEvent<HTMLElement>): void => {
       onPointerLeave?.(event);
       if (hoveredItemId === id) {
         setHoveredItemId(null);
@@ -3225,8 +3520,16 @@ function TimelineRegion({
   const clampedEnd = Math.min(hi, range.end);
   const startPct = valueToPercent(clampedStart);
   const endPct = valueToPercent(clampedEnd);
-  const leftPct = Math.min(startPct, endPct);
-  const widthPct = Math.max(0, Math.abs(endPct - startPct));
+  const rawLeftPct = Math.min(startPct, endPct);
+  const rawWidthPct = Math.max(0, Math.abs(endPct - startPct));
+  const showStartHandle = canResize && lo >= range.start - 1e-6;
+  const showEndHandle = canResize && hi <= range.end + 1e-6;
+  const minWidthPct =
+    showStartHandle && showEndHandle && viewportWidth > 0 ? (minSpanPx / viewportWidth) * 100 : 0;
+  const { leftPct, widthPct } =
+    minWidthPct > 0
+      ? clampWindowPercents(rawLeftPct, rawWidthPct, minWidthPct)
+      : { leftPct: rawLeftPct, widthPct: rawWidthPct };
 
   const isLaneMode = lane !== undefined;
   const laneHeight = lanesCtx?.laneHeight ?? 26;
@@ -3251,13 +3554,15 @@ function TimelineRegion({
     className,
   );
 
-  if (!interactive) {
+  if (!interactive && !canManipulate) {
     return (
       <div
         ref={mergedRef}
         data-timeline-region-id={id}
         data-timeline-lane={isLaneMode ? lane : undefined}
         data-interactive="false"
+        data-movable="false"
+        data-resizable="false"
         data-active={isActive ? 'true' : 'false'}
         data-hovered={isHovered ? 'true' : 'false'}
         className={regionClassName}
@@ -3269,26 +3574,172 @@ function TimelineRegion({
     );
   }
 
+  if (interactive && !canManipulate) {
+    return (
+      <button
+        ref={mergedRef}
+        type="button"
+        disabled={disabled}
+        aria-pressed={isActive}
+        data-timeline-region-id={id}
+        data-timeline-lane={isLaneMode ? lane : undefined}
+        data-interactive="true"
+        data-movable="false"
+        data-resizable="false"
+        data-active={isActive ? 'true' : 'false'}
+        data-hovered={isHovered ? 'true' : 'false'}
+        onClick={handleActivate}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        className={regionClassName}
+        style={regionStyle}
+        {...props}
+      >
+        {children}
+      </button>
+    );
+  }
+
+  const startHandle = showStartHandle ? (
+    <span
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- edge resize handle for composite region
+      role="slider"
+      tabIndex={0}
+      aria-label="Resize start"
+      aria-valuemin={0}
+      aria-valuemax={hi}
+      aria-valuenow={Math.round(lo * 100) / 100}
+      aria-valuetext={labels.formatTick(lo)}
+      data-timeline-region-handle="start"
+      onPointerDown={(event) => {
+        event.stopPropagation();
+        rangeDrag.startDrag('start', event);
+      }}
+      onClick={(event) => {
+        event.stopPropagation();
+      }}
+      onKeyDown={(event) => {
+        rangeDrag.handleKeyDown('start', event);
+      }}
+      className={cx(regionResizeHandleStyle, regionResizeHandleStartStyle)}
+    />
+  ) : null;
+
+  const endHandle = showEndHandle ? (
+    <span
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- edge resize handle for composite region
+      role="slider"
+      tabIndex={0}
+      aria-label="Resize end"
+      aria-valuemin={lo}
+      aria-valuemax={duration}
+      aria-valuenow={Math.round(hi * 100) / 100}
+      aria-valuetext={labels.formatTick(hi)}
+      data-timeline-region-handle="end"
+      onPointerDown={(event) => {
+        event.stopPropagation();
+        rangeDrag.startDrag('end', event);
+      }}
+      onClick={(event) => {
+        event.stopPropagation();
+      }}
+      onKeyDown={(event) => {
+        rangeDrag.handleKeyDown('end', event);
+      }}
+      className={cx(regionResizeHandleStyle, regionResizeHandleEndStyle)}
+    />
+  ) : null;
+
+  if (canMove) {
+    return (
+      <div
+        ref={mergedRef}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- composite draggable/resizable region cannot use <button> or <input type="range">
+        role="slider"
+        tabIndex={0}
+        aria-label={props['aria-label']}
+        aria-valuemin={0}
+        aria-valuemax={duration}
+        aria-valuenow={Math.round(lo * 100) / 100}
+        aria-valuetext={`${labels.formatTick(lo)} to ${labels.formatTick(hi)}`}
+        data-timeline-region-id={id}
+        data-timeline-lane={isLaneMode ? lane : undefined}
+        data-interactive={interactive ? 'true' : 'false'}
+        data-movable="true"
+        data-resizable={canResize ? 'true' : 'false'}
+        data-dragging={rangeDrag.isDragging ? 'true' : 'false'}
+        data-active={isActive ? 'true' : 'false'}
+        data-hovered={isHovered ? 'true' : 'false'}
+        onPointerDown={handleRegionPointerDown}
+        onClick={handleActivate}
+        onKeyDown={handleRegionKeyDown}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        className={regionClassName}
+        style={regionStyle}
+        {...props}
+      >
+        {startHandle}
+        {children}
+        {endHandle}
+      </div>
+    );
+  }
+
+  if (interactive) {
+    return (
+      <div
+        ref={mergedRef}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- composite resizable region cannot nest slider handles inside <button>
+        role="button"
+        tabIndex={0}
+        aria-pressed={isActive}
+        aria-label={props['aria-label']}
+        data-timeline-region-id={id}
+        data-timeline-lane={isLaneMode ? lane : undefined}
+        data-interactive="true"
+        data-movable="false"
+        data-resizable="true"
+        data-dragging={rangeDrag.isDragging ? 'true' : 'false'}
+        data-active={isActive ? 'true' : 'false'}
+        data-hovered={isHovered ? 'true' : 'false'}
+        onClick={handleActivate}
+        onKeyDown={handleRegionKeyDown}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        className={regionClassName}
+        style={regionStyle}
+        {...props}
+      >
+        {startHandle}
+        {children}
+        {endHandle}
+      </div>
+    );
+  }
+
   return (
-    <button
+    <div
       ref={mergedRef}
-      type="button"
-      disabled={disabled}
-      aria-pressed={isActive}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- composite resizable region container
+      role="group"
+      aria-label={props['aria-label']}
       data-timeline-region-id={id}
       data-timeline-lane={isLaneMode ? lane : undefined}
-      data-interactive="true"
+      data-interactive="false"
+      data-movable="false"
+      data-resizable="true"
+      data-dragging={rangeDrag.isDragging ? 'true' : 'false'}
       data-active={isActive ? 'true' : 'false'}
       data-hovered={isHovered ? 'true' : 'false'}
-      onClick={handleActivate}
-      onPointerEnter={handlePointerEnter}
-      onPointerLeave={handlePointerLeave}
       className={regionClassName}
       style={regionStyle}
       {...props}
     >
+      {startHandle}
       {children}
-    </button>
+      {endHandle}
+    </div>
   );
 }
 

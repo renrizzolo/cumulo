@@ -2,6 +2,7 @@
 
 import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
+import * as Card from '@cumulo/core/components/Card';
 import { Code } from '@cumulo/core/components/Code';
 import { HStack, VStack } from '@cumulo/core/components/Stack';
 import { Surface } from '@cumulo/core/components/Surface';
@@ -123,60 +124,64 @@ function MetricsChartWorkspace({ sampleIndex }: { sampleIndex: number }): React.
         </HStack>
       </HStack>
 
-      <Timeline.Viewport>
-        <Timeline.Ruler minTickSpacingPx={72} />
-        <Timeline.Track className={chartTrackStyle.className}>
-          <Timeline.Region
-            id="incident-window"
-            start={INCIDENT_START}
-            end={INCIDENT_END}
-            intent="warning"
-          />
+      <Card.Root padding="none">
+        <Timeline.Viewport>
+          <Timeline.Ruler minTickSpacingPx={72} />
+          <Timeline.Track className={chartTrackStyle.className}>
+            <Timeline.Region
+              id="incident-window"
+              start={INCIDENT_START}
+              end={INCIDENT_END}
+              intent="warning"
+            />
+            <svg
+              viewBox="0 0 1000 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+              className={chartSvgStyle.className}
+            >
+              <path d={area} fill={vars.primary.subtle} />
+              <path
+                d={line}
+                fill="none"
+                stroke={vars.primary.DEFAULT}
+                strokeWidth="2"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+            <Timeline.Marker
+              id="deploy-marker"
+              time={DEPLOY_INDEX}
+              aria-label={`Deploy v2.14 at sample ${DEPLOY_INDEX}`}
+              title={`Deploy v2.14 at sample ${DEPLOY_INDEX}`}
+            >
+              D
+            </Timeline.Marker>
+            <Timeline.Scrubber step={1} largeStep={10} />
+            <Timeline.Playhead />
+          </Timeline.Track>
+        </Timeline.Viewport>
+      </Card.Root>
+
+      <Card.Root padding="none">
+        <Timeline.Minimap>
           <svg
             viewBox="0 0 1000 100"
             preserveAspectRatio="none"
             aria-hidden="true"
             className={chartSvgStyle.className}
           >
-            <path d={area} fill={vars.primary.subtle} />
+            <path d={overviewPaths.area} fill={vars.primary.subtle} />
             <path
-              d={line}
+              d={overviewPaths.line}
               fill="none"
               stroke={vars.primary.DEFAULT}
-              strokeWidth="2"
+              strokeWidth="1.5"
               vectorEffect="non-scaling-stroke"
             />
           </svg>
-          <Timeline.Marker
-            id="deploy-marker"
-            time={DEPLOY_INDEX}
-            aria-label={`Deploy v2.14 at sample ${DEPLOY_INDEX}`}
-            title={`Deploy v2.14 at sample ${DEPLOY_INDEX}`}
-          >
-            D
-          </Timeline.Marker>
-          <Timeline.Scrubber step={1} largeStep={10} />
-          <Timeline.Playhead />
-        </Timeline.Track>
-      </Timeline.Viewport>
-
-      <Timeline.Minimap>
-        <svg
-          viewBox="0 0 1000 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className={chartSvgStyle.className}
-        >
-          <path d={overviewPaths.area} fill={vars.primary.subtle} />
-          <path
-            d={overviewPaths.line}
-            fill="none"
-            stroke={vars.primary.DEFAULT}
-            strokeWidth="1.5"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-      </Timeline.Minimap>
+        </Timeline.Minimap>
+      </Card.Root>
 
       <Surface level={1} bordered padding="sm" radius="md">
         <Text size="xs" color="muted">

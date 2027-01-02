@@ -58,6 +58,36 @@ import * as Timeline from '@cumulo/core/components/Timeline';
       type: 'do',
       text: (
         <>
+          Wrap <Code>Timeline.Viewport</Code> and <Code>Timeline.Minimap</Code> in{' '}
+          <Code>{'<Card.Root padding="none">'}</Code> (or <Code>Surface</Code>) for borders, radius,
+          and elevation—both primitives are chromeless so they compose cleanly.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Use <Code>{'<Text as="span" size="xs" weight="medium" truncate>'}</Code> inside lane{' '}
+          <Code>Timeline.Region</Code> items so labels truncate with ellipses without clipping{' '}
+          <Code>text-box-trim</Code> descenders.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
+          Enable <Code>movable</Code> and <Code>resizable</Code> separately per{' '}
+          <Code>Timeline.Region</Code> (with <Code>onRangeChange</Code>) when only specific items
+          should be editable.
+        </>
+      ),
+    },
+    {
+      type: 'do',
+      text: (
+        <>
           Provide domain-specific <Code>labels</Code> (including <Code>formatValueText</Code>) so
           screen readers announce meaningful values for the scrubber, loop range, and minimap.
         </>
@@ -90,7 +120,7 @@ import * as Timeline from '@cumulo/core/components/Timeline';
 
 ### Sprint & task planner
 
-A 6-week release schedule using a custom `getTicks` generator that switches from week labels (`Week 1`–`Week 6`) when zoomed out to day labels (`W1 Mon`, `W1 Tue`, …) when zoomed in. Overlapping tasks are packed into rows via `useTimelineLanes` and `<Timeline.Lanes>`.
+A 6-week release schedule using a custom `getTicks` generator that switches from week labels (`Week 1`–`Week 6`) when zoomed out to day labels (`W1 Mon`, `W1 Tue`, …) when zoomed in. Overlapping tasks are packed into rows via `useTimelineLanes` and `<Timeline.Lanes>` (empty lane space pans on drag when zoomed in), and each task can be dragged to move or resized from either edge.
 
 <ComponentPreview title="Sprint planner timeline" code={sprintPlannerCode}>
   <SprintPlannerTimelineExample />
@@ -109,6 +139,7 @@ Because `Timeline.Ruler` defaults to a scale-invariant decimal `1-2-5` tick gene
 `Timeline.Ruler` accepts both `getTicks` (for custom spacing, base-60 steps, calendars, or pre-formatted `label` overrides) and `formatTick` (for formatting tick values):
 
 ```tsx
+import * as Card from '@cumulo/core/components/Card';
 import * as Timeline from '@cumulo/core/components/Timeline';
 import { formatSpokenTime, formatTime, getTimeRulerTicks } from '@cumulo/media';
 
@@ -126,10 +157,12 @@ import { formatSpokenTime, formatTime, getTimeRulerTicks } from '@cumulo/media';
     formatValueText: (time, total) => `${formatSpokenTime(time)} of ${formatSpokenTime(total)}`,
   }}
 >
-  <Timeline.Viewport>
-    <Timeline.Ruler getTicks={getTimeRulerTicks} />
-    <Timeline.Track>{/* Waveform, chart, or custom track content */}</Timeline.Track>
-  </Timeline.Viewport>
+  <Card.Root padding="none">
+    <Timeline.Viewport>
+      <Timeline.Ruler getTicks={getTimeRulerTicks} />
+      <Timeline.Track>{/* Waveform, chart, or custom track content */}</Timeline.Track>
+    </Timeline.Viewport>
+  </Card.Root>
 </Timeline.Root>;
 ```
 

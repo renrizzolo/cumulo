@@ -946,4 +946,155 @@ describe('Timeline', () => {
     expect(playhead.style.left).toBe('64%');
     expect(playhead.style.transform).toBe('');
   });
+
+  it('pans zoomed Timeline.Lanes on empty-space drag by default and ignores interactive regions', () => {
+    const onRangeChange = vi.fn();
+    const { rerender } = render(
+      <Timeline.Root duration={100} range={{ start: 20, end: 40 }} onRangeChange={onRangeChange}>
+        <WidthControl />
+        <Timeline.Viewport>
+          <Timeline.Lanes laneCount={1}>
+            <Timeline.Region id="r1" start={24} end={30} lane={0} interactive>
+              Task
+            </Timeline.Region>
+          </Timeline.Lanes>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    // Measure viewportWidth to 500px via WidthControl (20 units across 500px => -50px delta pans +2 units)
+    fireEvent.click(screen.getByRole('button', { name: 'Measure' }));
+
+    const lanes = document.querySelector('[data-timeline-lanes]');
+    const region = document.querySelector('[data-timeline-region-id="r1"]');
+    if (!(lanes instanceof HTMLDivElement) || !(region instanceof HTMLButtonElement)) {
+      throw new Error('Expected Timeline.Lanes and interactive Timeline.Region');
+    }
+
+    // Dragging on empty lane space pans
+    fireEvent.pointerDown(lanes, { button: 0, clientX: 100, pointerId: 1 });
+    fireEvent.pointerMove(lanes, { clientX: 50, pointerId: 1 });
+    fireEvent.pointerUp(lanes, { clientX: 50, pointerId: 1 });
+    expect(onRangeChange).toHaveBeenCalledWith({ start: 22, end: 42 });
+
+    onRangeChange.mockClear();
+
+    // Dragging starting on an interactive region must NOT pan lanes
+    fireEvent.pointerDown(region, { button: 0, clientX: 60, pointerId: 2 });
+    fireEvent.pointerMove(lanes, { clientX: 10, pointerId: 2 });
+    fireEvent.pointerUp(lanes, { clientX: 10, pointerId: 2 });
+    expect(onRangeChange).not.toHaveBeenCalled();
+
+    // Opting out via panOnDrag={false} disables lane drag panning
+    rerender(
+      <Timeline.Root duration={100} range={{ start: 20, end: 40 }} onRangeChange={onRangeChange}>
+        <WidthControl />
+        <Timeline.Viewport>
+          <Timeline.Lanes laneCount={1} panOnDrag={false}>
+            <Timeline.Region id="r1" start={24} end={30} lane={0} interactive>
+              Task
+            </Timeline.Region>
+          </Timeline.Lanes>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+    fireEvent.pointerDown(lanes, { button: 0, clientX: 100, pointerId: 3 });
+    fireEvent.pointerMove(lanes, { clientX: 50, pointerId: 3 });
+    fireEvent.pointerUp(lanes, { clientX: 50, pointerId: 3 });
+    expect(onRangeChange).not.toHaveBeenCalled();
+  });
+
+  it('supports enabling movable and resizable independently on Timeline.Region', () => {
+    const onRegionRange = vi.fn();
+    const onSelect = vi.fn();
+
+    render(
+      <Timeline.Root duration={100} range={{ start: 0, end: 100 }}>
+        <Timeline.Viewport>
+          <Timeline.Lanes laneCount={2}>
+            <Timeline.Region
+              id="move-only"
+              start={10}
+              end={30}
+              lane={0}
+              interactive
+              movable
+              onSelect={onSelect}
+              onRangeChange={onRegionRange}
+            >
+              Move only
+            </Timeline.Region>
+            <Timeline.Region
+              id="resize-only"
+              start={40}
+              end={60}
+              lane={1}
+              resizable
+              minSpan={5}
+              onRangeChange={onRegionRange}
+            >
+              Resize only
+            </Timeline.Region>
+          </Timeline.Lanes>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const lanes = document.querySelector('[data-timeline-lanes]');
+    const moveOnly = document.querySelector('[data-timeline-region-id="move-only"]');
+    const resizeOnly = document.querySelector('[data-timeline-region-id="resize-only"]');
+    if (
+      !(lanes instanceof HTMLDivElement) ||
+      !(moveOnly instanceof HTMLDivElement) ||
+      !(resizeOnly instanceof HTMLDivElement)
+    ) {
+      throw new Error('Expected lanes and regions');
+    }
+
+    vi.spyOn(lanes, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 60,
+      width: 200,
+      height: 60,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Move-only has no resize handles
+    expect(moveOnly.querySelector('[data-timeline-region-handle]')).toBeNull();
+    // Moving 20px (10 units) moves range from 10..30 to 20..40 and suppresses select click
+    fireEvent.pointerDown(moveOnly, { button: 0, clientX: 40, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 60, pointerId: 1 });
+    fireEvent.pointerUp(window, { clientX: 60, pointerId: 1 });
+    fireEvent.click(moveOnly);
+    expect(onRegionRange).toHaveBeenLastCalledWith('move-only', { start: 20, end: 40 });
+    expect(onSelect).not.toHaveBeenCalled();
+
+    // Clean click without drag still triggers onSelect
+    fireEvent.pointerDown(moveOnly, { button: 0, clientX: 40, pointerId: 2 });
+    fireEvent.pointerUp(window, { clientX: 40, pointerId: 2 });
+    fireEvent.click(moveOnly);
+    expect(onSelect).toHaveBeenCalledTimes(1);
+
+    onRegionRange.mockClear();
+
+    // Resize-only ignores body move drags
+    fireEvent.pointerDown(resizeOnly, { button: 0, clientX: 100, pointerId: 3 });
+    fireEvent.pointerMove(window, { clientX: 140, pointerId: 3 });
+    fireEvent.pointerUp(window, { clientX: 140, pointerId: 3 });
+    expect(onRegionRange).not.toHaveBeenCalled();
+
+    // Resize-only end handle resizes end edge
+    const endHandle = resizeOnly.querySelector('[data-timeline-region-handle="end"]');
+    if (!(endHandle instanceof HTMLSpanElement)) {
+      throw new Error('Expected resize-only end handle');
+    }
+    fireEvent.pointerDown(endHandle, { button: 0, clientX: 120, pointerId: 4 });
+    fireEvent.pointerMove(window, { clientX: 150, pointerId: 4 });
+    fireEvent.pointerUp(window, { clientX: 150, pointerId: 4 });
+    expect(onRegionRange).toHaveBeenLastCalledWith('resize-only', { start: 40, end: 75 });
+  });
 });
