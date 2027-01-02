@@ -1517,4 +1517,62 @@ describe('Timeline', () => {
     fireEvent.keyDown(window, { key: 'Home' });
     expect(onSeek).toHaveBeenCalledWith(0);
   });
+
+  it('pans only when the cursor reaches either inset edge when followPlayback="keepInBounds"', () => {
+    let listener: ((time: number) => void) | null = null;
+    const subscribeTime = (fn: (time: number) => void): (() => void) => {
+      listener = fn;
+      return () => {
+        listener = null;
+      };
+    };
+    const onRangeChange = vi.fn();
+
+    render(
+      <Timeline.Root
+        duration={100}
+        defaultRange={{ start: 20, end: 60 }}
+        subscribeTime={subscribeTime}
+        followPlayback="keepInBounds"
+        followInsetPx={20}
+        onRangeChange={onRangeChange}
+      >
+        <Timeline.Viewport data-testid="keep-bounds-viewport">
+          <Timeline.Track>
+            <Timeline.Playhead />
+          </Timeline.Track>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    // Default fallback inset when viewportWidth === 0 is 5% of span (40 * 0.05 = 2) -> inner bounds [22, 58]
+    act(() => {
+      listener?.(40);
+    });
+    expect(onRangeChange).not.toHaveBeenCalled();
+
+    act(() => {
+      listener?.(57);
+    });
+    expect(onRangeChange).not.toHaveBeenCalled();
+
+    // Crossing right inset edge (58): pans right so 59 sits at inset 2 from right edge -> [21, 61]
+    act(() => {
+      listener?.(59);
+    });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 21, end: 61 });
+
+    // Moving back inside [23, 59] does not pan
+    const callsAfterRight = onRangeChange.mock.calls.length;
+    act(() => {
+      listener?.(30);
+    });
+    expect(onRangeChange).toHaveBeenCalledTimes(callsAfterRight);
+
+    // Crossing left inset edge (23): pans left so 20 sits at inset 2 from left edge -> [18, 58]
+    act(() => {
+      listener?.(20);
+    });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 18, end: 58 });
+  });
 });

@@ -46,6 +46,14 @@ export type TimeSubscriber = (listener: (time: number) => void) => () => void;
 export type HoverTimeSubscriber = (listener: (time: number | null) => void) => () => void;
 
 /**
+ * Controls how a zoomed `Timeline` automatically pans to follow the playhead/cursor:
+ * - `false` (default): disabled.
+ * - `true` or `'center'`: keeps the playhead centered as playback advances.
+ * - `'keepInBounds'`: pans only once the cursor reaches either viewport edge (with `followInsetPx` padding).
+ */
+export type TimelineFollowMode = boolean | 'center' | 'keepInBounds';
+
+/**
  * Controls where `Timeline` keyboard shortcuts (`+`/`-`/`0` zoom, `ArrowLeft`/`ArrowRight`,
  * `Shift+Arrow`, `PageUp`/`PageDown`, `Home`/`End`) are active.
  * - `'focused'` (default): active when focus is anywhere inside `Timeline.Root`.
@@ -124,7 +132,7 @@ export interface TimelineContextValue {
   panBy: (deltaValue: number) => void;
   panByPx: (deltaPx: number) => void;
   zoomToRange: (start: number, end: number) => void;
-  scrollToTime: (time: number, align?: ScrollAlign) => void;
+  scrollToTime: (time: number, align?: ScrollAlign, inset?: number) => void;
   resetZoom: () => void;
   activeItemId: string | null;
   setActiveItemId: (id: string | null) => void;
@@ -1206,11 +1214,21 @@ export interface TimelineRootProps extends ElementProps<HTMLElement> {
    */
   selectionMode?: boolean;
   /**
-   * When `true` and zoomed in, automatically pans the viewport to keep the playhead
-   * centered as playback advances. Pauses automatically while the user is scrubbing.
+   * Controls how a zoomed timeline automatically pans to keep the playhead/cursor in view.
+   * - `false` (default): disabled.
+   * - `true` or `'center'`: keeps the playhead centered as playback advances.
+   * - `'keepInBounds'`: pans only once the cursor reaches either edge of the viewport
+   *   (with `followInsetPx` padding so the playhead is not cropped).
+   * Pauses automatically during pointer scrubbing, dragging, or minimap interaction.
    * @default false
    */
-  followPlayback?: boolean;
+  followPlayback?: TimelineFollowMode;
+  /**
+   * Edge inset in CSS pixels used when `followPlayback="keepInBounds"` so the playhead
+   * begins panning slightly before reaching the clipped viewport border.
+   * @default 24
+   */
+  followInsetPx?: number;
   /**
    * Controls where timeline keyboard shortcuts (`+`/`-`/`0` zoom, `ArrowLeft`/`ArrowRight`,
    * `Shift+Arrow`, `PageUp`/`PageDown`, `Home`/`End`) are active.
@@ -1225,6 +1243,17 @@ export interface TimelineRootProps extends ElementProps<HTMLElement> {
   disabled?: boolean;
   /** Customizable accessible labels and formatters. */
   labels?: TimelineLabels;
+}
+
+const DEFAULT_FOLLOW_INSET_PX = 24;
+
+function computeFollowInset(span: number, viewportWidth: number, insetPx: number): number {
+  if (span <= 0) return 0;
+  const safePx = Number.isFinite(insetPx) ? Math.max(0, insetPx) : DEFAULT_FOLLOW_INSET_PX;
+  if (viewportWidth > 0) {
+    return Math.min((safePx / viewportWidth) * span, span * 0.25);
+  }
+  return safePx > 0 ? span * 0.05 : 0;
 }
 
 const EDITABLE_SHORTCUT_SELECTOR =
@@ -1281,6 +1310,7 @@ function TimelineRoot({
   onSelectionEnd,
   selectionMode = false,
   followPlayback = false,
+  followInsetPx = DEFAULT_FOLLOW_INSET_PX,
   keyboardShortcuts = 'focused',
   disabled = false,
   labels: userLabels,
@@ -1387,6 +1417,9 @@ function TimelineRoot({
 
   const followConfigRef = useRef({
     followPlayback,
+    followInsetPx,
+    viewportWidth,
+    rangeSpan: zoomPan.range.end - zoomPan.range.start,
     isZoomed: zoomPan.isZoomed,
     isRangeControlled,
     scrollToValue: zoomPan.scrollToValue,
@@ -1395,12 +1428,37 @@ function TimelineRoot({
   useIsomorphicLayoutEffect(() => {
     followConfigRef.current = {
       followPlayback,
+      followInsetPx,
+      viewportWidth,
+      rangeSpan: zoomPan.range.end - zoomPan.range.start,
       isZoomed: zoomPan.isZoomed,
       isRangeControlled,
       scrollToValue: zoomPan.scrollToValue,
       clampTime,
     };
-  }, [followPlayback, zoomPan.isZoomed, isRangeControlled, zoomPan.scrollToValue, clampTime]);
+  }, [
+    followPlayback,
+    followInsetPx,
+    viewportWidth,
+    zoomPan.range.end,
+    zoomPan.range.start,
+    zoomPan.isZoomed,
+    isRangeControlled,
+    zoomPan.scrollToValue,
+    clampTime,
+  ]);
+
+  const applyFollow = useCallback((time: number): boolean => {
+    const cfg = followConfigRef.current;
+    if (!cfg.followPlayback || !cfg.isZoomed || interactionCountRef.current !== 0) {
+      return false;
+    }
+    if (cfg.followPlayback === 'keepInBounds') {
+      const inset = computeFollowInset(cfg.rangeSpan, cfg.viewportWidth, cfg.followInsetPx);
+      return cfg.scrollToValue(time, 'nearest', inset);
+    }
+    return cfg.scrollToValue(time, 'center');
+  }, []);
 
   // Single coordinated subscription to external 60fps time updates.
   // When followPlayback schedules a new uncontrolled range, skip the immediate imperative notify
@@ -1414,10 +1472,7 @@ function TimelineRoot({
       const time = cfg.clampTime(rawTime);
       latestTimeRef.current = time;
 
-      let rangeChanged = false;
-      if (cfg.followPlayback && cfg.isZoomed && interactionCountRef.current === 0) {
-        rangeChanged = cfg.scrollToValue(time, 'center');
-      }
+      const rangeChanged = applyFollow(time);
 
       if (!rangeChanged || cfg.isRangeControlled) {
         for (const listener of internalListenersRef.current) {
@@ -1425,26 +1480,20 @@ function TimelineRoot({
         }
       }
     });
-  }, [externalSubscribeTime]);
+  }, [externalSubscribeTime, applyFollow]);
 
   // Keep imperative subscribers notified (and followPlayback synced when not using subscribeTime)
   // when controlled/uncontrolled currentTime prop updates.
   useEffect(() => {
     if (isScrubbingRef.current) return;
     latestTimeRef.current = currentTime;
-    const cfg = followConfigRef.current;
-    if (
-      !externalSubscribeTime &&
-      cfg.followPlayback &&
-      cfg.isZoomed &&
-      interactionCountRef.current === 0
-    ) {
-      cfg.scrollToValue(currentTime, 'center');
+    if (!externalSubscribeTime) {
+      applyFollow(currentTime);
     }
     for (const listener of internalListenersRef.current) {
       listener(currentTime);
     }
-  }, [currentTime, externalSubscribeTime]);
+  }, [currentTime, externalSubscribeTime, applyFollow]);
 
   const subscribeTime: TimeSubscriber = useCallback(
     (listener: (time: number) => void): (() => void) => {

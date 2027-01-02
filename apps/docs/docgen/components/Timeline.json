@@ -207,11 +207,33 @@
       },
       "shortPropTypeName": null
     },
+    "followInsetPx": {
+      "defaultValue": {
+        "value": "24"
+      },
+      "description": "Edge inset in CSS pixels used when `followPlayback=\"keepInBounds\"` so the playhead\nbegins panning slightly before reaching the clipped viewport border.",
+      "name": "followInsetPx",
+      "parent": {
+        "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+        "name": "TimelineRootProps"
+      },
+      "declarations": [
+        {
+          "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+          "name": "TimelineRootProps"
+        }
+      ],
+      "required": false,
+      "type": {
+        "name": "number | undefined"
+      },
+      "shortPropTypeName": null
+    },
     "followPlayback": {
       "defaultValue": {
         "value": "false"
       },
-      "description": "When `true` and zoomed in, automatically pans the viewport to keep the playhead\ncentered as playback advances. Pauses automatically while the user is scrubbing.",
+      "description": "Controls how a zoomed timeline automatically pans to keep the playhead/cursor in view.\n- `false` (default): disabled.\n- `true` or `'center'`: keeps the playhead centered as playback advances.\n- `'keepInBounds'`: pans only once the cursor reaches either edge of the viewport\n  (with `followInsetPx` padding so the playhead is not cropped).\nPauses automatically during pointer scrubbing, dragging, or minimap interaction.",
       "name": "followPlayback",
       "parent": {
         "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
@@ -225,7 +247,11 @@
       ],
       "required": false,
       "type": {
-        "name": "boolean | undefined"
+        "name": "TimelineFollowMode | undefined",
+        "expanded": {
+          "kind": "union",
+          "formatted": "\"center\" | \"keepInBounds\" | boolean"
+        }
       },
       "shortPropTypeName": null
     },

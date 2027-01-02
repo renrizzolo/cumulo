@@ -447,6 +447,7 @@ export {
   useOptionalTimeline,
   type TimeSubscriber,
   type HoverTimeSubscriber,
+  type TimelineFollowMode,
   type TimelineKeyboardShortcutsMode,
   type TimelineLabels,
   type TimelineContextValue,

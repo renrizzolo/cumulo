@@ -99,8 +99,8 @@ export interface UseZoomPanReturn {
   panByPx: (deltaPx: number) => void;
   /** Fits the visible window to `[start, end]`. */
   zoomToRange: (start: number, end: number) => void;
-  /** Scrolls the visible window to bring `value` into view using `align` (default `'center'`). Returns `true` if a range update was scheduled. */
-  scrollToValue: (value: number, align?: ScrollAlign) => boolean;
+  /** Scrolls the visible window to bring `value` into view using `align` (default `'center'`, optional `inset` in domain units for `'nearest'`). Returns `true` if a range update was scheduled. */
+  scrollToValue: (value: number, align?: ScrollAlign, inset?: number) => boolean;
   /** Resets the visible window back to the full `[min, max]` domain. */
   resetZoom: () => void;
 }
@@ -379,15 +379,18 @@ export function useZoomPan(options: UseZoomPanOptions): UseZoomPanReturn {
   );
 
   const scrollToValue = useCallback(
-    (value: number, align: ScrollAlign = 'center'): boolean => {
+    (value: number, align: ScrollAlign = 'center', inset = 0): boolean => {
       if (!Number.isFinite(value)) return false;
       const current = rangeRef.current;
       const span = current.end - current.start;
       if (span <= 0) return false;
 
       if (align === 'nearest') {
-        if (value >= current.start && value <= current.end) return false;
-        const nextStart = value < current.start ? value : value - span;
+        const safeInset = Number.isFinite(inset) && inset > 0 ? Math.min(inset, span / 2) : 0;
+        const innerStart = current.start + safeInset;
+        const innerEnd = current.end - safeInset;
+        if (value >= innerStart && value <= innerEnd) return false;
+        const nextStart = value < innerStart ? value - safeInset : value - span + safeInset;
         return commitRange({ start: nextStart, end: nextStart + span });
       }
 

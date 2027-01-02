@@ -252,7 +252,7 @@ interface PlaygroundWorkspaceProps {
   variant: WaveformRenderVariant;
   isDemoTrack: boolean;
   comments: readonly TrackComment[];
-  followPlayback: boolean;
+  followPlayback: Timeline.TimelineFollowMode;
   onToggleFollow: () => void;
   selectionMode: boolean;
   onToggleSelectionMode: () => void;
@@ -735,10 +735,14 @@ function PlaygroundWorkspace({
                   <Button
                     size="xs"
                     variant={followPlayback ? 'primary' : 'outline'}
-                    aria-pressed={followPlayback}
+                    aria-pressed={Boolean(followPlayback)}
                     onClick={onToggleFollow}
                   >
-                    Follow playback
+                    {followPlayback === 'keepInBounds'
+                      ? 'Follow: Bounds'
+                      : followPlayback
+                        ? 'Follow: Center'
+                        : 'Follow: Off'}
                   </Button>
                   <Button size="xs" variant="outline" onClick={handleSetLoopIn}>
                     Loop In{loopIn !== null ? ` (${formatTime(loopIn)})` : ''}
@@ -948,7 +952,7 @@ export function AudioPlayground(): React.ReactElement {
   const [engine, setEngine] = useState((): WebAudioBufferEngine | null => null);
   const [peaks, setPeaks] = useState((): PeakPyramid => buildFallbackPeaks());
   const [variant, setVariant] = useState((): WaveformRenderVariant => 'bars');
-  const [followPlayback, setFollowPlayback] = useState(false);
+  const [followPlayback, setFollowPlayback] = useState((): Timeline.TimelineFollowMode => false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [comments, setComments] = useState((): readonly TrackComment[] => INITIAL_COMMENTS);
   const [uploadedFileName, setUploadedFileName] = useState((): string | null => null);
@@ -1108,7 +1112,9 @@ export function AudioPlayground(): React.ReactElement {
   );
 
   const handleToggleFollow = useCallback((): void => {
-    setFollowPlayback((prev) => !prev);
+    setFollowPlayback((prev) =>
+      prev === false ? 'keepInBounds' : prev === 'keepInBounds' ? 'center' : false,
+    );
   }, []);
 
   const handleToggleSelectionMode = useCallback((): void => {
