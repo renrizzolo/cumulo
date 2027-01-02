@@ -1188,6 +1188,28 @@
           },
           "shortPropTypeName": null
         },
+        "minSpanPx": {
+          "defaultValue": {
+            "value": "LOOP_LOCATOR_HANDLE_PX * 2"
+          },
+          "description": "Minimum allowed rendered width in CSS pixels (prevents left and right locator\nindicators from overlapping when zoomed out). Combined with `minSpan` via `max`.",
+          "name": "minSpanPx",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLoopRangeProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLoopRangeProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
         "onRangeChange": {
           "defaultValue": null,
           "description": "Called continuously while dragging the loop bar or resizing start/end locators.",
@@ -1814,6 +1836,50 @@
             "name": "string | undefined"
           },
           "shortPropTypeName": "string | function"
+        },
+        "minSpan": {
+          "defaultValue": {
+            "value": "0.01"
+          },
+          "description": "Minimum allowed visible span in domain units when resizing via minimap handles.",
+          "name": "minSpan",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineMinimapProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineMinimapProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
+        },
+        "minSpanPx": {
+          "defaultValue": {
+            "value": "MINIMAP_HANDLE_PX * 2"
+          },
+          "description": "Minimum allowed rendered window width in CSS pixels (prevents left and right resize\nhandles from overlapping). Combined with `minSpan` via `max`.",
+          "name": "minSpanPx",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineMinimapProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineMinimapProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "number | undefined"
+          },
+          "shortPropTypeName": null
         },
         "ref": {
           "defaultValue": null,

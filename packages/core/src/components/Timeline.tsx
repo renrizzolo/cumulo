@@ -379,12 +379,17 @@ const loopRangeStyle = style(
   { prefix: 'timeline-loop-range', layer: 'components' },
 );
 
+const LOOP_LOCATOR_HANDLE_PX = 14;
+const LOOP_MIN_SPAN_PX = LOOP_LOCATOR_HANDLE_PX * 2;
+const MINIMAP_HANDLE_PX = 12;
+const MINIMAP_MIN_SPAN_PX = MINIMAP_HANDLE_PX * 2;
+
 const loopLocatorStyle = style(
   {
     position: 'absolute',
     top: 0,
     bottom: 0,
-    width: '14px',
+    width: `${LOOP_LOCATOR_HANDLE_PX}px`,
     height: '100%',
     pointerEvents: 'none',
     selectors: {
@@ -761,7 +766,7 @@ const minimapHandleStyle = style(
     position: 'absolute',
     top: 0,
     bottom: 0,
-    width: vars.spacing.sm,
+    width: `${MINIMAP_HANDLE_PX}px`,
     zIndex: 3,
     cursor: 'ew-resize',
     backgroundColor: vars.primary.DEFAULT,
@@ -1501,12 +1506,37 @@ TimelineViewport.displayName = 'Timeline.Viewport';
 
 type RangeDragMode = 'move' | 'start' | 'end';
 
+function resolveEffectiveMinSpan(
+  minSpan: number,
+  minSpanPx: number,
+  trackWidth: number,
+  trackSpan: number,
+  domainMax: number,
+): number {
+  const timeMin = Math.max(0.01, Number.isFinite(minSpan) ? minSpan : 0.01);
+  const pxMin =
+    minSpanPx > 0 && trackWidth > 0 && trackSpan > 0 ? (minSpanPx / trackWidth) * trackSpan : 0;
+  const combined = Math.max(timeMin, pxMin);
+  return domainMax > 0 ? Math.min(domainMax, combined) : combined;
+}
+
+function clampWindowPercents(
+  rawLeftPct: number,
+  rawWidthPct: number,
+  minWidthPct: number,
+): { leftPct: number; widthPct: number } {
+  const widthPct = Math.min(100, Math.max(minWidthPct, rawWidthPct));
+  const leftPct = Math.min(100 - widthPct, Math.max(0, rawLeftPct));
+  return { leftPct, widthPct };
+}
+
 interface UseResizableRangeDragOptions {
   readonly start: number;
   readonly end: number;
   readonly domainMax: number;
   readonly trackSpan: number;
   readonly minSpan: number;
+  readonly minSpanPx?: number;
   readonly rtl: boolean;
   readonly disabled: boolean;
   readonly getTrackWidth: () => number;
@@ -1534,6 +1564,7 @@ function useResizableRangeDrag({
   domainMax,
   trackSpan,
   minSpan,
+  minSpanPx = 0,
   rtl,
   disabled,
   getTrackWidth,
@@ -1550,6 +1581,7 @@ function useResizableRangeDrag({
     domainMax,
     trackSpan,
     minSpan,
+    minSpanPx,
     rtl,
     getTrackWidth,
     onChange,
@@ -1563,6 +1595,7 @@ function useResizableRangeDrag({
       domainMax,
       trackSpan,
       minSpan,
+      minSpanPx,
       rtl,
       getTrackWidth,
       onChange,
@@ -1575,6 +1608,7 @@ function useResizableRangeDrag({
     domainMax,
     trackSpan,
     minSpan,
+    minSpanPx,
     rtl,
     getTrackWidth,
     onChange,
@@ -1615,7 +1649,13 @@ function useResizableRangeDrag({
         const width = cur.getTrackWidth();
         if (width <= 0) return;
 
-        const safeMinSpan = Math.max(0.01, Math.min(cur.minSpan, cur.domainMax));
+        const safeMinSpan = resolveEffectiveMinSpan(
+          cur.minSpan,
+          cur.minSpanPx,
+          width,
+          cur.trackSpan,
+          cur.domainMax,
+        );
         const deltaPx = moveEvent.clientX - startClientX;
         const signedDeltaPx = cur.rtl ? -deltaPx : deltaPx;
         const deltaTime = (signedDeltaPx / width) * cur.trackSpan;
@@ -1681,7 +1721,13 @@ function useResizableRangeDrag({
       const lo = Math.min(start, end);
       const hi = Math.max(start, end);
       const span = hi - lo;
-      const safeMinSpan = Math.max(0.01, Math.min(minSpan, domainMax));
+      const safeMinSpan = resolveEffectiveMinSpan(
+        minSpan,
+        minSpanPx,
+        getTrackWidth(),
+        trackSpan,
+        domainMax,
+      );
       const baseStep = Math.max(safeMinSpan, span * 0.1);
       const step = event.shiftKey ? baseStep * 3 : baseStep;
       const dir = rtl ? -1 : 1;
@@ -1728,7 +1774,19 @@ function useResizableRangeDrag({
       onChangeEnd?.(nextRange);
       return true;
     },
-    [disabled, onChange, onChangeEnd, domainMax, start, end, minSpan, rtl],
+    [
+      disabled,
+      onChange,
+      onChangeEnd,
+      domainMax,
+      start,
+      end,
+      minSpan,
+      minSpanPx,
+      getTrackWidth,
+      trackSpan,
+      rtl,
+    ],
   );
 
   return { isDragging, startDrag, handleKeyDown };
@@ -2807,6 +2865,12 @@ export interface TimelineLoopRangeProps extends ElementProps<HTMLDivElement> {
    * @default 0.1
    */
   minSpan?: number;
+  /**
+   * Minimum allowed rendered width in CSS pixels (prevents left and right locator
+   * indicators from overlapping when zoomed out). Combined with `minSpan` via `max`.
+   * @default 28
+   */
+  minSpanPx?: number;
   /** Called continuously while dragging the loop bar or resizing start/end locators. */
   onRangeChange?: (nextRange: ViewRange) => void;
   /** Called once when the user releases a drag or resize interaction. */
@@ -2818,6 +2882,7 @@ function TimelineLoopRange({
   end,
   active = true,
   minSpan = 0.1,
+  minSpanPx = LOOP_MIN_SPAN_PX,
   onRangeChange,
   onRangeChangeEnd,
   onClick,
@@ -2857,6 +2922,7 @@ function TimelineLoopRange({
     domainMax: duration,
     trackSpan: range.end - range.start,
     minSpan,
+    minSpanPx,
     rtl,
     disabled: !isInteractive,
     getTrackWidth,
@@ -2892,10 +2958,16 @@ function TimelineLoopRange({
   const clampedEnd = Math.min(hi, range.end);
   const startPct = valueToPercent(clampedStart);
   const endPct = valueToPercent(clampedEnd);
-  const leftPct = Math.min(startPct, endPct);
-  const widthPct = Math.max(0, Math.abs(endPct - startPct));
+  const rawLeftPct = Math.min(startPct, endPct);
+  const rawWidthPct = Math.max(0, Math.abs(endPct - startPct));
   const showStartFlag = lo >= range.start - 1e-6;
   const showEndFlag = hi <= range.end + 1e-6;
+  const minWidthPct =
+    showStartFlag && showEndFlag && viewportWidth > 0 ? (minSpanPx / viewportWidth) * 100 : 0;
+  const { leftPct, widthPct } =
+    minWidthPct > 0
+      ? clampWindowPercents(rawLeftPct, rawWidthPct, minWidthPct)
+      : { leftPct: rawLeftPct, widthPct: rawWidthPct };
 
   if (!isInteractive) {
     return (
@@ -3230,9 +3302,23 @@ TimelineRegion.displayName = 'Timeline.Region';
 // Timeline.Minimap
 // ============================================================================
 
-export interface TimelineMinimapProps extends ElementProps<HTMLElement> {}
+export interface TimelineMinimapProps extends ElementProps<HTMLElement> {
+  /**
+   * Minimum allowed visible span in domain units when resizing via minimap handles.
+   * @default 0.01
+   */
+  minSpan?: number;
+  /**
+   * Minimum allowed rendered window width in CSS pixels (prevents left and right resize
+   * handles from overlapping). Combined with `minSpan` via `max`.
+   * @default 24
+   */
+  minSpanPx?: number;
+}
 
 function TimelineMinimap({
+  minSpan = 0.01,
+  minSpanPx = MINIMAP_MIN_SPAN_PX,
   className,
   children,
   ref,
@@ -3253,6 +3339,23 @@ function TimelineMinimap({
   const containerRef = useRef<HTMLElement | null>(null);
   const windowRef = useRef<HTMLDivElement | null>(null);
   const mergedRef = useMergeRefs(ref, containerRef);
+  const [minimapWidth, setMinimapWidth] = useState(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const initialWidth = el.getBoundingClientRect().width;
+    if (initialWidth > 0) {
+      setMinimapWidth(initialWidth);
+    }
+    const observer = createSharedResizeObserver();
+    return observer.observe(el, (entry) => {
+      const nextWidth = entry.contentRect.width;
+      if (nextWidth > 0) {
+        setMinimapWidth(nextWidth);
+      }
+    });
+  }, []);
 
   usePointerInteractionPause(
     containerRef,
@@ -3271,7 +3374,8 @@ function TimelineMinimap({
     end: range.end,
     domainMax: duration,
     trackSpan: duration,
-    minSpan: 0.01,
+    minSpan,
+    minSpanPx,
     rtl,
     disabled: disabled || duration <= 0,
     getTrackWidth,
@@ -3346,8 +3450,10 @@ function TimelineMinimap({
 
   const startPct = duration > 0 ? (range.start / duration) * 100 : 0;
   const endPct = duration > 0 ? (range.end / duration) * 100 : 100;
-  const leftPct = rtl ? 100 - endPct : startPct;
-  const widthPct = Math.max(2, endPct - startPct);
+  const rawLeftPct = rtl ? 100 - endPct : startPct;
+  const rawWidthPct = Math.max(0, endPct - startPct);
+  const minWidthPct = minimapWidth > 0 ? (minSpanPx / minimapWidth) * 100 : 2;
+  const { leftPct, widthPct } = clampWindowPercents(rawLeftPct, rawWidthPct, minWidthPct);
   const isAnyWindowDragging = rangeDrag.isDragging || isOuterDragging;
 
   return (

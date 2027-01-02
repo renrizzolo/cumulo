@@ -804,4 +804,92 @@ describe('Timeline', () => {
     expect(onLoopChange).toHaveBeenCalledTimes(1); // did not trigger bar move
     expect(onSeek).not.toHaveBeenCalled();
   });
+
+  it('clamps LoopRange and Minimap resize to max(time minimum, pixel minimum)', () => {
+    const onLoopChange = vi.fn();
+    const onRangeChange = vi.fn();
+
+    const { rerender } = render(
+      <Timeline.Root duration={100} range={{ start: 0, end: 100 }} onRangeChange={onRangeChange}>
+        <Timeline.Viewport>
+          <Timeline.Ruler>
+            <Timeline.LoopRange
+              start={20}
+              end={60}
+              minSpan={5}
+              active
+              onRangeChange={onLoopChange}
+            />
+          </Timeline.Ruler>
+        </Timeline.Viewport>
+        <Timeline.Minimap minSpan={2} />
+      </Timeline.Root>,
+    );
+
+    const loopRange = document.querySelector('[data-timeline-loop-range]');
+    const startLocator = document.querySelector('[data-timeline-loop-locator="start"]');
+    const minimap = screen.getByRole('region', { name: 'Timeline overview' });
+    const minimapStart = screen.getByRole('slider', { name: 'Resize visible start' });
+    if (
+      !(loopRange instanceof HTMLDivElement) ||
+      !(startLocator instanceof HTMLSpanElement) ||
+      !(loopRange.parentElement instanceof HTMLDivElement)
+    ) {
+      throw new Error('Expected loop range and start locator inside ruler');
+    }
+
+    const ruler = loopRange.parentElement;
+    const mockRect = {
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 32,
+      width: 200,
+      height: 32,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    };
+    vi.spyOn(ruler, 'getBoundingClientRect').mockReturnValue(mockRect);
+    vi.spyOn(minimap, 'getBoundingClientRect').mockReturnValue(mockRect);
+
+    // Zoomed out (100s across 200px): pixel min for LoopRange (28px) is 14s > time min (5s)
+    fireEvent.pointerDown(startLocator, { button: 0, clientX: 40, pointerId: 1 });
+    fireEvent.pointerMove(window, { clientX: 120, pointerId: 1 });
+    fireEvent.pointerUp(window, { clientX: 120, pointerId: 1 });
+    expect(onLoopChange).toHaveBeenLastCalledWith({ start: 46, end: 60 });
+
+    // Zoomed out (100s across 200px): pixel min for Minimap (24px) is 12s > time min (2s)
+    fireEvent.pointerDown(minimapStart, { button: 0, clientX: 0, pointerId: 2 });
+    fireEvent.pointerMove(window, { clientX: 200, pointerId: 2 });
+    fireEvent.pointerUp(window, { clientX: 200, pointerId: 2 });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 88, end: 100 });
+
+    // Zoomed in (10s across 200px): pixel min for LoopRange (28px) is 1.4s < time min (5s)
+    rerender(
+      <Timeline.Root duration={100} range={{ start: 20, end: 30 }} onRangeChange={onRangeChange}>
+        <Timeline.Viewport>
+          <Timeline.Ruler>
+            <Timeline.LoopRange
+              start={21}
+              end={29}
+              minSpan={5}
+              active
+              onRangeChange={onLoopChange}
+            />
+          </Timeline.Ruler>
+        </Timeline.Viewport>
+        <Timeline.Minimap minSpan={2} />
+      </Timeline.Root>,
+    );
+
+    const zoomedStartLocator = document.querySelector('[data-timeline-loop-locator="start"]');
+    if (!(zoomedStartLocator instanceof HTMLSpanElement)) {
+      throw new Error('Expected zoomed start locator');
+    }
+    fireEvent.pointerDown(zoomedStartLocator, { button: 0, clientX: 20, pointerId: 3 });
+    fireEvent.pointerMove(window, { clientX: 180, pointerId: 3 });
+    fireEvent.pointerUp(window, { clientX: 180, pointerId: 3 });
+    expect(onLoopChange).toHaveBeenLastCalledWith({ start: 24, end: 29 });
+  });
 });
