@@ -620,7 +620,7 @@ function PlaygroundWorkspace({
                 <Timeline.Scrubber step={0.5} largeStep={4} />
                 <Timeline.Playhead />
               </Timeline.Track>
-              <Timeline.Lanes laneCount={packedRangeComments.laneCount}>
+              <Timeline.Lanes laneCount={packedRangeComments.laneCount} syncHover>
                 {rangeLaneInputs.map((entry) => {
                   const { comment } = entry;
                   const preview = previewRanges[comment.id];

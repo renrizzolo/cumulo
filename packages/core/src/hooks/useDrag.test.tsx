@@ -116,4 +116,34 @@ describe('useDrag', () => {
     expect(onDragCancel).toHaveBeenCalledTimes(1);
     expect(target).toHaveAttribute('data-dragging', 'false');
   });
+
+  it('skips tracking and pointer capture when shouldStart returns false', () => {
+    const onDragStart = vi.fn();
+    const onDragMove = vi.fn();
+
+    render(
+      <DragHarness
+        threshold={0}
+        shouldStart={() => false}
+        onDragStart={onDragStart}
+        onDragMove={onDragMove}
+      />,
+    );
+
+    const target = screen.getByTestId('drag-target');
+    const setCaptureSpy = vi.fn();
+    Object.defineProperty(target, 'setPointerCapture', {
+      configurable: true,
+      value: setCaptureSpy,
+    });
+
+    fireEvent.pointerDown(target, { button: 0, clientX: 10, clientY: 10, pointerId: 1 });
+    fireEvent.pointerMove(target, { clientX: 50, clientY: 10, pointerId: 1 });
+    fireEvent.pointerUp(target, { clientX: 50, clientY: 10, pointerId: 1 });
+
+    expect(setCaptureSpy).not.toHaveBeenCalled();
+    expect(onDragStart).not.toHaveBeenCalled();
+    expect(onDragMove).not.toHaveBeenCalled();
+    expect(target).toHaveAttribute('data-dragging', 'false');
+  });
 });

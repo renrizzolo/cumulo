@@ -2081,6 +2081,24 @@ function useResizableRangeDrag({
   return { isDragging, startDrag, handleKeyDown };
 }
 
+const INTERACTIVE_LANE_REGION_SELECTOR =
+  '[data-timeline-region-id][data-movable="true"], [data-timeline-region-id][data-resizable="true"], [data-timeline-region-id][data-interactive="true"]';
+
+function resolveValueFromClientX(
+  el: HTMLElement | null,
+  clientX: number,
+  rtl: boolean,
+  rangeStart: number,
+  rangeEnd: number,
+): number | null {
+  if (!el) return null;
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 0) return null;
+  const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+  const adjusted = rtl ? 1 - ratio : ratio;
+  return rangeStart + adjusted * (rangeEnd - rangeStart);
+}
+
 export interface TimelineRulerProps extends ElementProps<HTMLDivElement> {
   /**
    * Minimum pixel spacing between major tick labels.
@@ -2122,6 +2140,9 @@ function TimelineRuler({
   onSetRangeStart,
   onSetRangeEnd,
   onClick,
+  onPointerMove,
+  onPointerLeave,
+  onPointerCancel,
   className,
   children,
   ref,
@@ -2137,6 +2158,7 @@ function TimelineRuler({
     pxToValue,
     panByPx,
     seek,
+    setHoverTime,
     valueToPercent,
     beginInteraction,
     endInteraction,
@@ -2293,10 +2315,22 @@ function TimelineRuler({
     };
   }, []);
 
+  const shouldStartRulerDrag = useCallback((event: PointerEvent): boolean => {
+    const cur = locatorStateRef.current;
+    const isStartMod = (event.ctrlKey || event.metaKey) && cur.onSetRangeStart !== undefined;
+    const isEndMod = !isStartMod && event.altKey && cur.onSetRangeEnd !== undefined;
+    if (isStartMod || isEndMod) return false;
+    const onLoop =
+      event.target instanceof Element &&
+      event.target.closest('[data-timeline-loop-range]') !== null;
+    return !onLoop;
+  }, []);
+
   const rulerDrag = useDrag({
     axis: 'x',
     threshold: 4,
     disabled: disabled || !isZoomed,
+    shouldStart: shouldStartRulerDrag,
     onDragStart: (_state: DragState, event: PointerEvent) => {
       ignoreDragRef.current =
         pointerDownOnLoopRef.current ||
@@ -2305,6 +2339,7 @@ function TimelineRuler({
       if (ignoreDragRef.current) return;
       lastDragDeltaRef.current = 0;
       justDraggedRef.current = true;
+      setHoverTime(null);
     },
     onDragMove: (state: DragState) => {
       if (ignoreDragRef.current) return;
@@ -2323,6 +2358,40 @@ function TimelineRuler({
       lastDragDeltaRef.current = 0;
     },
   });
+
+  const handlePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerMove?.(event);
+      if (disabled || rulerDrag.isDragging) return;
+      const targetTime = resolveValueFromClientX(
+        localRef.current,
+        event.clientX,
+        rtl,
+        range.start,
+        range.end,
+      );
+      if (targetTime !== null) {
+        setHoverTime(targetTime);
+      }
+    },
+    [onPointerMove, disabled, rulerDrag.isDragging, rtl, range.start, range.end, setHoverTime],
+  );
+
+  const handlePointerLeave = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerLeave?.(event);
+      setHoverTime(null);
+    },
+    [onPointerLeave, setHoverTime],
+  );
+
+  const handlePointerCancel = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerCancel?.(event);
+      setHoverTime(null);
+    },
+    [onPointerCancel, setHoverTime],
+  );
 
   const mergedRef = useMergeRefs(ref, localRef, rulerDrag.ref);
   const formatter = formatTick ?? labels.formatTick;
@@ -2378,6 +2447,9 @@ function TimelineRuler({
       data-zoomed={isZoomed ? 'true' : 'false'}
       data-panning={rulerDrag.isDragging ? 'true' : 'false'}
       onClick={handleClick}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      onPointerCancel={handlePointerCancel}
       className={cx(rulerStyle, className)}
       {...props}
     >
@@ -2586,13 +2658,8 @@ function TimelineScrubber({
 
   const timeFromClientX = useCallback(
     (clientX: number): number | null => {
-      const el = localRef.current;
-      if (!el || disabled) return null;
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0) return null;
-      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-      const adjusted = rtl ? 1 - ratio : ratio;
-      return range.start + adjusted * (range.end - range.start);
+      if (disabled) return null;
+      return resolveValueFromClientX(localRef.current, clientX, rtl, range.start, range.end);
     },
     [disabled, rtl, range.start, range.end],
   );
@@ -3404,6 +3471,12 @@ export interface TimelineLanesProps extends ElementProps<HTMLDivElement> {
    * @default true
    */
   panOnDrag?: boolean;
+  /**
+   * Updates the timeline hover position while moving the pointer over the lanes
+   * so synced previews (such as `Waveform`) track it.
+   * @default false
+   */
+  syncHover?: boolean;
 }
 
 function TimelineLanes({
@@ -3412,78 +3485,108 @@ function TimelineLanes({
   laneGap = 4,
   paddingY = 6,
   panOnDrag = true,
+  syncHover = false,
+  onPointerMove,
+  onPointerLeave,
+  onPointerCancel,
   className,
   style: inlineStyle,
   children,
   ref,
   ...props
 }: TimelineLanesProps): React.ReactElement | null {
-  const { disabled, isZoomed, panByPx, beginInteraction, endInteraction } = useTimeline();
+  const {
+    disabled,
+    isZoomed,
+    rtl,
+    range,
+    panByPx,
+    setHoverTime,
+    beginInteraction,
+    endInteraction,
+  } = useTimeline();
   const localRef = useRef<HTMLDivElement | null>(null);
-  const pointerDownOnRegionRef = useRef(false);
-  const ignoreDragRef = useRef(false);
   const lastDragDeltaRef = useRef(0);
 
   usePointerInteractionPause(localRef, disabled || !panOnDrag, beginInteraction, endInteraction);
 
-  // Capture pointerdown target before useDrag fires onDragStart (after the 4px threshold)
-  // so grabbing an interactive, movable, or resizable lane item never pans the timeline.
-  useEffect(() => {
-    const el = localRef.current;
-    if (!el || !panOnDrag) return;
-    const handlePointerDown = (event: PointerEvent): void => {
-      const target = event.target;
-      const onInteractiveRegion =
-        target instanceof Element &&
-        target.closest(
-          '[data-timeline-region-id][data-movable="true"], [data-timeline-region-id][data-resizable="true"], [data-timeline-region-id][data-interactive="true"]',
-        ) !== null;
-      pointerDownOnRegionRef.current = onInteractiveRegion;
-    };
-    const handlePointerReset = (): void => {
-      pointerDownOnRegionRef.current = false;
-    };
-    el.addEventListener('pointerdown', handlePointerDown, { capture: true });
-    window.addEventListener('pointerup', handlePointerReset);
-    window.addEventListener('pointercancel', handlePointerReset);
-    return () => {
-      el.removeEventListener('pointerdown', handlePointerDown, { capture: true });
-      window.removeEventListener('pointerup', handlePointerReset);
-      window.removeEventListener('pointercancel', handlePointerReset);
-    };
-  }, [panOnDrag]);
+  const shouldStartLanesDrag = useCallback((event: PointerEvent): boolean => {
+    const target = event.target;
+    const onInteractiveRegion =
+      target instanceof Element && target.closest(INTERACTIVE_LANE_REGION_SELECTOR) !== null;
+    return !onInteractiveRegion;
+  }, []);
 
   const lanesDrag = useDrag({
     axis: 'x',
     threshold: 4,
     disabled: disabled || !isZoomed || !panOnDrag,
-    onDragStart: (_state: DragState, event: PointerEvent) => {
-      ignoreDragRef.current =
-        pointerDownOnRegionRef.current ||
-        (event.target instanceof Element &&
-          event.target.closest(
-            '[data-timeline-region-id][data-movable="true"], [data-timeline-region-id][data-resizable="true"], [data-timeline-region-id][data-interactive="true"]',
-          ) !== null);
-      if (ignoreDragRef.current) return;
+    shouldStart: shouldStartLanesDrag,
+    onDragStart: () => {
       lastDragDeltaRef.current = 0;
+      if (syncHover) {
+        setHoverTime(null);
+      }
     },
     onDragMove: (state: DragState) => {
-      if (ignoreDragRef.current) return;
       const incrementalPx = state.deltaX - lastDragDeltaRef.current;
       lastDragDeltaRef.current = state.deltaX;
       panByPx(-incrementalPx);
     },
     onDragEnd: () => {
-      ignoreDragRef.current = false;
-      pointerDownOnRegionRef.current = false;
       lastDragDeltaRef.current = 0;
     },
     onDragCancel: () => {
-      ignoreDragRef.current = false;
-      pointerDownOnRegionRef.current = false;
       lastDragDeltaRef.current = 0;
     },
   });
+
+  const handlePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerMove?.(event);
+      if (!syncHover || disabled || lanesDrag.isDragging) return;
+      const targetTime = resolveValueFromClientX(
+        localRef.current,
+        event.clientX,
+        rtl,
+        range.start,
+        range.end,
+      );
+      if (targetTime !== null) {
+        setHoverTime(targetTime);
+      }
+    },
+    [
+      onPointerMove,
+      syncHover,
+      disabled,
+      lanesDrag.isDragging,
+      rtl,
+      range.start,
+      range.end,
+      setHoverTime,
+    ],
+  );
+
+  const handlePointerLeave = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerLeave?.(event);
+      if (syncHover) {
+        setHoverTime(null);
+      }
+    },
+    [onPointerLeave, syncHover, setHoverTime],
+  );
+
+  const handlePointerCancel = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>): void => {
+      onPointerCancel?.(event);
+      if (syncHover) {
+        setHoverTime(null);
+      }
+    },
+    [onPointerCancel, syncHover, setHoverTime],
+  );
 
   const mergedRef = useMergeRefs(ref, localRef, lanesDrag.ref);
   const safeCount = Math.max(0, Math.floor(laneCount));
@@ -3507,6 +3610,9 @@ function TimelineLanes({
         data-pan-on-drag={panOnDrag ? 'true' : 'false'}
         data-zoomed={isZoomed ? 'true' : 'false'}
         data-panning={lanesDrag.isDragging ? 'true' : 'false'}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        onPointerCancel={handlePointerCancel}
         className={cx(lanesStyle, className)}
         style={{ ...inlineStyle, height: `${totalHeight}px` }}
         {...props}

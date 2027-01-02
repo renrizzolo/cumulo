@@ -1468,6 +1468,28 @@
             "name": "Ref<HTMLDivElement> | undefined"
           },
           "shortPropTypeName": null
+        },
+        "syncHover": {
+          "defaultValue": {
+            "value": "false"
+          },
+          "description": "Updates the timeline hover position while moving the pointer over the lanes\nso synced previews (such as `Waveform`) track it.",
+          "name": "syncHover",
+          "parent": {
+            "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+            "name": "TimelineLanesProps"
+          },
+          "declarations": [
+            {
+              "fileName": "cumulo/packages/core/src/components/Timeline.tsx",
+              "name": "TimelineLanesProps"
+            }
+          ],
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "shortPropTypeName": null
         }
       }
     },

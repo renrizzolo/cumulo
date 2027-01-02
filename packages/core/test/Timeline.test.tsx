@@ -1179,4 +1179,165 @@ describe('Timeline', () => {
     expect(tab).toHaveAttribute('aria-pressed', 'true');
     expect(backdrop).toHaveAttribute('data-active', 'true');
   });
+
+  it('does not capture pointer or pan when pressing interactive or movable regions inside zoomed Lanes', () => {
+    const onRangeChange = vi.fn();
+    const onRegionRange = vi.fn();
+    const onSelect = vi.fn();
+
+    render(
+      <Timeline.Root duration={100} range={{ start: 0, end: 50 }} onRangeChange={onRangeChange}>
+        <WidthControl />
+        <Timeline.Viewport>
+          <Timeline.Lanes laneCount={2}>
+            <Timeline.Region
+              id="other-comment"
+              start={5}
+              end={15}
+              lane={0}
+              interactive
+              onSelect={onSelect}
+              aria-label="Other comment"
+            >
+              Other
+            </Timeline.Region>
+            <Timeline.Region
+              id="own-comment"
+              start={20}
+              end={35}
+              lane={1}
+              interactive
+              movable
+              resizable
+              onRangeChange={onRegionRange}
+              onSelect={onSelect}
+              aria-label="Own comment"
+            >
+              Own
+            </Timeline.Region>
+          </Timeline.Lanes>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Measure' }));
+
+    const lanes = document.querySelector('[data-timeline-lanes]');
+    const otherRegion = screen.getByRole('button', { name: 'Other comment' });
+    const ownRegion = screen.getByRole('slider', { name: 'Own comment' });
+    if (!(lanes instanceof HTMLDivElement)) {
+      throw new Error('Expected Timeline.Lanes');
+    }
+
+    const lanesCaptureSpy = vi.fn();
+    Object.defineProperty(lanes, 'setPointerCapture', {
+      configurable: true,
+      value: lanesCaptureSpy,
+    });
+
+    vi.spyOn(lanes, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 500,
+      bottom: 64,
+      width: 500,
+      height: 64,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Pressing and clicking an interactive non-movable region must not trigger lanes pointer capture
+    fireEvent.pointerDown(otherRegion, { button: 0, clientX: 80, pointerId: 1 });
+    expect(lanesCaptureSpy).not.toHaveBeenCalled();
+    fireEvent.pointerMove(otherRegion, { clientX: 140, pointerId: 1 });
+    fireEvent.pointerUp(otherRegion, { clientX: 140, pointerId: 1 });
+    expect(onRangeChange).not.toHaveBeenCalled();
+    fireEvent.click(otherRegion);
+    expect(onSelect).toHaveBeenCalledWith('other-comment', { start: 5, end: 15 });
+
+    // Dragging a movable region must not trigger lanes pointer capture or pan the timeline
+    fireEvent.pointerDown(ownRegion, { button: 0, clientX: 250, pointerId: 2 });
+    expect(lanesCaptureSpy).not.toHaveBeenCalled();
+    fireEvent.pointerMove(window, { clientX: 300, pointerId: 2 });
+    fireEvent.pointerUp(window, { clientX: 300, pointerId: 2 });
+    expect(onRangeChange).not.toHaveBeenCalled();
+    expect(onRegionRange).toHaveBeenLastCalledWith('own-comment', { start: 25, end: 40 });
+  });
+
+  it('syncs hover time when hovering Ruler and optionally when hovering Lanes', () => {
+    const hoverListener = vi.fn();
+    function HoverObserver(): null {
+      const { subscribeHoverTime } = useTimeline();
+      React.useEffect(() => subscribeHoverTime(hoverListener), [subscribeHoverTime]);
+      return null;
+    }
+
+    const { rerender } = render(
+      <Timeline.Root duration={100} range={{ start: 0, end: 100 }}>
+        <HoverObserver />
+        <Timeline.Viewport>
+          <Timeline.Ruler data-testid="ruler" />
+          <Timeline.Lanes laneCount={1}>
+            <Timeline.Region id="r1" start={10} end={30} lane={0} aria-label="R1" />
+          </Timeline.Lanes>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const rulerEl = screen.getByTestId('ruler');
+    const lanes = document.querySelector('[data-timeline-lanes]');
+    if (!(lanes instanceof HTMLDivElement)) {
+      throw new Error('Expected Timeline.Lanes');
+    }
+
+    const rect = {
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 32,
+      width: 200,
+      height: 32,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    };
+    vi.spyOn(rulerEl, 'getBoundingClientRect').mockReturnValue(rect);
+    vi.spyOn(lanes, 'getBoundingClientRect').mockReturnValue(rect);
+
+    // Ruler always updates and clears hover time
+    fireEvent.pointerMove(rulerEl, { clientX: 50 });
+    expect(hoverListener).toHaveBeenLastCalledWith(25);
+    fireEvent.pointerLeave(rulerEl);
+    expect(hoverListener).toHaveBeenLastCalledWith(null);
+
+    // Lanes do not update hover time by default
+    hoverListener.mockClear();
+    fireEvent.pointerMove(lanes, { clientX: 100 });
+    expect(hoverListener).not.toHaveBeenCalled();
+
+    // Lanes update and clear hover time when syncHover is enabled
+    rerender(
+      <Timeline.Root duration={100} range={{ start: 0, end: 100 }}>
+        <HoverObserver />
+        <Timeline.Viewport>
+          <Timeline.Ruler data-testid="ruler" />
+          <Timeline.Lanes laneCount={1} syncHover>
+            <Timeline.Region id="r1" start={10} end={30} lane={0} aria-label="R1" />
+          </Timeline.Lanes>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const syncedLanes = document.querySelector('[data-timeline-lanes]');
+    if (!(syncedLanes instanceof HTMLDivElement)) {
+      throw new Error('Expected synced Timeline.Lanes');
+    }
+    vi.spyOn(syncedLanes, 'getBoundingClientRect').mockReturnValue(rect);
+
+    fireEvent.pointerMove(syncedLanes, { clientX: 150 });
+    expect(hoverListener).toHaveBeenLastCalledWith(75);
+    fireEvent.pointerLeave(syncedLanes);
+    expect(hoverListener).toHaveBeenLastCalledWith(null);
+  });
 });
