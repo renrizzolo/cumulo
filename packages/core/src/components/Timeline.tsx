@@ -647,67 +647,52 @@ const regionOverlayRecipe = recipe(
     variants: {
       intent: {
         default: {
-          backgroundColor: `color-mix(in oklch, ${vars.primary['500']} 10%, transparent)`,
+          backgroundColor: `color-mix(in oklch, ${vars.primary['500']} 4%, transparent)`,
           borderTopColor: vars.primary['600'],
-          borderInlineStartColor: `color-mix(in oklch, ${vars.primary['600']} 32%, transparent)`,
+          borderInlineStartColor: `color-mix(in oklch, ${vars.primary['600']} 22%, transparent)`,
           selectors: {
             '&[data-hovered="true"]': {
-              backgroundColor: `color-mix(in oklch, ${vars.primary['500']} 18%, transparent)`,
-            },
-            '&[data-active="true"]': {
-              backgroundColor: `color-mix(in oklch, ${vars.primary['500']} 24%, transparent)`,
+              backgroundColor: `color-mix(in oklch, ${vars.primary['500']} 8%, transparent)`,
             },
           },
         },
         info: {
-          backgroundColor: `color-mix(in oklch, ${vars.info['500']} 10%, transparent)`,
+          backgroundColor: `color-mix(in oklch, ${vars.info['500']} 4%, transparent)`,
           borderTopColor: vars.info['500'],
-          borderInlineStartColor: `color-mix(in oklch, ${vars.info['500']} 32%, transparent)`,
+          borderInlineStartColor: `color-mix(in oklch, ${vars.info['500']} 22%, transparent)`,
           selectors: {
             '&[data-hovered="true"]': {
-              backgroundColor: `color-mix(in oklch, ${vars.info['500']} 18%, transparent)`,
-            },
-            '&[data-active="true"]': {
-              backgroundColor: `color-mix(in oklch, ${vars.info['500']} 24%, transparent)`,
+              backgroundColor: `color-mix(in oklch, ${vars.info['500']} 8%, transparent)`,
             },
           },
         },
         success: {
-          backgroundColor: `color-mix(in oklch, ${vars.success['500']} 10%, transparent)`,
+          backgroundColor: `color-mix(in oklch, ${vars.success['500']} 4%, transparent)`,
           borderTopColor: vars.success['500'],
-          borderInlineStartColor: `color-mix(in oklch, ${vars.success['500']} 32%, transparent)`,
+          borderInlineStartColor: `color-mix(in oklch, ${vars.success['500']} 22%, transparent)`,
           selectors: {
             '&[data-hovered="true"]': {
-              backgroundColor: `color-mix(in oklch, ${vars.success['500']} 18%, transparent)`,
-            },
-            '&[data-active="true"]': {
-              backgroundColor: `color-mix(in oklch, ${vars.success['500']} 24%, transparent)`,
+              backgroundColor: `color-mix(in oklch, ${vars.success['500']} 8%, transparent)`,
             },
           },
         },
         warning: {
-          backgroundColor: `color-mix(in oklch, ${vars.warning['500']} 12%, transparent)`,
+          backgroundColor: `color-mix(in oklch, ${vars.warning['500']} 5%, transparent)`,
           borderTopColor: vars.warning['500'],
-          borderInlineStartColor: `color-mix(in oklch, ${vars.warning['500']} 38%, transparent)`,
+          borderInlineStartColor: `color-mix(in oklch, ${vars.warning['500']} 26%, transparent)`,
           selectors: {
             '&[data-hovered="true"]': {
-              backgroundColor: `color-mix(in oklch, ${vars.warning['500']} 20%, transparent)`,
-            },
-            '&[data-active="true"]': {
-              backgroundColor: `color-mix(in oklch, ${vars.warning['500']} 26%, transparent)`,
+              backgroundColor: `color-mix(in oklch, ${vars.warning['500']} 9%, transparent)`,
             },
           },
         },
         error: {
-          backgroundColor: `color-mix(in oklch, ${vars.error['500']} 10%, transparent)`,
+          backgroundColor: `color-mix(in oklch, ${vars.error['500']} 4%, transparent)`,
           borderTopColor: vars.error['500'],
-          borderInlineStartColor: `color-mix(in oklch, ${vars.error['500']} 32%, transparent)`,
+          borderInlineStartColor: `color-mix(in oklch, ${vars.error['500']} 22%, transparent)`,
           selectors: {
             '&[data-hovered="true"]': {
-              backgroundColor: `color-mix(in oklch, ${vars.error['500']} 18%, transparent)`,
-            },
-            '&[data-active="true"]': {
-              backgroundColor: `color-mix(in oklch, ${vars.error['500']} 24%, transparent)`,
+              backgroundColor: `color-mix(in oklch, ${vars.error['500']} 8%, transparent)`,
             },
           },
         },
@@ -767,7 +752,7 @@ const regionHeaderRecipe = recipe(
           borderInlineEndColor: vars.primary['300'],
           borderBottomColor: vars.primary['300'],
           selectors: {
-            '&:hover, &[data-hovered="true"], &[data-active="true"]': {
+            '&:hover, &[data-hovered="true"]': {
               backgroundColor: vars.primary['200'],
             },
           },
@@ -779,7 +764,7 @@ const regionHeaderRecipe = recipe(
           borderInlineEndColor: vars.info['300'],
           borderBottomColor: vars.info['300'],
           selectors: {
-            '&:hover, &[data-hovered="true"], &[data-active="true"]': {
+            '&:hover, &[data-hovered="true"]': {
               backgroundColor: vars.info['200'],
             },
           },
@@ -791,7 +776,7 @@ const regionHeaderRecipe = recipe(
           borderInlineEndColor: vars.success['300'],
           borderBottomColor: vars.success['300'],
           selectors: {
-            '&:hover, &[data-hovered="true"], &[data-active="true"]': {
+            '&:hover, &[data-hovered="true"]': {
               backgroundColor: vars.success['200'],
             },
           },
@@ -803,7 +788,7 @@ const regionHeaderRecipe = recipe(
           borderInlineEndColor: vars.warning['300'],
           borderBottomColor: vars.warning['300'],
           selectors: {
-            '&:hover, &[data-hovered="true"], &[data-active="true"]': {
+            '&:hover, &[data-hovered="true"]': {
               backgroundColor: vars.warning['200'],
             },
           },
@@ -815,7 +800,7 @@ const regionHeaderRecipe = recipe(
           borderInlineEndColor: vars.error['300'],
           borderBottomColor: vars.error['300'],
           selectors: {
-            '&:hover, &[data-hovered="true"], &[data-active="true"]': {
+            '&:hover, &[data-hovered="true"]': {
               backgroundColor: vars.error['200'],
             },
           },

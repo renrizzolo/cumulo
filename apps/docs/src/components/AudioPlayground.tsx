@@ -177,6 +177,14 @@ const popoverBodyStyle = style(
   'audio-playground-popover-body',
 );
 
+const commentMarkerStyle = style(
+  {
+    top: 'auto',
+    bottom: vars.spacing.xs,
+  },
+  'audio-playground-comment-marker',
+);
+
 /**
  * Generates deterministic fallback peaks so SSR and initial render show a rich waveform
  * before Web Audio synthesizes the playable AudioBuffer.
@@ -520,6 +528,7 @@ function PlaygroundWorkspace({
                               time={entry.time}
                               seekOnSelect={false}
                               aria-label={`${entry.items.length} comments near ${formatTime(entry.time)}`}
+                              className={commentMarkerStyle.className}
                             >
                               {entry.items.length}
                             </Timeline.Marker>
@@ -574,6 +583,7 @@ function PlaygroundWorkspace({
                             id={comment.id}
                             time={comment.time}
                             aria-label={`${comment.author} at ${formatTime(comment.time)}`}
+                            className={commentMarkerStyle.className}
                           >
                             {comment.initials}
                           </Timeline.Marker>
