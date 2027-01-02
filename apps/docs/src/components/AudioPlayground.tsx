@@ -1,5 +1,6 @@
 'use client';
 
+import * as Alert from '@cumulo/core/components/Alert';
 import * as Avatar from '@cumulo/core/components/Avatar';
 import { Badge } from '@cumulo/core/components/Badge';
 import { Button } from '@cumulo/core/components/Button';
@@ -30,7 +31,7 @@ import { Waveform, type WaveformRenderVariant } from '@cumulo/media/components/W
 import { WebAudioBufferEngine } from '@cumulo/media/engine/webAudioEngine';
 import { formatSpokenTime, formatTime, getTimeRulerTicks } from '@cumulo/media/utils/formatTime';
 import { extractPeaks, normalizePeaks, type PeakPyramid } from '@cumulo/media/waveform/peaks';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface TrackComment {
   readonly id: string;
@@ -249,6 +250,7 @@ function synthesizeDemoAudioBuffer(ctx: AudioContext): AudioBuffer {
 interface PlaygroundWorkspaceProps {
   peaks: PeakPyramid;
   variant: WaveformRenderVariant;
+  isDemoTrack: boolean;
   comments: readonly TrackComment[];
   followPlayback: boolean;
   onToggleFollow: () => void;
@@ -261,6 +263,7 @@ interface PlaygroundWorkspaceProps {
 function PlaygroundWorkspace({
   peaks,
   variant,
+  isDemoTrack,
   comments,
   followPlayback,
   onToggleFollow,
@@ -495,27 +498,29 @@ function PlaygroundWorkspace({
               </Timeline.Ruler>
               <Timeline.Track>
                 <Waveform peaks={peaks} variant={variant} size="lg" />
-                {DEMO_SECTIONS.map((section) => (
-                  <Timeline.Region
-                    key={section.id}
-                    id={section.id}
-                    start={section.start}
-                    end={section.end}
-                    intent={section.intent}
-                    interactive
-                    aria-label={`${section.label} (${formatTime(section.start)} to ${formatTime(section.end)})`}
-                    onSelect={(_id, range) => {
-                      setLoopIn(range.start);
-                      setLoopOut(range.end);
-                      media.seek(range.start);
-                      media.setLoop(range);
-                    }}
-                  >
-                    <Text as="span" size="2xs" weight="semibold" truncate>
-                      {section.label}
-                    </Text>
-                  </Timeline.Region>
-                ))}
+                {isDemoTrack
+                  ? DEMO_SECTIONS.map((section) => (
+                      <Timeline.Region
+                        key={section.id}
+                        id={section.id}
+                        start={section.start}
+                        end={section.end}
+                        intent={section.intent}
+                        interactive
+                        aria-label={`${section.label} (${formatTime(section.start)} to ${formatTime(section.end)})`}
+                        onSelect={(_id, range) => {
+                          setLoopIn(range.start);
+                          setLoopOut(range.end);
+                          media.seek(range.start);
+                          media.setLoop(range);
+                        }}
+                      >
+                        <Text as="span" size="2xs" weight="semibold" truncate>
+                          {section.label}
+                        </Text>
+                      </Timeline.Region>
+                    ))
+                  : null}
                 <Timeline.Selection />
                 {clusters.map((entry) => {
                   if (entry.type === 'cluster') {
@@ -546,7 +551,7 @@ function PlaygroundWorkspace({
                                 onClick={() =>
                                   timeline.zoomToRange(
                                     Math.max(0, entry.minTime - 2),
-                                    Math.min(DEMO_DURATION, entry.maxTime + 2),
+                                    Math.min(timeline.duration, entry.maxTime + 2),
                                   )
                                 }
                               >
@@ -694,7 +699,7 @@ function PlaygroundWorkspace({
                 peaks={peaks}
                 variant={variant}
                 viewStart={0}
-                viewEnd={DEMO_DURATION}
+                viewEnd={timeline.duration}
                 size="sm"
               />
             </Timeline.Minimap>
@@ -759,27 +764,29 @@ function PlaygroundWorkspace({
             </VStack>
           </Surface>
 
-          <HStack gap="xs" wrap="wrap" align="center">
-            <Text size="xs" color="muted">
-              Sections:
-            </Text>
-            {DEMO_SECTIONS.map((sec) => (
-              <Button
-                key={sec.id}
-                size="xs"
-                variant="outline"
-                onClick={() => {
-                  setLoopIn(sec.start);
-                  setLoopOut(sec.end);
-                  media.seek(sec.start);
-                  media.setLoop({ start: sec.start, end: sec.end });
-                  timeline.zoomToRange(sec.start, sec.end);
-                }}
-              >
-                {sec.label}
-              </Button>
-            ))}
-          </HStack>
+          {isDemoTrack ? (
+            <HStack gap="xs" wrap="wrap" align="center">
+              <Text size="xs" color="muted">
+                Sections:
+              </Text>
+              {DEMO_SECTIONS.map((sec) => (
+                <Button
+                  key={sec.id}
+                  size="xs"
+                  variant="outline"
+                  onClick={() => {
+                    setLoopIn(sec.start);
+                    setLoopOut(sec.end);
+                    media.seek(sec.start);
+                    media.setLoop({ start: sec.start, end: sec.end });
+                    timeline.zoomToRange(sec.start, sec.end);
+                  }}
+                >
+                  {sec.label}
+                </Button>
+              ))}
+            </HStack>
+          ) : null}
         </VStack>
       </Grid.Item>
 
@@ -796,6 +803,12 @@ function PlaygroundWorkspace({
             />
           </Card.Header>
           <Card.Body gap="sm">
+            {sortedComments.length === 0 ? (
+              <Text size="xs" color="muted">
+                No comments on this track yet. Click the waveform or drag with Alt/Option to add
+                one.
+              </Text>
+            ) : null}
             {sortedComments.map((comment) => {
               const isRange = comment.endTime !== undefined;
               const isPlayingInRange =
@@ -942,27 +955,132 @@ export function AudioPlayground(): React.ReactElement {
   const [followPlayback, setFollowPlayback] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [comments, setComments] = useState((): readonly TrackComment[] => INITIAL_COMMENTS);
+  const [uploadedFileName, setUploadedFileName] = useState((): string | null => null);
+  const [isLoadingAudio, setIsLoadingAudio] = useState(false);
+  const [uploadError, setUploadError] = useState((): string | null => null);
+  const [trackKey, setTrackKey] = useState(0);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const activeResourceRef = useRef<{ engine: WebAudioBufferEngine; ctx: AudioContext } | null>(
+    null,
+  );
+  const loadControllerRef = useRef<AbortController | null>(null);
+
+  const disposeActiveResource = useCallback((): void => {
+    const active = activeResourceRef.current;
+    if (!active) return;
+    activeResourceRef.current = null;
+    active.engine.destroy();
+    void active.ctx.close();
+  }, []);
+
+  const loadDemoTrack = useCallback(
+    (signal: AbortSignal, resetUi: boolean): void => {
+      if (typeof window === 'undefined' || typeof AudioContext === 'undefined') return;
+      const ctx = new AudioContext();
+      const buffer = synthesizeDemoAudioBuffer(ctx);
+      const extracted = extractPeaks(buffer, { baseResolution: 2048, normalize: true });
+      const nextEngine = new WebAudioBufferEngine({ buffer, audioContext: ctx });
+
+      void Promise.resolve().then(() => {
+        if (signal.aborted) {
+          nextEngine.destroy();
+          void ctx.close();
+          return;
+        }
+        disposeActiveResource();
+        activeResourceRef.current = { engine: nextEngine, ctx };
+        setPeaks(extracted);
+        setEngine(nextEngine);
+        setUploadedFileName(null);
+        setUploadError(null);
+        setIsLoadingAudio(false);
+        if (resetUi) {
+          setComments(INITIAL_COMMENTS);
+          setTrackKey((prev) => prev + 1);
+        }
+      });
+    },
+    [disposeActiveResource],
+  );
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof AudioContext === 'undefined') return;
     const controller = new AbortController();
-    const ctx = new AudioContext();
-    const buffer = synthesizeDemoAudioBuffer(ctx);
-    const extracted = extractPeaks(buffer, { baseResolution: 2048, normalize: true });
-    const nextEngine = new WebAudioBufferEngine({ buffer, audioContext: ctx });
-
-    void Promise.resolve().then(() => {
-      if (controller.signal.aborted) return;
-      setPeaks(extracted);
-      setEngine(nextEngine);
-    });
+    loadControllerRef.current = controller;
+    loadDemoTrack(controller.signal, false);
 
     return () => {
       controller.abort();
-      nextEngine.destroy();
-      void ctx.close();
+      if (loadControllerRef.current === controller) {
+        loadControllerRef.current = null;
+      }
+      disposeActiveResource();
     };
-  }, []);
+  }, [loadDemoTrack, disposeActiveResource]);
+
+  const handleFileChange = useCallback(
+    async (event: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
+      const file = event.currentTarget.files?.[0];
+      // Clear input value so re-selecting the same file triggers onChange again.
+      event.currentTarget.value = '';
+      if (!file) return;
+      if (typeof window === 'undefined' || typeof AudioContext === 'undefined') {
+        setUploadError('Web Audio API is not available in this browser.');
+        return;
+      }
+
+      loadControllerRef.current?.abort();
+      const controller = new AbortController();
+      loadControllerRef.current = controller;
+
+      setIsLoadingAudio(true);
+      setUploadError(null);
+
+      const ctx = new AudioContext();
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        if (controller.signal.aborted) {
+          void ctx.close();
+          return;
+        }
+        const decoded = await ctx.decodeAudioData(arrayBuffer);
+        if (controller.signal.aborted) {
+          void ctx.close();
+          return;
+        }
+        const extracted = extractPeaks(decoded, { baseResolution: 4096, normalize: true });
+        const nextEngine = new WebAudioBufferEngine({ buffer: decoded, audioContext: ctx });
+
+        disposeActiveResource();
+        activeResourceRef.current = { engine: nextEngine, ctx };
+        setPeaks(extracted);
+        setEngine(nextEngine);
+        setUploadedFileName(file.name);
+        setComments([]);
+        setTrackKey((prev) => prev + 1);
+      } catch {
+        void ctx.close();
+        if (!controller.signal.aborted) {
+          setUploadError(
+            'Could not decode that audio file. Try a WAV, MP3, OGG, M4A, or FLAC file.',
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoadingAudio(false);
+        }
+      }
+    },
+    [disposeActiveResource],
+  );
+
+  const handleResetDemo = useCallback((): void => {
+    loadControllerRef.current?.abort();
+    const controller = new AbortController();
+    loadControllerRef.current = controller;
+    setUploadError(null);
+    loadDemoTrack(controller.signal, true);
+  }, [loadDemoTrack]);
 
   const handleAddComment = useCallback((time: number, text: string, endTime?: number): void => {
     setComments((prev) => [
@@ -1016,6 +1134,8 @@ export function AudioPlayground(): React.ReactElement {
     [],
   );
 
+  const isDemoTrack = uploadedFileName === null;
+
   return (
     <VStack gap="xl">
       <Header
@@ -1026,7 +1146,30 @@ export function AudioPlayground(): React.ReactElement {
         }
         description="Interactive scratchpad composing @cumulo/core Timeline primitives with @cumulo/media playback, multi-resolution Waveform rendering, clustered markers, range selection, and calendar-style overlapping comment lanes."
         actions={
-          <HStack gap="xs">
+          <HStack gap="xs" wrap="wrap" align="center">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="audio/*"
+              hidden
+              aria-label="Upload audio file"
+              onChange={(event) => {
+                void handleFileChange(event);
+              }}
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isLoadingAudio}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {isLoadingAudio ? 'Decoding…' : 'Upload audio'}
+            </Button>
+            {!isDemoTrack ? (
+              <Button size="sm" variant="ghost" onClick={handleResetDemo}>
+                Reset demo
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant={variant === 'bars' ? 'primary' : 'outline'}
@@ -1045,10 +1188,36 @@ export function AudioPlayground(): React.ReactElement {
         }
       />
 
+      {uploadedFileName ? (
+        <HStack gap="sm" align="center">
+          <Badge size="sm" variant="secondary">
+            Local file
+          </Badge>
+          <Text size="sm" weight="medium" truncate>
+            {uploadedFileName}
+          </Text>
+        </HStack>
+      ) : null}
+
+      {uploadError ? (
+        <Alert.Root intent="error">
+          <Alert.Content>
+            <Alert.Description>{uploadError}</Alert.Description>
+          </Alert.Content>
+          <Alert.Actions>
+            <Button size="xs" variant="ghost" onClick={() => setUploadError(null)}>
+              Dismiss
+            </Button>
+          </Alert.Actions>
+        </Alert.Root>
+      ) : null}
+
       <Media.Root engine={engine}>
         <TimelineBridge
+          key={trackKey}
           peaks={peaks}
           variant={variant}
+          isDemoTrack={isDemoTrack}
           comments={comments}
           followPlayback={followPlayback}
           onToggleFollow={handleToggleFollow}
@@ -1070,6 +1239,7 @@ interface TimelineBridgeProps extends PlaygroundWorkspaceProps {
 function TimelineBridge({
   peaks,
   variant,
+  isDemoTrack,
   comments,
   followPlayback,
   onToggleFollow,
@@ -1080,7 +1250,7 @@ function TimelineBridge({
   onUpdateCommentRange,
 }: TimelineBridgeProps): React.ReactElement {
   const media = useMedia();
-  const wasPlayingBeforeScrubRef = React.useRef(false);
+  const wasPlayingBeforeScrubRef = useRef(false);
 
   const handleScrubStart = useCallback((): void => {
     if (media.state.playing) {
@@ -1100,7 +1270,7 @@ function TimelineBridge({
 
   return (
     <Timeline.Root
-      duration={media.state.duration || DEMO_DURATION}
+      duration={media.state.duration || peaks.duration || DEMO_DURATION}
       subscribeTime={media.subscribeTime}
       onSeek={media.seek}
       onScrubStart={handleScrubStart}
@@ -1112,6 +1282,7 @@ function TimelineBridge({
       <PlaygroundWorkspace
         peaks={peaks}
         variant={variant}
+        isDemoTrack={isDemoTrack}
         comments={comments}
         followPlayback={followPlayback}
         onToggleFollow={onToggleFollow}
