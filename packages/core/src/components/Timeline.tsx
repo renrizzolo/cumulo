@@ -2581,6 +2581,7 @@ function TimelinePlayhead({
       if (!inView) return;
       if (viewportWidth > 0) {
         const px = valueToPx(time);
+        el.style.left = '';
         el.style.transform = `translate3d(${px}px, 0, 0)`;
       } else {
         const pct = valueToPercent(time);

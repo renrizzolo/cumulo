@@ -5,6 +5,21 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import * as Timeline from '../src/components/Timeline.js';
+import { useTimeline } from '../src/components/Timeline.js';
+
+function WidthControl(): React.ReactElement {
+  const { setViewportWidth } = useTimeline();
+  return (
+    <>
+      <button type="button" onClick={() => setViewportWidth(500)}>
+        Measure
+      </button>
+      <button type="button" onClick={() => setViewportWidth(0)}>
+        Unmeasure
+      </button>
+    </>
+  );
+}
 
 describe('Timeline', () => {
   it('renders an accessible native range scrubber with formatted aria-valuetext and keyboard stepping', async () => {
@@ -901,5 +916,34 @@ describe('Timeline', () => {
     fireEvent.pointerMove(window, { clientX: 180, pointerId: 3 });
     fireEvent.pointerUp(window, { clientX: 180, pointerId: 3 });
     expect(onLoopChange).toHaveBeenLastCalledWith({ start: 24, end: 29 });
+  });
+
+  it('clears initial percentage left style on Playhead once viewport width is measured', () => {
+    render(
+      <Timeline.Root duration={200} defaultCurrentTime={128}>
+        <WidthControl />
+        <Timeline.Viewport>
+          <Timeline.Track>
+            <Timeline.Playhead data-testid="playhead" />
+          </Timeline.Track>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+
+    const playhead = screen.getByTestId('playhead');
+
+    // Initially viewportWidth is 0 in JSDOM, so playhead uses percentage left
+    expect(playhead.style.left).toBe('64%');
+    expect(playhead.style.transform).toBe('');
+
+    // Once viewportWidth is measured, left must be cleared so it does not stack with translate3d
+    fireEvent.click(screen.getByRole('button', { name: 'Measure' }));
+    expect(playhead.style.left).toBe('');
+    expect(playhead.style.transform).toBe('translate3d(320px, 0px, 0px)');
+
+    // Transitioning back to unmeasured width restores percentage left and clears transform
+    fireEvent.click(screen.getByRole('button', { name: 'Unmeasure' }));
+    expect(playhead.style.left).toBe('64%');
+    expect(playhead.style.transform).toBe('');
   });
 });
