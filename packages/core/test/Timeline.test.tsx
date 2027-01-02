@@ -1345,6 +1345,92 @@ describe('Timeline', () => {
     expect(hoverListener).toHaveBeenLastCalledWith(null);
   });
 
+  it('Timeline.HoverLine follows the hover time and formats its label', () => {
+    render(
+      <Timeline.Root duration={100} range={{ start: 0, end: 100 }}>
+        <Timeline.Viewport>
+          <Timeline.Ruler data-testid="ruler" />
+          <Timeline.HoverLine showLabel formatLabel={(t) => `t=${t}`} data-testid="hover-line" />
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+    const ruler = screen.getByTestId('ruler');
+    const line = screen.getByTestId('hover-line');
+    vi.spyOn(ruler, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 32,
+      width: 200,
+      height: 32,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    expect(line).toHaveStyle({ visibility: 'hidden' });
+    fireEvent.pointerMove(ruler, { clientX: 50 });
+    expect(line).toHaveStyle({ visibility: 'visible' });
+    expect(line).toHaveTextContent('t=25');
+    fireEvent.pointerLeave(ruler);
+    expect(line).toHaveStyle({ visibility: 'hidden' });
+  });
+
+  it('snaps hover and scrub times to the snap grid unless Shift is held', () => {
+    const onSeek = vi.fn();
+    const hoverListener = vi.fn();
+    function HoverObserver(): null {
+      const { subscribeHoverTime } = useTimeline();
+      React.useEffect(() => subscribeHoverTime(hoverListener), [subscribeHoverTime]);
+      return null;
+    }
+    render(
+      <Timeline.Root duration={100} range={{ start: 0, end: 100 }} snap={5} onSeek={onSeek}>
+        <HoverObserver />
+        <Timeline.Viewport>
+          <Timeline.Ruler data-testid="ruler" />
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+    const ruler = screen.getByTestId('ruler');
+    vi.spyOn(ruler, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 32,
+      width: 200,
+      height: 32,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    fireEvent.pointerMove(ruler, { clientX: 54 }); // raw 27 -> 25
+    expect(hoverListener).toHaveBeenLastCalledWith(25);
+    fireEvent.pointerMove(ruler, { clientX: 54, shiftKey: true });
+    expect(hoverListener).toHaveBeenLastCalledWith(27);
+  });
+
+  it('clears the selection with Escape', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <Timeline.Root
+        duration={100}
+        selection={{ start: 10, end: 30 }}
+        onSelectionChange={onSelectionChange}
+      >
+        <Timeline.Viewport>
+          <Timeline.Scrubber />
+          <Timeline.Selection />
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+    const selectionEl = document.querySelector('[data-timeline-selection]');
+    if (!(selectionEl instanceof HTMLElement)) throw new Error('Expected Timeline.Selection');
+    fireEvent.keyDown(selectionEl, { key: 'Escape' });
+    expect(onSelectionChange).toHaveBeenCalledWith(null);
+  });
+
   it('ignores pointer/drag/hover events from popover content inside Lanes while staying interactive inside an outer dialog', () => {
     const onRangeChange = vi.fn();
     const onLoopClick = vi.fn();

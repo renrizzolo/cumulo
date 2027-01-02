@@ -109,6 +109,7 @@ export interface TimelineContextValue {
   getHoverTime: () => number | null;
   subscribeHoverTime: HoverTimeSubscriber;
   setHoverTime: (time: number | null) => void;
+  snapValue: (value: number, bypass?: boolean) => number;
   range: ViewRange;
   zoom: number;
   maxZoom: number;
@@ -988,6 +989,79 @@ const selectionStyle = style(
   { prefix: 'timeline-selection', layer: 'components' },
 );
 
+const selectionActionsStyle = style(
+  {
+    position: 'absolute',
+    insetBlockStart: vars.spacing.xs,
+    zIndex: 5,
+    display: 'flex',
+    justifyContent: 'center',
+    pointerEvents: 'none',
+    minWidth: 'max-content',
+  },
+  { prefix: 'timeline-selection-actions', layer: 'components' },
+);
+
+const selectionActionsInnerStyle = style(
+  {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: vars.spacing['2xs'],
+    paddingBlock: '2px',
+    paddingInline: vars.spacing['2xs'],
+    borderRadius: vars.radius.control,
+    border: `1px solid ${vars.border}`,
+    backgroundColor: vars.surface.bg.x2,
+    boxShadow: vars.shadow['0'],
+    pointerEvents: 'auto',
+  },
+  { prefix: 'timeline-selection-actions-inner', layer: 'components' },
+);
+
+const hoverLineStyle = style(
+  {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    width: '1px',
+    backgroundColor: vars.grey['500'],
+    opacity: 0.55,
+    pointerEvents: 'none',
+    zIndex: 2,
+    willChange: 'transform',
+    visibility: 'hidden',
+    ...forcedColors({
+      backgroundColor: 'CanvasText',
+      opacity: 1,
+    }),
+  },
+  { prefix: 'timeline-hover-line', layer: 'components' },
+);
+
+const hoverLineLabelStyle = style(
+  {
+    position: 'absolute',
+    top: vars.spacing['2xs'],
+    left: '50%',
+    transform: 'translateX(-50%)',
+    paddingBlock: '1px',
+    paddingInline: vars.spacing['2xs'],
+    borderRadius: vars.radius.control,
+    border: `1px solid ${vars.border}`,
+    backgroundColor: vars.surface.bg.x2,
+    color: vars.fg,
+    fontFamily: vars.font.mono,
+    fontSize: vars.font.size['2xs'],
+    fontVariantNumeric: 'tabular-nums',
+    lineHeight: 1.25,
+    whiteSpace: 'nowrap',
+    boxShadow: vars.shadow['0'],
+    pointerEvents: 'none',
+  },
+  { prefix: 'timeline-hover-line-label', layer: 'components' },
+);
+
 const lanesStyle = style(
   {
     position: 'relative',
@@ -1239,6 +1313,12 @@ export interface TimelineRootProps extends ElementProps<HTMLElement> {
    * @default 'focused'
    */
   keyboardShortcuts?: TimelineKeyboardShortcutsMode;
+  /**
+   * Snaps pointer-driven times (scrub, hover, selection, region/loop drags) to a grid.
+   * A number is the grid step in timeline units; a function maps a raw value to a snapped value.
+   * Hold `Shift` while dragging to bypass snapping. Keyboard seeking is unaffected.
+   */
+  snap?: number | ((value: number) => number);
   /** Disables seeking, zooming, panning, and interactive markers. @default false */
   disabled?: boolean;
   /** Customizable accessible labels and formatters. */
@@ -1312,6 +1392,7 @@ function TimelineRoot({
   followPlayback = false,
   followInsetPx = DEFAULT_FOLLOW_INSET_PX,
   keyboardShortcuts = 'focused',
+  snap,
   disabled = false,
   labels: userLabels,
   className,
@@ -1590,6 +1671,21 @@ function TimelineRoot({
     [safeDuration],
   );
 
+  const snapValue = useCallback(
+    (value: number, bypass = false): number => {
+      if (bypass || snap === undefined) return value;
+      const snapped =
+        typeof snap === 'function'
+          ? snap(value)
+          : Number.isFinite(snap) && snap > 0
+            ? Math.round(value / snap) * snap
+            : value;
+      if (!Number.isFinite(snapped)) return value;
+      return Math.min(safeDuration, Math.max(0, snapped));
+    },
+    [snap, safeDuration],
+  );
+
   const markerRoving = useRovingList({
     orientation: 'horizontal',
     loop: false,
@@ -1618,6 +1714,9 @@ function TimelineRoot({
     zoomOut: zoomPan.zoomOut,
     resetZoom: zoomPan.resetZoom,
     seek,
+    selection,
+    setSelection,
+    zoomToRange: zoomPan.zoomToRange,
   });
   useIsomorphicLayoutEffect(() => {
     shortcutStateRef.current = {
@@ -1630,6 +1729,9 @@ function TimelineRoot({
       zoomOut: zoomPan.zoomOut,
       resetZoom: zoomPan.resetZoom,
       seek,
+      selection,
+      setSelection,
+      zoomToRange: zoomPan.zoomToRange,
     };
   }, [
     disabled,
@@ -1641,6 +1743,9 @@ function TimelineRoot({
     zoomPan.zoomOut,
     zoomPan.resetZoom,
     seek,
+    selection,
+    setSelection,
+    zoomPan.zoomToRange,
   ]);
 
   const handleShortcutKeyDown = useCallback(
@@ -1675,6 +1780,16 @@ function TimelineRoot({
       if (event.key === '0' && state.isZoomed) {
         event.preventDefault();
         state.resetZoom();
+        return;
+      }
+      if (event.key === 'Escape' && state.selection !== null && !onOwnScrubber) {
+        event.preventDefault();
+        state.setSelection(null);
+        return;
+      }
+      if ((event.key === 'z' || event.key === 'Z') && state.selection !== null && !onOwnScrubber) {
+        event.preventDefault();
+        state.zoomToRange(state.selection.start, state.selection.end);
         return;
       }
 
@@ -1757,6 +1872,7 @@ function TimelineRoot({
       getHoverTime,
       subscribeHoverTime,
       setHoverTime,
+      snapValue,
       range: zoomPan.range,
       zoom: zoomPan.zoom,
       maxZoom: safeMaxZoom,
@@ -1815,6 +1931,7 @@ function TimelineRoot({
       getHoverTime,
       subscribeHoverTime,
       setHoverTime,
+      snapValue,
       zoomPan,
       safeMaxZoom,
       viewportWidth,
@@ -2200,6 +2317,8 @@ interface UseResizableRangeDragOptions {
   readonly getTrackWidth: () => number;
   readonly onChange?: (nextRange: ViewRange) => void;
   readonly onChangeEnd?: (nextRange: ViewRange) => void;
+  /** Optional grid snapper for pointer drags (`bypass` is true while Shift is held). */
+  readonly snap?: (value: number, bypass: boolean) => number;
   readonly onDragStart?: (mode: RangeDragMode) => void;
   readonly onInteractionStart?: () => void;
   readonly onInteractionEnd?: () => void;
@@ -2231,6 +2350,7 @@ function useResizableRangeDrag({
   getTrackWidth,
   onChange,
   onChangeEnd,
+  snap,
   onDragStart,
   onInteractionStart,
   onInteractionEnd,
@@ -2249,6 +2369,7 @@ function useResizableRangeDrag({
     getTrackWidth,
     onChange,
     onChangeEnd,
+    snap,
     onDragStart,
     onInteractionEnd,
   });
@@ -2265,6 +2386,7 @@ function useResizableRangeDrag({
       getTrackWidth,
       onChange,
       onChangeEnd,
+      snap,
       onDragStart,
       onInteractionEnd,
     };
@@ -2280,6 +2402,7 @@ function useResizableRangeDrag({
     getTrackWidth,
     onChange,
     onChangeEnd,
+    snap,
     onDragStart,
     onInteractionEnd,
   ]);
@@ -2344,19 +2467,22 @@ function useResizableRangeDrag({
         const signedDeltaPx = cur.rtl ? -deltaPx : deltaPx;
         const deltaTime = (signedDeltaPx / width) * cur.trackSpan;
 
+        const snapTo = (value: number): number =>
+          cur.snap ? cur.snap(value, moveEvent.shiftKey) : value;
+
         let nextRange: ViewRange;
         if (mode === 'move') {
           const span = hi - lo;
           const maxStart = Math.max(0, cur.domainMax - span);
-          const nextStart = Math.min(maxStart, Math.max(0, lo + deltaTime));
+          const nextStart = Math.min(maxStart, Math.max(0, snapTo(lo + deltaTime)));
           nextRange = { start: nextStart, end: nextStart + span };
         } else if (mode === 'start') {
           const maxStart = Math.max(0, hi - safeMinSpan);
-          const nextStart = Math.min(maxStart, Math.max(0, lo + deltaTime));
+          const nextStart = Math.min(maxStart, Math.max(0, snapTo(lo + deltaTime)));
           nextRange = { start: nextStart, end: hi };
         } else {
           const minEnd = Math.min(cur.domainMax, lo + safeMinSpan);
-          const nextEnd = Math.max(minEnd, Math.min(cur.domainMax, hi + deltaTime));
+          const nextEnd = Math.max(minEnd, Math.min(cur.domainMax, snapTo(hi + deltaTime)));
           nextRange = { start: lo, end: nextEnd };
         }
 
@@ -2565,6 +2691,7 @@ function TimelineRuler({
     panByPx,
     seek,
     setHoverTime,
+    snapValue,
     valueToPercent,
     beginInteraction,
     endInteraction,
@@ -2806,10 +2933,19 @@ function TimelineRuler({
         range.end,
       );
       if (targetTime !== null) {
-        setHoverTime(targetTime);
+        setHoverTime(snapValue(targetTime, event.shiftKey));
       }
     },
-    [onPointerMove, disabled, rulerDrag.isDragging, rtl, range.start, range.end, setHoverTime],
+    [
+      onPointerMove,
+      disabled,
+      rulerDrag.isDragging,
+      rtl,
+      range.start,
+      range.end,
+      setHoverTime,
+      snapValue,
+    ],
   );
 
   const handlePointerLeave = useCallback(
@@ -2998,6 +3134,7 @@ function TimelineScrubber({
     beginInteraction,
     endInteraction,
     setHoverTime,
+    snapValue,
     getCurrentTime,
     currentTime,
     selectionMode,
@@ -3148,11 +3285,12 @@ function TimelineScrubber({
   }, [subscribeTime, duration, labels]);
 
   const timeFromClientX = useCallback(
-    (clientX: number): number | null => {
+    (clientX: number, bypassSnap = false): number | null => {
       if (disabled) return null;
-      return resolveValueFromClientX(localRef.current, clientX, rtl, range.start, range.end);
+      const raw = resolveValueFromClientX(localRef.current, clientX, rtl, range.start, range.end);
+      return raw === null ? null : snapValue(raw, bypassSnap);
     },
-    [disabled, rtl, range.start, range.end],
+    [disabled, rtl, range.start, range.end, snapValue],
   );
 
   const handlePointerDown = useCallback(
@@ -3179,7 +3317,7 @@ function TimelineScrubber({
         return;
       }
 
-      const targetTime = timeFromClientX(event.clientX);
+      const targetTime = timeFromClientX(event.clientX, event.shiftKey);
       if (targetTime === null) return;
 
       if (selectionMode || (hasSelection && event.altKey)) {
@@ -3231,7 +3369,7 @@ function TimelineScrubber({
         return;
       }
 
-      const targetTime = timeFromClientX(event.clientX);
+      const targetTime = timeFromClientX(event.clientX, event.shiftKey);
       if (targetTime === null) return;
 
       const selecting = selectingDragRef.current;
@@ -3287,7 +3425,7 @@ function TimelineScrubber({
           setSelection(null);
           return;
         }
-        const finalTime = timeFromClientX(event.clientX) ?? selecting.currentTime;
+        const finalTime = timeFromClientX(event.clientX, event.shiftKey) ?? selecting.currentTime;
         const start = Math.min(selecting.anchorTime, finalTime);
         const end = Math.max(selecting.anchorTime, finalTime);
         const movedPx = Math.abs(event.clientX - selecting.anchorClientX);
@@ -3310,7 +3448,7 @@ function TimelineScrubber({
           // Ignore if already released
         }
       }
-      const finalTime = timeFromClientX(event.clientX) ?? scrubTimeRef.current;
+      const finalTime = timeFromClientX(event.clientX, event.shiftKey) ?? scrubTimeRef.current;
       endScrub(finalTime);
     },
     [timeFromClientX, setIsSelecting, endInteraction, setSelection, notifySelectionEnd, endScrub],
@@ -3511,6 +3649,93 @@ function TimelinePlayhead({
 }
 
 TimelinePlayhead.displayName = 'Timeline.Playhead';
+
+// ============================================================================
+// Timeline.HoverLine
+// ============================================================================
+
+export interface TimelineHoverLineProps extends Omit<ElementProps<HTMLDivElement>, 'children'> {
+  /**
+   * Renders a small time label at the top of the line.
+   * @default false
+   */
+  showLabel?: boolean;
+  /** Formats the label text. Defaults to the timeline's `labels.formatTick`. */
+  formatLabel?: (time: number) => string;
+}
+
+function TimelineHoverLine({
+  showLabel = false,
+  formatLabel,
+  className,
+  style: inlineStyle,
+  ref,
+  ...props
+}: TimelineHoverLineProps): React.ReactElement {
+  const {
+    range,
+    viewportWidth,
+    valueToPx,
+    valueToPercent,
+    getHoverTime,
+    subscribeHoverTime,
+    labels,
+    disabled,
+  } = useTimeline();
+  const localRef = useRef<HTMLDivElement | null>(null);
+  const labelRef = useRef<HTMLSpanElement | null>(null);
+  const mergedRef = useMergeRefs(ref, localRef);
+  const format = formatLabel ?? labels.formatTick;
+
+  const applyPosition = useCallback(
+    (time: number | null): void => {
+      const el = localRef.current;
+      if (!el) return;
+      const visible = !disabled && time !== null && time >= range.start && time <= range.end;
+      el.style.visibility = visible ? 'visible' : 'hidden';
+      if (!visible || time === null) return;
+      if (viewportWidth > 0) {
+        el.style.left = '';
+        el.style.transform = `translate3d(${valueToPx(time)}px, 0, 0)`;
+      } else {
+        el.style.left = `${valueToPercent(time)}%`;
+        el.style.transform = '';
+      }
+      if (labelRef.current) {
+        labelRef.current.textContent = format(time);
+      }
+    },
+    [disabled, range.start, range.end, viewportWidth, valueToPx, valueToPercent, format],
+  );
+
+  const applyPositionRef = useRef(applyPosition);
+
+  useIsomorphicLayoutEffect(() => {
+    applyPositionRef.current = applyPosition;
+    applyPosition(getHoverTime());
+  }, [getHoverTime, applyPosition]);
+
+  useEffect(() => {
+    return subscribeHoverTime((time) => {
+      applyPositionRef.current(time);
+    });
+  }, [subscribeHoverTime]);
+
+  return (
+    <div
+      ref={mergedRef}
+      aria-hidden="true"
+      data-timeline-hover-line=""
+      className={cx(hoverLineStyle, className)}
+      style={inlineStyle}
+      {...props}
+    >
+      {showLabel ? <span ref={labelRef} className={hoverLineLabelStyle.className} /> : null}
+    </div>
+  );
+}
+
+TimelineHoverLine.displayName = 'Timeline.HoverLine';
 
 // ============================================================================
 // Timeline.Marker
@@ -3809,6 +4034,7 @@ function TimelineLoopRange({
     valueToPercent,
     beginInteraction,
     endInteraction,
+    snapValue,
   } = useTimeline();
 
   const localRef = useRef<HTMLDivElement | null>(null);
@@ -3835,6 +4061,7 @@ function TimelineLoopRange({
     getTrackWidth,
     onChange: onRangeChange,
     onChangeEnd: onRangeChangeEnd,
+    snap: snapValue,
     onInteractionStart: beginInteraction,
     onInteractionEnd: endInteraction,
   });
@@ -4032,6 +4259,7 @@ function TimelineLanes({
     range,
     panByPx,
     setHoverTime,
+    snapValue,
     beginInteraction,
     endInteraction,
   } = useTimeline();
@@ -4094,7 +4322,7 @@ function TimelineLanes({
         range.end,
       );
       if (targetTime !== null) {
-        setHoverTime(targetTime);
+        setHoverTime(snapValue(targetTime, event.shiftKey));
       }
     },
     [
@@ -4106,6 +4334,7 @@ function TimelineLanes({
       range.start,
       range.end,
       setHoverTime,
+      snapValue,
     ],
   );
 
@@ -4258,6 +4487,7 @@ function TimelineRegion({
     valueToPercent,
     beginInteraction,
     endInteraction,
+    snapValue,
   } = useTimeline();
   const lanesCtx = use(TimelineLanesContext);
 
@@ -4337,6 +4567,7 @@ function TimelineRegion({
     getTrackWidth,
     onChange: onRangeChange ? handleRangeChange : undefined,
     onChangeEnd: onRangeChangeEnd ? handleRangeChangeEnd : undefined,
+    snap: snapValue,
     onDragStart: handleDragStart,
     onInteractionStart: beginInteraction,
     onInteractionEnd: handleInteractionEnd,
@@ -4964,6 +5195,7 @@ export {
   TimelineLoopRange as LoopRange,
   TimelineLanes as Lanes,
   TimelinePlayhead as Playhead,
+  TimelineHoverLine as HoverLine,
   TimelineMarker as Marker,
   TimelineRegion as Region,
   TimelineMinimap as Minimap,
