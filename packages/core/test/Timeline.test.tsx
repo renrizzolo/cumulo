@@ -1431,6 +1431,52 @@ describe('Timeline', () => {
     expect(onSelectionChange).toHaveBeenCalledWith(null);
   });
 
+  it('zooms to selection with Z and resets zoom with Shift+Z', () => {
+    const onRangeChange = vi.fn();
+    render(
+      <Timeline.Root
+        duration={100}
+        defaultRange={{ start: 0, end: 100 }}
+        selection={{ start: 20, end: 40 }}
+        onRangeChange={onRangeChange}
+      >
+        <Timeline.Viewport>
+          <Timeline.Scrubber />
+          <Timeline.Selection />
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+    const scrubber = screen.getByRole('slider');
+    fireEvent.keyDown(scrubber, { key: 'z' });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 20, end: 40 });
+    fireEvent.keyDown(scrubber, { key: 'Z', shiftKey: true });
+    expect(onRangeChange).toHaveBeenLastCalledWith({ start: 0, end: 100 });
+  });
+
+  it('renders floating selection actions without triggering scrubber seek on click', () => {
+    const onSeek = vi.fn();
+    const onAction = vi.fn();
+    render(
+      <Timeline.Root duration={100} selection={{ start: 20, end: 50 }} onSeek={onSeek}>
+        <Timeline.Viewport>
+          <Timeline.Scrubber />
+          <Timeline.Selection>
+            <button type="button" onClick={onAction}>
+              Comment
+            </button>
+          </Timeline.Selection>
+        </Timeline.Viewport>
+      </Timeline.Root>,
+    );
+    const toolbar = screen.getByRole('toolbar', { name: 'Selection actions' });
+    expect(toolbar).toBeInTheDocument();
+    const btn = screen.getByRole('button', { name: 'Comment' });
+    fireEvent.pointerDown(btn, { button: 0, pointerId: 1 });
+    fireEvent.click(btn);
+    expect(onAction).toHaveBeenCalledTimes(1);
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
   it('ignores pointer/drag/hover events from popover content inside Lanes while staying interactive inside an outer dialog', () => {
     const onRangeChange = vi.fn();
     const onLoopClick = vi.fn();

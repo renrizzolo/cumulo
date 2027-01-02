@@ -1782,12 +1782,17 @@ function TimelineRoot({
         state.resetZoom();
         return;
       }
-      if (event.key === 'Escape' && state.selection !== null && !onOwnScrubber) {
+      if (event.key === 'Escape' && state.selection !== null) {
         event.preventDefault();
         state.setSelection(null);
         return;
       }
-      if ((event.key === 'z' || event.key === 'Z') && state.selection !== null && !onOwnScrubber) {
+      if (event.shiftKey && (event.key === 'z' || event.key === 'Z') && state.isZoomed) {
+        event.preventDefault();
+        state.resetZoom();
+        return;
+      }
+      if (!event.shiftKey && (event.key === 'z' || event.key === 'Z') && state.selection !== null) {
         event.preventDefault();
         state.zoomToRange(state.selection.start, state.selection.end);
         return;
@@ -2709,6 +2714,7 @@ function TimelineRuler({
     rangeStart: range.start,
     rangeEnd: range.end,
     pxToValue,
+    snapValue,
     onSetRangeStart,
     onSetRangeEnd,
   });
@@ -2719,10 +2725,11 @@ function TimelineRuler({
       rangeStart: range.start,
       rangeEnd: range.end,
       pxToValue,
+      snapValue,
       onSetRangeStart,
       onSetRangeEnd,
     };
-  }, [disabled, rtl, range.start, range.end, pxToValue, onSetRangeStart, onSetRangeEnd]);
+  }, [disabled, rtl, range.start, range.end, pxToValue, snapValue, onSetRangeStart, onSetRangeEnd]);
 
   usePointerInteractionPause(localRef, disabled, beginInteraction, endInteraction);
 
@@ -2737,15 +2744,18 @@ function TimelineRuler({
     let resetTimer: ReturnType<typeof setTimeout> | null = null;
     let activeModifierCleanup: (() => void) | null = null;
 
-    const timeFromClientX = (clientX: number): number => {
+    const timeFromClientX = (clientX: number, bypassSnap: boolean): number => {
       const cur = locatorStateRef.current;
       const rect = el.getBoundingClientRect();
-      if (rect.width > 0) {
-        const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-        const adjusted = cur.rtl ? 1 - ratio : ratio;
-        return cur.rangeStart + adjusted * (cur.rangeEnd - cur.rangeStart);
-      }
-      return cur.pxToValue(clientX - rect.left);
+      const raw =
+        rect.width > 0
+          ? (() => {
+              const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+              const adjusted = cur.rtl ? 1 - ratio : ratio;
+              return cur.rangeStart + adjusted * (cur.rangeEnd - cur.rangeStart);
+            })()
+          : cur.pxToValue(clientX - rect.left);
+      return cur.snapValue(raw, bypassSnap);
     };
 
     const handlePointerDown = (event: PointerEvent): void => {
@@ -2776,9 +2786,9 @@ function TimelineRuler({
 
         const mode: 'start' | 'end' = isStartMod ? 'start' : 'end';
         const pointerId = event.pointerId;
-        const emitTime = (clientX: number): void => {
+        const emitTime = (clientX: number, bypassSnap: boolean): void => {
           const latest = locatorStateRef.current;
-          const t = timeFromClientX(clientX);
+          const t = timeFromClientX(clientX, bypassSnap);
           if (mode === 'start') {
             latest.onSetRangeStart?.(t);
           } else {
@@ -2786,11 +2796,11 @@ function TimelineRuler({
           }
         };
 
-        emitTime(event.clientX);
+        emitTime(event.clientX, event.shiftKey);
 
         const handleModMove = (moveEvent: PointerEvent): void => {
           if (moveEvent.pointerId !== pointerId) return;
-          emitTime(moveEvent.clientX);
+          emitTime(moveEvent.clientX, moveEvent.shiftKey);
         };
         const stopModDrag = (endEvent: PointerEvent): void => {
           if (endEvent.pointerId !== pointerId) return;
@@ -3217,7 +3227,12 @@ function TimelineScrubber({
 
     const handleKeyDown = (event: globalThis.KeyboardEvent): void => {
       if (event.key === 'Alt') {
-        if (hasSelection) {
+        if (
+          hasSelection &&
+          (isPointerInsideRef.current ||
+            selectingDragRef.current !== null ||
+            document.activeElement === inputRef.current)
+        ) {
           setAltHeld(true);
         }
       } else if (event.code === 'Space' || event.key === ' ') {
@@ -3256,11 +3271,11 @@ function TimelineScrubber({
       setAltHeld(false);
       setSpaceHeld(false);
     };
-    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', handleBlur);
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown, true);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
@@ -3926,12 +3941,20 @@ TimelineMarker.displayName = 'Timeline.Marker';
 export interface TimelineSelectionProps extends ElementProps<HTMLDivElement> {
   /** Optional explicit range override; defaults to `Timeline.Root`'s active `selection`. */
   selection?: ViewRange | null;
+  /** Accessible label for the floating selection actions toolbar (when `children` are provided). @default 'Selection actions' */
+  actionsLabel?: string;
+}
+
+function stopSelectionActionEvent(event: React.SyntheticEvent): void {
+  event.stopPropagation();
 }
 
 function TimelineSelection({
   selection: propSelection,
+  actionsLabel = 'Selection actions',
   className,
   style: inlineStyle,
+  children,
   ref,
   ...props
 }: TimelineSelectionProps): React.ReactElement | null {
@@ -3961,17 +3984,38 @@ function TimelineSelection({
   const endPct = valueToPercent(clampedEnd);
   const leftPct = Math.min(startPct, endPct);
   const widthPct = Math.max(0, Math.abs(endPct - startPct));
+  const showActions = !isSelecting && children !== undefined && children !== null && children !== false;
+  const centerPct = Math.min(92, Math.max(8, leftPct + widthPct / 2));
 
   return (
-    <div
-      ref={ref}
-      aria-hidden="true"
-      data-timeline-selection=""
-      data-selecting={isSelecting ? 'true' : 'false'}
-      className={cx(selectionStyle, className)}
-      style={{ ...inlineStyle, left: `${leftPct}%`, width: `${widthPct}%` }}
-      {...props}
-    />
+    <>
+      <div
+        ref={ref}
+        aria-hidden="true"
+        data-timeline-selection=""
+        data-selecting={isSelecting ? 'true' : 'false'}
+        className={cx(selectionStyle, className)}
+        style={{ ...inlineStyle, left: `${leftPct}%`, width: `${widthPct}%` }}
+        {...props}
+      />
+      {showActions ? (
+        <div
+          role="toolbar"
+          aria-label={actionsLabel}
+          data-timeline-selection-actions=""
+          className={selectionActionsStyle.className}
+          style={{ left: `${centerPct}%`, transform: 'translateX(-50%)' }}
+        >
+          <div
+            className={selectionActionsInnerStyle.className}
+            onPointerDown={stopSelectionActionEvent}
+            onClick={stopSelectionActionEvent}
+          >
+            {children}
+          </div>
+        </div>
+      ) : null}
+    </>
   );
 }
 
