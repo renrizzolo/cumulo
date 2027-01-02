@@ -5,9 +5,9 @@ import { Slider } from '@cumulo/core/components/Slider';
 import { useOptionalTimeline } from '@cumulo/core/components/Timeline';
 import { vars } from '@cumulo/core/contract';
 import type { ElementProps } from '@cumulo/core/ElementProps';
+import { useMergeRefs } from '@cumulo/core/hooks/useMergeRefs';
 import { iconSlotStyle } from '@cumulo/core/icons';
 import { cx, style } from '@cumulo/css';
-import { useMergeRefs } from '@cumulo/core/hooks/useMergeRefs';
 import React, { useCallback, useEffect, useRef } from 'react';
 
 import type { TimeRange } from '../engine/types.js';
@@ -146,7 +146,7 @@ function TransportRoot({
         current.setMuted(!current.state.muted);
       } else if (key === 'l') {
         event.preventDefault();
-        current.setLoop(current.state.loop === false ? true : false);
+        current.setLoop(current.state.loop === false);
       } else if (key === '[' || key === ']') {
         if (duration <= 0) return;
         event.preventDefault();
@@ -189,6 +189,7 @@ function TransportRoot({
       {...restProps}
       ref={mergedRef}
       role="toolbar"
+      tabIndex={-1}
       aria-labelledby={ariaLabelledBy}
       aria-label={ariaLabelledBy ? undefined : (ariaLabel ?? 'Playback controls')}
       className={cx(rootStyle, className)}

@@ -21,6 +21,9 @@ function createMockEngine(initial: Partial<MediaPlaybackState> = {}): {
   emitTime: (t: number) => void;
   seekSpy: ReturnType<typeof vi.fn>;
   setVolumeSpy: ReturnType<typeof vi.fn>;
+  toggleSpy: ReturnType<typeof vi.fn>;
+  setMutedSpy: ReturnType<typeof vi.fn>;
+  setLoopSpy: ReturnType<typeof vi.fn>;
 } {
   let currentTime = 0;
   let state: MediaPlaybackState = {
@@ -52,6 +55,9 @@ function createMockEngine(initial: Partial<MediaPlaybackState> = {}): {
   const setVolumeSpy = vi.fn((v: number) =>
     update({ volume: v, muted: v === 0 ? state.muted : false }),
   );
+  const toggleSpy = vi.fn(async () => update({ playing: !state.playing }));
+  const setMutedSpy = vi.fn((m: boolean) => update({ muted: m }));
+  const setLoopSpy = vi.fn((loop: boolean | TimeRange) => update({ loop }));
 
   const engine: MediaPlaybackEngine = {
     getState: () => state,
@@ -66,16 +72,16 @@ function createMockEngine(initial: Partial<MediaPlaybackState> = {}): {
     },
     play: vi.fn(async () => update({ playing: true })),
     pause: vi.fn(() => update({ playing: false })),
-    toggle: vi.fn(async () => update({ playing: !state.playing })),
+    toggle: toggleSpy,
     seek: seekSpy,
     setVolume: setVolumeSpy,
-    setMuted: vi.fn((m: boolean) => update({ muted: m })),
+    setMuted: setMutedSpy,
     setPlaybackRate: vi.fn((r: number) => update({ playbackRate: r })),
-    setLoop: vi.fn((loop: boolean | TimeRange) => update({ loop })),
+    setLoop: setLoopSpy,
     destroy: vi.fn(),
   };
 
-  return { engine, emitTime, seekSpy, setVolumeSpy };
+  return { engine, emitTime, seekSpy, setVolumeSpy, toggleSpy, setMutedSpy, setLoopSpy };
 }
 
 describe('Media + Transport + Waveform', () => {
@@ -198,7 +204,7 @@ describe('Media + Transport + Waveform', () => {
 
   it('supports opt-in global transport shortcuts while ignoring editable fields and buttons', async () => {
     const user = userEvent.setup();
-    const { engine, seekSpy } = createMockEngine();
+    const { engine, seekSpy, toggleSpy, setMutedSpy, setLoopSpy } = createMockEngine();
     render(
       <Media.Root engine={engine}>
         <Transport.Root shortcuts="global">
@@ -209,26 +215,26 @@ describe('Media + Transport + Waveform', () => {
     );
 
     await user.keyboard(' ');
-    expect(engine.toggle).toHaveBeenCalledTimes(1);
+    expect(toggleSpy).toHaveBeenCalledTimes(1);
 
     await user.keyboard('m');
-    expect(engine.setMuted).toHaveBeenLastCalledWith(true);
+    expect(setMutedSpy).toHaveBeenLastCalledWith(true);
 
     await user.keyboard('l');
-    expect(engine.setLoop).toHaveBeenLastCalledWith(true);
+    expect(setLoopSpy).toHaveBeenLastCalledWith(true);
 
     await user.keyboard('.');
     expect(seekSpy).toHaveBeenLastCalledWith(5);
 
     await user.click(screen.getByRole('textbox', { name: 'Note' }));
     await user.keyboard(' m');
-    expect(engine.toggle).toHaveBeenCalledTimes(1);
-    expect(engine.setMuted).toHaveBeenCalledTimes(1);
+    expect(toggleSpy).toHaveBeenCalledTimes(1);
+    expect(setMutedSpy).toHaveBeenCalledTimes(1);
   });
 
   it('sets loop in/out points at the playhead with [ and ]', async () => {
     const user = userEvent.setup();
-    const { engine, emitTime } = createMockEngine();
+    const { engine, emitTime, setLoopSpy } = createMockEngine();
     render(
       <Media.Root engine={engine}>
         <Transport.Root shortcuts="global" />
@@ -236,22 +242,22 @@ describe('Media + Transport + Waveform', () => {
     );
     act(() => emitTime(10));
     await user.keyboard('[[');
-    expect(engine.setLoop).toHaveBeenLastCalledWith({ start: 10, end: 120 });
+    expect(setLoopSpy).toHaveBeenLastCalledWith({ start: 10, end: 120 });
     act(() => emitTime(30));
     await user.keyboard(']');
-    expect(engine.setLoop).toHaveBeenLastCalledWith({ start: 10, end: 30 });
+    expect(setLoopSpy).toHaveBeenLastCalledWith({ start: 10, end: 30 });
   });
 
   it('does not handle shortcuts by default', async () => {
     const user = userEvent.setup();
-    const { engine } = createMockEngine();
+    const { engine, toggleSpy, setMutedSpy } = createMockEngine();
     render(
       <Media.Root engine={engine}>
         <Transport.Root />
       </Media.Root>,
     );
     await user.keyboard(' m');
-    expect(engine.toggle).not.toHaveBeenCalled();
-    expect(engine.setMuted).not.toHaveBeenCalled();
+    expect(toggleSpy).not.toHaveBeenCalled();
+    expect(setMutedSpy).not.toHaveBeenCalled();
   });
 });

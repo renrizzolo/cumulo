@@ -3984,7 +3984,8 @@ function TimelineSelection({
   const endPct = valueToPercent(clampedEnd);
   const leftPct = Math.min(startPct, endPct);
   const widthPct = Math.max(0, Math.abs(endPct - startPct));
-  const showActions = !isSelecting && children !== undefined && children !== null && children !== false;
+  const showActions =
+    !isSelecting && children !== undefined && children !== null && children !== false;
   const centerPct = Math.min(92, Math.max(8, leftPct + widthPct / 2));
 
   return (
@@ -4000,16 +4001,15 @@ function TimelineSelection({
       />
       {showActions ? (
         <div
-          role="toolbar"
-          aria-label={actionsLabel}
           data-timeline-selection-actions=""
           className={selectionActionsStyle.className}
           style={{ left: `${centerPct}%`, transform: 'translateX(-50%)' }}
         >
           <div
+            role="toolbar"
+            aria-label={actionsLabel}
             className={selectionActionsInnerStyle.className}
             onPointerDown={stopSelectionActionEvent}
-            onClick={stopSelectionActionEvent}
           >
             {children}
           </div>
